@@ -7,6 +7,9 @@ import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
 import { costProcedures } from '#/modules/costing/costs.ts';
 import { departureProcedures } from '#/modules/departures/departures.ts';
+import { channelProcedures } from '#/modules/distribution/channels.ts';
+import { apiKeyProcedures } from '#/modules/distribution/keys.ts';
+import { listingProcedures } from '#/modules/distribution/listings.ts';
 import { departureLifecycle } from '#/modules/departures/lifecycle.ts';
 import { operationProcedures } from '#/modules/operations/readiness.ts';
 import { taskProcedures } from '#/modules/operations/tasks.ts';
@@ -36,6 +39,9 @@ export const router = {
   suppliers: supplierProcedures,
   costs: costProcedures,
   reports: reportProcedures,
+  channels: channelProcedures,
+  listings: listingProcedures,
+  apiKeys: apiKeyProcedures,
   settings: settingsProcedures,
 };
 

@@ -5,7 +5,8 @@ import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { departures, PASSENGER_TYPES, priceRules } from '#/db/schema/catalog.ts';
 import { reads, writes } from '#/orpc.ts';
-import { conflict, Day, found, Id, Money, Short } from '../shared.ts';
+import { loadChannel } from '../distribution/allocation.ts';
+import { conflict, Day, found, Id, Money, Percent, Short } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { quote } from './quote.ts';
 
@@ -15,6 +16,7 @@ const PriceRule = createSelectSchema(priceRules).omit({ orgId: true });
 
 const Fields = z.object({
   departureId: Id.nullable().default(null),
+  channelId: Id.nullable().default(null),
   passengerType: z.enum(PASSENGER_TYPES),
   amount: Money,
   singleSupplement: Money.default(0),
@@ -95,6 +97,8 @@ const create = writes(PERMISSIONS.priceManage)
     await checkDeparture(tx, input.tourId, input.departureId);
     checkPeriod(input);
 
+    if (input.channelId) await loadChannel(tx, input.channelId);
+
     const [rule] = await tx
       .insert(priceRules)
       .values({ ...input, orgId: member.orgId })
@@ -114,6 +118,8 @@ const update = writes(PERMISSIONS.priceManage)
 
     await checkDeparture(tx, current.tourId, fields.departureId);
     checkPeriod({ ...current, ...fields });
+
+    if (fields.channelId) await loadChannel(tx, fields.channelId);
 
     const [rule] = await tx
       .update(priceRules)
@@ -144,9 +150,10 @@ const quoteProcedure = reads(PERMISSIONS.view)
   .input(
     z.object({
       departureId: Id,
+      channelId: Id.nullable().default(null),
       passengers: PassengerMix,
       discount: Money.default(0),
-      commissionPercent: z.number().min(0).max(100).default(0),
+      commissionPercent: Percent.default(0),
     }),
   )
   .output(PriceSnapshot)

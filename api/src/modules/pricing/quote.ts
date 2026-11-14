@@ -10,6 +10,7 @@ type Rule = typeof priceRules.$inferSelect;
 
 export interface QuoteRequest {
   departureId: string;
+  channelId: string | null;
   /** The departure's first day: rules apply by it. */
   startDate: string;
   passengers: { passengerType: PassengerType; singleRoom: boolean }[];
@@ -21,18 +22,20 @@ const applies = (rule: Rule, request: QuoteRequest, type: PassengerType) =>
   rule.active &&
   rule.passengerType === type &&
   (rule.departureId === null || rule.departureId === request.departureId) &&
+  (rule.channelId === null || rule.channelId === request.channelId) &&
   rule.minPassengers <= request.passengers.length &&
   (!rule.validFrom || rule.validFrom <= request.startDate) &&
   (!rule.validUntil || rule.validUntil >= request.startDate);
 
 const dated = (rule: Rule) => rule.validFrom !== null || rule.validUntil !== null;
 
-/** The departure's own rule first, then a seasonal (dated) one, then the highest group minimum reached. */
+/** The channel's own rule first, then the departure's, then a seasonal (dated) one, then the highest group minimum reached. */
 const ruleFor = (rules: Rule[], request: QuoteRequest, type: PassengerType) =>
   rules
     .filter((rule) => applies(rule, request, type))
     .toSorted(
       (a, b) =>
+        Number(b.channelId !== null) - Number(a.channelId !== null) ||
         Number(b.departureId !== null) - Number(a.departureId !== null) ||
         Number(dated(b)) - Number(dated(a)) ||
         b.minPassengers - a.minPassengers,

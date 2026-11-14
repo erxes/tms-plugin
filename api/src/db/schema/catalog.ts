@@ -11,7 +11,7 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { base, money, table } from '../table.ts';
+import { base, money, percent, table } from '../table.ts';
 
 export const TOUR_STATUSES = ['draft', 'published', 'archived'] as const;
 export const ITINERARY_STATUSES = ['draft', 'published'] as const;
@@ -26,6 +26,8 @@ export const DEPARTURE_STATUSES = [
 ] as const;
 
 export const PASSENGER_TYPES = ['adult', 'child', 'infant'] as const;
+
+export const BOOKING_CHANNELS = ['direct', 'agent', 'website', 'api'] as const;
 
 /** Refund share by how many days before the start a booking is cancelled, most days first. */
 export interface CancellationTier {
@@ -180,10 +182,27 @@ export const departures = table(
   ],
 );
 
+export const channels = table(
+  'channels',
+  {
+    ...base(),
+    name: text().notNull(),
+    kind: text({ enum: BOOKING_CHANNELS }).notNull().default('api'),
+    commissionPercent: percent().notNull().default(0),
+    active: boolean().notNull().default(true),
+    notes: text().notNull().default(''),
+    createdBy: text().notNull(),
+  },
+  (t) => [
+    uniqueIndex('tms_channels_org_name_key').on(t.orgId, sql`lower(${t.name})`),
+    unique('tms_channels_org_id_key').on(t.orgId, t.id),
+  ],
+);
+
 /**
- * A price per passenger type. A departure's own rule beats the tour's, a
- * seasonal (dated) rule beats an undated one, and then the highest group
- * minimum the group reaches wins.
+ * A price per passenger type. A channel's own rule beats the general ones,
+ * a departure's own rule beats the tour's, a seasonal (dated) rule beats an
+ * undated one, and then the highest group minimum the group reaches wins.
  */
 export const priceRules = table(
   'price_rules',
@@ -191,6 +210,7 @@ export const priceRules = table(
     ...base(),
     tourId: text().notNull(),
     departureId: text(),
+    channelId: text(),
     passengerType: text({ enum: PASSENGER_TYPES }).notNull(),
     amount: money().notNull(),
     singleSupplement: money().notNull().default(0),
@@ -212,6 +232,11 @@ export const priceRules = table(
       name: 'tms_price_rules_departure_fk',
       columns: [t.orgId, t.departureId],
       foreignColumns: [departures.orgId, departures.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'tms_price_rules_channel_fk',
+      columns: [t.orgId, t.channelId],
+      foreignColumns: [channels.orgId, channels.id],
     }).onDelete('cascade'),
   ],
 );

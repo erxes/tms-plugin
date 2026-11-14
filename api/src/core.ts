@@ -36,6 +36,8 @@ export const PERMISSIONS = {
   costManage: 'tms.cost.manage',
   costApprove: 'tms.cost.approve',
   settingsManage: 'tms.settings.manage',
+  channelManage: 'tms.channel.manage',
+  channelPublish: 'tms.channel.publish',
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -68,6 +70,8 @@ const EVENTS = [
   ['tms.resource.assigned', 'Resource assigned'],
   ['tms.task.completed', 'Operation task completed'],
   ['tms.cost.actual_recorded', 'Actual cost recorded'],
+  ['tms.listing.published', 'Tour listed on a sales channel'],
+  ['tms.listing.unpublished', 'Tour taken off a sales channel'],
 ] as const;
 
 export type EventType = (typeof EVENTS)[number][0];
@@ -133,5 +137,11 @@ export const manifest = {
     permission(PERMISSIONS.costManage, 'Enter planned and actual costs'),
     permission(PERMISSIONS.costApprove, 'Approve actual costs'),
     permission(PERMISSIONS.settingsManage, 'Change tour settings'),
+    permission(
+      PERMISSIONS.channelManage,
+      'Manage sales channels and API keys',
+      'Channels, their commission and the keys their systems call the public API with',
+    ),
+    permission(PERMISSIONS.channelPublish, 'List tours on sales channels'),
   ],
 } satisfies PluginManifest;

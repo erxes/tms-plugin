@@ -4330,6 +4330,16 @@
                           }
                         ]
                       },
+                      "channelId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "passengerType": {
                         "enum": [
                           "adult",
@@ -4386,6 +4396,7 @@
                       "updatedAt",
                       "tourId",
                       "departureId",
+                      "channelId",
                       "passengerType",
                       "amount",
                       "singleSupplement",
@@ -4414,6 +4425,19 @@
                 "type": "object",
                 "properties": {
                   "departureId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "channelId": {
                     "anyOf": [
                       {
                         "type": "string",
@@ -4533,6 +4557,16 @@
                         }
                       ]
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "passengerType": {
                       "enum": [
                         "adult",
@@ -4589,6 +4623,7 @@
                     "updatedAt",
                     "tourId",
                     "departureId",
+                    "channelId",
                     "passengerType",
                     "amount",
                     "singleSupplement",
@@ -4616,6 +4651,19 @@
                 "type": "object",
                 "properties": {
                   "departureId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "channelId": {
                     "anyOf": [
                       {
                         "type": "string",
@@ -4733,6 +4781,16 @@
                         }
                       ]
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "passengerType": {
                       "enum": [
                         "adult",
@@ -4789,6 +4847,7 @@
                     "updatedAt",
                     "tourId",
                     "departureId",
+                    "channelId",
                     "passengerType",
                     "amount",
                     "singleSupplement",
@@ -4864,6 +4923,19 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
                   },
                   "passengers": {
                     "type": "array",
@@ -5063,6 +5135,16 @@
                     "departureId": {
                       "type": "string"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "seats": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -5103,6 +5185,7 @@
                     "createdAt",
                     "updatedAt",
                     "departureId",
+                    "channelId",
                     "seats",
                     "expiresAt",
                     "status",
@@ -5164,6 +5247,16 @@
                     "departureId": {
                       "type": "string"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "seats": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -5204,6 +5297,7 @@
                     "createdAt",
                     "updatedAt",
                     "departureId",
+                    "channelId",
                     "seats",
                     "expiresAt",
                     "status",
@@ -5265,6 +5359,16 @@
                     "departureId": {
                       "type": "string"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "seats": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -5305,6 +5409,7 @@
                     "createdAt",
                     "updatedAt",
                     "departureId",
+                    "channelId",
                     "seats",
                     "expiresAt",
                     "status",
@@ -5441,6 +5546,16 @@
                               "api"
                             ],
                             "type": "string"
+                          },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "agentName": {
                             "type": "string"
@@ -5644,6 +5759,7 @@
                           "contactEmail",
                           "contactPhone",
                           "channel",
+                          "channelId",
                           "agentName",
                           "status",
                           "holdId",
@@ -5777,6 +5893,16 @@
                         "api"
                       ],
                       "type": "string"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "agentName": {
                       "type": "string"
@@ -6206,6 +6332,7 @@
                     "contactEmail",
                     "contactPhone",
                     "channel",
+                    "channelId",
                     "agentName",
                     "status",
                     "holdId",
@@ -6385,6 +6512,16 @@
                         "api"
                       ],
                       "type": "string"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "agentName": {
                       "type": "string"
@@ -6579,6 +6716,7 @@
                     "contactEmail",
                     "contactPhone",
                     "channel",
+                    "channelId",
                     "agentName",
                     "status",
                     "holdId",
@@ -6662,6 +6800,19 @@
                     "type": "string",
                     "default": "direct"
                   },
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
                   "agentName": {
                     "type": "string",
                     "maxLength": 200,
@@ -6670,8 +6821,7 @@
                   "commissionPercent": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 100,
-                    "default": 0
+                    "maximum": 100
                   },
                   "discount": {
                     "type": "integer",
@@ -6912,6 +7062,16 @@
                       ],
                       "type": "string"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "agentName": {
                       "type": "string"
                     },
@@ -7105,6 +7265,7 @@
                     "contactEmail",
                     "contactPhone",
                     "channel",
+                    "channelId",
                     "agentName",
                     "status",
                     "holdId",
@@ -7219,6 +7380,16 @@
                       ],
                       "type": "string"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "agentName": {
                       "type": "string"
                     },
@@ -7412,6 +7583,7 @@
                     "contactEmail",
                     "contactPhone",
                     "channel",
+                    "channelId",
                     "agentName",
                     "status",
                     "holdId",
@@ -7531,6 +7703,16 @@
                         "api"
                       ],
                       "type": "string"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "agentName": {
                       "type": "string"
@@ -7730,6 +7912,7 @@
                     "contactEmail",
                     "contactPhone",
                     "channel",
+                    "channelId",
                     "agentName",
                     "status",
                     "holdId",
@@ -7850,6 +8033,16 @@
                         "api"
                       ],
                       "type": "string"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "agentName": {
                       "type": "string"
@@ -8044,6 +8237,7 @@
                     "contactEmail",
                     "contactPhone",
                     "channel",
+                    "channelId",
                     "agentName",
                     "status",
                     "holdId",
@@ -14614,6 +14808,1215 @@
                     "bookingsByStatus",
                     "openIncidents",
                     "money"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/channels/list": {
+      "post": {
+        "operationId": "channels.list",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "enum": [
+                          "direct",
+                          "agent",
+                          "website",
+                          "api"
+                        ],
+                        "type": "string"
+                      },
+                      "commissionPercent": {
+                        "type": "number",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "notes": {
+                        "type": "string"
+                      },
+                      "createdBy": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "createdAt",
+                      "updatedAt",
+                      "name",
+                      "kind",
+                      "commissionPercent",
+                      "active",
+                      "notes",
+                      "createdBy"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/channels/get": {
+      "post": {
+        "operationId": "channels.get",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "direct",
+                        "agent",
+                        "website",
+                        "api"
+                      ],
+                      "type": "string"
+                    },
+                    "commissionPercent": {
+                      "type": "number",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "name",
+                    "kind",
+                    "commissionPercent",
+                    "active",
+                    "notes",
+                    "createdBy"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/channels/create": {
+      "post": {
+        "operationId": "channels.create",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "kind": {
+                    "enum": [
+                      "direct",
+                      "agent",
+                      "website",
+                      "api"
+                    ],
+                    "type": "string",
+                    "default": "api"
+                  },
+                  "commissionPercent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 0
+                  },
+                  "active": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "default": ""
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "direct",
+                        "agent",
+                        "website",
+                        "api"
+                      ],
+                      "type": "string"
+                    },
+                    "commissionPercent": {
+                      "type": "number",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "name",
+                    "kind",
+                    "commissionPercent",
+                    "active",
+                    "notes",
+                    "createdBy"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/channels/update": {
+      "post": {
+        "operationId": "channels.update",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "kind": {
+                    "enum": [
+                      "direct",
+                      "agent",
+                      "website",
+                      "api"
+                    ],
+                    "type": "string",
+                    "default": "api"
+                  },
+                  "commissionPercent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 0
+                  },
+                  "active": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "default": ""
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "direct",
+                        "agent",
+                        "website",
+                        "api"
+                      ],
+                      "type": "string"
+                    },
+                    "commissionPercent": {
+                      "type": "number",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "name",
+                    "kind",
+                    "commissionPercent",
+                    "active",
+                    "notes",
+                    "createdBy"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/listings/list": {
+      "post": {
+        "operationId": "listings.list",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "tourId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "channelId": {
+                        "type": "string"
+                      },
+                      "tourId": {
+                        "type": "string"
+                      },
+                      "departureId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "published": {
+                        "type": "boolean"
+                      },
+                      "commissionPercent": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "allocation": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "cutoffDays": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "externalProductId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "tourName": {
+                        "type": "string"
+                      },
+                      "departureCode": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "createdAt",
+                      "updatedAt",
+                      "channelId",
+                      "tourId",
+                      "departureId",
+                      "published",
+                      "commissionPercent",
+                      "allocation",
+                      "cutoffDays",
+                      "externalProductId",
+                      "tourName",
+                      "departureCode"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/listings/save": {
+      "post": {
+        "operationId": "listings.save",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "tourId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "departureId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "published": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "commissionPercent": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "allocation": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "cutoffDays": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 3650
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "externalProductId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                "required": [
+                  "channelId",
+                  "tourId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "channelId": {
+                      "type": "string"
+                    },
+                    "tourId": {
+                      "type": "string"
+                    },
+                    "departureId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "published": {
+                      "type": "boolean"
+                    },
+                    "commissionPercent": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "allocation": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cutoffDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "externalProductId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "channelId",
+                    "tourId",
+                    "departureId",
+                    "published",
+                    "commissionPercent",
+                    "allocation",
+                    "cutoffDays",
+                    "externalProductId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/listings/remove": {
+      "post": {
+        "operationId": "listings.remove",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apiKeys/list": {
+      "post": {
+        "operationId": "apiKeys.list",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "channelId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "channelId": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "prefix": {
+                        "type": "string"
+                      },
+                      "scopes": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "catalog:read",
+                            "bookings:read",
+                            "bookings:write",
+                            "bookings:confirm"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "expiresAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "revokedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "lastUsedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdBy": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "createdAt",
+                      "updatedAt",
+                      "channelId",
+                      "name",
+                      "prefix",
+                      "scopes",
+                      "expiresAt",
+                      "revokedAt",
+                      "lastUsedAt",
+                      "createdBy"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apiKeys/create": {
+      "post": {
+        "operationId": "apiKeys.create",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "items": {
+                      "enum": [
+                        "catalog:read",
+                        "bookings:read",
+                        "bookings:write",
+                        "bookings:confirm"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "expiresAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                "required": [
+                  "channelId",
+                  "name",
+                  "scopes"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "channelId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "prefix": {
+                      "type": "string"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "catalog:read",
+                          "bookings:read",
+                          "bookings:write",
+                          "bookings:confirm"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "revokedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lastUsedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "channelId",
+                    "name",
+                    "prefix",
+                    "scopes",
+                    "expiresAt",
+                    "revokedAt",
+                    "lastUsedAt",
+                    "createdBy",
+                    "key"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apiKeys/revoke": {
+      "post": {
+        "operationId": "apiKeys.revoke",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "channelId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "prefix": {
+                      "type": "string"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "catalog:read",
+                          "bookings:read",
+                          "bookings:write",
+                          "bookings:confirm"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "revokedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lastUsedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "channelId",
+                    "name",
+                    "prefix",
+                    "scopes",
+                    "expiresAt",
+                    "revokedAt",
+                    "lastUsedAt",
+                    "createdBy"
                   ]
                 }
               }

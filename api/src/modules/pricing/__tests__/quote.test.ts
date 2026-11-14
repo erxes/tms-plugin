@@ -6,6 +6,7 @@ const rule = (fields: Partial<Parameters<typeof priceOf>[0][number]>) => ({
   orgId: 'org',
   tourId: 'tour',
   departureId: null,
+  channelId: null,
   passengerType: 'adult' as const,
   amount: 100,
   singleSupplement: 0,
@@ -21,6 +22,7 @@ const rule = (fields: Partial<Parameters<typeof priceOf>[0][number]>) => ({
 
 const request = (passengers: number, startDate = '2026-07-01') => ({
   departureId: 'dep',
+  channelId: null,
   startDate,
   passengers: Array.from({ length: passengers }, () => ({
     passengerType: 'adult' as const,

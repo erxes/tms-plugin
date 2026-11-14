@@ -123,6 +123,7 @@ export const reprice = async (tx: Tx, booking: BookingRow, startDate: string) =>
 
   const price = await quote(tx, booking.tourId, {
     departureId: booking.departureId,
+    channelId: booking.channelId,
     startDate,
     passengers: people,
     discount: booking.price.discount,

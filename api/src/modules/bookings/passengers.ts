@@ -7,6 +7,7 @@ import { publishEvent } from '#/db/outbox.ts';
 import { passengers } from '#/db/schema/bookings.ts';
 import { writes } from '#/orpc.ts';
 import { assertSeats, lockDeparture } from '../departures/capacity.ts';
+import { assertAllocation } from '../distribution/allocation.ts';
 import { conflict, found, Id } from '../shared.ts';
 import { isLive, loadHold, resizeHold } from './holds.ts';
 import {
@@ -46,7 +47,13 @@ const fitSeats = async (
     // Its other passengers are counted already: only a new one needs a seat.
     const current = (await passengersOf(tx, booking.id)).length;
 
-    if (seats > current) await assertSeats(tx, departure, seats - current);
+    if (seats > current) {
+      await assertSeats(tx, departure, seats - current);
+
+      if (booking.channelId) {
+        await assertAllocation(tx, booking.channelId, departure, seats - current);
+      }
+    }
 
     return;
   }

@@ -12,7 +12,14 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { base, money, table } from '../table.ts';
-import { type CancellationTier, departures, PASSENGER_TYPES, tours } from './catalog.ts';
+import {
+  BOOKING_CHANNELS,
+  type CancellationTier,
+  channels,
+  departures,
+  PASSENGER_TYPES,
+  tours,
+} from './catalog.ts';
 
 export const HOLD_STATUSES = ['active', 'confirmed', 'released'] as const;
 
@@ -26,7 +33,6 @@ export const BOOKING_STATUSES = [
   'no_show',
 ] as const;
 
-export const BOOKING_CHANNELS = ['direct', 'agent', 'website', 'api'] as const;
 export const ATTENDANCE = ['expected', 'checked_in', 'no_show'] as const;
 
 export const PAYMENT_STATUSES = [
@@ -69,6 +75,7 @@ export const holds = table(
   {
     ...base(),
     departureId: text().notNull(),
+    channelId: text(),
     seats: integer().notNull(),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     status: text({ enum: HOLD_STATUSES }).notNull().default('active'),
@@ -86,6 +93,11 @@ export const holds = table(
       name: 'tms_holds_departure_fk',
       columns: [t.orgId, t.departureId],
       foreignColumns: [departures.orgId, departures.id],
+    }),
+    foreignKey({
+      name: 'tms_holds_channel_fk',
+      columns: [t.orgId, t.channelId],
+      foreignColumns: [channels.orgId, channels.id],
     }),
   ],
 );
@@ -107,6 +119,7 @@ export const bookings = table(
     contactEmail: text().notNull().default(''),
     contactPhone: text().notNull().default(''),
     channel: text({ enum: BOOKING_CHANNELS }).notNull().default('direct'),
+    channelId: text(),
     agentName: text().notNull().default(''),
     status: text({ enum: BOOKING_STATUSES }).notNull().default('pending'),
     holdId: text(),
@@ -133,6 +146,7 @@ export const bookings = table(
     index('tms_bookings_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id.desc()),
     index('tms_bookings_org_departure_idx').on(t.orgId, t.departureId, t.status),
     index('tms_bookings_org_customer_idx').on(t.orgId, t.customerId),
+    index('tms_bookings_org_channel_idx').on(t.orgId, t.channelId, t.departureId),
     unique('tms_bookings_org_id_key').on(t.orgId, t.id),
     foreignKey({
       name: 'tms_bookings_tour_fk',
@@ -143,6 +157,11 @@ export const bookings = table(
       name: 'tms_bookings_departure_fk',
       columns: [t.orgId, t.departureId],
       foreignColumns: [departures.orgId, departures.id],
+    }),
+    foreignKey({
+      name: 'tms_bookings_channel_fk',
+      columns: [t.orgId, t.channelId],
+      foreignColumns: [channels.orgId, channels.id],
     }),
     foreignKey({
       name: 'tms_bookings_hold_fk',

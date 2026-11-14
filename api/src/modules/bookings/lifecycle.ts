@@ -9,7 +9,8 @@ import { bookings, holds, passengers } from '#/db/schema/bookings.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { writes } from '#/orpc.ts';
 import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity.ts';
-import { conflict, found, Id } from '../shared.ts';
+import { assertChannelSells } from '../distribution/allocation.ts';
+import { conflict, daysUntil, found, Id } from '../shared.ts';
 import { isLive, loadHold, placeHold, releaseHold } from './holds.ts';
 import {
   Booking,
@@ -34,9 +35,6 @@ export const refundPercent = (policy: CancellationTier[], daysBefore: number) =>
   policy
     .toSorted((a, b) => b.daysBefore - a.daysBefore)
     .find((tier) => daysBefore >= tier.daysBefore)?.refundPercent ?? 0;
-
-const daysUntil = (day: string) =>
-  Math.floor((Date.parse(`${day}T00:00:00Z`) - Date.now()) / 86_400_000);
 
 /** What the policy says to give back of what was paid, less what was already refunded. */
 export const refundDue = (booking: BookingRow, startDate: string) =>
@@ -69,6 +67,10 @@ const confirm = writes(PERMISSIONS.bookingConfirm)
     if (!live) assertOnSale(departure);
 
     await assertSeats(tx, departure, people.length, { holdId: live?.id });
+
+    if (!live && booking.channelId) {
+      await assertChannelSells(tx, booking.channelId, departure, people.length);
+    }
 
     if (live) await tx.update(holds).set({ status: 'confirmed' }).where(eq(holds.id, live.id));
 
@@ -203,11 +205,23 @@ const changeDeparture = writes(PERMISSIONS.bookingManage)
     const hold = booking.holdId ? await loadHold(tx, booking.holdId) : null;
     let holdId = booking.holdId;
 
-    if (booking.status === 'confirmed') {
-      await assertSeats(tx, target, people.length);
-    } else if (hold && isLive(hold)) {
+    const confirmed = booking.status === 'confirmed';
+
+    if (confirmed) await assertSeats(tx, target, people.length);
+
+    if (booking.channelId) {
+      await assertChannelSells(tx, booking.channelId, target, confirmed ? people.length : 0);
+    }
+
+    if (!confirmed && hold && isLive(hold)) {
       await releaseHold(tx, member, hold.id);
-      holdId = (await placeHold(tx, member, { departureId: target.id, seats: people.length })).id;
+      holdId = (
+        await placeHold(tx, member, {
+          departureId: target.id,
+          seats: people.length,
+          channelId: booking.channelId,
+        })
+      ).id;
     }
 
     await tx
@@ -216,7 +230,7 @@ const changeDeparture = writes(PERMISSIONS.bookingManage)
         departureId: target.id,
         itineraryId: target.itineraryId,
         holdId,
-        status: holdId && booking.status !== 'confirmed' ? 'on_hold' : booking.status,
+        status: holdId && !confirmed ? 'on_hold' : booking.status,
       })
       .where(eq(bookings.id, booking.id));
     await tx
