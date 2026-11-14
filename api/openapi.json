@@ -346,18 +346,15 @@
                   },
                   "category": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "destination": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "tourType": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "durationDays": {
                     "type": "integer",
@@ -366,19 +363,16 @@
                   },
                   "description": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "difficulty": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "minGroupSize": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 10000,
-                    "default": 1
+                    "maximum": 10000
                   },
                   "maxGroupSize": {
                     "anyOf": [
@@ -390,8 +384,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "included": {
                     "type": "array",
@@ -400,8 +393,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 100
-                    },
-                    "default": []
+                    }
                   },
                   "excluded": {
                     "type": "array",
@@ -410,8 +402,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 100
-                    },
-                    "default": []
+                    }
                   },
                   "currency": {
                     "type": "string",
@@ -438,8 +429,7 @@
                         "daysBefore",
                         "refundPercent"
                       ]
-                    },
-                    "default": []
+                    }
                   }
                 },
                 "required": [
@@ -593,18 +583,15 @@
                   },
                   "category": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "destination": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "tourType": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "durationDays": {
                     "type": "integer",
@@ -613,19 +600,16 @@
                   },
                   "description": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "difficulty": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "minGroupSize": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 10000,
-                    "default": 1
+                    "maximum": 10000
                   },
                   "maxGroupSize": {
                     "anyOf": [
@@ -637,8 +621,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "included": {
                     "type": "array",
@@ -647,8 +630,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 100
-                    },
-                    "default": []
+                    }
                   },
                   "excluded": {
                     "type": "array",
@@ -657,8 +639,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 100
-                    },
-                    "default": []
+                    }
                   },
                   "currency": {
                     "type": "string",
@@ -685,8 +666,7 @@
                         "daysBefore",
                         "refundPercent"
                       ]
-                    },
-                    "default": []
+                    }
                   },
                   "id": {
                     "type": "string",
@@ -2422,8 +2402,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "returnTime": {
                     "anyOf": [
@@ -2434,14 +2413,12 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "minParticipants": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 10000,
-                    "default": 1
+                    "maximum": 10000
                   },
                   "bookingCutoff": {
                     "anyOf": [
@@ -2453,13 +2430,11 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "tourId": {
                     "type": "string",
@@ -2710,8 +2685,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "returnTime": {
                     "anyOf": [
@@ -2722,14 +2696,12 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "minParticipants": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 10000,
-                    "default": 1
+                    "maximum": 10000
                   },
                   "bookingCutoff": {
                     "anyOf": [
@@ -2741,13 +2713,11 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "id": {
                     "type": "string",
@@ -4434,8 +4404,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "channelId": {
                     "anyOf": [
@@ -4447,8 +4416,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "passengerType": {
                     "enum": [
@@ -4466,14 +4434,12 @@
                   "singleSupplement": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 100000000000,
-                    "default": 0
+                    "maximum": 100000000000
                   },
                   "minPassengers": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 10000,
-                    "default": 1
+                    "maximum": 10000
                   },
                   "validFrom": {
                     "anyOf": [
@@ -4484,8 +4450,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "validUntil": {
                     "anyOf": [
@@ -4496,17 +4461,14 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "active": {
-                    "type": "boolean",
-                    "default": true
+                    "type": "boolean"
                   },
                   "label": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "tourId": {
                     "type": "string",
@@ -4660,8 +4622,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "channelId": {
                     "anyOf": [
@@ -4673,8 +4634,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "passengerType": {
                     "enum": [
@@ -4692,14 +4652,12 @@
                   "singleSupplement": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 100000000000,
-                    "default": 0
+                    "maximum": 100000000000
                   },
                   "minPassengers": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 10000,
-                    "default": 1
+                    "maximum": 10000
                   },
                   "validFrom": {
                     "anyOf": [
@@ -4710,8 +4668,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "validUntil": {
                     "anyOf": [
@@ -4722,17 +4679,14 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "active": {
-                    "type": "boolean",
-                    "default": true
+                    "type": "boolean"
                   },
                   "label": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "id": {
                     "type": "string",
@@ -6851,8 +6805,7 @@
                             {
                               "type": "null"
                             }
-                          ],
-                          "default": null
+                          ]
                         },
                         "firstName": {
                           "type": "string",
@@ -6861,8 +6814,7 @@
                         },
                         "lastName": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "passengerType": {
                           "enum": [
@@ -6870,12 +6822,10 @@
                             "child",
                             "infant"
                           ],
-                          "type": "string",
-                          "default": "adult"
+                          "type": "string"
                         },
                         "singleRoom": {
-                          "type": "boolean",
-                          "default": false
+                          "type": "boolean"
                         },
                         "email": {
                           "anyOf": [
@@ -6886,13 +6836,11 @@
                             {
                               "const": ""
                             }
-                          ],
-                          "default": ""
+                          ]
                         },
                         "phone": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "birthDate": {
                           "anyOf": [
@@ -6903,23 +6851,19 @@
                             {
                               "type": "null"
                             }
-                          ],
-                          "default": null
+                          ]
                         },
                         "nationality": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "documentType": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "documentNumber": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "documentExpiry": {
                           "anyOf": [
@@ -6930,23 +6874,19 @@
                             {
                               "type": "null"
                             }
-                          ],
-                          "default": null
+                          ]
                         },
                         "emergencyContact": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "specialRequirements": {
                           "type": "string",
-                          "maxLength": 5000,
-                          "default": ""
+                          "maxLength": 5000
                         },
                         "dietaryRequirements": {
                           "type": "string",
-                          "maxLength": 5000,
-                          "default": ""
+                          "maxLength": 5000
                         }
                       },
                       "required": [
@@ -8280,8 +8220,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "firstName": {
                     "type": "string",
@@ -8290,8 +8229,7 @@
                   },
                   "lastName": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "passengerType": {
                     "enum": [
@@ -8299,12 +8237,10 @@
                       "child",
                       "infant"
                     ],
-                    "type": "string",
-                    "default": "adult"
+                    "type": "string"
                   },
                   "singleRoom": {
-                    "type": "boolean",
-                    "default": false
+                    "type": "boolean"
                   },
                   "email": {
                     "anyOf": [
@@ -8315,13 +8251,11 @@
                       {
                         "const": ""
                       }
-                    ],
-                    "default": ""
+                    ]
                   },
                   "phone": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "birthDate": {
                     "anyOf": [
@@ -8332,23 +8266,19 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "nationality": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "documentType": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "documentNumber": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "documentExpiry": {
                     "anyOf": [
@@ -8359,23 +8289,19 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "emergencyContact": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "specialRequirements": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "dietaryRequirements": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "bookingId": {
                     "type": "string",
@@ -8564,8 +8490,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "firstName": {
                     "type": "string",
@@ -8574,8 +8499,7 @@
                   },
                   "lastName": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "passengerType": {
                     "enum": [
@@ -8583,12 +8507,10 @@
                       "child",
                       "infant"
                     ],
-                    "type": "string",
-                    "default": "adult"
+                    "type": "string"
                   },
                   "singleRoom": {
-                    "type": "boolean",
-                    "default": false
+                    "type": "boolean"
                   },
                   "email": {
                     "anyOf": [
@@ -8599,13 +8521,11 @@
                       {
                         "const": ""
                       }
-                    ],
-                    "default": ""
+                    ]
                   },
                   "phone": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "birthDate": {
                     "anyOf": [
@@ -8616,23 +8536,19 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "nationality": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "documentType": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "documentNumber": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "documentExpiry": {
                     "anyOf": [
@@ -8643,23 +8559,19 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "emergencyContact": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "specialRequirements": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "dietaryRequirements": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "id": {
                     "type": "string",
@@ -10363,12 +10275,10 @@
                       "post",
                       "incident"
                     ],
-                    "type": "string",
-                    "default": "preparation"
+                    "type": "string"
                   },
                   "required": {
-                    "type": "boolean",
-                    "default": false
+                    "type": "boolean"
                   },
                   "assigneeUserId": {
                     "anyOf": [
@@ -10380,8 +10290,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "dueAt": {
                     "anyOf": [
@@ -10393,13 +10302,11 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "departureId": {
                     "type": "string",
@@ -10685,12 +10592,10 @@
                       "post",
                       "incident"
                     ],
-                    "type": "string",
-                    "default": "preparation"
+                    "type": "string"
                   },
                   "required": {
-                    "type": "boolean",
-                    "default": false
+                    "type": "boolean"
                   },
                   "assigneeUserId": {
                     "anyOf": [
@@ -10702,8 +10607,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "dueAt": {
                     "anyOf": [
@@ -10715,13 +10619,11 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "id": {
                     "type": "string",
@@ -11107,8 +11009,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "capacity": {
                     "anyOf": [
@@ -11120,8 +11021,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "skills": {
                     "type": "array",
@@ -11130,8 +11030,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 100
-                    },
-                    "default": []
+                    }
                   },
                   "languages": {
                     "type": "array",
@@ -11140,13 +11039,11 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 100
-                    },
-                    "default": []
+                    }
                   },
                   "license": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "costRate": {
                     "anyOf": [
@@ -11158,8 +11055,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "currency": {
                     "anyOf": [
@@ -11170,8 +11066,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "status": {
                     "enum": [
@@ -11179,13 +11074,11 @@
                       "blocked",
                       "inactive"
                     ],
-                    "type": "string",
-                    "default": "active"
+                    "type": "string"
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   }
                 },
                 "required": [
@@ -11361,8 +11254,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "capacity": {
                     "anyOf": [
@@ -11374,8 +11266,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "skills": {
                     "type": "array",
@@ -11384,8 +11275,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 100
-                    },
-                    "default": []
+                    }
                   },
                   "languages": {
                     "type": "array",
@@ -11394,13 +11284,11 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 100
-                    },
-                    "default": []
+                    }
                   },
                   "license": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "costRate": {
                     "anyOf": [
@@ -11412,8 +11300,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "currency": {
                     "anyOf": [
@@ -11424,8 +11311,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "status": {
                     "enum": [
@@ -11433,13 +11319,11 @@
                       "blocked",
                       "inactive"
                     ],
-                    "type": "string",
-                    "default": "active"
+                    "type": "string"
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "id": {
                     "type": "string",
@@ -12259,8 +12143,7 @@
                   },
                   "type": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "companyId": {
                     "anyOf": [
@@ -12272,13 +12155,11 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "contactName": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "email": {
                     "anyOf": [
@@ -12289,28 +12170,23 @@
                       {
                         "const": ""
                       }
-                    ],
-                    "default": ""
+                    ]
                   },
                   "phone": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "serviceArea": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "contractReference": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "paymentTerms": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "currency": {
                     "anyOf": [
@@ -12321,8 +12197,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "rating": {
                     "anyOf": [
@@ -12334,13 +12209,11 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   }
                 },
                 "required": [
@@ -12481,8 +12354,7 @@
                   },
                   "type": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "companyId": {
                     "anyOf": [
@@ -12494,13 +12366,11 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "contactName": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "email": {
                     "anyOf": [
@@ -12511,28 +12381,23 @@
                       {
                         "const": ""
                       }
-                    ],
-                    "default": ""
+                    ]
                   },
                   "phone": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "serviceArea": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "contractReference": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "paymentTerms": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "currency": {
                     "anyOf": [
@@ -12543,8 +12408,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "rating": {
                     "anyOf": [
@@ -12556,13 +12420,11 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "id": {
                     "type": "string",
@@ -12862,8 +12724,7 @@
                       "fees",
                       "other"
                     ],
-                    "type": "string",
-                    "default": "other"
+                    "type": "string"
                   },
                   "unit": {
                     "enum": [
@@ -12873,8 +12734,7 @@
                       "per_night",
                       "per_unit"
                     ],
-                    "type": "string",
-                    "default": "per_person"
+                    "type": "string"
                   },
                   "unitCost": {
                     "type": "integer",
@@ -12895,17 +12755,14 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "active": {
-                    "type": "boolean",
-                    "default": true
+                    "type": "boolean"
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "supplierId": {
                     "type": "string",
@@ -13045,8 +12902,7 @@
                       "fees",
                       "other"
                     ],
-                    "type": "string",
-                    "default": "other"
+                    "type": "string"
                   },
                   "unit": {
                     "enum": [
@@ -13056,8 +12912,7 @@
                       "per_night",
                       "per_unit"
                     ],
-                    "type": "string",
-                    "default": "per_person"
+                    "type": "string"
                   },
                   "unitCost": {
                     "type": "integer",
@@ -13078,17 +12933,14 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "active": {
-                    "type": "boolean",
-                    "default": true
+                    "type": "boolean"
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "id": {
                     "type": "string",
@@ -14999,23 +14851,19 @@
                       "website",
                       "api"
                     ],
-                    "type": "string",
-                    "default": "api"
+                    "type": "string"
                   },
                   "commissionPercent": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 100,
-                    "default": 0
+                    "maximum": 100
                   },
                   "active": {
-                    "type": "boolean",
-                    "default": true
+                    "type": "boolean"
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   }
                 },
                 "required": [
@@ -15113,23 +14961,19 @@
                       "website",
                       "api"
                     ],
-                    "type": "string",
-                    "default": "api"
+                    "type": "string"
                   },
                   "commissionPercent": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 100,
-                    "default": 0
+                    "maximum": 100
                   },
                   "active": {
-                    "type": "boolean",
-                    "default": true
+                    "type": "boolean"
                   },
                   "notes": {
                     "type": "string",
-                    "maxLength": 5000,
-                    "default": ""
+                    "maxLength": 5000
                   },
                   "id": {
                     "type": "string",

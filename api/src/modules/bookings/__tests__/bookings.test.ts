@@ -194,6 +194,32 @@ describe('bookings', () => {
     });
   });
 
+  it('keeps what an edit of a passenger does not send, and so the price', async () => {
+    const client = clientAs(newOrg());
+    const { departure } = await openDeparture(client, 3);
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      passengers: [
+        { firstName: 'Anu', lastName: 'Bat', passengerType: 'child', nationality: 'MN' },
+      ],
+    });
+
+    const { passengers } = await client.bookings.get({ id: booking.id });
+
+    await expect(
+      client.passengers.update({ id: passengers[0]?.id ?? '', phone: '99112233' }),
+    ).resolves.toMatchObject({
+      phone: '99112233',
+      lastName: 'Bat',
+      passengerType: 'child',
+      nationality: 'MN',
+    });
+    await expect(client.bookings.get({ id: booking.id })).resolves.toMatchObject({
+      totalAmount: 600_000,
+    });
+  });
+
   it('works out the refund from the cancellation policy', async () => {
     const client = clientAs(newOrg());
     const { departure } = await openDeparture(client, 5, 10);

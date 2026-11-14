@@ -111,6 +111,10 @@ export const createBooking = async (tx: Tx, member: PluginMember, input: CreateI
 
   const price = await quote(tx, tour.id, {
     ...input,
+    passengers: input.passengers.map((passenger) => ({
+      passengerType: passenger.passengerType ?? 'adult',
+      singleRoom: passenger.singleRoom ?? false,
+    })),
     commissionPercent: input.commissionPercent ?? sale?.commissionPercent ?? 0,
     departureId: departure.id,
     startDate: departure.startDate,

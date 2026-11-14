@@ -1323,8 +1323,7 @@
                             {
                               "type": "null"
                             }
-                          ],
-                          "default": null
+                          ]
                         },
                         "firstName": {
                           "type": "string",
@@ -1333,8 +1332,7 @@
                         },
                         "lastName": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "passengerType": {
                           "enum": [
@@ -1342,12 +1340,10 @@
                             "child",
                             "infant"
                           ],
-                          "type": "string",
-                          "default": "adult"
+                          "type": "string"
                         },
                         "singleRoom": {
-                          "type": "boolean",
-                          "default": false
+                          "type": "boolean"
                         },
                         "email": {
                           "anyOf": [
@@ -1358,13 +1354,11 @@
                             {
                               "const": ""
                             }
-                          ],
-                          "default": ""
+                          ]
                         },
                         "phone": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "birthDate": {
                           "anyOf": [
@@ -1375,23 +1369,19 @@
                             {
                               "type": "null"
                             }
-                          ],
-                          "default": null
+                          ]
                         },
                         "nationality": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "documentType": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "documentNumber": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "documentExpiry": {
                           "anyOf": [
@@ -1402,23 +1392,19 @@
                             {
                               "type": "null"
                             }
-                          ],
-                          "default": null
+                          ]
                         },
                         "emergencyContact": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "specialRequirements": {
                           "type": "string",
-                          "maxLength": 5000,
-                          "default": ""
+                          "maxLength": 5000
                         },
                         "dietaryRequirements": {
                           "type": "string",
-                          "maxLength": 5000,
-                          "default": ""
+                          "maxLength": 5000
                         }
                       },
                       "required": [
@@ -1816,8 +1802,7 @@
                             {
                               "type": "null"
                             }
-                          ],
-                          "default": null
+                          ]
                         },
                         "firstName": {
                           "type": "string",
@@ -1826,8 +1811,7 @@
                         },
                         "lastName": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "passengerType": {
                           "enum": [
@@ -1835,12 +1819,10 @@
                             "child",
                             "infant"
                           ],
-                          "type": "string",
-                          "default": "adult"
+                          "type": "string"
                         },
                         "singleRoom": {
-                          "type": "boolean",
-                          "default": false
+                          "type": "boolean"
                         },
                         "email": {
                           "anyOf": [
@@ -1851,13 +1833,11 @@
                             {
                               "const": ""
                             }
-                          ],
-                          "default": ""
+                          ]
                         },
                         "phone": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "birthDate": {
                           "anyOf": [
@@ -1868,23 +1848,19 @@
                             {
                               "type": "null"
                             }
-                          ],
-                          "default": null
+                          ]
                         },
                         "nationality": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "documentType": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "documentNumber": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "documentExpiry": {
                           "anyOf": [
@@ -1895,23 +1871,19 @@
                             {
                               "type": "null"
                             }
-                          ],
-                          "default": null
+                          ]
                         },
                         "emergencyContact": {
                           "type": "string",
-                          "maxLength": 200,
-                          "default": ""
+                          "maxLength": 200
                         },
                         "specialRequirements": {
                           "type": "string",
-                          "maxLength": 5000,
-                          "default": ""
+                          "maxLength": 5000
                         },
                         "dietaryRequirements": {
                           "type": "string",
-                          "maxLength": 5000,
-                          "default": ""
+                          "maxLength": 5000
                         }
                       },
                       "required": [

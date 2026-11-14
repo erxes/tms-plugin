@@ -23,11 +23,11 @@ export const Departure = createSelectSchema(departures).omit({ orgId: true }).ex
 const Schedule = z.object({
   startDate: Day,
   endDate: Day.optional(),
-  departureTime: TimeOfDay.nullable().default(null),
-  returnTime: TimeOfDay.nullable().default(null),
-  minParticipants: z.int().min(1).max(10_000).default(1),
-  bookingCutoff: z.coerce.date().nullable().default(null),
-  notes: Text.default(''),
+  departureTime: TimeOfDay.nullable().optional(),
+  returnTime: TimeOfDay.nullable().optional(),
+  minParticipants: z.int().min(1).max(10_000).optional(),
+  bookingCutoff: z.coerce.date().nullable().optional(),
+  notes: Text.optional(),
 });
 
 const addDays = (day: string, days: number) => {

@@ -15,12 +15,12 @@ const Task = createSelectSchema(tasks).omit({ orgId: true });
 
 const Fields = z.object({
   title: Name,
-  kind: z.enum(TASK_KINDS).default('preparation'),
+  kind: z.enum(TASK_KINDS).optional(),
   /** Part of the readiness checklist: the departure can't be marked ready until it's done. */
-  required: z.boolean().default(false),
-  assigneeUserId: Id.nullable().default(null),
-  dueAt: z.coerce.date().nullable().default(null),
-  notes: Text.default(''),
+  required: z.boolean().optional(),
+  assigneeUserId: Id.nullable().optional(),
+  dueAt: z.coerce.date().nullable().optional(),
+  notes: Text.optional(),
 });
 
 /** The checklist a new departure usually starts with. */

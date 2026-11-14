@@ -15,16 +15,16 @@ const { orgId, ...columns } = getTableColumns(priceRules);
 const PriceRule = createSelectSchema(priceRules).omit({ orgId: true });
 
 const Fields = z.object({
-  departureId: Id.nullable().default(null),
-  channelId: Id.nullable().default(null),
+  departureId: Id.nullable().optional(),
+  channelId: Id.nullable().optional(),
   passengerType: z.enum(PASSENGER_TYPES),
   amount: Money,
-  singleSupplement: Money.default(0),
-  minPassengers: z.int().min(1).max(10_000).default(1),
-  validFrom: Day.nullable().default(null),
-  validUntil: Day.nullable().default(null),
-  active: z.boolean().default(true),
-  label: Short.default(''),
+  singleSupplement: Money.optional(),
+  minPassengers: z.int().min(1).max(10_000).optional(),
+  validFrom: Day.nullable().optional(),
+  validUntil: Day.nullable().optional(),
+  active: z.boolean().optional(),
+  label: Short.optional(),
 });
 
 export const PassengerMix = z

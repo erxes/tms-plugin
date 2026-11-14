@@ -160,4 +160,56 @@ describe('resources, suppliers and costing', () => {
       viewer.reports.profitability({ from: daysFromNow(0), to: daysFromNow(30) }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
+
+  it('changes only what an edit of a resource, a supplier, a service or a task sends', async () => {
+    const client = clientAs(newOrg());
+    const { departure } = await openDeparture(client, 10);
+
+    const guide = await client.resources.create({
+      type: 'guide',
+      name: 'Bold',
+      languages: ['en', 'mn'],
+      costRate: 80_000,
+      currency: 'MNT',
+    });
+
+    await expect(
+      client.resources.update({ id: guide.id, status: 'inactive' }),
+    ).resolves.toMatchObject({ languages: ['en', 'mn'], costRate: 80_000, currency: 'MNT' });
+
+    const supplier = await client.suppliers.create({
+      name: 'Gobi Camp',
+      type: 'accommodation',
+      phone: '70110000',
+      rating: 4,
+    });
+
+    await expect(
+      client.suppliers.update({ id: supplier.id, contactName: 'Saraa' }),
+    ).resolves.toMatchObject({ type: 'accommodation', phone: '70110000', rating: 4 });
+
+    const service = await client.suppliers.addService({
+      supplierId: supplier.id,
+      name: 'Ger night',
+      category: 'accommodation',
+      unit: 'per_night',
+      unitCost: 100_000,
+      currency: 'MNT',
+    });
+
+    await expect(
+      client.suppliers.updateService({ id: service.id, unitCost: 120_000 }),
+    ).resolves.toMatchObject({ unitCost: 120_000, category: 'accommodation', unit: 'per_night' });
+
+    const task = await client.tasks.create({
+      departureId: departure.id,
+      title: 'Brief the driver',
+      kind: 'during',
+      required: true,
+    });
+
+    await expect(
+      client.tasks.update({ id: task.id, status: 'in_progress' }),
+    ).resolves.toMatchObject({ status: 'in_progress', kind: 'during', required: true });
+  });
 });

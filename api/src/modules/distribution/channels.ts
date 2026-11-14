@@ -13,10 +13,10 @@ const Channel = createSelectSchema(channels).omit({ orgId: true });
 
 const Fields = z.object({
   name: Name,
-  kind: z.enum(BOOKING_CHANNELS).default('api'),
-  commissionPercent: Percent.default(0),
-  active: z.boolean().default(true),
-  notes: Text.default(''),
+  kind: z.enum(BOOKING_CHANNELS).optional(),
+  commissionPercent: Percent.optional(),
+  active: z.boolean().optional(),
+  notes: Text.optional(),
 });
 
 const NAME_INDEX = 'tms_channels_org_name_key';

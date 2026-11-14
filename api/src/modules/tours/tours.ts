@@ -36,18 +36,18 @@ export const Tour = createSelectSchema(tours, { cancellationPolicy: Cancellation
 const Fields = z.object({
   code: z.string().trim().min(1).max(40),
   name: Name,
-  category: Short.default(''),
-  destination: Short.default(''),
-  tourType: Short.default(''),
+  category: Short.optional(),
+  destination: Short.optional(),
+  tourType: Short.optional(),
   durationDays: z.int().min(1).max(365),
-  description: Text.default(''),
-  difficulty: Short.default(''),
-  minGroupSize: z.int().min(1).max(10_000).default(1),
-  maxGroupSize: z.int().min(1).max(10_000).nullable().default(null),
-  included: Tags.default([]),
-  excluded: Tags.default([]),
+  description: Text.optional(),
+  difficulty: Short.optional(),
+  minGroupSize: z.int().min(1).max(10_000).optional(),
+  maxGroupSize: z.int().min(1).max(10_000).nullable().optional(),
+  included: Tags.optional(),
+  excluded: Tags.optional(),
   currency: Currency,
-  cancellationPolicy: CancellationPolicy.default([]),
+  cancellationPolicy: CancellationPolicy.optional(),
 });
 
 /** Postgres's 23505 on the code index becomes TOUR_CODE_TAKEN. */
