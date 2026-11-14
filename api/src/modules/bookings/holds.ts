@@ -137,19 +137,19 @@ export const resizeHold = async (tx: Tx, hold: HoldRow, seats: number) => {
   await tx.update(holds).set({ seats }).where(eq(holds.id, hold.id));
 };
 
+export const HoldInput = z.object({
+  departureId: Id,
+  seats: z.int().min(1).max(1000),
+  minutes: z
+    .int()
+    .min(1)
+    .max(60 * 24 * 14)
+    .optional(),
+  idempotencyKey: IdempotencyKey.optional(),
+});
+
 const create = writes(PERMISSIONS.bookingManage)
-  .input(
-    z.object({
-      departureId: Id,
-      seats: z.int().min(1).max(1000),
-      minutes: z
-        .int()
-        .min(1)
-        .max(60 * 24 * 14)
-        .optional(),
-      idempotencyKey: IdempotencyKey.optional(),
-    }),
-  )
+  .input(HoldInput)
   .output(Hold)
   .handler(async ({ input, context: { tx, member } }) => shown(await placeHold(tx, member, input)));
 
