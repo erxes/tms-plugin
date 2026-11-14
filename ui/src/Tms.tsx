@@ -5,6 +5,7 @@ import {
   IconLayoutDashboard,
   IconMap2,
   IconSettings,
+  IconShare,
   IconTicket,
   IconUsersGroup,
 } from '@tabler/icons-react';
@@ -25,6 +26,7 @@ const NAV = [
   { name: 'Bookings', path: 'bookings', icon: IconTicket, action: 'tms.booking.view' },
   { name: 'Resources', path: 'resources', icon: IconUsersGroup, action: 'tms.tour.view' },
   { name: 'Suppliers', path: 'suppliers', icon: IconBuildingStore, action: 'tms.tour.view' },
+  { name: 'Channels', path: 'channels', icon: IconShare, action: 'tms.tour.view' },
   { name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' },
 ] as const satisfies { name: string; path: string; icon: ComponentType; action: Action }[];
 
@@ -73,6 +75,11 @@ const ROUTES: { path: string; action: Action; Component: ComponentType }[] = [
     path: 'suppliers',
     action: 'tms.tour.view',
     Component: page(() => import('./suppliers/SuppliersPage.tsx'), 'SuppliersPage'),
+  },
+  {
+    path: 'channels',
+    action: 'tms.tour.view',
+    Component: page(() => import('./channels/ChannelsPage.tsx'), 'ChannelsPage'),
   },
   {
     path: 'reports',

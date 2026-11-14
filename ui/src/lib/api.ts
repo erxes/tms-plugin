@@ -17,3 +17,9 @@ export type BookingDetail = Outputs['bookings']['get'];
 export type Resource = Outputs['resources']['list'][number];
 
 export type Supplier = Outputs['suppliers']['list'][number];
+
+export type Channel = Outputs['channels']['list'][number];
+
+export type Listing = Outputs['listings']['list'][number];
+
+export type ApiKey = Outputs['apiKeys']['list'][number];

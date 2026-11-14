@@ -73,6 +73,13 @@ export const SERVICE_UNITS = [
   'per_unit',
 ] as const satisfies NonNullable<Inputs['suppliers']['addService']['unit']>[];
 
+export const API_SCOPES = [
+  'catalog:read',
+  'bookings:read',
+  'bookings:write',
+  'bookings:confirm',
+] as const satisfies Inputs['apiKeys']['create']['scopes'][number][];
+
 /** Narrows a form's string to one of `options`, or the first one. */
 export const oneOf = <T extends string>(options: readonly [T, ...T[]], value: string): T =>
   options.find((option) => option === value) ?? options[0];
