@@ -4,7 +4,7 @@ import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { departures, tours } from '#/db/schema/catalog.ts';
 import { costs, tasks } from '#/db/schema/operations.ts';
-import { bookings, SEAT_TAKING } from '#/db/schema/sales.ts';
+import { bookings, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { reads } from '#/orpc.ts';
 import { seatCounts } from '../departures/capacity.ts';
 import { Day, Id } from '../shared.ts';

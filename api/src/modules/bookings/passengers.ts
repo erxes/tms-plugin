@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
-import { passengers } from '#/db/schema/sales.ts';
+import { passengers } from '#/db/schema/bookings.ts';
 import { writes } from '#/orpc.ts';
 import { assertSeats, lockDeparture } from '../departures/capacity.ts';
 import { conflict, found, Id } from '../shared.ts';

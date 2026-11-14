@@ -5,7 +5,7 @@ import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { DEPARTURE_STATUSES, departures, itineraries } from '#/db/schema/catalog.ts';
-import { bookings, holds } from '#/db/schema/sales.ts';
+import { bookings, holds } from '#/db/schema/bookings.ts';
 import { reads, writes } from '#/orpc.ts';
 import { conflict, Day, escapeLike, found, Id, Text, TimeOfDay } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';

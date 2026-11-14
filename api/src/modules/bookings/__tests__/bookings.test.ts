@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
-import { holds } from '#/db/schema/sales.ts';
+import { holds } from '#/db/schema/bookings.ts';
 import { ALL, clientAs, eventsOf, newOrg, openDeparture, people } from '#/test/helpers.ts';
 
 const soldOut = { code: 'CONFLICT', data: { code: 'SOLD_OUT' } };

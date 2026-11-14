@@ -1,7 +1,7 @@
 import { and, eq, isNull, or } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { PASSENGER_TYPES, priceRules } from '#/db/schema/catalog.ts';
-import type { PriceSnapshot } from '#/db/schema/sales.ts';
+import type { PriceSnapshot } from '#/db/schema/bookings.ts';
 import { conflict } from '../shared.ts';
 
 type PassengerType = (typeof PASSENGER_TYPES)[number];

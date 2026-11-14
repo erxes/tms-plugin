@@ -4,7 +4,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { departures, tours } from '#/db/schema/catalog.ts';
-import { BOOKING_STATUSES, bookings, payments } from '#/db/schema/sales.ts';
+import { BOOKING_STATUSES, bookings, payments } from '#/db/schema/bookings.ts';
 import { reads, writes } from '#/orpc.ts';
 import { conflict, escapeLike, found, Id, Money, Page, pageOf, Short, Text } from '../shared.ts';
 import { isLive, loadHold } from './holds.ts';

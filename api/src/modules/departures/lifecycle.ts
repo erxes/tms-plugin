@@ -6,7 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import { publishEvent, recordAudit } from '#/db/outbox.ts';
 import type { DEPARTURE_STATUSES } from '#/db/schema/catalog.ts';
 import { departures } from '#/db/schema/catalog.ts';
-import { bookings, holds } from '#/db/schema/sales.ts';
+import { bookings, holds } from '#/db/schema/bookings.ts';
 import { writes } from '#/orpc.ts';
 import { cancelBookings } from '../bookings/lifecycle.ts';
 import { bookingColumns } from '../bookings/model.ts';

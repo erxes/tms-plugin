@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { PASSENGER_TYPES } from '#/db/schema/catalog.ts';
-import { bookings, passengers } from '#/db/schema/sales.ts';
+import { bookings, passengers } from '#/db/schema/bookings.ts';
 import { PriceSnapshot } from '../pricing/rules.ts';
 import { quote } from '../pricing/quote.ts';
 import { CancellationPolicy, Day, found, Short, Text } from '../shared.ts';

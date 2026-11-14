@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { core, PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
-import { bookings, payments } from '#/db/schema/sales.ts';
+import { bookings, payments } from '#/db/schema/bookings.ts';
 import { callsCore } from '#/orpc.ts';
 import { conflict, found, Id, Money } from '../shared.ts';
 import { lockBooking } from './model.ts';

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
-import { BOOKING_CHANNELS, bookings, passengers } from '#/db/schema/sales.ts';
+import { BOOKING_CHANNELS, bookings, passengers } from '#/db/schema/bookings.ts';
 import { writes } from '#/orpc.ts';
 import { assertOnSale, type DepartureRow, lockDeparture } from '../departures/capacity.ts';
 import { quote } from '../pricing/quote.ts';

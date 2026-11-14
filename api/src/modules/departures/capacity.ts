@@ -1,7 +1,7 @@
 import { and, count, eq, getTableColumns, gt, inArray, ne, sql, sum } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { departures } from '#/db/schema/catalog.ts';
-import { bookings, holds, passengers, SEAT_TAKING } from '#/db/schema/sales.ts';
+import { bookings, holds, passengers, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { conflict, found } from '../shared.ts';
 
 // Seats are never stored as counters. A departure's taken seats are its

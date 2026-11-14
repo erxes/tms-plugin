@@ -5,7 +5,7 @@ import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent, recordAudit } from '#/db/outbox.ts';
 import type { CancellationTier } from '#/db/schema/catalog.ts';
-import { bookings, holds, passengers } from '#/db/schema/sales.ts';
+import { bookings, holds, passengers } from '#/db/schema/bookings.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { writes } from '#/orpc.ts';
 import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity.ts';

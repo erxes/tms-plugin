@@ -5,7 +5,7 @@ import type { Tx } from '#/db/client.ts';
 import { recordAudit } from '#/db/outbox.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { assignments, resources, tasks } from '#/db/schema/operations.ts';
-import { ATTENDANCE, bookings, passengers, SEAT_TAKING } from '#/db/schema/sales.ts';
+import { ATTENDANCE, bookings, passengers, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { reads, writes } from '#/orpc.ts';
 import { Passenger, passengerColumns, visible } from '../bookings/model.ts';
 import { lockDeparture } from '../departures/capacity.ts';

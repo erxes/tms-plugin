@@ -73,13 +73,18 @@ after which the line is final. A departure's cost is each line's actual where
 recorded and its plan otherwise; margin is revenue less commission and cost.
 Reports are operational. The ledger belongs to accounting.
 
+## Out of scope
+
+TMS doesn't use the PMS or sales plugins. Accommodation is a supplier
+service, costed per departure, and itinerary days describe it as text. TMS
+does no room inventory and no reservations. Bookings are TMS's own, with no
+deals or pipelines. TMS also has no distribution module: a booking records its
+channel, but no OTA listings, channel prices or allocations exist.
+
 ## Not built yet
 
-- Distribution channels (OTA listings, channel prices and allocations).
 - A public API for the Booking Engine and websites. Core can't yet tell a
   public request's organisation; when it can, the same services behind
   `holds.*` and `bookings.*` serve it. A customer app can use core's customer
   sign-in (`customerApp` in the manifest, `verifyCustomerToken`).
-- PMS accommodation: itinerary days describe accommodation as text; room
-  holds will go through the PMS plugin's API.
 - Waitlists, guide language and qualification checks, accounting export.
