@@ -16,7 +16,7 @@ and the rules the code enforces.
 | Payment plugin                                | Core invoices (`payments:write`). TMS stores which invoice is for which booking (`tms_payments`); core's `core.payment.*` events keep the booking's paid and refunded totals current. Refunds go through core.                                                |
 | Versioned events with an outbox               | `core_publish_event()` in the same transaction as the change: core's event stream is the outbox. Its envelope gives id, type, org, time, actor and entity; booking events name the customer, so they reach the customer's timeline, automations and webhooks. |
 | Audit log                                     | `core_record_audit()` for cancellations, approvals, readiness and settings.                                                                                                                                                                                   |
-| REST `/tms/v1/...`                            | oRPC procedures at `/api/rpc/<group>/<name>`, typed end to end, with `api/openapi.json` as the contract. Members call them with a core session token.                                                                                                         |
+| REST `/tms/v1/...`                            | oRPC procedures at `/api/rpc/<group>/<name>`, typed end to end, with `api/openapi.json` as the contract. Members call them with a core session token. Sales channels call the REST API at `/api/v1` with an API key; `api/openapi.v1.json` is its contract.   |
 | Decimal money                                 | Integers in the currency's smallest unit, as core does. A tour sells in one currency; cost lines keep their own currency and the exchange rate used.                                                                                                          |
 | Itinerary and ItineraryVersion                | One table, one row per version. A published version never changes; a departure keeps the version it runs.                                                                                                                                                     |
 | Departure status `Scheduled`, `Full`          | `draft` serves as scheduled; full is computed (`soldOut`), never stored.                                                                                                                                                                                      |
@@ -52,6 +52,38 @@ Cancelling works out the refund due from the booking's copy of the
 cancellation policy: the first tier whose `daysBefore` the cancellation
 reaches.
 
+## Sales channels
+
+A channel (`tms_channels`) is an agent, website or API partner that sells
+tours. It sells only what is listed for it (`tms_channel_listings`): a tour,
+or one departure, whose own listing replaces the tour's. A listing can set an
+allocation (the most seats the channel may hold and sell on a departure), a
+cutoff in days before the start, a commission and the channel's own product
+id. An allocation is a cap, not a reserve: the office can still sell those
+seats. A price rule may belong to one channel; it wins over the general rule.
+A booking records its channel, and the channel's commission is on its price.
+
+`tms.channel.manage` edits channels and keys; `tms.channel.publish` decides
+what a channel sells. A switched-off channel sells nothing and its keys stop.
+
+## Public API
+
+`/api/v1` is REST for channels: tours, departures, availability, quotes,
+capacity holds and bookings. A request carries an API key as a Bearer token.
+
+- A key (`tms_api_keys`) belongs to one channel. TMS keeps only its SHA-256
+  hash and shows the key once. The key names its organisation, so the lookup
+  runs under row-level security like every other query.
+- A key has scopes (`catalog:read`, `bookings:read`, `bookings:write`,
+  `bookings:confirm`) and may expire. Revoking it stops it at once.
+- A channel sees its published listings, and only the holds and bookings it
+  made: another channel's are a 404. Availability is the smaller of the seats
+  left and the allocation left.
+- An `idempotencyKey` is unique per channel. Confirming or cancelling twice
+  returns the same booking.
+- Events and audit rows of a channel's work have no actor; the payload names
+  the channel.
+
 ## Operations
 
 Confirmed is not ready. A departure is marked ready by operations once every
@@ -78,13 +110,12 @@ Reports are operational. The ledger belongs to accounting.
 TMS doesn't use the PMS or sales plugins. Accommodation is a supplier
 service, costed per departure, and itinerary days describe it as text. TMS
 does no room inventory and no reservations. Bookings are TMS's own, with no
-deals or pipelines. TMS also has no distribution module: a booking records its
-channel, but no OTA listings, channel prices or allocations exist.
+deals or pipelines. TMS pushes nothing to an OTA: a channel reads the catalog
+and books through the public API, or follows the `tms.*` events.
 
 ## Not built yet
 
-- A public API for the Booking Engine and websites. Core can't yet tell a
-  public request's organisation; when it can, the same services behind
-  `holds.*` and `bookings.*` serve it. A customer app can use core's customer
-  sign-in (`customerApp` in the manifest, `verifyCustomerToken`).
+- Rate limits on the public API, and serving its OpenAPI document at runtime.
+- A customer app. It can use core's customer sign-in (`customerApp` in the
+  manifest, `verifyCustomerToken`).
 - Waitlists, guide language and qualification checks, accounting export.
