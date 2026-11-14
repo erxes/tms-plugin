@@ -307,7 +307,7 @@ describe('reinstating', () => {
   it('brings a cancelled booking back on hold at the current price, if seats are left', async () => {
     const org = newOrg();
     const client = clientAs(org);
-    const { departure } = await openDeparture(client, 3);
+    const { departure } = await openDeparture(client, 4);
 
     const booking = await client.bookings.create({
       departureId: departure.id,
@@ -323,7 +323,7 @@ describe('reinstating', () => {
 
     const taker = await client.bookings.create({
       departureId: departure.id,
-      passengers: people(2),
+      passengers: people(3),
     });
 
     await expect(client.bookings.reinstate({ id: booking.id })).rejects.toMatchObject(soldOut);
@@ -338,7 +338,7 @@ describe('reinstating', () => {
     });
     await expect(client.departures.get({ id: departure.id })).resolves.toMatchObject({
       heldSeats: 2,
-      availableSeats: 1,
+      availableSeats: 2,
     });
     expect(
       (await eventsOf(org)).find((event) => event.type === 'tms.booking.reinstated'),
