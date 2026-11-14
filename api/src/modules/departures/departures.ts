@@ -183,7 +183,7 @@ const create = writes(PERMISSIONS.departureManage)
 const update = writes(PERMISSIONS.departureManage)
   .input(Schedule.partial().extend({ id: Id, itineraryId: Id.nullable().optional() }))
   .output(Departure)
-  .handler(async ({ input: { id, itineraryId, ...fields }, context: { tx } }) => {
+  .handler(async ({ input: { id, itineraryId, ...fields }, context: { tx, member } }) => {
     const departure = await lockDeparture(tx, id);
 
     if (['in_progress', 'completed', 'cancelled'].includes(departure.status)) {
@@ -209,6 +209,20 @@ const update = writes(PERMISSIONS.departureManage)
           : { itineraryId: await itineraryFor(tx, departure.tourId, itineraryId) }),
       })
       .where(eq(departures.id, id));
+    await publishEvent(tx, {
+      orgId: member.orgId,
+      type: 'tms.departure.updated',
+      entityType: 'departure',
+      entityId: id,
+      payload: {
+        departureId: id,
+        tourId: departure.tourId,
+        from: { startDate: departure.startDate, endDate: departure.endDate },
+        to: { startDate, endDate },
+        rescheduled: startDate !== departure.startDate || endDate !== departure.endDate,
+      },
+      actorUserId: member.userId,
+    });
 
     return loadDeparture(tx, id);
   });

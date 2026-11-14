@@ -5,6 +5,7 @@ import {
   auditOf,
   type Client,
   clientAs,
+  daysFromNow,
   eventsOf,
   newOrg,
   openDeparture,
@@ -238,5 +239,100 @@ describe('sales channels', () => {
       viewer.listings.save({ channelId: channel.id, tourId: tour.id }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(agency(client)).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('keeps the commission and kind of a channel that is switched off', async () => {
+    const client = clientAs(newOrg());
+    const channel = await agency(client, 12.5);
+
+    await expect(client.channels.update({ id: channel.id, active: false })).resolves.toMatchObject({
+      active: false,
+      kind: 'agent',
+      commissionPercent: 12.5,
+    });
+  });
+});
+
+describe('what the catalog and channels tell other systems', () => {
+  it('publishes tour and departure changes', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { tour, departure } = await openDeparture(client, 10, 30);
+
+    await client.tours.update({ id: tour.id, name: 'Gobi in four days' });
+    await client.departures.update({ id: departure.id, startDate: daysFromNow(40) });
+
+    const events = await eventsOf(org);
+
+    expect(events.find((event) => event.type === 'tms.tour.created')?.payload).toMatchObject({
+      tourId: tour.id,
+      code: tour.code,
+    });
+    expect(events.find((event) => event.type === 'tms.tour.updated')?.payload).toMatchObject({
+      tourId: tour.id,
+      name: 'Gobi in four days',
+      changed: ['name'],
+    });
+    expect(events.find((event) => event.type === 'tms.departure.updated')?.payload).toMatchObject({
+      departureId: departure.id,
+      rescheduled: true,
+      from: { startDate: departure.startDate },
+      to: { startDate: daysFromNow(40), endDate: daysFromNow(42) },
+    });
+  });
+
+  it('reports sales by channel, the office apart', async () => {
+    const client = clientAs(newOrg());
+    const { tour, departure } = await openDeparture(client, 10, 30);
+    const channel = await agency(client);
+
+    await client.listings.save({ channelId: channel.id, tourId: tour.id });
+
+    const book = async (channelId: string | null, seats: number) => {
+      const booking = await client.bookings.create({
+        departureId: departure.id,
+        channelId,
+        passengers: people(seats),
+      });
+
+      await client.bookings.confirm({ id: booking.id });
+
+      return booking;
+    };
+
+    await book(channel.id, 2);
+    await book(null, 1);
+    await client.bookings.cancel({ id: (await book(channel.id, 1)).id, reason: 'Sick' });
+
+    const report = await client.reports.channelSales({
+      from: daysFromNow(0),
+      to: daysFromNow(60),
+    });
+
+    expect(report).toEqual([
+      {
+        channelId: channel.id,
+        channelName: 'Nomad Agency',
+        channel: 'agent',
+        currency: 'MNT',
+        bookings: 1,
+        cancelled: 1,
+        revenue: 2_000_000,
+        commission: 200_000,
+      },
+      {
+        channelId: null,
+        channelName: null,
+        channel: 'direct',
+        currency: 'MNT',
+        bookings: 1,
+        cancelled: 0,
+        revenue: 1_000_000,
+        commission: 0,
+      },
+    ]);
+    await expect(
+      clientAs(newOrg()).reports.channelSales({ from: daysFromNow(0), to: daysFromNow(60) }),
+    ).resolves.toEqual([]);
   });
 });

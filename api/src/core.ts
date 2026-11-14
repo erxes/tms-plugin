@@ -53,8 +53,11 @@ const permission = (action: Permission, label: string, description?: string) => 
 
 /** What TMS publishes to core's event stream: automations and webhooks start from these. */
 const EVENTS = [
+  ['tms.tour.created', 'Tour created'],
+  ['tms.tour.updated', 'Tour changed'],
   ['tms.tour.published', 'Tour published'],
   ['tms.departure.created', 'Departure created'],
+  ['tms.departure.updated', 'Departure rescheduled or changed'],
   ['tms.departure.capacity_changed', 'Departure capacity changed'],
   ['tms.departure.cancelled', 'Departure cancelled'],
   ['tms.departure.started', 'Departure started'],
@@ -62,6 +65,7 @@ const EVENTS = [
   ['tms.booking.created', 'Tour booking created'],
   ['tms.booking.confirmed', 'Tour booking confirmed'],
   ['tms.booking.cancelled', 'Tour booking cancelled'],
+  ['tms.booking.reinstated', 'Tour booking reinstated'],
   ['tms.booking.paid', 'Tour booking paid'],
   ['tms.booking.passenger_added', 'Passenger added'],
   ['tms.booking.passenger_removed', 'Passenger removed'],

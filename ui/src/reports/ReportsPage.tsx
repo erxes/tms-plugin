@@ -5,13 +5,23 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RowLink } from '../components/Cells.tsx';
 import { type Column, DataList } from '../components/DataList.tsx';
-import { ErrorText, Field, Page, Stat } from '../components/Page.tsx';
+import { ErrorText, Field, Page, Section, Stat } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import type { Outputs } from '../lib/api.ts';
-import { day, isoDay, money } from '../lib/format.ts';
+import { day, isoDay, label, money } from '../lib/format.ts';
 import { orpc } from '../orpc.ts';
 
 type Row = Outputs['reports']['profitability'][number];
+
+type ChannelRow = Outputs['reports']['channelSales'][number];
+
+const CHANNEL_COLUMNS: Column<ChannelRow>[] = [
+  { header: 'Channel', cell: (row) => row.channelName ?? label(row.channel) },
+  { header: 'Bookings', cell: (row) => row.bookings },
+  { header: 'Cancelled', cell: (row) => row.cancelled },
+  { header: 'Revenue', cell: (row) => money(row.revenue, row.currency) },
+  { header: 'Commission', cell: (row) => money(row.commission, row.currency) },
+];
 
 const COLUMNS: Column<Row>[] = [
   {
@@ -69,6 +79,7 @@ export const ReportsPage = () => {
   const [range, setRange] = useState({ from: isoDay(-30), to: isoDay(60) });
   const report = useQuery(orpc.reports.profitability.queryOptions({ input: range }));
   const rows = report.data ?? [];
+  const channels = useQuery(orpc.reports.channelSales.queryOptions({ input: range }));
 
   return (
     <Page icon={IconChartBar} crumbs={[{ label: t('Reports') }]}>
@@ -99,6 +110,15 @@ export const ReportsPage = () => {
           columns={COLUMNS}
           empty={report.isPending ? t('Loading…') : t('No departures in this period')}
         />
+        <Section title={t('Sales by channel')}>
+          <ErrorText error={channels.error} />
+          <DataList
+            rows={channels.data ?? []}
+            rowKey={(row) => `${row.channelId ?? row.channel}|${row.currency}`}
+            columns={CHANNEL_COLUMNS}
+            empty={channels.isPending ? t('Loading…') : t('No bookings in this period')}
+          />
+        </Section>
       </div>
     </Page>
   );

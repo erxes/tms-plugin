@@ -1,8 +1,8 @@
-import { and, asc, count, eq, gte, inArray, lte, ne, type SQL, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, lte, ne, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { departures, tours } from '#/db/schema/catalog.ts';
+import { channels, departures, tours } from '#/db/schema/catalog.ts';
 import { costs, tasks } from '#/db/schema/operations.ts';
 import { bookings, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { reads } from '#/orpc.ts';
@@ -215,4 +215,55 @@ const overview = reads(PERMISSIONS.view)
     };
   });
 
-export const reportProcedures = { profitability, overview };
+const taking = sql`${bookings.status} in (${seatTaking})`;
+
+const channelSales = reads(PERMISSIONS.costView)
+  .input(Range)
+  .output(
+    z.array(
+      z.object({
+        channelId: z.string().nullable(),
+        channelName: z.string().nullable(),
+        channel: z.string(),
+        currency: z.string(),
+        bookings: z.int(),
+        cancelled: z.int(),
+        revenue: z.int(),
+        commission: z.int(),
+      }),
+    ),
+  )
+  .handler(async ({ input, context: { tx } }) => {
+    const revenue = sql<number>`coalesce(sum(${bookings.totalAmount}) filter (where ${taking}), 0)`;
+
+    return tx
+      .select({
+        channelId: bookings.channelId,
+        channelName: channels.name,
+        channel: bookings.channel,
+        currency: bookings.currency,
+        bookings: sql<number>`count(*) filter (where ${taking})`.mapWith(Number),
+        cancelled: sql<number>`count(*) filter (where ${bookings.status} = 'cancelled')`.mapWith(
+          Number,
+        ),
+        revenue: revenue.mapWith(Number),
+        commission:
+          sql<number>`coalesce(sum((${bookings.price}->>'commission')::bigint) filter (where ${taking}), 0)`.mapWith(
+            Number,
+          ),
+      })
+      .from(bookings)
+      .innerJoin(departures, eq(departures.id, bookings.departureId))
+      .leftJoin(channels, eq(channels.id, bookings.channelId))
+      .where(
+        and(
+          gte(departures.startDate, input.from),
+          lte(departures.startDate, input.to),
+          input.tourId ? eq(bookings.tourId, input.tourId) : undefined,
+        ),
+      )
+      .groupBy(bookings.channelId, channels.name, bookings.channel, bookings.currency)
+      .orderBy(desc(revenue), asc(bookings.channel));
+  });
+
+export const reportProcedures = { profitability, overview, channelSales };
