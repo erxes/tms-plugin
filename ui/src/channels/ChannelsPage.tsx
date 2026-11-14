@@ -111,7 +111,12 @@ const ChannelSheet = ({ channel, onClose }: { channel?: Channel; onClose: () => 
   const manage = can('tms.channel.manage');
 
   return (
-    <FormSheet open onClose={onClose} title={channel ? channel.name : t('New channel')}>
+    <FormSheet
+      open
+      wide={Boolean(channel)}
+      onClose={onClose}
+      title={channel ? channel.name : t('New channel')}
+    >
       <div className="flex flex-col gap-6">
         {channel && manage && <Switch channel={channel} />}
         {(manage || !channel) && (
