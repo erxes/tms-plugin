@@ -29,6 +29,9 @@ export const reads = (action: Permission) => base.use(inOrg(action, false));
 /** A change: like `reads`, and refused while the organisation is read-only. */
 export const writes = (action: Permission) => base.use(inOrg(action, true));
 
+/** Any signed-in member, with no transaction: for what the member may do. */
+export const signedIn = base;
+
 /**
  * A change that calls core: no transaction is open, so the handler runs its
  * own `withOrg` steps around the core call and a failed call rolls nothing back.

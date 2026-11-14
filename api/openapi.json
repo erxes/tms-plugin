@@ -14762,6 +14762,42 @@
           }
         }
       }
+    },
+    "/settings/me": {
+      "post": {
+        "operationId": "settings.me",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string"
+                    },
+                    "permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "readOnly": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "permissions",
+                    "readOnly"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

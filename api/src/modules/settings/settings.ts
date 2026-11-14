@@ -1,11 +1,11 @@
 import { getTableColumns, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { PERMISSIONS } from '#/core.ts';
+import { type Permission, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { recordAudit } from '#/db/outbox.ts';
 import { settings } from '#/db/schema/catalog.ts';
-import { reads, writes } from '#/orpc.ts';
+import { reads, signedIn, writes } from '#/orpc.ts';
 import { CancellationPolicy, Currency, found } from '../shared.ts';
 
 const {
@@ -87,4 +87,13 @@ const update = writes(PERMISSIONS.settingsManage)
     return found(saved, 'No settings');
   });
 
-export const settingsProcedures = { get, update };
+/** Who is signed in and which TMS actions they hold, so the UI hides what the API would refuse. */
+const me = signedIn
+  .output(z.object({ userId: z.string(), permissions: z.array(z.string()), readOnly: z.boolean() }))
+  .handler(({ context: { member } }) => ({
+    userId: member.userId,
+    permissions: Object.values(PERMISSIONS).filter((action: Permission) => member.can(action)),
+    readOnly: !member.canChange(),
+  }));
+
+export const settingsProcedures = { get, update, me };

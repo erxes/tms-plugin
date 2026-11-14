@@ -1,0 +1,78 @@
+import type { Inputs } from './api.ts';
+
+// The choices forms offer. `satisfies` ties each list to the API's input, so a
+// value the API drops fails the type check here.
+
+export const PASSENGER_TYPES = [
+  'adult',
+  'child',
+  'infant',
+] as const satisfies Inputs['prices']['create']['passengerType'][];
+
+export const BOOKING_CHANNELS = [
+  'direct',
+  'agent',
+  'website',
+  'api',
+] as const satisfies NonNullable<Inputs['bookings']['create']['channel']>[];
+
+export const BOOKING_STATUSES = [
+  'pending',
+  'on_hold',
+  'confirmed',
+  'in_progress',
+  'completed',
+  'cancelled',
+  'no_show',
+] as const satisfies NonNullable<Inputs['bookings']['list']['status']>[];
+
+export const DEPARTURE_STATUSES = [
+  'draft',
+  'open',
+  'closed',
+  'in_progress',
+  'completed',
+  'cancelled',
+] as const satisfies NonNullable<Inputs['departures']['list']['status']>[];
+
+export const RESOURCE_TYPES = [
+  'guide',
+  'driver',
+  'vehicle',
+  'equipment',
+  'staff',
+  'other',
+] as const satisfies Inputs['resources']['create']['type'][];
+
+export const RESOURCE_STATUSES = ['active', 'blocked', 'inactive'] as const satisfies NonNullable<
+  Inputs['resources']['create']['status']
+>[];
+
+export const TASK_KINDS = [
+  'preparation',
+  'during',
+  'post',
+  'incident',
+] as const satisfies NonNullable<Inputs['tasks']['create']['kind']>[];
+
+export const COST_CATEGORIES = [
+  'accommodation',
+  'transport',
+  'guide',
+  'meals',
+  'activity',
+  'fees',
+  'other',
+] as const satisfies NonNullable<Inputs['costs']['addPlanned']['category']>[];
+
+export const SERVICE_UNITS = [
+  'per_person',
+  'per_group',
+  'per_day',
+  'per_night',
+  'per_unit',
+] as const satisfies NonNullable<Inputs['suppliers']['addService']['unit']>[];
+
+/** Narrows a form's string to one of `options`, or the first one. */
+export const oneOf = <T extends string>(options: readonly [T, ...T[]], value: string): T =>
+  options.find((option) => option === value) ?? options[0];

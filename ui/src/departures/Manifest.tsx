@@ -1,0 +1,105 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Button } from 'erxes-ui';
+import { useTranslation } from 'react-i18next';
+import { type Column, DataList } from '../components/DataList.tsx';
+import { ErrorText } from '../components/Page.tsx';
+import { StatusBadge } from '../components/StatusBadge.tsx';
+import { useAccess } from '../lib/access.tsx';
+import type { Departure, Outputs } from '../lib/api.ts';
+import { fullName, label } from '../lib/format.ts';
+import { useAfterChange } from '../lib/mutate.ts';
+import { orpc } from '../orpc.ts';
+
+type Row = Outputs['operations']['manifest']['passengers'][number];
+
+const CheckIn = ({ row }: { row: Row }) => {
+  const { t } = useTranslation('tms');
+
+  const mark = useMutation(
+    orpc.operations.attendance.mutationOptions(useAfterChange([orpc.operations.key()])),
+  );
+
+  const set = (attendance: 'expected' | 'checked_in' | 'no_show') =>
+    mark.mutate({ passengerIds: [row.id], attendance });
+
+  return (
+    <div className="flex gap-1">
+      {row.attendance !== 'checked_in' && (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={mark.isPending}
+          onClick={() => set('checked_in')}
+        >
+          {t('Check in')}
+        </Button>
+      )}
+      {row.attendance === 'expected' ? (
+        <Button size="sm" variant="ghost" disabled={mark.isPending} onClick={() => set('no_show')}>
+          {t('No show')}
+        </Button>
+      ) : (
+        <Button size="sm" variant="ghost" disabled={mark.isPending} onClick={() => set('expected')}>
+          {t('Undo')}
+        </Button>
+      )}
+    </div>
+  );
+};
+
+const details = (row: Row) =>
+  [
+    row.personalHidden ? '•••' : row.documentType && `${row.documentType} ${row.documentNumber}`,
+    row.nationality,
+    row.phone,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+const needs = (row: Row) =>
+  [row.dietaryRequirements, row.specialRequirements].filter(Boolean).join(' · ');
+
+const COLUMNS: Column<Row>[] = [
+  { header: 'Passenger', cell: (row) => fullName(row) },
+  { header: 'Type', cell: (row) => label(row.passengerType) },
+  { header: 'Booking', cell: (row) => row.bookingNumber },
+  { header: 'Document and phone', cell: details },
+  { header: 'Needs', cell: needs },
+  { header: 'Attendance', cell: (row) => <StatusBadge status={row.attendance} /> },
+];
+
+const ACTION: Column<Row> = { header: 'Check-in', cell: (row) => <CheckIn row={row} /> };
+
+/** Passengers of confirmed bookings, for the guide: who came, what they need. */
+export const Manifest = ({ departure }: { departure: Departure }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+
+  const manifest = useQuery(
+    orpc.operations.manifest.queryOptions({ input: { departureId: departure.id } }),
+  );
+
+  const rows = manifest.data?.passengers ?? [];
+  const checkedIn = rows.filter((row) => row.attendance === 'checked_in').length;
+
+  const checking =
+    can('tms.operation.manage') &&
+    (departure.status === 'closed' ||
+      departure.status === 'in_progress' ||
+      departure.status === 'open');
+
+  return (
+    <div className="flex flex-col gap-3">
+      <ErrorText error={manifest.error} />
+      <p className="text-sm text-muted-foreground">
+        {t('{{checkedIn}} of {{total}} checked in', { checkedIn, total: rows.length })}
+      </p>
+      <DataList
+        rows={rows}
+        rowKey={(row) => row.id}
+        columns={checking ? [...COLUMNS, ACTION] : COLUMNS}
+        empty={t('No passengers yet')}
+      />
+    </div>
+  );
+};

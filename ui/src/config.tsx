@@ -1,4 +1,4 @@
-import { IconBox } from '@tabler/icons-react';
+import { IconMap2 } from '@tabler/icons-react';
 import type { IUIConfig } from 'erxes-ui';
 import { PLUGIN } from './orpc.ts';
 
@@ -6,6 +6,6 @@ import { PLUGIN } from './orpc.ts';
 export const CONFIG: IUIConfig = {
   name: PLUGIN,
   path: PLUGIN,
-  icon: IconBox,
-  modules: [{ name: PLUGIN, path: PLUGIN, icon: IconBox }],
+  icon: IconMap2,
+  modules: [{ name: PLUGIN, path: PLUGIN, icon: IconMap2 }],
 };

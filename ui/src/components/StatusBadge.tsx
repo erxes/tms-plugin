@@ -1,0 +1,35 @@
+import { Badge, type BadgeProps } from 'erxes-ui';
+import { label } from '../lib/format.ts';
+
+type Variant = NonNullable<BadgeProps['variant']>;
+
+const VARIANTS: Record<string, Variant> = {
+  draft: 'muted',
+  pending: 'muted',
+  planned: 'muted',
+  open: 'info',
+  on_hold: 'warning',
+  in_progress: 'info',
+  recorded: 'info',
+  blocked: 'warning',
+  closed: 'secondary',
+  published: 'success',
+  confirmed: 'success',
+  completed: 'success',
+  approved: 'success',
+  paid: 'success',
+  active: 'success',
+  checked_in: 'success',
+  cancelled: 'destructive',
+  no_show: 'destructive',
+  expired: 'destructive',
+  failed: 'destructive',
+  archived: 'muted',
+  inactive: 'muted',
+  refunded: 'secondary',
+};
+
+/** A status in its colour: green done, blue running, amber waiting, red stopped. */
+export const StatusBadge = ({ status }: { status: string }) => (
+  <Badge variant={VARIANTS[status] ?? 'secondary'}>{label(status)}</Badge>
+);
