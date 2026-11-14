@@ -8,7 +8,7 @@ import { INVOICE_REFERENCE, syncInvoice } from '#/modules/bookings/payments.ts';
 
 const PaymentPayload = z.object({
   invoiceId: z.string(),
-  reference: z.object({ type: z.string(), id: z.string() }),
+  referenceType: z.string().nullable(),
 });
 
 /** A payment event about a booking's invoice: the invoice is read from core, so order and repeats don't matter. */
@@ -17,7 +17,7 @@ export const applyEvent = async (event: DeliveredEvent) => {
 
   const payload = PaymentPayload.safeParse(event.data.payload);
 
-  if (!payload.success || payload.data.reference.type !== INVOICE_REFERENCE) return;
+  if (!payload.success || payload.data.referenceType !== INVOICE_REFERENCE) return;
 
   const invoice = await core
     .forOrg(event.organizationId)

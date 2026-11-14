@@ -106,7 +106,9 @@ const markReady = writes(PERMISSIONS.operationManage)
       orgId: member.orgId,
       userId: member.userId,
       action: input.ready ? 'tms.departure.ready' : 'tms.departure.not_ready',
-      target: { type: 'departure', id: departure.id, label: departure.code },
+      targetType: 'departure',
+      targetId: departure.id,
+      targetLabel: departure.code,
     });
 
     return readinessOf(tx, departure.id);

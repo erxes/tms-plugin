@@ -80,7 +80,8 @@ const update = writes(PERMISSIONS.settingsManage)
       orgId: member.orgId,
       userId: member.userId,
       action: 'tms.settings.updated',
-      target: { type: 'settings', id: 'tms' },
+      targetType: 'settings',
+      targetId: 'tms',
       changes: { before, after: input },
     });
 

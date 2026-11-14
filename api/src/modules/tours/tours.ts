@@ -207,7 +207,8 @@ const setStatus = writes(PERMISSIONS.tourPublish)
       await publishEvent(tx, {
         orgId: member.orgId,
         type: 'tms.tour.published',
-        entity: { type: 'tour', id: tour.id },
+        entityType: 'tour',
+        entityId: tour.id,
         payload: { tourId: tour.id, code: tour.code, name: tour.name },
         summary: `Published ${tour.name}`,
         actorUserId: member.userId,

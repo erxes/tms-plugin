@@ -58,7 +58,8 @@ const announce = (
   publishEvent(tx, {
     orgId: member.orgId,
     type,
-    entity: { type: 'departure', id: departure.id },
+    entityType: 'departure',
+    entityId: departure.id,
     payload: {
       departureId: departure.id,
       tourId: departure.tourId,
@@ -171,7 +172,9 @@ const cancel = writes(PERMISSIONS.departureCancel)
       orgId: member.orgId,
       userId: member.userId,
       action: 'tms.departure.cancelled',
-      target: { type: 'departure', id: departure.id, label: departure.code },
+      targetType: 'departure',
+      targetId: departure.id,
+      targetLabel: departure.code,
       changes: {
         from: departure.status,
         reason: input.reason,

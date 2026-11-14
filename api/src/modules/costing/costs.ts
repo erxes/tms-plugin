@@ -173,7 +173,8 @@ const recordActual = writes(PERMISSIONS.costManage)
     await publishEvent(tx, {
       orgId: member.orgId,
       type: 'tms.cost.actual_recorded',
-      entity: { type: 'departure', id: cost.departureId },
+      entityType: 'departure',
+      entityId: cost.departureId,
       payload: {
         costId: id,
         departureId: cost.departureId,
@@ -207,7 +208,9 @@ const approve = writes(PERMISSIONS.costApprove)
       orgId: member.orgId,
       userId: member.userId,
       action: 'tms.cost.approved',
-      target: { type: 'cost', id: cost.id, label: cost.description },
+      targetType: 'cost',
+      targetId: cost.id,
+      targetLabel: cost.description,
       changes: { planned: line.plannedTotal, actual: line.actualTotal },
     });
 

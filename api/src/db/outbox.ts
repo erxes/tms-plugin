@@ -10,8 +10,9 @@ import type { Tx } from './client.ts';
 export interface TmsEvent {
   orgId: string;
   type: EventType;
-  /** The record it is about: `{ type: 'booking', id }`. */
-  entity: { type: string; id: string };
+  /** The record it is about: `booking` and its id. */
+  entityType: string;
+  entityId: string;
   payload: Record<string, unknown>;
   /** The booking customer: the event then shows on their timeline. */
   customerId?: string | null;
@@ -31,11 +32,11 @@ export const publishEvent = async (tx: Tx, event: TmsEvent) => {
       p_subject_type => ${event.customerId ? 'customer' : null},
       p_subject_id => ${event.customerId ?? null},
       p_summary => ${event.summary ?? null},
-      p_link => ${`/tms/${event.entity.type}s/${event.entity.id}`},
+      p_link => ${`/tms/${event.entityType}s/${event.entityId}`},
       p_dedupe_key => ${event.dedupeKey ?? null},
       p_actor_user_id => ${event.actorUserId ?? null},
-      p_entity_type => ${event.entity.type},
-      p_entity_id => ${event.entity.id}
+      p_entity_type => ${event.entityType},
+      p_entity_id => ${event.entityId}
     )
   `);
 };
@@ -45,7 +46,9 @@ export interface AuditEntry {
   userId: string | null;
   /** `tms.booking.cancelled` */
   action: `tms.${string}`;
-  target: { type: string; id: string; label?: string };
+  targetType: string;
+  targetId: string;
+  targetLabel?: string;
   changes?: Record<string, unknown>;
 }
 
@@ -57,9 +60,9 @@ export const recordAudit = async (tx: Tx, entry: AuditEntry) => {
       p_source => ${PLUGIN},
       p_action => ${entry.action},
       p_actor_user_id => ${entry.userId},
-      p_target_type => ${entry.target.type},
-      p_target_id => ${entry.target.id},
-      p_target_label => ${entry.target.label ?? null},
+      p_target_type => ${entry.targetType},
+      p_target_id => ${entry.targetId},
+      p_target_label => ${entry.targetLabel ?? null},
       p_changes => ${entry.changes ? JSON.stringify(entry.changes) : null}::jsonb
     )
   `);

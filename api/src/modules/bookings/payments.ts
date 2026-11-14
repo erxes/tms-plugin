@@ -60,7 +60,8 @@ const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: st
     await publishEvent(tx, {
       orgId: orgOf,
       type: 'tms.booking.paid',
-      entity: { type: 'booking', id: booking.id },
+      entityType: 'booking',
+      entityId: booking.id,
       customerId: booking.customerId,
       payload: { bookingId: booking.id, number: booking.number, paid, currency: booking.currency },
       summary: `Booking ${booking.number} paid in full`,
@@ -121,7 +122,8 @@ const request = callsCore(PERMISSIONS.paymentManage)
       amount,
       currency: booking.currency,
       description: `Tour booking ${booking.number}`,
-      reference: { type: INVOICE_REFERENCE, id: booking.id },
+      referenceType: INVOICE_REFERENCE,
+      referenceId: booking.id,
       metadata: { bookingId: booking.id, number: booking.number },
       expiresInMinutes: input.expiresInMinutes,
     });

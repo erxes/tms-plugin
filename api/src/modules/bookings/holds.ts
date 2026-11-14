@@ -73,7 +73,8 @@ export const placeHold = async (tx: Tx, member: PluginMember, request: HoldReque
   await publishEvent(tx, {
     orgId: member.orgId,
     type: 'tms.hold.created',
-    entity: { type: 'departure', id: departure.id },
+    entityType: 'departure',
+    entityId: departure.id,
     payload: {
       holdId: hold.id,
       departureId: departure.id,
@@ -98,7 +99,8 @@ export const releaseHold = async (tx: Tx, member: PluginMember, id: string) => {
     await publishEvent(tx, {
       orgId: member.orgId,
       type: 'tms.hold.released',
-      entity: { type: 'departure', id: released.departureId },
+      entityType: 'departure',
+      entityId: released.departureId,
       payload: { holdId: released.id, departureId: released.departureId, seats: released.seats },
       actorUserId: member.userId,
     });

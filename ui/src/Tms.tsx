@@ -100,13 +100,8 @@ const TmsSidebar = () => {
     <Sidebar.Group>
       <Sidebar.GroupContent>
         <Sidebar.Menu>
-          {NAV.filter((item) => can(item.action)).map(({ action: _action, ...item }) => (
-            <NavigationMenuLinkItem
-              key={item.path}
-              {...item}
-              name={t(item.name)}
-              pathPrefix="tms"
-            />
+          {NAV.filter((item) => can(item.action)).map(({ path, name, icon }) => (
+            <NavigationMenuLinkItem key={path} to={`/tms/${path}`} icon={icon} name={t(name)} />
           ))}
         </Sidebar.Menu>
       </Sidebar.GroupContent>
@@ -127,7 +122,7 @@ export const Tms = () => {
       sidebar={<TmsSidebar />}
       footer={
         can('tms.settings.manage') && (
-          <AppLayoutFooterLink path="tms/settings" name={t('Settings')} icon={IconSettings} />
+          <AppLayoutFooterLink to="/tms/settings" name={t('Settings')} icon={IconSettings} />
         )
       }
     >

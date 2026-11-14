@@ -164,7 +164,8 @@ const create = writes(PERMISSIONS.departureManage)
     await publishEvent(tx, {
       orgId: member.orgId,
       type: 'tms.departure.created',
-      entity: { type: 'departure', id: departure.id },
+      entityType: 'departure',
+      entityId: departure.id,
       payload: {
         departureId: departure.id,
         tourId: tour.id,
@@ -233,7 +234,8 @@ const setCapacity = writes(PERMISSIONS.departureManage)
     await publishEvent(tx, {
       orgId: member.orgId,
       type: 'tms.departure.capacity_changed',
-      entity: { type: 'departure', id: departure.id },
+      entityType: 'departure',
+      entityId: departure.id,
       payload: { departureId: departure.id, from: departure.capacity, to: input.capacity },
       actorUserId: member.userId,
     });

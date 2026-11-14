@@ -66,7 +66,8 @@ const passengerEvent = (
   type: added
     ? ('tms.booking.passenger_added' as const)
     : ('tms.booking.passenger_removed' as const),
-  entity: { type: 'booking', id: booking.id },
+  entityType: 'booking',
+  entityId: booking.id,
   customerId: booking.customerId,
   payload: { bookingId: booking.id, passengerId, departureId: booking.departureId },
   actorUserId: member.userId,

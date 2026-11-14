@@ -79,7 +79,8 @@ const confirm = writes(PERMISSIONS.bookingConfirm)
     await publishEvent(tx, {
       orgId: member.orgId,
       type: 'tms.booking.confirmed',
-      entity: { type: 'booking', id: booking.id },
+      entityType: 'booking',
+      entityId: booking.id,
       customerId: booking.customerId,
       payload: {
         bookingId: booking.id,
@@ -127,7 +128,8 @@ export const cancelBookings = async (
     await publishEvent(tx, {
       orgId: member.orgId,
       type: 'tms.booking.cancelled',
-      entity: { type: 'booking', id: booking.id },
+      entityType: 'booking',
+      entityId: booking.id,
       customerId: booking.customerId,
       payload: {
         bookingId: booking.id,
@@ -143,7 +145,9 @@ export const cancelBookings = async (
       orgId: member.orgId,
       userId: member.userId,
       action: 'tms.booking.cancelled',
-      target: { type: 'booking', id: booking.id, label: booking.number },
+      targetType: 'booking',
+      targetId: booking.id,
+      targetLabel: booking.number,
       changes: { from: booking.status, reason },
     });
   });
@@ -224,7 +228,9 @@ const changeDeparture = writes(PERMISSIONS.bookingManage)
       orgId: member.orgId,
       userId: member.userId,
       action: 'tms.booking.departure_changed',
-      target: { type: 'booking', id: booking.id, label: booking.number },
+      targetType: 'booking',
+      targetId: booking.id,
+      targetLabel: booking.number,
       changes: { from: booking.departureId, to: target.id },
     });
 

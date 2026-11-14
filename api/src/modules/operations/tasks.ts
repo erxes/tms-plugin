@@ -133,7 +133,8 @@ const update = writes(PERMISSIONS.operationManage)
       await publishEvent(tx, {
         orgId: member.orgId,
         type: 'tms.task.completed',
-        entity: { type: 'departure', id: current.departureId },
+        entityType: 'departure',
+        entityId: current.departureId,
         payload: {
           taskId: id,
           departureId: current.departureId,

@@ -136,7 +136,8 @@ const assign = writes(PERMISSIONS.resourceManage)
     await publishEvent(tx, {
       orgId: member.orgId,
       type: 'tms.resource.assigned',
-      entity: { type: 'departure', id: departure.id },
+      entityType: 'departure',
+      entityId: departure.id,
       payload: {
         assignmentId: assignment.id,
         departureId: departure.id,

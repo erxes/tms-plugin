@@ -139,7 +139,8 @@ export const createBooking = async (tx: Tx, member: PluginMember, input: CreateI
   await publishEvent(tx, {
     orgId: member.orgId,
     type: 'tms.booking.created',
-    entity: { type: 'booking', id: booking.id },
+    entityType: 'booking',
+    entityId: booking.id,
     customerId: booking.customerId,
     payload: {
       bookingId: booking.id,

@@ -130,7 +130,9 @@ const setStatus = writes(PERMISSIONS.supplierApprove)
       orgId: member.orgId,
       userId: member.userId,
       action: `tms.supplier.${input.status}`,
-      target: { type: 'supplier', id: saved.id, label: saved.name },
+      targetType: 'supplier',
+      targetId: saved.id,
+      targetLabel: saved.name,
     });
 
     return saved;
