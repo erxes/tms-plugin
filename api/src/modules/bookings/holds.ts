@@ -22,7 +22,7 @@ export type HoldRow = Omit<typeof holds.$inferSelect, 'orgId'>;
 export const isLive = (hold: Pick<HoldRow, 'status' | 'expiresAt'>) =>
   hold.status === 'active' && hold.expiresAt.getTime() > Date.now();
 
-const shown = (hold: HoldRow) => ({ ...hold, live: isLive(hold) });
+export const shown = (hold: HoldRow) => ({ ...hold, live: isLive(hold) });
 
 export const loadHold = async (tx: Tx, id: string) =>
   found((await tx.select(columns).from(holds).where(eq(holds.id, id)))[0], 'No such hold');

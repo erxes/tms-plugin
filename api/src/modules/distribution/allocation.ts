@@ -1,21 +1,8 @@
-import {
-  and,
-  count,
-  eq,
-  getTableColumns,
-  gt,
-  inArray,
-  isNull,
-  ne,
-  or,
-  sql,
-  sum,
-} from 'drizzle-orm';
+import { and, eq, getTableColumns, isNull, or } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { channels } from '#/db/schema/catalog.ts';
-import { bookings, holds, passengers, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { listings } from '#/db/schema/distribution.ts';
-import type { DepartureRow, Except } from '../departures/capacity.ts';
+import { type DepartureRow, type Except, seatCounts } from '../departures/capacity.ts';
 import { conflict, daysUntil, found } from '../shared.ts';
 
 const { orgId, ...channelColumns } = getTableColumns(channels);
@@ -48,42 +35,15 @@ const listingFor = async (tx: Tx, channelId: string, departure: Target) => {
   return rows.find((row) => row.departureId !== null) ?? rows[0];
 };
 
-const channelSeats = async (
-  tx: Tx,
-  channelId: string,
-  departureId: string,
-  except: Except = {},
-) => {
-  const [confirmed] = await tx
-    .select({ seats: count(passengers.id) })
-    .from(passengers)
-    .innerJoin(bookings, eq(bookings.id, passengers.bookingId))
-    .where(
-      and(
-        eq(bookings.departureId, departureId),
-        eq(bookings.channelId, channelId),
-        inArray(bookings.status, [...SEAT_TAKING]),
-        except.bookingId ? ne(bookings.id, except.bookingId) : undefined,
-      ),
-    );
+export const allocationOf = (
+  listing: { allocation: number | null } | undefined,
+  taken: { confirmed: number; held: number },
+) =>
+  listing?.allocation === null || listing?.allocation === undefined
+    ? null
+    : Math.max(listing.allocation - taken.confirmed - taken.held, 0);
 
-  const [held] = await tx
-    .select({ seats: sum(holds.seats).mapWith(Number) })
-    .from(holds)
-    .where(
-      and(
-        eq(holds.departureId, departureId),
-        eq(holds.channelId, channelId),
-        eq(holds.status, 'active'),
-        gt(holds.expiresAt, sql`now()`),
-        except.holdId ? ne(holds.id, except.holdId) : undefined,
-      ),
-    );
-
-  return (confirmed?.seats ?? 0) + (held?.seats ?? 0);
-};
-
-const allocationLeft = async (
+export const allocationLeft = async (
   tx: Tx,
   channelId: string,
   departure: Target,
@@ -93,9 +53,12 @@ const allocationLeft = async (
 
   if (listing?.allocation === null || listing?.allocation === undefined) return null;
 
-  return Math.max(
-    listing.allocation - (await channelSeats(tx, channelId, departure.id, except)),
-    0,
+  return allocationOf(
+    listing,
+    (await seatCounts(tx, [departure.id], except, channelId)).get(departure.id) ?? {
+      confirmed: 0,
+      held: 0,
+    },
   );
 };
 

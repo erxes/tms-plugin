@@ -58,7 +58,7 @@ const nextCode = async (tx: Tx, prefix: string) => {
 };
 
 /** The latest published itinerary of the tour, or the given one if it is the tour's and published. */
-const itineraryFor = async (tx: Tx, tourId: string, itineraryId?: string | null) => {
+export const itineraryFor = async (tx: Tx, tourId: string, itineraryId?: string | null) => {
   const [itinerary] = await tx
     .select({ id: itineraries.id })
     .from(itineraries)

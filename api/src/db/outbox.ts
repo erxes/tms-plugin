@@ -7,6 +7,11 @@ import type { Tx } from './client.ts';
 // transaction, so an event or audit entry exists only if the change commits:
 // core's event stream is TMS's transactional outbox.
 
+export const CHANNEL_ACTOR = 'channel:';
+
+const userOf = (actor: string | null | undefined) =>
+  actor && !actor.startsWith(CHANNEL_ACTOR) ? actor : null;
+
 export interface TmsEvent {
   orgId: string;
   type: EventType;
@@ -34,7 +39,7 @@ export const publishEvent = async (tx: Tx, event: TmsEvent) => {
       p_summary => ${event.summary ?? null},
       p_link => ${`/tms/${event.entityType}s/${event.entityId}`},
       p_dedupe_key => ${event.dedupeKey ?? null},
-      p_actor_user_id => ${event.actorUserId ?? null},
+      p_actor_user_id => ${userOf(event.actorUserId)},
       p_entity_type => ${event.entityType},
       p_entity_id => ${event.entityId}
     )
@@ -59,7 +64,7 @@ export const recordAudit = async (tx: Tx, entry: AuditEntry) => {
       p_org_id => ${entry.orgId},
       p_source => ${PLUGIN},
       p_action => ${entry.action},
-      p_actor_user_id => ${entry.userId},
+      p_actor_user_id => ${userOf(entry.userId)},
       p_target_type => ${entry.targetType},
       p_target_id => ${entry.targetId},
       p_target_label => ${entry.targetLabel ?? null},

@@ -25,7 +25,9 @@ export const orgOfKey = (key: string) => {
 
   if (mark !== MARK || !org || !secret || rest.length) return null;
 
-  return Buffer.from(org, 'base64url').toString('utf8') || null;
+  const name = Buffer.from(org, 'base64url').toString('utf8');
+
+  return /^[\x21-\x7e]{1,200}$/.test(name) ? name : null;
 };
 
 const newKey = (org: string) => {

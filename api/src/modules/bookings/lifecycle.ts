@@ -22,8 +22,6 @@ import {
   reprice,
 } from './model.ts';
 
-const Reason = z.string().trim().min(1).max(500);
-
 const saved = async (tx: Tx, id: string) =>
   found(
     (await tx.select(bookingColumns).from(bookings).where(eq(bookings.id, id)))[0],
@@ -45,59 +43,61 @@ export const refundDue = (booking: BookingRow, startDate: string) =>
     0,
   );
 
+export const confirmBooking = async (tx: Tx, member: PluginMember, id: string) => {
+  const booking = await lockBooking(tx, id);
+
+  if (!isOpen(booking))
+    throw conflict(`A ${booking.status.replace('_', ' ')} booking can't be confirmed`);
+
+  const departure = await lockDeparture(tx, booking.departureId);
+  const people = await passengersOf(tx, booking.id);
+  const hold = booking.holdId ? await loadHold(tx, booking.holdId) : null;
+  const live = hold && isLive(hold) ? hold : null;
+
+  if (!['open', 'closed'].includes(departure.status)) {
+    throw conflict(`Departure ${departure.code} is ${departure.status.replace('_', ' ')}`);
+  }
+
+  // Without live held seats this is a new sale, so the departure must still be selling.
+  if (!live) assertOnSale(departure);
+
+  await assertSeats(tx, departure, people.length, { holdId: live?.id });
+
+  if (!live && booking.channelId) {
+    await assertChannelSells(tx, booking.channelId, departure, people.length);
+  }
+
+  if (live) await tx.update(holds).set({ status: 'confirmed' }).where(eq(holds.id, live.id));
+
+  await tx
+    .update(bookings)
+    .set({ status: 'confirmed', confirmedAt: new Date() })
+    .where(eq(bookings.id, booking.id));
+  await publishEvent(tx, {
+    orgId: member.orgId,
+    type: 'tms.booking.confirmed',
+    entityType: 'booking',
+    entityId: booking.id,
+    customerId: booking.customerId,
+    payload: {
+      bookingId: booking.id,
+      number: booking.number,
+      departureId: departure.id,
+      passengers: people.length,
+      total: booking.totalAmount,
+      currency: booking.currency,
+    },
+    summary: `Confirmed booking ${booking.number}`,
+    actorUserId: member.userId,
+  });
+
+  return saved(tx, booking.id);
+};
+
 const confirm = writes(PERMISSIONS.bookingConfirm)
   .input(z.object({ id: Id }))
   .output(Booking)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const booking = await lockBooking(tx, input.id);
-
-    if (!isOpen(booking))
-      throw conflict(`A ${booking.status.replace('_', ' ')} booking can't be confirmed`);
-
-    const departure = await lockDeparture(tx, booking.departureId);
-    const people = await passengersOf(tx, booking.id);
-    const hold = booking.holdId ? await loadHold(tx, booking.holdId) : null;
-    const live = hold && isLive(hold) ? hold : null;
-
-    if (!['open', 'closed'].includes(departure.status)) {
-      throw conflict(`Departure ${departure.code} is ${departure.status.replace('_', ' ')}`);
-    }
-
-    // Without live held seats this is a new sale, so the departure must still be selling.
-    if (!live) assertOnSale(departure);
-
-    await assertSeats(tx, departure, people.length, { holdId: live?.id });
-
-    if (!live && booking.channelId) {
-      await assertChannelSells(tx, booking.channelId, departure, people.length);
-    }
-
-    if (live) await tx.update(holds).set({ status: 'confirmed' }).where(eq(holds.id, live.id));
-
-    await tx
-      .update(bookings)
-      .set({ status: 'confirmed', confirmedAt: new Date() })
-      .where(eq(bookings.id, booking.id));
-    await publishEvent(tx, {
-      orgId: member.orgId,
-      type: 'tms.booking.confirmed',
-      entityType: 'booking',
-      entityId: booking.id,
-      customerId: booking.customerId,
-      payload: {
-        bookingId: booking.id,
-        number: booking.number,
-        departureId: departure.id,
-        passengers: people.length,
-        total: booking.totalAmount,
-        currency: booking.currency,
-      },
-      summary: `Confirmed booking ${booking.number}`,
-      actorUserId: member.userId,
-    });
-
-    return saved(tx, booking.id);
-  });
+  .handler(async ({ input, context: { tx, member } }) => confirmBooking(tx, member, input.id));
 
 /** Cancels bookings and gives their seats back. The departure's cancellation calls it too. */
 export const cancelBookings = async (
@@ -157,23 +157,31 @@ export const cancelBookings = async (
 
 const CANCELLABLE = new Set(['pending', 'on_hold', 'confirmed']);
 
+export const Reason = z.string().trim().min(1).max(500);
+
+export const Cancelled = Booking.extend({ refundDue: z.int() });
+
+export const cancelBooking = async (tx: Tx, member: PluginMember, id: string, reason: string) => {
+  const booking = await lockBooking(tx, id);
+
+  if (!CANCELLABLE.has(booking.status))
+    throw conflict(`A ${booking.status.replace('_', ' ')} booking can't be cancelled`);
+
+  const departure = await lockDeparture(tx, booking.departureId);
+
+  await cancelBookings(tx, member, [booking], reason);
+
+  const after = await saved(tx, booking.id);
+
+  return { ...after, refundDue: refundDue(after, departure.startDate) };
+};
+
 const cancel = writes(PERMISSIONS.bookingCancel)
   .input(z.object({ id: Id, reason: Reason }))
-  .output(Booking.extend({ refundDue: z.int() }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const booking = await lockBooking(tx, input.id);
-
-    if (!CANCELLABLE.has(booking.status))
-      throw conflict(`A ${booking.status.replace('_', ' ')} booking can't be cancelled`);
-
-    const departure = await lockDeparture(tx, booking.departureId);
-
-    await cancelBookings(tx, member, [booking], input.reason);
-
-    const after = await saved(tx, booking.id);
-
-    return { ...after, refundDue: refundDue(after, departure.startDate) };
-  });
+  .output(Cancelled)
+  .handler(async ({ input, context: { tx, member } }) =>
+    cancelBooking(tx, member, input.id, input.reason),
+  );
 
 /** Moves a booking to another departure of the same tour, with its seats. */
 const changeDeparture = writes(PERMISSIONS.bookingManage)

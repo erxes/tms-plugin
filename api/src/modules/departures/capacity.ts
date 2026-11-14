@@ -29,8 +29,13 @@ export interface Seats {
   held: number;
 }
 
-/** Confirmed passengers and live holds per departure. */
-export const seatCounts = async (tx: Tx, departureIds: string[], except: Except = {}) => {
+/** Confirmed passengers and live holds per departure: all of them, or one sales channel's. */
+export const seatCounts = async (
+  tx: Tx,
+  departureIds: string[],
+  except: Except = {},
+  channelId?: string,
+) => {
   const counts = new Map<string, Seats>(departureIds.map((id) => [id, { confirmed: 0, held: 0 }]));
 
   if (!departureIds.length) return counts;
@@ -44,6 +49,7 @@ export const seatCounts = async (tx: Tx, departureIds: string[], except: Except 
         inArray(bookings.departureId, departureIds),
         inArray(bookings.status, [...SEAT_TAKING]),
         except.bookingId ? ne(bookings.id, except.bookingId) : undefined,
+        channelId ? eq(bookings.channelId, channelId) : undefined,
       ),
     )
     .groupBy(bookings.departureId);
@@ -57,6 +63,7 @@ export const seatCounts = async (tx: Tx, departureIds: string[], except: Except 
         eq(holds.status, 'active'),
         gt(holds.expiresAt, sql`now()`),
         except.holdId ? ne(holds.id, except.holdId) : undefined,
+        channelId ? eq(holds.channelId, channelId) : undefined,
       ),
     )
     .groupBy(holds.departureId);

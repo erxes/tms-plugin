@@ -17,7 +17,6 @@ const scratch = join(root, '.scratch');
 mkdirSync(scratch, { recursive: true });
 
 const dir = mkdtempSync(join(scratch, 'generated-'));
-const contract = join(root, 'api/openapi.json');
 const api = join(root, 'api');
 const drizzle = join(api, 'node_modules/drizzle-kit/bin.cjs');
 
@@ -33,12 +32,12 @@ const run = (entry: string, ...args: string[]) => {
 };
 
 try {
-  const document = join(dir, 'openapi.json');
+  run(join(api, 'scripts/openapi.ts'), dir);
 
-  run(join(api, 'scripts/openapi.ts'), document);
-
-  if (readFileSync(contract, 'utf8') !== readFileSync(document, 'utf8'))
-    throw new Error('Contract drift. Run pnpm openapi and commit api/openapi.json.');
+  for (const name of ['openapi.json', 'openapi.v1.json']) {
+    if (readFileSync(join(api, name), 'utf8') !== readFileSync(join(dir, name), 'utf8'))
+      throw new Error(`Contract drift. Run pnpm openapi and commit api/${name}.`);
+  }
 
   const migrations = join(root, 'api/drizzle');
   const generated = join(dir, 'drizzle');
