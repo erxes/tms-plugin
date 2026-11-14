@@ -25,13 +25,16 @@ const applies = (rule: Rule, request: QuoteRequest, type: PassengerType) =>
   (!rule.validFrom || rule.validFrom <= request.startDate) &&
   (!rule.validUntil || rule.validUntil >= request.startDate);
 
-/** The departure's own rule first, then the highest group minimum reached. */
+const dated = (rule: Rule) => rule.validFrom !== null || rule.validUntil !== null;
+
+/** The departure's own rule first, then a seasonal (dated) one, then the highest group minimum reached. */
 const ruleFor = (rules: Rule[], request: QuoteRequest, type: PassengerType) =>
   rules
     .filter((rule) => applies(rule, request, type))
     .toSorted(
       (a, b) =>
         Number(b.departureId !== null) - Number(a.departureId !== null) ||
+        Number(dated(b)) - Number(dated(a)) ||
         b.minPassengers - a.minPassengers,
     )[0];
 

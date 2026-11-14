@@ -1,0 +1,85 @@
+# TMS architecture
+
+TMS sells and runs tours: tour products, their itineraries, dated departures
+with seats, bookings and passengers, the guides, vehicles and suppliers a
+departure needs, and what it cost. It follows the "erxes TMS — Architecture
+Standard" (v2.0), moved onto the new core. This page records where it differs
+and the rules the code enforces.
+
+## What changed from the standard
+
+| Standard                                      | Here, and why                                                                                                                                                                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tenantId` on every record                    | `org_id` with forced row-level security. Queries carry no org filter; `pnpm check:rls` guards it.                                                                                                                                                             |
+| Customer/Contact from CRM                     | Booking customers are core customers (`customer_id`, scope `customers:read`). Passengers are TMS rows with an optional `customer_id`.                                                                                                                         |
+| User, staff, guides from Core/HR              | Members sign in through core; a guide or driver may be a core team member (`resources.user_id`). Permissions are core roles over the `tms.*` actions in the manifest.                                                                                         |
+| Payment plugin                                | Core invoices (`payments:write`). TMS stores which invoice is for which booking (`tms_payments`); core's `core.payment.*` events keep the booking's paid and refunded totals current. Refunds go through core.                                                |
+| Versioned events with an outbox               | `core_publish_event()` in the same transaction as the change: core's event stream is the outbox. Its envelope gives id, type, org, time, actor and entity; booking events name the customer, so they reach the customer's timeline, automations and webhooks. |
+| Audit log                                     | `core_record_audit()` for cancellations, approvals, readiness and settings.                                                                                                                                                                                   |
+| REST `/tms/v1/...`                            | oRPC procedures at `/api/rpc/<group>/<name>`, typed end to end, with `api/openapi.json` as the contract. Members call them with a core session token.                                                                                                         |
+| Decimal money                                 | Integers in the currency's smallest unit, as core does. A tour sells in one currency; cost lines keep their own currency and the exchange rate used.                                                                                                          |
+| Itinerary and ItineraryVersion                | One table, one row per version. A published version never changes; a departure keeps the version it runs.                                                                                                                                                     |
+| Departure status `Scheduled`, `Full`          | `draft` serves as scheduled; full is computed (`soldOut`), never stored.                                                                                                                                                                                      |
+| Booking status `Draft`, `Partially Confirmed` | Not used. A booking is `pending` (no seats kept) or `on_hold` (a hold keeps its seats) until confirmed.                                                                                                                                                       |
+| Hold expiry worker                            | None needed: a hold keeps seats only while `expires_at` is ahead, so a lapsed hold frees its seats the moment it lapses.                                                                                                                                      |
+
+## Seats
+
+Seats are never stored as counters. A departure's taken seats are the
+passengers of its confirmed, in-progress, completed and no-show bookings plus
+its live holds. Every change that adds seats locks the departure row
+(`SELECT … FOR UPDATE`), counts, and only then writes, so two bookings can't
+both take the last seat. Two departures are locked in id order.
+
+- A hold (`tms_holds`) keeps seats for a while. Only TMS makes, confirms and
+  releases holds. Another plugin's cart can hold seats and then pass `holdId`
+  when it books; the booking takes the hold over.
+- Confirming a booking with a live hold converts the hold. Without one it is a
+  new sale: the departure must still be open and before its cutoff.
+- A retried request with the same `idempotencyKey` returns the first hold or
+  booking.
+
+## Prices
+
+A rule prices one passenger type for a tour, or for one departure. The
+departure's own rule wins, then a seasonal (dated) one, then the highest
+group minimum the group reaches. Single rooms add the rule's supplement.
+The quote is kept on the booking. Before confirmation, passenger changes price
+the booking again; a confirmed booking keeps its price. A discount needs
+`tms.booking.price_override`; agent commission is a percent of the total.
+
+Cancelling works out the refund due from the booking's copy of the
+cancellation policy: the first tier whose `daysBefore` the cancellation
+reaches.
+
+## Operations
+
+Confirmed is not ready. A departure is marked ready by operations once every
+required checklist task is done; warnings (no guide, vehicles too small,
+under the minimum group) show but don't block. Starting needs ready; it
+cancels bookings still unconfirmed and moves confirmed ones to in progress.
+Check-in and no-show are per passenger; a booking whose every passenger
+missed it is a no-show.
+
+A resource can't be in two overlapping windows: assigning locks the resource
+row and refuses an overlap with `RESOURCE_CONFLICT`. A vehicle must seat the
+confirmed passengers.
+
+## Costing
+
+Cost lines are planned per departure, from an approved supplier's service or
+by hand. Actuals are recorded once the departure has started, then approved,
+after which the line is final. A departure's cost is each line's actual where
+recorded and its plan otherwise; margin is revenue less commission and cost.
+Reports are operational. The ledger belongs to accounting.
+
+## Not built yet
+
+- Distribution channels (OTA listings, channel prices and allocations).
+- A public API for the Booking Engine and websites. Core can't yet tell a
+  public request's organisation; when it can, the same services behind
+  `holds.*` and `bookings.*` serve it. A customer app can use core's customer
+  sign-in (`customerApp` in the manifest, `verifyCustomerToken`).
+- PMS accommodation: itinerary days describe accommodation as text; room
+  holds will go through the PMS plugin's API.
+- Waitlists, guide language and qualification checks, accounting export.

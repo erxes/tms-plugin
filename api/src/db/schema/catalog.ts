@@ -181,8 +181,9 @@ export const departures = table(
 );
 
 /**
- * A price per passenger type. A departure's own rule beats the tour's; among
- * the rest, the one with the highest group minimum the group reaches.
+ * A price per passenger type. A departure's own rule beats the tour's, a
+ * seasonal (dated) rule beats an undated one, and then the highest group
+ * minimum the group reaches wins.
  */
 export const priceRules = table(
   'price_rules',

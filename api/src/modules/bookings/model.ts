@@ -93,7 +93,7 @@ export const assertPersonalAllowed = (
 };
 
 /** Statuses before the booking takes its seats. */
-export const OPEN = ['pending', 'on_hold'] as const;
+const OPEN = ['pending', 'on_hold'] as const;
 
 export const isOpen = (booking: Pick<BookingRow, 'status'>) =>
   (OPEN as readonly string[]).includes(booking.status);

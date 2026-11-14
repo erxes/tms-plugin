@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, lte, ne, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -32,9 +32,23 @@ const Row = z.object({
   paid: z.int(),
   plannedCost: z.int(),
   actualCost: z.int().nullable(),
-  /** Revenue less commission and cost (actual where recorded, planned otherwise). */
+  /** Each line's actual where recorded, its plan otherwise. */
+  cost: z.int(),
+  /** Revenue less commission and cost. */
   margin: z.int(),
 });
+
+/** A sum over the departure's bookings (`b`): the seat-taking ones unless `all`. */
+const fromBookings = (aggregate: SQL, seatTakingOnly = true) =>
+  sql<number>`(select ${aggregate} from ${bookings} b where b.departure_id = ${departures.id}${
+    seatTakingOnly ? sql` and b.status in (${seatTaking})` : sql``
+  })`.mapWith(Number);
+
+/** A sum over the departure's cost lines (`c`). */
+const fromCosts = (aggregate: SQL) =>
+  sql<number>`(select ${aggregate} from ${costs} c where c.departure_id = ${departures.id})`.mapWith(
+    Number,
+  );
 
 /** Revenue, cost and margin per departure starting in the range. */
 export const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
@@ -48,29 +62,20 @@ export const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
       status: departures.status,
       currency: tours.currency,
       capacity: departures.capacity,
-      bookings:
-        sql<number>`(select count(*) from ${bookings} b where b.departure_id = ${departures.id} and b.status in (${seatTaking}))`.mapWith(
-          Number,
-        ),
-      revenue:
-        sql<number>`(select coalesce(sum(b.total_amount), 0) from ${bookings} b where b.departure_id = ${departures.id} and b.status in (${seatTaking}))`.mapWith(
-          Number,
-        ),
-      commission:
-        sql<number>`(select coalesce(sum((b.price->>'commission')::bigint), 0) from ${bookings} b where b.departure_id = ${departures.id} and b.status in (${seatTaking}))`.mapWith(
-          Number,
-        ),
-      paid: sql<number>`(select coalesce(sum(b.paid_amount - b.refunded_amount), 0) from ${bookings} b where b.departure_id = ${departures.id})`.mapWith(
-        Number,
+      bookings: fromBookings(sql`count(*)`),
+      revenue: fromBookings(sql`coalesce(sum(b.total_amount), 0)`),
+      commission: fromBookings(sql`coalesce(sum((b.price->>'commission')::bigint), 0)`),
+      paid: fromBookings(sql`coalesce(sum(b.paid_amount - b.refunded_amount), 0)`, false),
+      plannedCost: fromCosts(
+        sql`coalesce(sum(round(c.planned_quantity * c.planned_unit_cost * c.exchange_rate)), 0)`,
       ),
-      plannedCost:
-        sql<number>`(select coalesce(sum(round(c.planned_quantity * c.planned_unit_cost * c.exchange_rate)), 0) from ${costs} c where c.departure_id = ${departures.id})`.mapWith(
-          Number,
-        ),
       actualCost: sql<
         number | null
       >`(select sum(round(c.actual_quantity * c.actual_unit_cost * c.exchange_rate)) from ${costs} c where c.departure_id = ${departures.id} and c.status <> 'planned')`.mapWith(
         (value) => (value === null ? null : Number(value)),
+      ),
+      cost: fromCosts(
+        sql`coalesce(sum(round(coalesce(c.actual_quantity * c.actual_unit_cost, c.planned_quantity * c.planned_unit_cost) * c.exchange_rate)), 0)`,
       ),
     })
     .from(departures)
@@ -94,7 +99,7 @@ export const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
   return rows.map((row) => ({
     ...row,
     passengers: seats.get(row.departureId)?.confirmed ?? 0,
-    margin: row.revenue - row.commission - (row.actualCost ?? row.plannedCost),
+    margin: row.revenue - row.commission - row.cost,
   }));
 };
 

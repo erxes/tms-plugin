@@ -29,21 +29,27 @@ export type Client = ReturnType<typeof clientAs>;
 /** A new organisation id, so each test starts empty. */
 export const newOrg = () => `org-${randomUUID().slice(0, 8)}`;
 
+// The stand-ins' tables sit outside row-level security: each organisation's
+// rows are picked here, after reading them all.
+
 /** What the plugin published through `core_publish_event`, oldest first. */
 export const eventsOf = async (orgId: string) => {
-  const { rows } = await db.execute<{ type: string; payload: Record<string, unknown>; subject_id: string | null }>(
-    sql`select type, payload, subject_id from test_core_events where org_id = ${orgId} order by id`,
-  );
+  const { rows } = await db.execute<{
+    org_id: string;
+    type: string;
+    payload: Record<string, unknown>;
+    subject_id: string | null;
+  }>(sql`select org_id, type, payload, subject_id from test_core_events order by id`);
 
-  return rows;
+  return rows.filter((row) => row.org_id === orgId);
 };
 
 export const auditOf = async (orgId: string) => {
-  const { rows } = await db.execute<{ action: string; target_id: string }>(
-    sql`select action, target_id from test_core_audit where org_id = ${orgId} order by id`,
+  const { rows } = await db.execute<{ org_id: string; action: string; target_id: string }>(
+    sql`select org_id, action, target_id from test_core_audit order by id`,
   );
 
-  return rows;
+  return rows.filter((row) => row.org_id === orgId);
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -72,6 +78,7 @@ export const openDeparture = async (client: Client, capacity = 10, startInDays =
       { daysBefore: 7, refundPercent: 50 },
     ],
   });
+
   const draft = await client.itineraries.createDraft({ tourId: tour.id });
 
   await client.itineraries.saveDays({
@@ -79,12 +86,26 @@ export const openDeparture = async (client: Client, capacity = 10, startInDays =
     days: [1, 2, 3].map((dayNumber) => ({ dayNumber, title: `Day ${dayNumber}` })),
   });
   await client.itineraries.publish({ id: draft.id });
-  await client.prices.create({ tourId: tour.id, passengerType: 'adult', amount: 1_000_000, singleSupplement: 150_000 });
-  await client.prices.create({ tourId: tour.id, passengerType: 'adult', amount: 900_000, minPassengers: 5 });
+  await client.prices.create({
+    tourId: tour.id,
+    passengerType: 'adult',
+    amount: 1_000_000,
+    singleSupplement: 150_000,
+  });
+  await client.prices.create({
+    tourId: tour.id,
+    passengerType: 'adult',
+    amount: 900_000,
+    minPassengers: 5,
+  });
   await client.prices.create({ tourId: tour.id, passengerType: 'child', amount: 600_000 });
   await client.tours.setStatus({ id: tour.id, status: 'published' });
 
-  const departure = await client.departures.create({ tourId: tour.id, startDate: daysFromNow(startInDays), capacity });
+  const departure = await client.departures.create({
+    tourId: tour.id,
+    startDate: daysFromNow(startInDays),
+    capacity,
+  });
 
   await client.departures.open({ id: departure.id });
 
@@ -92,4 +113,7 @@ export const openDeparture = async (client: Client, capacity = 10, startInDays =
 };
 
 export const people = (count: number, type: 'adult' | 'child' = 'adult') =>
-  Array.from({ length: count }, (_, index) => ({ firstName: `Traveller ${index + 1}`, passengerType: type }));
+  Array.from({ length: count }, (_, index) => ({
+    firstName: `Traveller ${index + 1}`,
+    passengerType: type,
+  }));

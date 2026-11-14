@@ -20,10 +20,10 @@ const database = `tms_test_${randomBytes(4).toString('hex')}`;
 const CORE_FUNCTIONS = readFileSync(new URL('./core-functions.sql', import.meta.url), 'utf8');
 
 // Stand-ins for core's event and audit functions, which procedures call.
-const CORE_STAND_INS = readFileSync(new URL('./core-stand-ins.sql', import.meta.url), 'utf8').replace(
-  'TO ROLE;',
-  `TO ${ROLE};`,
-);
+const CORE_STAND_INS = readFileSync(
+  new URL('./core-stand-ins.sql', import.meta.url),
+  'utf8',
+).replace('TO ROLE;', `TO ${ROLE};`);
 
 const urlOf = (name: string, role?: string) => {
   const url = new URL(adminUrl);

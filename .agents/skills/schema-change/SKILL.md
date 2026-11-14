@@ -1,12 +1,13 @@
 ---
 name: schema-change
-description: Change the Postgres schema. Use when adding or altering a table, column or index in api/src/db/schema.ts, or when the CI migration drift check or pnpm check:rls fails.
+description: Change the Postgres schema. Use when adding or altering a table, column or index in api/src/db/schema/, or when the CI migration drift check or pnpm check:rls fails.
 ---
 
-1. Edit `api/src/db/schema.ts`. Declare tables with `table('<name>')` from
-   `./table.ts`, which makes them `tms_<name>`. A new table has
-   `id: text().primaryKey()` and `orgId: text().notNull()`, and its indexes and
-   constraints lead with `orgId` and carry their full `tms_` name.
+1. Edit the area's file in `api/src/db/schema/`. Declare tables with
+   `table('<name>')` from `../table.ts`, which makes them `tms_<name>`, and
+   start their columns with `...base()` (`id`, `orgId`, timestamps). Indexes
+   and constraints lead with `orgId` and carry their full `tms_` name; a
+   reference to another TMS table is a foreign key on `(org_id, <id>)`.
 2. Run `pnpm db:generate` and read the SQL in `api/drizzle/`. For each new
    table, append to that same file:
 
