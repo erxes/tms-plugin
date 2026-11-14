@@ -1,0 +1,213 @@
+import { and, asc, count, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { departures, tours } from '#/db/schema/catalog.ts';
+import { costs, tasks } from '#/db/schema/operations.ts';
+import { bookings, SEAT_TAKING } from '#/db/schema/sales.ts';
+import { reads } from '#/orpc.ts';
+import { seatCounts } from '../departures/capacity.ts';
+import { Day, Id } from '../shared.ts';
+
+// Operational figures: TMS is their source of truth. The ledger and
+// financial statements belong to accounting.
+
+const Range = z.object({ from: Day, to: Day, tourId: Id.optional() });
+
+const seatTaking = sql.raw(SEAT_TAKING.map((status) => `'${status}'`).join(', '));
+
+const Row = z.object({
+  departureId: z.string(),
+  code: z.string(),
+  tourId: z.string(),
+  tourName: z.string(),
+  startDate: z.string(),
+  status: z.string(),
+  currency: z.string(),
+  capacity: z.int(),
+  passengers: z.int(),
+  bookings: z.int(),
+  revenue: z.int(),
+  commission: z.int(),
+  paid: z.int(),
+  plannedCost: z.int(),
+  actualCost: z.int().nullable(),
+  /** Revenue less commission and cost (actual where recorded, planned otherwise). */
+  margin: z.int(),
+});
+
+/** Revenue, cost and margin per departure starting in the range. */
+export const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
+  const rows = await tx
+    .select({
+      departureId: departures.id,
+      code: departures.code,
+      tourId: tours.id,
+      tourName: tours.name,
+      startDate: departures.startDate,
+      status: departures.status,
+      currency: tours.currency,
+      capacity: departures.capacity,
+      bookings:
+        sql<number>`(select count(*) from ${bookings} b where b.departure_id = ${departures.id} and b.status in (${seatTaking}))`.mapWith(
+          Number,
+        ),
+      revenue:
+        sql<number>`(select coalesce(sum(b.total_amount), 0) from ${bookings} b where b.departure_id = ${departures.id} and b.status in (${seatTaking}))`.mapWith(
+          Number,
+        ),
+      commission:
+        sql<number>`(select coalesce(sum((b.price->>'commission')::bigint), 0) from ${bookings} b where b.departure_id = ${departures.id} and b.status in (${seatTaking}))`.mapWith(
+          Number,
+        ),
+      paid: sql<number>`(select coalesce(sum(b.paid_amount - b.refunded_amount), 0) from ${bookings} b where b.departure_id = ${departures.id})`.mapWith(
+        Number,
+      ),
+      plannedCost:
+        sql<number>`(select coalesce(sum(round(c.planned_quantity * c.planned_unit_cost * c.exchange_rate)), 0) from ${costs} c where c.departure_id = ${departures.id})`.mapWith(
+          Number,
+        ),
+      actualCost: sql<
+        number | null
+      >`(select sum(round(c.actual_quantity * c.actual_unit_cost * c.exchange_rate)) from ${costs} c where c.departure_id = ${departures.id} and c.status <> 'planned')`.mapWith(
+        (value) => (value === null ? null : Number(value)),
+      ),
+    })
+    .from(departures)
+    .innerJoin(tours, eq(tours.id, departures.tourId))
+    .where(
+      and(
+        gte(departures.startDate, range.from),
+        lte(departures.startDate, range.to),
+        range.tourId ? eq(departures.tourId, range.tourId) : undefined,
+        ne(departures.status, 'cancelled'),
+      ),
+    )
+    .orderBy(asc(departures.startDate), asc(departures.id))
+    .limit(1000);
+
+  const seats = await seatCounts(
+    tx,
+    rows.map((row) => row.departureId),
+  );
+
+  return rows.map((row) => ({
+    ...row,
+    passengers: seats.get(row.departureId)?.confirmed ?? 0,
+    margin: row.revenue - row.commission - (row.actualCost ?? row.plannedCost),
+  }));
+};
+
+const profitability = reads(PERMISSIONS.costView)
+  .input(Range)
+  .output(z.array(Row))
+  .handler(async ({ input, context: { tx } }) => profitabilityOf(tx, input));
+
+type ReportRow = z.infer<typeof Row>;
+
+const sumOf = (rows: ReportRow[], pick: (row: ReportRow) => number) =>
+  rows.reduce((total, row) => total + pick(row), 0);
+
+/** Totals per currency: tours may sell in different ones. */
+const moneyByCurrency = (rows: ReportRow[]) =>
+  [...new Set(rows.map((row) => row.currency))].map((currency) => {
+    const mine = rows.filter((row) => row.currency === currency);
+
+    return {
+      currency,
+      revenue: sumOf(mine, (row) => row.revenue - row.commission),
+      plannedCost: sumOf(mine, (row) => row.plannedCost),
+      actualCost: sumOf(mine, (row) => row.actualCost ?? 0),
+      margin: sumOf(mine, (row) => row.margin),
+    };
+  });
+
+/** One screen of the business: what is selling, what leaves soon, what is ready and what it earns. */
+const overview = reads(PERMISSIONS.view)
+  .input(Range.omit({ tourId: true }))
+  .output(
+    z.object({
+      activeTours: z.int(),
+      departures: z.int(),
+      soldOut: z.int(),
+      ready: z.int(),
+      capacity: z.int(),
+      passengers: z.int(),
+      heldSeats: z.int(),
+      bookingsByStatus: z.record(z.string(), z.int()),
+      openIncidents: z.int(),
+      /** Money per currency, only for members who may see costs. */
+      money: z
+        .array(
+          z.object({
+            currency: z.string(),
+            revenue: z.int(),
+            plannedCost: z.int(),
+            actualCost: z.int(),
+            margin: z.int(),
+          }),
+        )
+        .nullable(),
+    }),
+  )
+  .handler(async ({ input, context: { tx, member } }) => {
+    const [active] = await tx
+      .select({ value: count() })
+      .from(tours)
+      .where(eq(tours.status, 'published'));
+
+    const upcoming = await tx
+      .select({ id: departures.id, capacity: departures.capacity, readyAt: departures.readyAt })
+      .from(departures)
+      .where(
+        and(
+          gte(departures.startDate, input.from),
+          lte(departures.startDate, input.to),
+          ne(departures.status, 'cancelled'),
+        ),
+      );
+
+    const seats = await seatCounts(
+      tx,
+      upcoming.map((row) => row.id),
+    );
+
+    const byStatus = await tx
+      .select({ status: bookings.status, value: count() })
+      .from(bookings)
+      .innerJoin(departures, eq(departures.id, bookings.departureId))
+      .where(and(gte(departures.startDate, input.from), lte(departures.startDate, input.to)))
+      .groupBy(bookings.status);
+
+    const [incidents] = await tx
+      .select({ value: count() })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.kind, 'incident'),
+          inArray(tasks.status, ['pending', 'in_progress', 'blocked']),
+        ),
+      );
+
+    const all = [...seats.values()];
+    const rows = member.can(PERMISSIONS.costView) ? await profitabilityOf(tx, input) : null;
+
+    return {
+      activeTours: active?.value ?? 0,
+      departures: upcoming.length,
+      soldOut: upcoming.filter((row) => {
+        const taken = seats.get(row.id);
+
+        return taken !== undefined && taken.confirmed + taken.held >= row.capacity;
+      }).length,
+      ready: upcoming.filter((row) => row.readyAt !== null).length,
+      capacity: upcoming.reduce((total, row) => total + row.capacity, 0),
+      passengers: all.reduce((total, row) => total + row.confirmed, 0),
+      heldSeats: all.reduce((total, row) => total + row.held, 0),
+      bookingsByStatus: Object.fromEntries(byStatus.map((row) => [row.status, row.value])),
+      openIncidents: incidents?.value ?? 0,
+      money: rows && moneyByCurrency(rows),
+    };
+  });
+
+export const reportProcedures = { profitability, overview };

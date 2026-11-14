@@ -1,0 +1,201 @@
+import type { Invoice } from '@erxes/core-contract';
+import { eq, getTableColumns, sum } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
+import { z } from 'zod';
+import { core, PERMISSIONS } from '#/core.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
+import { publishEvent } from '#/db/outbox.ts';
+import { bookings, payments } from '#/db/schema/sales.ts';
+import { callsCore } from '#/orpc.ts';
+import { conflict, found, Id, Money } from '../shared.ts';
+import { lockBooking } from './model.ts';
+
+// Core owns the money: invoices, gateways and refunds. TMS keeps which
+// invoice is for which booking, and the booking's paid and refunded totals,
+// which core's payment events keep current.
+
+/** The invoices' reference type, so payment events can be told apart from other plugins'. */
+export const INVOICE_REFERENCE = 'tms_booking';
+
+const { orgId, ...columns } = getTableColumns(payments);
+
+const PaymentRequest = createSelectSchema(payments)
+  .omit({ orgId: true })
+  .extend({
+    qrImage: z.string().nullable(),
+    shortUrl: z.string().nullable(),
+    links: z.array(z.object({ name: z.string(), logo: z.string().nullable(), link: z.string() })),
+  });
+
+const bookingToPay = async (orgOf: string, bookingId: string) =>
+  withOrg(orgOf, async (tx) => {
+    const booking = await lockBooking(tx, bookingId);
+
+    if (booking.status === 'cancelled') throw conflict('This booking is cancelled');
+
+    return booking;
+  });
+
+/** Sets the booking's totals from its invoices; publishes `tms.booking.paid` when it becomes paid in full. */
+const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: string | null) => {
+  const booking = await lockBooking(tx, bookingId);
+
+  const [sums] = await tx
+    .select({
+      paid: sum(payments.paidAmount).mapWith(Number),
+      refunded: sum(payments.refundedAmount).mapWith(Number),
+    })
+    .from(payments)
+    .where(eq(payments.bookingId, bookingId));
+
+  const paid = sums?.paid ?? 0;
+  const refunded = sums?.refunded ?? 0;
+
+  await tx
+    .update(bookings)
+    .set({ paidAmount: paid, refundedAmount: refunded })
+    .where(eq(bookings.id, bookingId));
+
+  if (paid >= booking.totalAmount && booking.paidAmount < booking.totalAmount) {
+    await publishEvent(tx, {
+      orgId: orgOf,
+      type: 'tms.booking.paid',
+      entity: { type: 'booking', id: booking.id },
+      customerId: booking.customerId,
+      payload: { bookingId: booking.id, number: booking.number, paid, currency: booking.currency },
+      summary: `Booking ${booking.number} paid in full`,
+      actorUserId,
+      dedupeKey: `booking-paid:${booking.id}`,
+    });
+  }
+};
+
+/** Brings the stored payment in line with core's invoice. */
+export const syncInvoice = async (
+  orgOf: string,
+  invoice: Invoice,
+  actorUserId: string | null = null,
+) =>
+  withOrg(orgOf, async (tx) => {
+    const [payment] = await tx
+      .update(payments)
+      .set({
+        status: invoice.status,
+        paidAmount:
+          invoice.status === 'paid' || invoice.status === 'refunded'
+            ? (invoice.paidAmount ?? 0)
+            : 0,
+        refundedAmount: invoice.refundedAmount,
+      })
+      .where(eq(payments.invoiceId, invoice.id))
+      .returning(columns);
+
+    if (payment) await totalUp(tx, orgOf, payment.bookingId, actorUserId);
+
+    return payment;
+  });
+
+/** An invoice through core for what is left to pay, or for `amount`. */
+const request = callsCore(PERMISSIONS.paymentManage)
+  .input(
+    z.object({
+      bookingId: Id,
+      amount: Money.min(1).optional(),
+      expiresInMinutes: z
+        .int()
+        .min(1)
+        .max(60 * 24 * 7)
+        .optional(),
+    }),
+  )
+  .output(PaymentRequest)
+  .handler(async ({ input, context: { member } }) => {
+    const booking = await bookingToPay(member.orgId, input.bookingId);
+    const due = booking.totalAmount - booking.paidAmount + booking.refundedAmount;
+    const amount = input.amount ?? due;
+
+    if (amount < 1 || amount > due)
+      throw conflict(`Up to ${Math.max(due, 0)} is left to pay`, { due });
+
+    const invoice = await core.forOrg(member.orgId).payments.createInvoice({
+      amount,
+      currency: booking.currency,
+      description: `Tour booking ${booking.number}`,
+      reference: { type: INVOICE_REFERENCE, id: booking.id },
+      metadata: { bookingId: booking.id, number: booking.number },
+      expiresInMinutes: input.expiresInMinutes,
+    });
+
+    const payment = await withOrg(member.orgId, async (tx) => {
+      const [saved] = await tx
+        .insert(payments)
+        .values({
+          orgId: member.orgId,
+          bookingId: booking.id,
+          invoiceId: invoice.id,
+          amount,
+          createdBy: member.userId,
+        })
+        .returning(columns);
+
+      return found(saved, 'The payment was not saved');
+    });
+
+    return {
+      ...payment,
+      qrImage: invoice.payment.qrImage,
+      shortUrl: invoice.payment.shortUrl,
+      links: invoice.payment.links,
+    };
+  });
+
+/** Gives money back through core: all that is left of the payment unless `amount`. */
+const refund = callsCore(PERMISSIONS.paymentManage)
+  .input(
+    z.object({
+      paymentId: Id,
+      amount: Money.min(1).optional(),
+      reason: z.string().trim().min(1).max(255),
+      manual: z.boolean().default(false),
+    }),
+  )
+  .output(createSelectSchema(payments).omit({ orgId: true }))
+  .handler(async ({ input, context: { member } }) => {
+    const payment = await withOrg(member.orgId, async (tx) =>
+      found(
+        (await tx.select(columns).from(payments).where(eq(payments.id, input.paymentId)))[0],
+        'No such payment',
+      ),
+    );
+
+    if (payment.status !== 'paid') throw conflict('Only a paid payment can be refunded');
+
+    const { invoice } = await core.forOrg(member.orgId).payments.refund({
+      id: payment.invoiceId,
+      amount: input.amount,
+      reason: input.reason,
+      manual: input.manual,
+      dedupeKey: `${payment.id}:${payment.refundedAmount}:${input.amount ?? 'rest'}`,
+    });
+
+    return found(await syncInvoice(member.orgId, invoice, member.userId), 'No such payment');
+  });
+
+/** Asks core for the invoice again, for a payment the event stream hasn't reached yet. */
+const refresh = callsCore(PERMISSIONS.bookingView)
+  .input(z.object({ paymentId: Id }))
+  .output(createSelectSchema(payments).omit({ orgId: true }))
+  .handler(async ({ input, context: { member } }) => {
+    const payment = await withOrg(member.orgId, async (tx) =>
+      found(
+        (await tx.select(columns).from(payments).where(eq(payments.id, input.paymentId)))[0],
+        'No such payment',
+      ),
+    );
+
+    const invoice = await core.forOrg(member.orgId).payments.getInvoice({ id: payment.invoiceId });
+
+    return found(await syncInvoice(member.orgId, invoice, member.userId), 'No such payment');
+  });
+
+export const paymentProcedures = { request, refund, refresh };

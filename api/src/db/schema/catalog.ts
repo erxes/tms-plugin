@@ -1,0 +1,231 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import { base, money, table } from '../table.ts';
+
+export const TOUR_STATUSES = ['draft', 'published', 'archived'] as const;
+export const ITINERARY_STATUSES = ['draft', 'published'] as const;
+
+export const DEPARTURE_STATUSES = [
+  'draft',
+  'open',
+  'closed',
+  'in_progress',
+  'completed',
+  'cancelled',
+] as const;
+
+export const PASSENGER_TYPES = ['adult', 'child', 'infant'] as const;
+
+/** Refund share by how many days before the start a booking is cancelled, most days first. */
+export interface CancellationTier {
+  daysBefore: number;
+  refundPercent: number;
+}
+
+/** Codes are unique per organisation, ignoring case. */
+export const TOUR_CODE_INDEX = 'tms_tours_org_code_key';
+
+/** A tour product: what is sold. Departures are its dated runs. */
+export const tours = table(
+  'tours',
+  {
+    ...base(),
+    code: text().notNull(),
+    name: text().notNull(),
+    category: text().notNull().default(''),
+    destination: text().notNull().default(''),
+    tourType: text().notNull().default(''),
+    durationDays: integer().notNull(),
+    description: text().notNull().default(''),
+    difficulty: text().notNull().default(''),
+    minGroupSize: integer().notNull().default(1),
+    maxGroupSize: integer(),
+    included: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    excluded: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Prices and revenue of every departure are in this currency (ISO 4217). */
+    currency: text().notNull(),
+    cancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
+    status: text({ enum: TOUR_STATUSES }).notNull().default('draft'),
+    createdBy: text().notNull(),
+  },
+  (t) => [
+    uniqueIndex(TOUR_CODE_INDEX).on(t.orgId, sql`lower(${t.code})`),
+    index('tms_tours_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id.desc()),
+    unique('tms_tours_org_id_key').on(t.orgId, t.id),
+  ],
+);
+
+/**
+ * One version of a tour's day-by-day programme. A published version never
+ * changes; editing one starts the next draft, and a departure keeps the
+ * version it runs.
+ */
+export const itineraries = table(
+  'itineraries',
+  {
+    ...base(),
+    tourId: text().notNull(),
+    version: integer().notNull(),
+    status: text({ enum: ITINERARY_STATUSES }).notNull().default('draft'),
+    notes: text().notNull().default(''),
+    publishedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('tms_itineraries_org_tour_version_key').on(t.orgId, t.tourId, t.version),
+    unique('tms_itineraries_org_id_key').on(t.orgId, t.id),
+    foreignKey({
+      name: 'tms_itineraries_tour_fk',
+      columns: [t.orgId, t.tourId],
+      foreignColumns: [tours.orgId, tours.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+export const itineraryDays = table(
+  'itinerary_days',
+  {
+    ...base(),
+    itineraryId: text().notNull(),
+    dayNumber: integer().notNull(),
+    position: integer().notNull().default(0),
+    title: text().notNull(),
+    description: text().notNull().default(''),
+    location: text().notNull().default(''),
+    startTime: text(),
+    endTime: text(),
+    activities: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    meals: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    accommodation: text().notNull().default(''),
+    transport: text().notNull().default(''),
+    supplierId: text(),
+    notes: text().notNull().default(''),
+  },
+  (t) => [
+    index('tms_itinerary_days_org_itinerary_idx').on(
+      t.orgId,
+      t.itineraryId,
+      t.dayNumber,
+      t.position,
+    ),
+    foreignKey({
+      name: 'tms_itinerary_days_itinerary_fk',
+      columns: [t.orgId, t.itineraryId],
+      foreignColumns: [itineraries.orgId, itineraries.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+/** A dated run of a tour, with its seats. Seats taken are counted from bookings and holds. */
+export const departures = table(
+  'departures',
+  {
+    ...base(),
+    tourId: text().notNull(),
+    itineraryId: text(),
+    code: text().notNull(),
+    startDate: date({ mode: 'string' }).notNull(),
+    endDate: date({ mode: 'string' }).notNull(),
+    departureTime: text(),
+    returnTime: text(),
+    capacity: integer().notNull(),
+    minParticipants: integer().notNull().default(1),
+    /** No new bookings or holds after this moment. */
+    bookingCutoff: timestamp({ withTimezone: true }),
+    status: text({ enum: DEPARTURE_STATUSES }).notNull().default('draft'),
+    /** Operations signed off the readiness checklist. */
+    readyAt: timestamp({ withTimezone: true }),
+    readyBy: text(),
+    cancelReason: text(),
+    notes: text().notNull().default(''),
+    createdBy: text().notNull(),
+  },
+  (t) => [
+    uniqueIndex('tms_departures_org_code_key').on(t.orgId, sql`lower(${t.code})`),
+    index('tms_departures_org_start_idx').on(t.orgId, t.startDate, t.id),
+    index('tms_departures_org_tour_idx').on(t.orgId, t.tourId, t.startDate),
+    unique('tms_departures_org_id_key').on(t.orgId, t.id),
+    foreignKey({
+      name: 'tms_departures_tour_fk',
+      columns: [t.orgId, t.tourId],
+      foreignColumns: [tours.orgId, tours.id],
+    }),
+    foreignKey({
+      name: 'tms_departures_itinerary_fk',
+      columns: [t.orgId, t.itineraryId],
+      foreignColumns: [itineraries.orgId, itineraries.id],
+    }),
+  ],
+);
+
+/**
+ * A price per passenger type. A departure's own rule beats the tour's; among
+ * the rest, the one with the highest group minimum the group reaches.
+ */
+export const priceRules = table(
+  'price_rules',
+  {
+    ...base(),
+    tourId: text().notNull(),
+    departureId: text(),
+    passengerType: text({ enum: PASSENGER_TYPES }).notNull(),
+    amount: money().notNull(),
+    singleSupplement: money().notNull().default(0),
+    /** Group pricing: applies when the booking has at least this many passengers. */
+    minPassengers: integer().notNull().default(1),
+    validFrom: date({ mode: 'string' }),
+    validUntil: date({ mode: 'string' }),
+    active: boolean().notNull().default(true),
+    label: text().notNull().default(''),
+  },
+  (t) => [
+    index('tms_price_rules_org_tour_idx').on(t.orgId, t.tourId),
+    foreignKey({
+      name: 'tms_price_rules_tour_fk',
+      columns: [t.orgId, t.tourId],
+      foreignColumns: [tours.orgId, tours.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'tms_price_rules_departure_fk',
+      columns: [t.orgId, t.departureId],
+      foreignColumns: [departures.orgId, departures.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+/** One row per organisation. */
+export const settings = table(
+  'settings',
+  {
+    ...base(),
+    bookingPrefix: text().notNull().default('TB'),
+    nextBookingNumber: integer().notNull().default(1),
+    /** How long a hold keeps seats when none is asked for. */
+    holdMinutes: integer().notNull().default(30),
+    defaultCurrency: text(),
+    defaultCancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
+  },
+  (t) => [uniqueIndex('tms_settings_org_key').on(t.orgId)],
+);

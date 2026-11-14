@@ -1,0 +1,95 @@
+import { randomUUID } from 'node:crypto';
+import type { PluginMember } from '@erxes/plugin-sdk';
+import { createRouterClient } from '@orpc/server';
+import { sql } from 'drizzle-orm';
+import { PERMISSIONS } from '#/core.ts';
+import { db } from '#/db/client.ts';
+import { router } from '#/router.ts';
+
+export const ALL = Object.values(PERMISSIONS);
+
+/** The typed client the UI uses, served in-process as this member. */
+export const clientAs = (orgId: string, permissions: string[] = ALL, userId = `user-${orgId}`) => {
+  const member: PluginMember = {
+    userId,
+    orgId,
+    role: 'member',
+    permissions,
+    can: (action) => permissions.includes(action),
+    tier: 'pro',
+    access: 'full',
+    canChange: () => true,
+  };
+
+  return createRouterClient(router, { context: { member } });
+};
+
+export type Client = ReturnType<typeof clientAs>;
+
+/** A new organisation id, so each test starts empty. */
+export const newOrg = () => `org-${randomUUID().slice(0, 8)}`;
+
+/** What the plugin published through `core_publish_event`, oldest first. */
+export const eventsOf = async (orgId: string) => {
+  const { rows } = await db.execute<{ type: string; payload: Record<string, unknown>; subject_id: string | null }>(
+    sql`select type, payload, subject_id from test_core_events where org_id = ${orgId} order by id`,
+  );
+
+  return rows;
+};
+
+export const auditOf = async (orgId: string) => {
+  const { rows } = await db.execute<{ action: string; target_id: string }>(
+    sql`select action, target_id from test_core_audit where org_id = ${orgId} order by id`,
+  );
+
+  return rows;
+};
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+export const daysFromNow = (days: number) => {
+  const date = new Date(`${today()}T00:00:00Z`);
+
+  date.setUTCDate(date.getUTCDate() + days);
+
+  return date.toISOString().slice(0, 10);
+};
+
+/**
+ * A published three-day tour (adult 1,000,000, child 600,000, single
+ * supplement 150,000, 10% off from 5 people) with one open departure.
+ */
+export const openDeparture = async (client: Client, capacity = 10, startInDays = 30) => {
+  const tour = await client.tours.create({
+    code: `T${randomUUID().slice(0, 6)}`,
+    name: 'Gobi in three days',
+    durationDays: 3,
+    description: 'Dunes, canyons and a night in a ger.',
+    currency: 'MNT',
+    cancellationPolicy: [
+      { daysBefore: 30, refundPercent: 100 },
+      { daysBefore: 7, refundPercent: 50 },
+    ],
+  });
+  const draft = await client.itineraries.createDraft({ tourId: tour.id });
+
+  await client.itineraries.saveDays({
+    id: draft.id,
+    days: [1, 2, 3].map((dayNumber) => ({ dayNumber, title: `Day ${dayNumber}` })),
+  });
+  await client.itineraries.publish({ id: draft.id });
+  await client.prices.create({ tourId: tour.id, passengerType: 'adult', amount: 1_000_000, singleSupplement: 150_000 });
+  await client.prices.create({ tourId: tour.id, passengerType: 'adult', amount: 900_000, minPassengers: 5 });
+  await client.prices.create({ tourId: tour.id, passengerType: 'child', amount: 600_000 });
+  await client.tours.setStatus({ id: tour.id, status: 'published' });
+
+  const departure = await client.departures.create({ tourId: tour.id, startDate: daysFromNow(startInDays), capacity });
+
+  await client.departures.open({ id: departure.id });
+
+  return { tour, departure };
+};
+
+export const people = (count: number, type: 'adult' | 'child' = 'adult') =>
+  Array.from({ length: count }, (_, index) => ({ firstName: `Traveller ${index + 1}`, passengerType: type }));

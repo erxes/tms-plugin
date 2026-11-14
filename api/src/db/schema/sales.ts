@@ -1,0 +1,217 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import { base, money, table } from '../table.ts';
+import { type CancellationTier, departures, PASSENGER_TYPES, tours } from './catalog.ts';
+
+export const HOLD_STATUSES = ['active', 'confirmed', 'released'] as const;
+
+export const BOOKING_STATUSES = [
+  'pending',
+  'on_hold',
+  'confirmed',
+  'in_progress',
+  'completed',
+  'cancelled',
+  'no_show',
+] as const;
+
+export const BOOKING_CHANNELS = ['direct', 'agent', 'website', 'api'] as const;
+export const ATTENDANCE = ['expected', 'checked_in', 'no_show'] as const;
+
+export const PAYMENT_STATUSES = [
+  'pending',
+  'paid',
+  'refunded',
+  'cancelled',
+  'expired',
+  'failed',
+] as const;
+
+/** Booking statuses whose passengers take seats. */
+export const SEAT_TAKING = ['confirmed', 'in_progress', 'completed', 'no_show'] as const;
+
+/** What a booking's price was made of when it was quoted. */
+export interface PriceSnapshot {
+  lines: {
+    label: string;
+    passengerType: string;
+    quantity: number;
+    unitPrice: number;
+    amount: number;
+    ruleId: string;
+  }[];
+  subtotal: number;
+  discount: number;
+  total: number;
+  commissionPercent: number;
+  commission: number;
+  quotedAt: string;
+}
+
+/**
+ * Seats kept for a while: a booking being made here, or a cart in another
+ * plugin. Only TMS creates, confirms and releases holds. A hold past
+ * `expires_at` keeps no seats, so nothing has to sweep it.
+ */
+export const holds = table(
+  'holds',
+  {
+    ...base(),
+    departureId: text().notNull(),
+    seats: integer().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    status: text({ enum: HOLD_STATUSES }).notNull().default('active'),
+    /** A retried request with the same key gets the same hold. */
+    idempotencyKey: text(),
+    createdBy: text().notNull(),
+  },
+  (t) => [
+    index('tms_holds_org_departure_idx').on(t.orgId, t.departureId, t.status),
+    uniqueIndex('tms_holds_org_idempotency_key')
+      .on(t.orgId, t.idempotencyKey)
+      .where(sql`${t.idempotencyKey} is not null`),
+    unique('tms_holds_org_id_key').on(t.orgId, t.id),
+    foreignKey({
+      name: 'tms_holds_departure_fk',
+      columns: [t.orgId, t.departureId],
+      foreignColumns: [departures.orgId, departures.id],
+    }),
+  ],
+);
+
+/**
+ * A tour booking. `customer_id` is the core customer who books and pays;
+ * the passengers who travel are rows of `tms_passengers`.
+ */
+export const bookings = table(
+  'bookings',
+  {
+    ...base(),
+    number: text().notNull(),
+    tourId: text().notNull(),
+    departureId: text().notNull(),
+    itineraryId: text(),
+    customerId: text(),
+    contactName: text().notNull().default(''),
+    contactEmail: text().notNull().default(''),
+    contactPhone: text().notNull().default(''),
+    channel: text({ enum: BOOKING_CHANNELS }).notNull().default('direct'),
+    agentName: text().notNull().default(''),
+    status: text({ enum: BOOKING_STATUSES }).notNull().default('pending'),
+    holdId: text(),
+    currency: text().notNull(),
+    price: jsonb().$type<PriceSnapshot>().notNull(),
+    totalAmount: money().notNull(),
+    depositAmount: money().notNull().default(0),
+    paidAmount: money().notNull().default(0),
+    refundedAmount: money().notNull().default(0),
+    cancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
+    externalReference: text(),
+    idempotencyKey: text(),
+    notes: text().notNull().default(''),
+    confirmedAt: timestamp({ withTimezone: true }),
+    cancelledAt: timestamp({ withTimezone: true }),
+    cancelReason: text(),
+    createdBy: text().notNull(),
+  },
+  (t) => [
+    uniqueIndex('tms_bookings_org_number_key').on(t.orgId, t.number),
+    uniqueIndex('tms_bookings_org_idempotency_key')
+      .on(t.orgId, t.idempotencyKey)
+      .where(sql`${t.idempotencyKey} is not null`),
+    index('tms_bookings_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id.desc()),
+    index('tms_bookings_org_departure_idx').on(t.orgId, t.departureId, t.status),
+    index('tms_bookings_org_customer_idx').on(t.orgId, t.customerId),
+    unique('tms_bookings_org_id_key').on(t.orgId, t.id),
+    foreignKey({
+      name: 'tms_bookings_tour_fk',
+      columns: [t.orgId, t.tourId],
+      foreignColumns: [tours.orgId, tours.id],
+    }),
+    foreignKey({
+      name: 'tms_bookings_departure_fk',
+      columns: [t.orgId, t.departureId],
+      foreignColumns: [departures.orgId, departures.id],
+    }),
+    foreignKey({
+      name: 'tms_bookings_hold_fk',
+      columns: [t.orgId, t.holdId],
+      foreignColumns: [holds.orgId, holds.id],
+    }),
+  ],
+);
+
+/**
+ * A person who travels. They take one seat of the booking's departure; a
+ * core customer link is optional. Document and birth data show only to
+ * members with the personal-data permission.
+ */
+export const passengers = table(
+  'passengers',
+  {
+    ...base(),
+    bookingId: text().notNull(),
+    departureId: text().notNull(),
+    customerId: text(),
+    firstName: text().notNull(),
+    lastName: text().notNull().default(''),
+    passengerType: text({ enum: PASSENGER_TYPES }).notNull().default('adult'),
+    singleRoom: boolean().notNull().default(false),
+    email: text().notNull().default(''),
+    phone: text().notNull().default(''),
+    birthDate: date({ mode: 'string' }),
+    nationality: text().notNull().default(''),
+    documentType: text().notNull().default(''),
+    documentNumber: text().notNull().default(''),
+    documentExpiry: date({ mode: 'string' }),
+    emergencyContact: text().notNull().default(''),
+    specialRequirements: text().notNull().default(''),
+    dietaryRequirements: text().notNull().default(''),
+    attendance: text({ enum: ATTENDANCE }).notNull().default('expected'),
+    checkedInAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index('tms_passengers_org_booking_idx').on(t.orgId, t.bookingId),
+    index('tms_passengers_org_departure_idx').on(t.orgId, t.departureId, t.lastName),
+    foreignKey({
+      name: 'tms_passengers_booking_fk',
+      columns: [t.orgId, t.bookingId],
+      foreignColumns: [bookings.orgId, bookings.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+/** A core invoice asked for a booking; core's payment events keep it current. */
+export const payments = table(
+  'payments',
+  {
+    ...base(),
+    bookingId: text().notNull(),
+    invoiceId: text().notNull(),
+    amount: money().notNull(),
+    paidAmount: money().notNull().default(0),
+    refundedAmount: money().notNull().default(0),
+    status: text({ enum: PAYMENT_STATUSES }).notNull().default('pending'),
+    createdBy: text().notNull(),
+  },
+  (t) => [
+    uniqueIndex('tms_payments_org_invoice_key').on(t.orgId, t.invoiceId),
+    index('tms_payments_org_booking_idx').on(t.orgId, t.bookingId),
+    foreignKey({
+      name: 'tms_payments_booking_fk',
+      columns: [t.orgId, t.bookingId],
+      foreignColumns: [bookings.orgId, bookings.id],
+    }),
+  ],
+);

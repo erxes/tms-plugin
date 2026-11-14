@@ -1,0 +1,136 @@
+import type { PluginMember } from '@erxes/plugin-sdk';
+import { ORPCError } from '@orpc/server';
+import { asc, eq, getTableColumns } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { PASSENGER_TYPES } from '#/db/schema/catalog.ts';
+import { bookings, passengers } from '#/db/schema/sales.ts';
+import { PriceSnapshot } from '../pricing/rules.ts';
+import { quote } from '../pricing/quote.ts';
+import { CancellationPolicy, Day, found, Short, Text } from '../shared.ts';
+
+const { orgId, idempotencyKey, ...columns } = getTableColumns(bookings);
+const { orgId: _passengerOrg, ...passengerFields } = getTableColumns(passengers);
+
+export const bookingColumns = columns;
+export const passengerColumns = passengerFields;
+
+export type BookingRow = Omit<typeof bookings.$inferSelect, 'orgId' | 'idempotencyKey'>;
+
+export type PassengerRow = Omit<typeof passengers.$inferSelect, 'orgId'>;
+
+export const Booking = createSelectSchema(bookings, {
+  price: PriceSnapshot,
+  cancellationPolicy: CancellationPolicy,
+}).omit({ orgId: true, idempotencyKey: true });
+
+/** Documents, birth date and emergency contact: shown only with the personal-data permission. */
+const PERSONAL = [
+  'birthDate',
+  'documentType',
+  'documentNumber',
+  'documentExpiry',
+  'emergencyContact',
+] as const;
+
+const PERSONAL_PERMISSION = PERMISSIONS.passengerPersonal;
+
+export const Passenger = createSelectSchema(passengers)
+  .omit({ orgId: true })
+  .extend({ personalHidden: z.boolean() });
+
+export const PassengerInput = z.object({
+  customerId: z.string().trim().max(100).nullable().default(null),
+  firstName: z.string().trim().min(1).max(100),
+  lastName: Short.default(''),
+  passengerType: z.enum(PASSENGER_TYPES).default('adult'),
+  singleRoom: z.boolean().default(false),
+  email: z.union([z.email(), z.literal('')]).default(''),
+  phone: Short.default(''),
+  birthDate: Day.nullable().default(null),
+  nationality: Short.default(''),
+  documentType: Short.default(''),
+  documentNumber: Short.default(''),
+  documentExpiry: Day.nullable().default(null),
+  emergencyContact: Short.default(''),
+  specialRequirements: Text.default(''),
+  dietaryRequirements: Text.default(''),
+});
+
+/** The passenger as this member may see them. */
+export const visible = (member: PluginMember) => (passenger: PassengerRow) => {
+  if (member.can(PERSONAL_PERMISSION)) return { ...passenger, personalHidden: false };
+
+  return {
+    ...passenger,
+    birthDate: null,
+    documentType: '',
+    documentNumber: '',
+    documentExpiry: null,
+    emergencyContact: '',
+    personalHidden: true,
+  };
+};
+
+/** The personal fields a member without the permission may not set. */
+export const assertPersonalAllowed = (
+  member: PluginMember,
+  input: Partial<Record<(typeof PERSONAL)[number], unknown>>,
+) => {
+  if (member.can(PERSONAL_PERMISSION)) return;
+
+  const sent = PERSONAL.filter(
+    (field) => input[field] !== undefined && input[field] !== null && input[field] !== '',
+  );
+
+  if (sent.length) {
+    throw new ORPCError('FORBIDDEN', {
+      message: `You need the ${PERSONAL_PERMISSION} permission to set ${sent.join(', ')}`,
+    });
+  }
+};
+
+/** Statuses before the booking takes its seats. */
+export const OPEN = ['pending', 'on_hold'] as const;
+
+export const isOpen = (booking: Pick<BookingRow, 'status'>) =>
+  (OPEN as readonly string[]).includes(booking.status);
+
+/** The booking, locked until the transaction ends. */
+export const lockBooking = async (tx: Tx, id: string) =>
+  found(
+    (await tx.select(columns).from(bookings).where(eq(bookings.id, id)).for('update'))[0],
+    'No such booking',
+  );
+
+export const passengersOf = (tx: Tx, bookingId: string) =>
+  tx
+    .select(passengerColumns)
+    .from(passengers)
+    .where(eq(passengers.bookingId, bookingId))
+    .orderBy(asc(passengers.createdAt), asc(passengers.id));
+
+/**
+ * Prices an unconfirmed booking again from its passengers and the current
+ * rules. A confirmed booking keeps the price it was confirmed at.
+ */
+export const reprice = async (tx: Tx, booking: BookingRow, startDate: string) => {
+  if (!isOpen(booking)) return;
+
+  const people = await passengersOf(tx, booking.id);
+
+  const price = await quote(tx, booking.tourId, {
+    departureId: booking.departureId,
+    startDate,
+    passengers: people,
+    discount: booking.price.discount,
+    commissionPercent: booking.price.commissionPercent,
+  });
+
+  await tx
+    .update(bookings)
+    .set({ price, totalAmount: price.total })
+    .where(eq(bookings.id, booking.id));
+};

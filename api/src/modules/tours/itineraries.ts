@@ -1,0 +1,217 @@
+import { and, asc, count, desc, eq, getTableColumns } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { itineraries, itineraryDays } from '#/db/schema/catalog.ts';
+import { reads, writes } from '#/orpc.ts';
+import { conflict, found, Id, Name, Short, Tags, Text, TimeOfDay } from '../shared.ts';
+import { loadTour } from './tours.ts';
+
+const { orgId, ...columns } = getTableColumns(itineraries);
+
+const {
+  orgId: _dayOrg,
+  itineraryId,
+  createdAt,
+  updatedAt,
+  ...dayColumns
+} = getTableColumns(itineraryDays);
+
+const Itinerary = createSelectSchema(itineraries).omit({ orgId: true });
+
+const Day = createSelectSchema(itineraryDays).omit({
+  orgId: true,
+  itineraryId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+const DayInput = z
+  .object({
+    dayNumber: z.int().min(1).max(365),
+    title: Name,
+    description: Text.default(''),
+    location: Short.default(''),
+    startTime: TimeOfDay.nullable().default(null),
+    endTime: TimeOfDay.nullable().default(null),
+    activities: Tags.default([]),
+    meals: Tags.default([]),
+    accommodation: Short.default(''),
+    transport: Short.default(''),
+    supplierId: Id.nullable().default(null),
+    notes: Text.default(''),
+  })
+  .refine((day) => !day.startTime || !day.endTime || day.startTime < day.endTime, {
+    message: 'A day entry ends after it starts',
+    path: ['endTime'],
+  });
+
+const loadItinerary = async (tx: Tx, id: string) =>
+  found(
+    (await tx.select(columns).from(itineraries).where(eq(itineraries.id, id)))[0],
+    'No such itinerary',
+  );
+
+const loadDraft = async (tx: Tx, id: string) => {
+  const itinerary = await loadItinerary(tx, id);
+
+  if (itinerary.status !== 'draft') {
+    throw conflict('A published itinerary never changes: start a new version');
+  }
+
+  return itinerary;
+};
+
+const daysOf = (tx: Tx, id: string) =>
+  tx
+    .select(dayColumns)
+    .from(itineraryDays)
+    .where(eq(itineraryDays.itineraryId, id))
+    .orderBy(asc(itineraryDays.dayNumber), asc(itineraryDays.position));
+
+const list = reads(PERMISSIONS.view)
+  .input(z.object({ tourId: Id }))
+  .output(z.array(Itinerary.extend({ dayCount: z.int() })))
+  .handler(async ({ input, context: { tx } }) =>
+    tx
+      .select({ ...columns, dayCount: count(itineraryDays.id) })
+      .from(itineraries)
+      .leftJoin(itineraryDays, eq(itineraryDays.itineraryId, itineraries.id))
+      .where(eq(itineraries.tourId, input.tourId))
+      .groupBy(itineraries.id)
+      .orderBy(desc(itineraries.version)),
+  );
+
+const get = reads(PERMISSIONS.view)
+  .input(z.object({ id: Id }))
+  .output(Itinerary.extend({ days: z.array(Day) }))
+  .handler(async ({ input, context: { tx } }) => ({
+    ...(await loadItinerary(tx, input.id)),
+    days: await daysOf(tx, input.id),
+  }));
+
+/** The next version as a draft, starting from the latest version's days. */
+const createDraft = writes(PERMISSIONS.tourManage)
+  .input(z.object({ tourId: Id, notes: Text.default('') }))
+  .output(Itinerary)
+  .handler(async ({ input, context: { tx, member } }) => {
+    await loadTour(tx, input.tourId);
+
+    const [open] = await tx
+      .select({ id: itineraries.id })
+      .from(itineraries)
+      .where(and(eq(itineraries.tourId, input.tourId), eq(itineraries.status, 'draft')));
+
+    if (open) throw conflict('This tour already has a draft itinerary', { itineraryId: open.id });
+
+    const [latest] = await tx
+      .select({ id: itineraries.id, version: itineraries.version })
+      .from(itineraries)
+      .where(eq(itineraries.tourId, input.tourId))
+      .orderBy(desc(itineraries.version))
+      .limit(1);
+
+    const [draft] = await tx
+      .insert(itineraries)
+      .values({
+        orgId: member.orgId,
+        tourId: input.tourId,
+        version: (latest?.version ?? 0) + 1,
+        notes: input.notes,
+      })
+      .returning(columns);
+
+    const saved = found(draft, 'The itinerary was not saved');
+    const days = latest ? await daysOf(tx, latest.id) : [];
+
+    if (days.length) {
+      await tx.insert(itineraryDays).values(
+        days.map(({ id: _id, ...day }) => ({
+          ...day,
+          orgId: member.orgId,
+          itineraryId: saved.id,
+        })),
+      );
+    }
+
+    return saved;
+  });
+
+/** Replaces a draft's days with these, in this order. */
+const saveDays = writes(PERMISSIONS.tourManage)
+  .input(z.object({ id: Id, notes: Text.optional(), days: z.array(DayInput).max(500) }))
+  .output(Itinerary.extend({ days: z.array(Day) }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const draft = await loadDraft(tx, input.id);
+
+    await tx.delete(itineraryDays).where(eq(itineraryDays.itineraryId, draft.id));
+
+    if (input.days.length) {
+      await tx.insert(itineraryDays).values(
+        input.days.map((day, position) => ({
+          ...day,
+          position,
+          orgId: member.orgId,
+          itineraryId: draft.id,
+        })),
+      );
+    }
+
+    if (input.notes !== undefined) {
+      await tx.update(itineraries).set({ notes: input.notes }).where(eq(itineraries.id, draft.id));
+    }
+
+    return { ...(await loadItinerary(tx, draft.id)), days: await daysOf(tx, draft.id) };
+  });
+
+/** Every day of the tour has a plan, and no plan falls after the last day. */
+const checkDays = (days: { dayNumber: number }[], durationDays: number) => {
+  const numbers = new Set(days.map((day) => day.dayNumber));
+
+  const missing = Array.from({ length: durationDays }, (_, index) => index + 1).filter(
+    (day) => !numbers.has(day),
+  );
+
+  const beyond = [...numbers].filter((day) => day > durationDays);
+
+  if (missing.length || beyond.length) {
+    throw conflict(
+      `The itinerary must cover days 1 to ${durationDays}` +
+        (missing.length ? `; missing ${missing.join(', ')}` : '') +
+        (beyond.length ? `; past the end: ${beyond.join(', ')}` : ''),
+      { missing, beyond },
+    );
+  }
+};
+
+const publish = writes(PERMISSIONS.tourPublish)
+  .input(z.object({ id: Id }))
+  .output(Itinerary)
+  .handler(async ({ input, context: { tx } }) => {
+    const draft = await loadDraft(tx, input.id);
+    const tour = await loadTour(tx, draft.tourId);
+
+    checkDays(await daysOf(tx, draft.id), tour.durationDays);
+
+    const [published] = await tx
+      .update(itineraries)
+      .set({ status: 'published', publishedAt: new Date() })
+      .where(eq(itineraries.id, draft.id))
+      .returning(columns);
+
+    return found(published, 'No such itinerary');
+  });
+
+const removeDraft = writes(PERMISSIONS.tourManage)
+  .input(z.object({ id: Id }))
+  .output(z.object({ id: z.string() }))
+  .handler(async ({ input, context: { tx } }) => {
+    const draft = await loadDraft(tx, input.id);
+
+    await tx.delete(itineraries).where(eq(itineraries.id, draft.id));
+
+    return { id: draft.id };
+  });
+
+export const itineraryProcedures = { list, get, createDraft, saveDays, publish, removeDraft };

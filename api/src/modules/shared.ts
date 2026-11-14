@@ -1,0 +1,64 @@
+import { ORPCError } from '@orpc/server';
+import { z } from 'zod';
+
+export const Id = z.string().trim().min(1).max(100);
+export const Name = z.string().trim().min(1).max(200);
+export const Text = z.string().trim().max(5000);
+export const Short = z.string().trim().max(200);
+export const Tags = z.array(z.string().trim().min(1).max(100)).max(50);
+
+/** In the currency's smallest unit. */
+export const Money = z.int().min(0).max(1_000_000_000_00);
+
+export const Currency = z
+  .string()
+  .trim()
+  .regex(/^[A-Z]{3}$/, 'an ISO 4217 code such as MNT or USD');
+
+/** A calendar day, `2026-07-14`. */
+export const Day = z.iso.date();
+
+/** A time of day, `08:30`. */
+export const TimeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM');
+
+export const Quantity = z
+  .number()
+  .positive()
+  .max(1_000_000)
+  .refine((value) => Number.isInteger(Math.round(value * 1000)), 'at most 3 decimals');
+
+export const CancellationPolicy = z
+  .array(
+    z.object({
+      daysBefore: z.int().min(0).max(3650),
+      refundPercent: z.int().min(0).max(100),
+    }),
+  )
+  .max(20)
+  .transform((tiers) => tiers.toSorted((a, b) => b.daysBefore - a.daysBefore));
+
+export const Page = z.object({
+  cursor: z.string().optional(),
+  limit: z.int().min(1).max(200).default(50),
+});
+
+/** `ILIKE` text with its wildcards taken literally. */
+export const escapeLike = (text: string) => text.replaceAll(/[\\%_]/g, '\\$&');
+
+/** The row, or NOT_FOUND with `message`. */
+export const found = <T>(row: T | undefined, message: string): T => {
+  if (row === undefined) throw new ORPCError('NOT_FOUND', { message });
+
+  return row;
+};
+
+/** CONFLICT with a message the UI shows. */
+export const conflict = (message: string, data?: Record<string, unknown>) =>
+  new ORPCError('CONFLICT', { message, data });
+
+/** A keyset page of rows newest first: `nextCursor` is the id to pass for the next page. */
+export const pageOf = <T extends { id: string }>(rows: T[], limit: number) => {
+  const page = rows.slice(0, limit);
+
+  return { items: page, nextCursor: rows.length > limit ? (page.at(-1)?.id ?? null) : null };
+};

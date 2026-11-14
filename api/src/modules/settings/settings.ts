@@ -1,0 +1,90 @@
+import { getTableColumns, sql } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { recordAudit } from '#/db/outbox.ts';
+import { settings } from '#/db/schema/catalog.ts';
+import { reads, writes } from '#/orpc.ts';
+import { CancellationPolicy, Currency, found } from '../shared.ts';
+
+const {
+  orgId,
+  id,
+  createdAt,
+  updatedAt,
+  nextBookingNumber: _counter,
+  ...columns
+} = getTableColumns(settings);
+
+const Settings = createSelectSchema(settings, {
+  defaultCancellationPolicy: CancellationPolicy,
+}).pick({
+  bookingPrefix: true,
+  holdMinutes: true,
+  defaultCurrency: true,
+  defaultCancellationPolicy: true,
+});
+
+/** The organisation's settings row, made on first use. Row-level security shows only its own. */
+export const settingsOf = async (tx: Tx, org: string) => {
+  await tx.insert(settings).values({ orgId: org }).onConflictDoNothing();
+
+  return found((await tx.select(columns).from(settings))[0], 'No settings');
+};
+
+/** `TB-000042`: the counter row is locked until the booking commits, so numbers never repeat. */
+export const nextBookingNumber = async (tx: Tx, org: string) => {
+  await settingsOf(tx, org);
+
+  const [row] = await tx
+    .update(settings)
+    .set({ nextBookingNumber: sql`${settings.nextBookingNumber} + 1` })
+    .returning({
+      prefix: settings.bookingPrefix,
+      number: sql<number>`${settings.nextBookingNumber} - 1`,
+    });
+
+  const counter = found(row, 'No settings');
+
+  return `${counter.prefix}-${String(counter.number).padStart(6, '0')}`;
+};
+
+const get = reads(PERMISSIONS.view)
+  .output(Settings)
+  .handler(async ({ context: { tx, member } }) => settingsOf(tx, member.orgId));
+
+const update = writes(PERMISSIONS.settingsManage)
+  .input(
+    z.object({
+      bookingPrefix: z
+        .string()
+        .trim()
+        .regex(/^[A-Z0-9]{1,10}$/, 'up to 10 capital letters or digits')
+        .optional(),
+      holdMinutes: z
+        .int()
+        .min(1)
+        .max(60 * 24 * 14)
+        .optional(),
+      defaultCurrency: Currency.nullable().optional(),
+      defaultCancellationPolicy: CancellationPolicy.optional(),
+    }),
+  )
+  .output(Settings)
+  .handler(async ({ input, context: { tx, member } }) => {
+    const before = await settingsOf(tx, member.orgId);
+    const [saved] = await tx.update(settings).set(input).returning(columns);
+
+    await recordAudit(tx, {
+      orgId: member.orgId,
+      userId: member.userId,
+      action: 'tms.settings.updated',
+      target: { type: 'settings', id: 'tms' },
+      changes: { before, after: input },
+    });
+
+    return found(saved, 'No settings');
+  });
+
+export const settingsProcedures = { get, update };

@@ -1,0 +1,234 @@
+import type { PluginMember } from '@erxes/plugin-sdk';
+import { and, eq, inArray } from 'drizzle-orm';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { publishEvent, recordAudit } from '#/db/outbox.ts';
+import type { CancellationTier } from '#/db/schema/catalog.ts';
+import { bookings, holds, passengers } from '#/db/schema/sales.ts';
+import { inOrder } from '#/lib/sequence.ts';
+import { writes } from '#/orpc.ts';
+import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity.ts';
+import { conflict, found, Id } from '../shared.ts';
+import { isLive, loadHold, placeHold, releaseHold } from './holds.ts';
+import {
+  Booking,
+  type BookingRow,
+  bookingColumns,
+  isOpen,
+  lockBooking,
+  passengersOf,
+  reprice,
+} from './model.ts';
+
+const Reason = z.string().trim().min(1).max(500);
+
+const saved = async (tx: Tx, id: string) =>
+  found(
+    (await tx.select(bookingColumns).from(bookings).where(eq(bookings.id, id)))[0],
+    'No such booking',
+  );
+
+/** The refund share the policy gives `daysBefore` days ahead: the first tier reached, most days first. */
+export const refundPercent = (policy: CancellationTier[], daysBefore: number) =>
+  policy
+    .toSorted((a, b) => b.daysBefore - a.daysBefore)
+    .find((tier) => daysBefore >= tier.daysBefore)?.refundPercent ?? 0;
+
+const daysUntil = (day: string) =>
+  Math.floor((Date.parse(`${day}T00:00:00Z`) - Date.now()) / 86_400_000);
+
+/** What the policy says to give back of what was paid, less what was already refunded. */
+export const refundDue = (booking: BookingRow, startDate: string) =>
+  Math.max(
+    Math.round(
+      (booking.paidAmount * refundPercent(booking.cancellationPolicy, daysUntil(startDate))) / 100,
+    ) - booking.refundedAmount,
+    0,
+  );
+
+const confirm = writes(PERMISSIONS.bookingConfirm)
+  .input(z.object({ id: Id }))
+  .output(Booking)
+  .handler(async ({ input, context: { tx, member } }) => {
+    const booking = await lockBooking(tx, input.id);
+
+    if (!isOpen(booking))
+      throw conflict(`A ${booking.status.replace('_', ' ')} booking can't be confirmed`);
+
+    const departure = await lockDeparture(tx, booking.departureId);
+    const people = await passengersOf(tx, booking.id);
+    const hold = booking.holdId ? await loadHold(tx, booking.holdId) : null;
+    const live = hold && isLive(hold) ? hold : null;
+
+    if (!['open', 'closed'].includes(departure.status)) {
+      throw conflict(`Departure ${departure.code} is ${departure.status.replace('_', ' ')}`);
+    }
+
+    // Without live held seats this is a new sale, so the departure must still be selling.
+    if (!live) assertOnSale(departure);
+
+    await assertSeats(tx, departure, people.length, { holdId: live?.id });
+
+    if (live) await tx.update(holds).set({ status: 'confirmed' }).where(eq(holds.id, live.id));
+
+    await tx
+      .update(bookings)
+      .set({ status: 'confirmed', confirmedAt: new Date() })
+      .where(eq(bookings.id, booking.id));
+    await publishEvent(tx, {
+      orgId: member.orgId,
+      type: 'tms.booking.confirmed',
+      entity: { type: 'booking', id: booking.id },
+      customerId: booking.customerId,
+      payload: {
+        bookingId: booking.id,
+        number: booking.number,
+        departureId: departure.id,
+        passengers: people.length,
+        total: booking.totalAmount,
+        currency: booking.currency,
+      },
+      summary: `Confirmed booking ${booking.number}`,
+      actorUserId: member.userId,
+    });
+
+    return saved(tx, booking.id);
+  });
+
+/** Cancels bookings and gives their seats back. The departure's cancellation calls it too. */
+export const cancelBookings = async (
+  tx: Tx,
+  member: PluginMember,
+  rows: BookingRow[],
+  reason: string,
+) => {
+  if (!rows.length) return;
+
+  const holdIds = rows.flatMap((booking) => (booking.holdId ? [booking.holdId] : []));
+
+  if (holdIds.length) {
+    await tx
+      .update(holds)
+      .set({ status: 'released' })
+      .where(and(inArray(holds.id, holdIds), eq(holds.status, 'active')));
+  }
+
+  await tx
+    .update(bookings)
+    .set({ status: 'cancelled', cancelledAt: new Date(), cancelReason: reason })
+    .where(
+      inArray(
+        bookings.id,
+        rows.map((booking) => booking.id),
+      ),
+    );
+  await inOrder(rows, async (booking) => {
+    await publishEvent(tx, {
+      orgId: member.orgId,
+      type: 'tms.booking.cancelled',
+      entity: { type: 'booking', id: booking.id },
+      customerId: booking.customerId,
+      payload: {
+        bookingId: booking.id,
+        number: booking.number,
+        departureId: booking.departureId,
+        reason,
+        paid: booking.paidAmount,
+      },
+      summary: `Cancelled booking ${booking.number}: ${reason}`,
+      actorUserId: member.userId,
+    });
+    await recordAudit(tx, {
+      orgId: member.orgId,
+      userId: member.userId,
+      action: 'tms.booking.cancelled',
+      target: { type: 'booking', id: booking.id, label: booking.number },
+      changes: { from: booking.status, reason },
+    });
+  });
+};
+
+const CANCELLABLE = new Set(['pending', 'on_hold', 'confirmed']);
+
+const cancel = writes(PERMISSIONS.bookingCancel)
+  .input(z.object({ id: Id, reason: Reason }))
+  .output(Booking.extend({ refundDue: z.int() }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const booking = await lockBooking(tx, input.id);
+
+    if (!CANCELLABLE.has(booking.status))
+      throw conflict(`A ${booking.status.replace('_', ' ')} booking can't be cancelled`);
+
+    const departure = await lockDeparture(tx, booking.departureId);
+
+    await cancelBookings(tx, member, [booking], input.reason);
+
+    const after = await saved(tx, booking.id);
+
+    return { ...after, refundDue: refundDue(after, departure.startDate) };
+  });
+
+/** Moves a booking to another departure of the same tour, with its seats. */
+const changeDeparture = writes(PERMISSIONS.bookingManage)
+  .input(z.object({ id: Id, departureId: Id }))
+  .output(Booking)
+  .handler(async ({ input, context: { tx, member } }) => {
+    const booking = await lockBooking(tx, input.id);
+
+    if (!CANCELLABLE.has(booking.status))
+      throw conflict(`A ${booking.status.replace('_', ' ')} booking can't move`);
+
+    if (booking.departureId === input.departureId) return booking;
+
+    // Lock both in id order, so two moves the other way round can't deadlock.
+    const [first, second] = [booking.departureId, input.departureId].toSorted();
+    const locked = [await lockDeparture(tx, first ?? ''), await lockDeparture(tx, second ?? '')];
+
+    const target = found(
+      locked.find((row) => row.id === input.departureId),
+      'No such departure',
+    );
+
+    if (target.tourId !== booking.tourId)
+      throw conflict('Move a booking only to a departure of the same tour');
+
+    assertOnSale(target);
+
+    const people = await passengersOf(tx, booking.id);
+    const hold = booking.holdId ? await loadHold(tx, booking.holdId) : null;
+    let holdId = booking.holdId;
+
+    if (booking.status === 'confirmed') {
+      await assertSeats(tx, target, people.length);
+    } else if (hold && isLive(hold)) {
+      await releaseHold(tx, member, hold.id);
+      holdId = (await placeHold(tx, member, { departureId: target.id, seats: people.length })).id;
+    }
+
+    await tx
+      .update(bookings)
+      .set({
+        departureId: target.id,
+        itineraryId: target.itineraryId,
+        holdId,
+        status: holdId && booking.status !== 'confirmed' ? 'on_hold' : booking.status,
+      })
+      .where(eq(bookings.id, booking.id));
+    await tx
+      .update(passengers)
+      .set({ departureId: target.id })
+      .where(eq(passengers.bookingId, booking.id));
+    await reprice(tx, { ...booking, departureId: target.id }, target.startDate);
+    await recordAudit(tx, {
+      orgId: member.orgId,
+      userId: member.userId,
+      action: 'tms.booking.departure_changed',
+      target: { type: 'booking', id: booking.id, label: booking.number },
+      changes: { from: booking.departureId, to: target.id },
+    });
+
+    return saved(tx, booking.id);
+  });
+
+export const lifecycleProcedures = { confirm, cancel, changeDeparture };

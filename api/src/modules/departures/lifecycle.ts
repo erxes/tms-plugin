@@ -1,0 +1,188 @@
+import type { PluginMember } from '@erxes/plugin-sdk';
+import { and, eq, inArray } from 'drizzle-orm';
+import { z } from 'zod';
+import { type Permission, PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { publishEvent, recordAudit } from '#/db/outbox.ts';
+import type { DEPARTURE_STATUSES } from '#/db/schema/catalog.ts';
+import { departures } from '#/db/schema/catalog.ts';
+import { bookings, holds } from '#/db/schema/sales.ts';
+import { writes } from '#/orpc.ts';
+import { cancelBookings } from '../bookings/lifecycle.ts';
+import { bookingColumns } from '../bookings/model.ts';
+import { conflict, Id } from '../shared.ts';
+import { loadTour } from '../tours/tours.ts';
+import { type DepartureRow, lockDeparture, seatsOf } from './capacity.ts';
+import { Departure, loadDeparture } from './departures.ts';
+
+type Status = (typeof DEPARTURE_STATUSES)[number];
+
+/** Which statuses each move starts from. */
+const MOVES = {
+  open: ['draft', 'closed'],
+  close: ['open'],
+  start: ['open', 'closed'],
+  complete: ['in_progress'],
+  cancel: ['draft', 'open', 'closed'],
+} as const satisfies Record<string, readonly Status[]>;
+
+type Move = keyof typeof MOVES;
+
+const assertMove = (departure: DepartureRow, move: Move) => {
+  if (!(MOVES[move] as readonly Status[]).includes(departure.status)) {
+    throw conflict(`A ${departure.status.replace('_', ' ')} departure can't ${move}`, {
+      status: departure.status,
+    });
+  }
+};
+
+const setStatus = async (
+  tx: Tx,
+  id: string,
+  status: Status,
+  extra: Partial<typeof departures.$inferInsert> = {},
+) => {
+  await tx
+    .update(departures)
+    .set({ ...extra, status })
+    .where(eq(departures.id, id));
+};
+
+const announce = (
+  tx: Tx,
+  member: PluginMember,
+  departure: DepartureRow,
+  type: 'tms.departure.started' | 'tms.departure.completed' | 'tms.departure.cancelled',
+  extra: Record<string, unknown> = {},
+) =>
+  publishEvent(tx, {
+    orgId: member.orgId,
+    type,
+    entity: { type: 'departure', id: departure.id },
+    payload: {
+      departureId: departure.id,
+      tourId: departure.tourId,
+      startDate: departure.startDate,
+      ...extra,
+    },
+    actorUserId: member.userId,
+  });
+
+const moveTo = (
+  permission: Permission,
+  move: Move,
+  run: (tx: Tx, member: PluginMember, departure: DepartureRow) => Promise<void>,
+) =>
+  writes(permission)
+    .input(z.object({ id: Id }))
+    .output(Departure)
+    .handler(async ({ input, context: { tx, member } }) => {
+      const departure = await lockDeparture(tx, input.id);
+
+      assertMove(departure, move);
+      await run(tx, member, departure);
+
+      return loadDeparture(tx, departure.id);
+    });
+
+/** On sale: the tour must be published. */
+const open = moveTo(PERMISSIONS.departureManage, 'open', async (tx, _member, departure) => {
+  const tour = await loadTour(tx, departure.tourId);
+
+  if (tour.status !== 'published') throw conflict('Publish the tour before opening its departures');
+
+  await setStatus(tx, departure.id, 'open');
+});
+
+/** Stops new sales; held seats can still be confirmed. */
+const close = moveTo(PERMISSIONS.departureManage, 'close', async (tx, _member, departure) => {
+  await setStatus(tx, departure.id, 'closed');
+});
+
+/**
+ * The tour leaves: operations signed off readiness. Unconfirmed bookings
+ * lose their holds; confirmed ones are now in progress.
+ */
+const start = moveTo(PERMISSIONS.operationManage, 'start', async (tx, member, departure) => {
+  if (!departure.readyAt) throw conflict('Mark the departure ready before it starts');
+
+  const unconfirmed = await tx
+    .select(bookingColumns)
+    .from(bookings)
+    .where(
+      and(eq(bookings.departureId, departure.id), inArray(bookings.status, ['pending', 'on_hold'])),
+    );
+
+  await cancelBookings(tx, member, unconfirmed, 'Not confirmed before the departure started');
+  await tx
+    .update(bookings)
+    .set({ status: 'in_progress' })
+    .where(and(eq(bookings.departureId, departure.id), eq(bookings.status, 'confirmed')));
+  await tx
+    .update(holds)
+    .set({ status: 'released' })
+    .where(and(eq(holds.departureId, departure.id), eq(holds.status, 'active')));
+  await setStatus(tx, departure.id, 'in_progress');
+  await announce(tx, member, departure, 'tms.departure.started', {
+    passengers: (await seatsOf(tx, departure.id)).confirmed,
+  });
+});
+
+/** The tour is back: its bookings are completed and actual costs can be recorded. */
+const complete = moveTo(PERMISSIONS.operationManage, 'complete', async (tx, member, departure) => {
+  await tx
+    .update(bookings)
+    .set({ status: 'completed' })
+    .where(and(eq(bookings.departureId, departure.id), eq(bookings.status, 'in_progress')));
+  await setStatus(tx, departure.id, 'completed');
+  await announce(tx, member, departure, 'tms.departure.completed');
+});
+
+/** Cancels the departure with every live booking and hold on it; refunds follow per booking. */
+const cancel = writes(PERMISSIONS.departureCancel)
+  .input(z.object({ id: Id, reason: z.string().trim().min(1).max(500) }))
+  .output(Departure.extend({ cancelledBookings: z.array(z.string()) }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const departure = await lockDeparture(tx, input.id);
+
+    assertMove(departure, 'cancel');
+
+    const live = await tx
+      .select(bookingColumns)
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.departureId, departure.id),
+          inArray(bookings.status, ['pending', 'on_hold', 'confirmed']),
+        ),
+      );
+
+    await cancelBookings(tx, member, live, `Departure cancelled: ${input.reason}`);
+    await tx
+      .update(holds)
+      .set({ status: 'released' })
+      .where(and(eq(holds.departureId, departure.id), eq(holds.status, 'active')));
+    await setStatus(tx, departure.id, 'cancelled', { cancelReason: input.reason });
+    await announce(tx, member, departure, 'tms.departure.cancelled', {
+      reason: input.reason,
+      bookings: live.length,
+    });
+    await recordAudit(tx, {
+      orgId: member.orgId,
+      userId: member.userId,
+      action: 'tms.departure.cancelled',
+      target: { type: 'departure', id: departure.id, label: departure.code },
+      changes: {
+        from: departure.status,
+        reason: input.reason,
+        bookings: live.map((booking) => booking.number),
+      },
+    });
+
+    return {
+      ...(await loadDeparture(tx, departure.id)),
+      cancelledBookings: live.map((booking) => booking.id),
+    };
+  });
+
+export const departureLifecycle = { open, close, start, complete, cancel };

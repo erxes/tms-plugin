@@ -1,0 +1,125 @@
+import { and, count, eq, getTableColumns, gt, inArray, ne, sql, sum } from 'drizzle-orm';
+import type { Tx } from '#/db/client.ts';
+import { departures } from '#/db/schema/catalog.ts';
+import { bookings, holds, passengers, SEAT_TAKING } from '#/db/schema/sales.ts';
+import { conflict, found } from '../shared.ts';
+
+// Seats are never stored as counters. A departure's taken seats are its
+// confirmed passengers plus its live holds, counted while its row is locked,
+// so two bookings can't both take the last seat.
+
+const { orgId, ...columns } = getTableColumns(departures);
+
+export type DepartureRow = Omit<typeof departures.$inferSelect, 'orgId'>;
+
+/** The departure, locked until the transaction ends: every seat change starts here. */
+export const lockDeparture = async (tx: Tx, id: string) =>
+  found(
+    (await tx.select(columns).from(departures).where(eq(departures.id, id)).for('update'))[0],
+    'No such departure',
+  );
+
+export interface Except {
+  holdId?: string | null;
+  bookingId?: string | null;
+}
+
+export interface Seats {
+  confirmed: number;
+  held: number;
+}
+
+/** Confirmed passengers and live holds per departure. */
+export const seatCounts = async (tx: Tx, departureIds: string[], except: Except = {}) => {
+  const counts = new Map<string, Seats>(departureIds.map((id) => [id, { confirmed: 0, held: 0 }]));
+
+  if (!departureIds.length) return counts;
+
+  const confirmed = await tx
+    .select({ departureId: bookings.departureId, seats: count(passengers.id) })
+    .from(passengers)
+    .innerJoin(bookings, eq(bookings.id, passengers.bookingId))
+    .where(
+      and(
+        inArray(bookings.departureId, departureIds),
+        inArray(bookings.status, [...SEAT_TAKING]),
+        except.bookingId ? ne(bookings.id, except.bookingId) : undefined,
+      ),
+    )
+    .groupBy(bookings.departureId);
+
+  const held = await tx
+    .select({ departureId: holds.departureId, seats: sum(holds.seats).mapWith(Number) })
+    .from(holds)
+    .where(
+      and(
+        inArray(holds.departureId, departureIds),
+        eq(holds.status, 'active'),
+        gt(holds.expiresAt, sql`now()`),
+        except.holdId ? ne(holds.id, except.holdId) : undefined,
+      ),
+    )
+    .groupBy(holds.departureId);
+
+  for (const row of confirmed) counts.set(row.departureId, { confirmed: row.seats, held: 0 });
+
+  for (const row of held) {
+    const seats = counts.get(row.departureId) ?? { confirmed: 0, held: 0 };
+
+    counts.set(row.departureId, { ...seats, held: row.seats });
+  }
+
+  return counts;
+};
+
+export const seatsOf = async (tx: Tx, departureId: string, except: Except = {}) =>
+  (await seatCounts(tx, [departureId], except)).get(departureId) ?? { confirmed: 0, held: 0 };
+
+/** What a list shows: the departure with its seat counts. */
+export const withSeats = (departure: DepartureRow, seats: Seats) => {
+  const available = Math.max(departure.capacity - seats.confirmed - seats.held, 0);
+
+  return {
+    ...departure,
+    confirmedSeats: seats.confirmed,
+    heldSeats: seats.held,
+    availableSeats: available,
+    soldOut: available === 0,
+  };
+};
+
+/** Whether new seats may be sold now: open for sale and before the cutoff. */
+export const assertOnSale = (departure: DepartureRow) => {
+  if (departure.status !== 'open') {
+    throw conflict(`Departure ${departure.code} is not open for sale`, {
+      status: departure.status,
+    });
+  }
+
+  if (departure.bookingCutoff && departure.bookingCutoff.getTime() <= Date.now()) {
+    throw conflict(`Bookings for ${departure.code} closed at its cutoff`);
+  }
+};
+
+/**
+ * Throws SOLD_OUT unless `seats` more fit, beside everything else the
+ * departure holds (minus `except`). Call it with the departure locked.
+ */
+export const assertSeats = async (
+  tx: Tx,
+  departure: DepartureRow,
+  seats: number,
+  except: Except = {},
+) => {
+  const taken = await seatsOf(tx, departure.id, except);
+  const available = departure.capacity - taken.confirmed - taken.held;
+
+  if (seats > available) {
+    throw conflict(
+      available > 0
+        ? `Only ${available} seats are left on ${departure.code}`
+        : `Departure ${departure.code} is sold out`,
+      { code: 'SOLD_OUT', available: Math.max(available, 0), requested: seats },
+    );
+  }
+};

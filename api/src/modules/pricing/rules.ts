@@ -1,0 +1,162 @@
+import { asc, eq, getTableColumns } from 'drizzle-orm';
+import { createSelectSchema } from 'drizzle-zod';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { departures, PASSENGER_TYPES, priceRules } from '#/db/schema/catalog.ts';
+import { reads, writes } from '#/orpc.ts';
+import { conflict, Day, found, Id, Money, Short } from '../shared.ts';
+import { loadTour } from '../tours/tours.ts';
+import { quote } from './quote.ts';
+
+const { orgId, ...columns } = getTableColumns(priceRules);
+
+const PriceRule = createSelectSchema(priceRules).omit({ orgId: true });
+
+const Fields = z.object({
+  departureId: Id.nullable().default(null),
+  passengerType: z.enum(PASSENGER_TYPES),
+  amount: Money,
+  singleSupplement: Money.default(0),
+  minPassengers: z.int().min(1).max(10_000).default(1),
+  validFrom: Day.nullable().default(null),
+  validUntil: Day.nullable().default(null),
+  active: z.boolean().default(true),
+  label: Short.default(''),
+});
+
+export const PassengerMix = z
+  .array(
+    z.object({
+      passengerType: z.enum(PASSENGER_TYPES).default('adult'),
+      singleRoom: z.boolean().default(false),
+    }),
+  )
+  .min(1)
+  .max(500);
+
+export const PriceSnapshot = z.object({
+  lines: z.array(
+    z.object({
+      label: z.string(),
+      passengerType: z.string(),
+      quantity: z.int(),
+      unitPrice: z.int(),
+      amount: z.int(),
+      ruleId: z.string(),
+    }),
+  ),
+  subtotal: z.int(),
+  discount: z.int(),
+  total: z.int(),
+  commissionPercent: z.number(),
+  commission: z.int(),
+  quotedAt: z.string(),
+});
+
+/** A departure-level rule must be for one of the tour's departures. */
+const checkDeparture = async (tx: Tx, tourId: string, departureId: string | null | undefined) => {
+  if (!departureId) return;
+
+  const [departure] = await tx
+    .select({ tourId: departures.tourId })
+    .from(departures)
+    .where(eq(departures.id, departureId));
+
+  if (departure?.tourId !== tourId) throw conflict('That departure is not of this tour');
+};
+
+const checkPeriod = (rule: { validFrom?: string | null; validUntil?: string | null }) => {
+  if (rule.validFrom && rule.validUntil && rule.validUntil < rule.validFrom) {
+    throw conflict('A price ends on or after it starts');
+  }
+};
+
+const list = reads(PERMISSIONS.view)
+  .input(z.object({ tourId: Id }))
+  .output(z.array(PriceRule))
+  .handler(async ({ input, context: { tx } }) =>
+    tx
+      .select(columns)
+      .from(priceRules)
+      .where(eq(priceRules.tourId, input.tourId))
+      .orderBy(
+        asc(priceRules.passengerType),
+        asc(priceRules.minPassengers),
+        asc(priceRules.createdAt),
+      ),
+  );
+
+const create = writes(PERMISSIONS.priceManage)
+  .input(Fields.extend({ tourId: Id }))
+  .output(PriceRule)
+  .handler(async ({ input, context: { tx, member } }) => {
+    await loadTour(tx, input.tourId);
+    await checkDeparture(tx, input.tourId, input.departureId);
+    checkPeriod(input);
+
+    const [rule] = await tx
+      .insert(priceRules)
+      .values({ ...input, orgId: member.orgId })
+      .returning(columns);
+
+    return found(rule, 'The price was not saved');
+  });
+
+const update = writes(PERMISSIONS.priceManage)
+  .input(Fields.partial().extend({ id: Id }))
+  .output(PriceRule)
+  .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
+    const current = found(
+      (await tx.select(columns).from(priceRules).where(eq(priceRules.id, id)))[0],
+      'No such price',
+    );
+
+    await checkDeparture(tx, current.tourId, fields.departureId);
+    checkPeriod({ ...current, ...fields });
+
+    const [rule] = await tx
+      .update(priceRules)
+      .set(fields)
+      .where(eq(priceRules.id, id))
+      .returning(columns);
+
+    return found(rule, 'No such price');
+  });
+
+const remove = writes(PERMISSIONS.priceManage)
+  .input(z.object({ id: Id }))
+  .output(z.object({ id: z.string() }))
+  .handler(async ({ input, context: { tx } }) =>
+    found(
+      (
+        await tx
+          .delete(priceRules)
+          .where(eq(priceRules.id, input.id))
+          .returning({ id: priceRules.id })
+      )[0],
+      'No such price',
+    ),
+  );
+
+/** What a group would pay on a departure now. Nothing is kept. */
+const quoteProcedure = reads(PERMISSIONS.view)
+  .input(
+    z.object({
+      departureId: Id,
+      passengers: PassengerMix,
+      discount: Money.default(0),
+      commissionPercent: z.number().min(0).max(100).default(0),
+    }),
+  )
+  .output(PriceSnapshot)
+  .handler(async ({ input, context: { tx } }) => {
+    const departure = found(
+      (await tx.select().from(departures).where(eq(departures.id, input.departureId)))[0],
+      'No such departure',
+    );
+
+    return quote(tx, departure.tourId, { ...input, startDate: departure.startDate });
+  });
+
+export const priceProcedures = { list, create, update, remove, quote: quoteProcedure };

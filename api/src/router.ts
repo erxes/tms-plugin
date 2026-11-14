@@ -1,9 +1,42 @@
 import type { RouterClient } from '@orpc/server';
-import { itemProcedures } from '#/modules/items/items.ts';
+import { bookingProcedures } from '#/modules/bookings/bookings.ts';
+import { createProcedures } from '#/modules/bookings/create.ts';
+import { holdProcedures } from '#/modules/bookings/holds.ts';
+import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
+import { passengerProcedures } from '#/modules/bookings/passengers.ts';
+import { paymentProcedures } from '#/modules/bookings/payments.ts';
+import { costProcedures } from '#/modules/costing/costs.ts';
+import { departureProcedures } from '#/modules/departures/departures.ts';
+import { departureLifecycle } from '#/modules/departures/lifecycle.ts';
+import { operationProcedures } from '#/modules/operations/readiness.ts';
+import { taskProcedures } from '#/modules/operations/tasks.ts';
+import { priceProcedures } from '#/modules/pricing/rules.ts';
+import { reportProcedures } from '#/modules/reports/reports.ts';
+import { assignmentProcedures } from '#/modules/resources/assignments.ts';
+import { resourceProcedures } from '#/modules/resources/resources.ts';
+import { settingsProcedures } from '#/modules/settings/settings.ts';
+import { supplierProcedures } from '#/modules/suppliers/suppliers.ts';
+import { itineraryProcedures } from '#/modules/tours/itineraries.ts';
+import { tourProcedures } from '#/modules/tours/tours.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
-  items: itemProcedures,
+  tours: tourProcedures,
+  itineraries: itineraryProcedures,
+  departures: { ...departureProcedures, ...departureLifecycle },
+  prices: priceProcedures,
+  holds: holdProcedures,
+  bookings: { ...bookingProcedures, ...createProcedures, ...lifecycleProcedures },
+  passengers: passengerProcedures,
+  payments: paymentProcedures,
+  operations: operationProcedures,
+  tasks: taskProcedures,
+  resources: resourceProcedures,
+  assignments: assignmentProcedures,
+  suppliers: supplierProcedures,
+  costs: costProcedures,
+  reports: reportProcedures,
+  settings: settingsProcedures,
 };
 
 /** The typed client the UI builds (`ui/src/orpc.ts`). */
