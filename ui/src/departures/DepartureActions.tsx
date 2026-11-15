@@ -59,7 +59,7 @@ const CapacitySheet = ({
 /** The next status the departure can move to, as one button. */
 const NextStep = ({ departure }: { departure: Departure }) => {
   const { t } = useTranslation('tms');
-  const after = useAfterChange([orpc.departures.key(), orpc.operations.key()]);
+  const after = useAfterChange([orpc.departures.key(), orpc.operations.key(), orpc.bookings.key()]);
   const open = useMutation(orpc.departures.open.mutationOptions(after));
   const close = useMutation(orpc.departures.close.mutationOptions(after));
   const start = useMutation(orpc.departures.start.mutationOptions(after));

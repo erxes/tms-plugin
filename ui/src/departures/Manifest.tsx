@@ -16,7 +16,9 @@ const CheckIn = ({ row }: { row: Row }) => {
   const { t } = useTranslation('tms');
 
   const mark = useMutation(
-    orpc.operations.attendance.mutationOptions(useAfterChange([orpc.operations.key()])),
+    orpc.operations.attendance.mutationOptions(
+      useAfterChange([orpc.operations.key(), orpc.bookings.key()]),
+    ),
   );
 
   const set = (attendance: 'expected' | 'checked_in' | 'no_show') =>
