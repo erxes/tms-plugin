@@ -90,8 +90,9 @@ Confirmed is not ready. A departure is marked ready by operations once every
 required checklist task is done; warnings (no guide, vehicles too small,
 under the minimum group) show but don't block. Starting needs ready; it
 cancels bookings still unconfirmed and moves confirmed ones to in progress.
-Check-in and no-show are per passenger; a booking whose every passenger
-missed it is a no-show.
+Check-in and no-show are per passenger and open once the departure has
+started; a booking whose every passenger missed it is a no-show. Adding the
+standard checklist again adds only the tasks the departure lacks.
 
 A resource can't be in two overlapping windows: assigning locks the resource
 row and refuses an overlap with `RESOURCE_CONFLICT`. A vehicle must seat the
