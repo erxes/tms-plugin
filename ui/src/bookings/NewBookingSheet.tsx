@@ -1,4 +1,4 @@
-import { IconPlus } from '@tabler/icons-react';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from 'erxes-ui';
 import { useState } from 'react';
@@ -19,24 +19,40 @@ const passengerOf = (form: FormData, index: number) => ({
   singleRoom: checked(form, `singleRoom-${index}`),
 });
 
-const PassengerRow = ({ index }: { index: number }) => {
+const PassengerRow = ({
+  id,
+  number,
+  onRemove,
+}: {
+  id: number;
+  number: number;
+  onRemove?: () => void;
+}) => {
   const { t } = useTranslation('tms');
 
   return (
     <fieldset className="grid grid-cols-2 gap-3 rounded-lg border p-3">
-      <legend className="px-1 text-sm font-medium">{t('Passenger {{n}}', { n: index + 1 })}</legend>
-      <FormInput label={t('First name')} name={`firstName-${index}`} required />
-      <FormInput label={t('Last name')} name={`lastName-${index}`} />
+      <legend className="px-1 text-sm font-medium">{t('Passenger {{n}}', { n: number })}</legend>
+      <FormInput label={t('First name')} name={`firstName-${id}`} required />
+      <FormInput label={t('Last name')} name={`lastName-${id}`} />
       <FormSelect
         label={t('Type')}
-        name={`passengerType-${index}`}
+        name={`passengerType-${id}`}
         options={PASSENGER_TYPES}
         defaultValue="adult"
       />
       <label className="flex items-center gap-2 self-end text-sm">
-        <input type="checkbox" name={`singleRoom-${index}`} />
+        <input type="checkbox" name={`singleRoom-${id}`} />
         {t('Single room')}
       </label>
+      {onRemove && (
+        <div className="col-span-2">
+          <Button type="button" size="sm" variant="ghost" onClick={onRemove}>
+            <IconTrash />
+            {t('Remove passenger')}
+          </Button>
+        </div>
+      )}
     </fieldset>
   );
 };
@@ -94,19 +110,16 @@ const ContactFields = () => {
   );
 };
 
-/** A booking on an open departure. It holds its seats until confirmed. */
-export const NewBookingSheet = ({
+const NewBookingForm = ({
   departureId,
-  open,
   onClose,
 }: {
   departureId?: string;
-  open: boolean;
   onClose: () => void;
 }) => {
   const { t } = useTranslation('tms');
   const navigate = useNavigate();
-  const [count, setCount] = useState(1);
+  const [rows, setRows] = useState([0]);
   const after = useAfterChange([orpc.bookings.key(), orpc.departures.key()], onClose);
 
   const create = useMutation(
@@ -130,30 +143,58 @@ export const NewBookingSheet = ({
       channelId: channelOf(form),
       commissionPercent: optionalNumber(form, 'commissionPercent') ?? undefined,
       notes: text(form, 'notes'),
-      passengers: Array.from({ length: count }, (_, index) => passengerOf(form, index)),
+      passengers: rows.map((id) => passengerOf(form, id)),
     });
 
   return (
+    <SaveForm
+      save={save}
+      error={create.error}
+      pending={create.isPending}
+      submit={t('Create booking')}
+    >
+      {!departureId && <DeparturePicker />}
+      <ContactFields />
+      {rows.map((id, index) => (
+        <PassengerRow
+          key={id}
+          id={id}
+          number={index + 1}
+          onRemove={
+            rows.length > 1 ? () => setRows(rows.filter((other) => other !== id)) : undefined
+          }
+        />
+      ))}
+      <div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setRows([...rows, (rows.at(-1) ?? 0) + 1])}
+        >
+          <IconPlus />
+          {t('Add passenger')}
+        </Button>
+      </div>
+      <FormTextarea label={t('Notes')} name="notes" rows={2} />
+    </SaveForm>
+  );
+};
+
+/** A booking on an open departure. It holds its seats until confirmed. */
+export const NewBookingSheet = ({
+  departureId,
+  open,
+  onClose,
+}: {
+  departureId?: string;
+  open: boolean;
+  onClose: () => void;
+}) => {
+  const { t } = useTranslation('tms');
+
+  return (
     <FormSheet open={open} onClose={onClose} title={t('New booking')}>
-      <SaveForm
-        save={save}
-        error={create.error}
-        pending={create.isPending}
-        submit={t('Create booking')}
-      >
-        {!departureId && <DeparturePicker />}
-        <ContactFields />
-        {Array.from({ length: count }, (_, index) => (
-          <PassengerRow key={index} index={index} />
-        ))}
-        <div>
-          <Button type="button" variant="outline" onClick={() => setCount(count + 1)}>
-            <IconPlus />
-            {t('Add passenger')}
-          </Button>
-        </div>
-        <FormTextarea label={t('Notes')} name="notes" rows={2} />
-      </SaveForm>
+      <NewBookingForm departureId={departureId} onClose={onClose} />
     </FormSheet>
   );
 };
