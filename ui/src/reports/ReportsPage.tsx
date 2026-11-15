@@ -1,5 +1,5 @@
 import { IconChartBar } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Input } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -77,9 +77,10 @@ const Totals = ({ rows }: { rows: Row[] }) => {
 export const ReportsPage = () => {
   const { t } = useTranslation('tms');
   const [range, setRange] = useState({ from: isoDay(-30), to: isoDay(60) });
-  const report = useQuery(orpc.reports.profitability.queryOptions({ input: range }));
+  const settled = { enabled: Boolean(range.from && range.to), placeholderData: keepPreviousData };
+  const report = useQuery(orpc.reports.profitability.queryOptions({ input: range, ...settled }));
   const rows = report.data ?? [];
-  const channels = useQuery(orpc.reports.channelSales.queryOptions({ input: range }));
+  const channels = useQuery(orpc.reports.channelSales.queryOptions({ input: range, ...settled }));
 
   return (
     <Page icon={IconChartBar} crumbs={[{ label: t('Reports') }]}>
