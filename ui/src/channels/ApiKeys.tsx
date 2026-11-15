@@ -3,7 +3,7 @@ import { Button } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
-import { FormInput, SaveForm } from '../components/Forms.tsx';
+import { FormInput, FormSheet, SaveForm } from '../components/Forms.tsx';
 import { ErrorText, Section } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import type { ApiKey, Channel } from '../lib/api.ts';
@@ -21,27 +21,48 @@ const SCOPE_NAMES: Record<(typeof API_SCOPES)[number], string> = {
 };
 
 const statusOf = (key: ApiKey) => {
-  if (key.revokedAt) return 'cancelled';
+  if (key.revokedAt) return 'revoked';
 
   return key.expiresAt && new Date(key.expiresAt).getTime() <= Date.now() ? 'expired' : 'active';
 };
 
 const Revoke = ({ apiKey }: { apiKey: ApiKey }) => {
   const { t } = useTranslation('tms');
+  const [asking, setAsking] = useState(false);
 
   const revoke = useMutation(
-    orpc.apiKeys.revoke.mutationOptions(useAfterChange([orpc.apiKeys.key()])),
+    orpc.apiKeys.revoke.mutationOptions(
+      useAfterChange([orpc.apiKeys.key()], () => setAsking(false)),
+    ),
   );
 
-  return apiKey.revokedAt ? null : (
-    <Button
-      size="sm"
-      variant="ghost"
-      disabled={revoke.isPending}
-      onClick={() => revoke.mutate({ id: apiKey.id })}
-    >
-      {t('Revoke')}
-    </Button>
+  if (apiKey.revokedAt) return null;
+
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setAsking(true)}>
+        {t('Revoke')}
+      </Button>
+      <FormSheet
+        open={asking}
+        onClose={() => setAsking(false)}
+        title={t('Revoke {{name}}', { name: apiKey.name })}
+      >
+        <SaveForm
+          save={() => revoke.mutate({ id: apiKey.id })}
+          error={revoke.error}
+          pending={revoke.isPending}
+          submit={t('Revoke key')}
+        >
+          <p className="text-sm text-muted-foreground">
+            {t(
+              'revoke-key',
+              "The channel's system can't use this key from now on. This can't be undone.",
+            )}
+          </p>
+        </SaveForm>
+      </FormSheet>
+    </>
   );
 };
 
