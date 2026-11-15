@@ -131,9 +131,9 @@ export const Costs = ({ departure }: { departure: Departure }) => {
         }
         empty={t('No costs yet')}
       />
-      {manage && (
+      {manage && tour.data && (
         <Section title={t('Plan a cost')}>
-          <PlanCost departure={departure} currency={currency} />
+          <PlanCost departure={departure} currency={tour.data.currency} />
         </Section>
       )}
       <FormSheet
