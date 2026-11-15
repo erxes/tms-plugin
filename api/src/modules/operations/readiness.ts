@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -60,7 +60,7 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
     checklist: { total, done },
     blocking,
     warnings,
-    ready: departure.readyAt !== null,
+    ready: blocking.length === 0,
   };
 };
 
@@ -151,11 +151,29 @@ const manifest = reads(PERMISSIONS.bookingView)
     };
   });
 
-/** Check-in or no-show on the day; a booking whose every passenger missed it becomes a no-show. */
+/** Check-in or no-show once the departure has started; a booking whose every passenger missed it becomes a no-show. */
 const attendance = writes(PERMISSIONS.operationManage)
   .input(z.object({ passengerIds: z.array(Id).min(1).max(500), attendance: z.enum(ATTENDANCE) }))
   .output(z.object({ updated: z.int() }))
   .handler(async ({ input, context: { tx } }) => {
+    const [waiting] = await tx
+      .select({ code: departures.code, status: departures.status })
+      .from(passengers)
+      .innerJoin(departures, eq(departures.id, passengers.departureId))
+      .where(
+        and(
+          inArray(passengers.id, input.passengerIds),
+          notInArray(departures.status, ['in_progress', 'completed']),
+        ),
+      )
+      .limit(1);
+
+    if (waiting) {
+      throw conflict(
+        `${waiting.code} is ${waiting.status.replace('_', ' ')}. Check in and no-show open once it starts`,
+      );
+    }
+
     const updated = await tx
       .update(passengers)
       .set({

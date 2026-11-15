@@ -7,6 +7,7 @@ import { publishEvent } from '#/db/outbox.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { TASK_KINDS, TASK_STATUSES, tasks } from '#/db/schema/operations.ts';
 import { reads, writes } from '#/orpc.ts';
+import { lockDeparture } from '../departures/capacity.ts';
 import { conflict, found, Id, Name, Text } from '../shared.ts';
 
 const { orgId, ...columns } = getTableColumns(tasks);
@@ -87,17 +88,35 @@ const create = writes(PERMISSIONS.operationManage)
     return found(task, 'The task was not saved');
   });
 
-/** Adds the standard readiness checklist to a departure. */
+/** Adds the standard readiness checklist tasks the departure doesn't have yet, and returns the set. */
 const addChecklist = writes(PERMISSIONS.operationManage)
   .input(z.object({ departureId: Id }))
   .output(z.array(Task))
   .handler(async ({ input, context: { tx, member } }) => {
+    await lockDeparture(tx, input.departureId);
     await assertDepartureOpen(tx, input.departureId);
 
-    return tx
+    const existing = await tx
+      .select(columns)
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.departureId, input.departureId),
+          eq(tasks.required, true),
+          inArray(tasks.title, [...STANDARD_CHECKLIST]),
+        ),
+      );
+
+    const missing = STANDARD_CHECKLIST.filter(
+      (title) => !existing.some((task) => task.title === title),
+    );
+
+    if (!missing.length) return existing;
+
+    const added = await tx
       .insert(tasks)
       .values(
-        STANDARD_CHECKLIST.map((title) => ({
+        missing.map((title) => ({
           orgId: member.orgId,
           departureId: input.departureId,
           title,
@@ -106,6 +125,8 @@ const addChecklist = writes(PERMISSIONS.operationManage)
         })),
       )
       .returning(columns);
+
+    return [...existing, ...added];
   });
 
 const update = writes(PERMISSIONS.operationManage)
