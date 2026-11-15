@@ -5698,6 +5698,26 @@
                           },
                           "startDate": {
                             "type": "string"
+                          },
+                          "channelName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "toPay": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "refundDue": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -5731,7 +5751,10 @@
                           "createdBy",
                           "tourName",
                           "departureCode",
-                          "startDate"
+                          "startDate",
+                          "channelName",
+                          "toPay",
+                          "refundDue"
                         ]
                       }
                     },
@@ -6046,6 +6069,26 @@
                     "startDate": {
                       "type": "string"
                     },
+                    "channelName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "toPay": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundDue": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "passengers": {
                       "type": "array",
                       "items": {
@@ -6305,6 +6348,9 @@
                     "tourName",
                     "departureCode",
                     "startDate",
+                    "channelName",
+                    "toPay",
+                    "refundDue",
                     "passengers",
                     "payments",
                     "holdExpiresAt"
