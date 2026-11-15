@@ -60,7 +60,7 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
     checklist: { total, done },
     blocking,
     warnings,
-    ready: departure.readyAt !== null,
+    ready: blocking.length === 0,
   };
 };
 
