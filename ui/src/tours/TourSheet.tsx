@@ -1,6 +1,7 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { CurrencyInput } from '../components/CurrencyInput.tsx';
 import { FormInput, FormSheet, FormTextarea, SaveForm } from '../components/Forms.tsx';
 import type { Tour } from '../lib/api.ts';
 import { int, list, optionalInt, text } from '../lib/form.ts';
@@ -38,20 +39,19 @@ const fieldsOf = (form: FormData) => ({
 });
 
 /** The tour's own fields; the grid keeps short ones side by side. */
-const TourFields = ({ tour }: { tour?: Tour }) => {
+const TourFields = ({ tour, currency }: { tour?: Tour; currency?: string }) => {
   const { t } = useTranslation('tms');
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
         <FormInput label={t('Code')} name="code" required defaultValue={tour?.code} />
-        <FormInput
+        <CurrencyInput
           label={t('Currency')}
           name="currency"
           required
-          maxLength={3}
           placeholder="MNT"
-          defaultValue={tour?.currency}
+          defaultValue={tour?.currency ?? currency}
         />
         <FormInput label={t('Destination')} name="destination" defaultValue={tour?.destination} />
         <FormInput
@@ -106,7 +106,15 @@ const TourFields = ({ tour }: { tour?: Tour }) => {
   );
 };
 
-const TourForm = ({ tour, onDone }: { tour?: Tour; onDone: () => void }) => {
+const TourForm = ({
+  tour,
+  currency,
+  onDone,
+}: {
+  tour?: Tour;
+  currency?: string;
+  onDone: () => void;
+}) => {
   const navigate = useNavigate();
   const after = useAfterChange([orpc.tours.key()], onDone);
 
@@ -130,7 +138,7 @@ const TourForm = ({ tour, onDone }: { tour?: Tour; onDone: () => void }) => {
 
   return (
     <SaveForm save={save} error={error} pending={isPending}>
-      <TourFields tour={tour} />
+      <TourFields tour={tour} currency={currency} />
     </SaveForm>
   );
 };
@@ -146,10 +154,16 @@ export const TourSheet = ({
   onClose: () => void;
 }) => {
   const { t } = useTranslation('tms');
+  const currency = useQuery(orpc.settings.get.queryOptions()).data?.defaultCurrency ?? undefined;
 
   return (
     <FormSheet open={open} onClose={onClose} title={tour ? tour.name : t('New tour')}>
-      <TourForm key={tour?.id ?? 'new'} tour={tour} onDone={onClose} />
+      <TourForm
+        key={tour?.id ?? `new-${currency}`}
+        tour={tour}
+        currency={currency}
+        onDone={onClose}
+      />
     </FormSheet>
   );
 };

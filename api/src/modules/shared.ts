@@ -16,10 +16,18 @@ export const Percent = z
   .max(100)
   .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-9, 'at most 2 decimals');
 
+export const CURRENCIES = Intl.supportedValuesOf('currency');
+
 export const Currency = z
   .string()
   .trim()
-  .regex(/^[A-Z]{3}$/, 'an ISO 4217 code such as MNT or USD');
+  .regex(/^[A-Z]{3}$/, 'an ISO 4217 code such as MNT or USD')
+  .refine((code) => CURRENCIES.includes(code), 'an ISO 4217 code such as MNT or USD');
+
+/** How many digits a currency's smallest unit has: USD 2, JPY 0, BHD 3. */
+export const digitsOf = (currency: string) =>
+  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+    .maximumFractionDigits ?? 2;
 
 /** A calendar day, `2026-07-14`. */
 export const Day = z.iso.date();

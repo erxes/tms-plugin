@@ -7,7 +7,7 @@ import { costs, tasks } from '#/db/schema/operations.ts';
 import { bookings, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { reads } from '#/orpc.ts';
 import { seatCounts } from '../departures/capacity.ts';
-import { Day, Id } from '../shared.ts';
+import { CURRENCIES, Day, digitsOf, Id } from '../shared.ts';
 
 // Operational figures: TMS is their source of truth. The ledger and
 // financial statements belong to accounting.
@@ -44,6 +44,17 @@ const fromBookings = (aggregate: SQL, seatTakingOnly = true) =>
     seatTakingOnly ? sql` and b.status in (${seatTaking})` : sql``
   })`.mapWith(Number);
 
+const digitsCases = sql.raw(
+  CURRENCIES.filter((code) => digitsOf(code) !== 2)
+    .map((code) => `when '${code}' then ${digitsOf(code)}`)
+    .join(' '),
+);
+
+const digitsIn = (currency: SQL) => sql`(case ${currency} ${digitsCases} else 2 end)`;
+
+/** A cost line's (`c`) rate to the tour's currency, from its smallest unit to the tour's. */
+const lineRate = sql`(c.exchange_rate * power(10::numeric, ${digitsIn(sql`${tours.currency}`)} - ${digitsIn(sql`c.currency`)}))`;
+
 /** A sum over the departure's cost lines (`c`). */
 const fromCosts = (aggregate: SQL) =>
   sql<number>`(select ${aggregate} from ${costs} c where c.departure_id = ${departures.id})`.mapWith(
@@ -67,15 +78,15 @@ export const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
       commission: fromBookings(sql`coalesce(sum((b.price->>'commission')::bigint), 0)`),
       paid: fromBookings(sql`coalesce(sum(b.paid_amount - b.refunded_amount), 0)`, false),
       plannedCost: fromCosts(
-        sql`coalesce(sum(round(c.planned_quantity * c.planned_unit_cost * c.exchange_rate)), 0)`,
+        sql`coalesce(sum(round(c.planned_quantity * c.planned_unit_cost * ${lineRate})), 0)`,
       ),
       actualCost: sql<
         number | null
-      >`(select sum(round(c.actual_quantity * c.actual_unit_cost * c.exchange_rate)) from ${costs} c where c.departure_id = ${departures.id} and c.status <> 'planned')`.mapWith(
+      >`(select sum(round(c.actual_quantity * c.actual_unit_cost * ${lineRate})) from ${costs} c where c.departure_id = ${departures.id} and c.status <> 'planned')`.mapWith(
         (value) => (value === null ? null : Number(value)),
       ),
       cost: fromCosts(
-        sql`coalesce(sum(round(coalesce(c.actual_quantity * c.actual_unit_cost, c.planned_quantity * c.planned_unit_cost) * c.exchange_rate)), 0)`,
+        sql`coalesce(sum(round(coalesce(c.actual_quantity * c.actual_unit_cost, c.planned_quantity * c.planned_unit_cost) * ${lineRate})), 0)`,
       ),
     })
     .from(departures)

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CurrencyInput } from '../components/CurrencyInput.tsx';
 import { FormInput, FormSelect, SaveForm } from '../components/Forms.tsx';
 import type { Departure, Outputs } from '../lib/api.ts';
 import { text } from '../lib/form.ts';
@@ -64,9 +65,11 @@ export const PlanCost = ({ departure, currency }: { departure: Departure; curren
     orpc.costs.addPlanned.mutationOptions(useAfterChange([orpc.costs.key()])),
   );
 
-  const lineCurrency = service?.currency ?? currency;
+  const fallback = service?.currency ?? currency;
 
-  const save = (form: FormData) =>
+  const save = (form: FormData) => {
+    const lineCurrency = text(form, 'currency').toUpperCase() || fallback;
+
     add.mutate({
       departureId: departure.id,
       serviceId: text(form, 'serviceId') || null,
@@ -75,9 +78,10 @@ export const PlanCost = ({ departure, currency }: { departure: Departure; curren
       description: text(form, 'description'),
       quantity: number(form, 'quantity'),
       unitCost: text(form, 'unitCost') ? toMinor(text(form, 'unitCost'), lineCurrency) : undefined,
-      currency: text(form, 'currency').toUpperCase() || undefined,
+      currency: lineCurrency,
       exchangeRate: text(form, 'exchangeRate') ? number(form, 'exchangeRate') : undefined,
     });
+  };
 
   return (
     <SaveForm save={save} error={add.error} pending={add.isPending} submit={t('Add planned cost')}>
@@ -107,7 +111,7 @@ export const PlanCost = ({ departure, currency }: { departure: Departure; curren
           min={0}
           defaultValue={service ? toMajor(service.unitCost, service.currency) : ''}
         />
-        <FormInput label={t('Currency')} name="currency" maxLength={3} placeholder={lineCurrency} />
+        <CurrencyInput label={t('Currency')} name="currency" placeholder={fallback} />
         <FormInput
           label={t('Rate to {{currency}}', { currency })}
           name="exchangeRate"
