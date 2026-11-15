@@ -7,6 +7,7 @@ import { type Tx, uniqueViolation } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import {
   itineraries,
+  itineraryDays,
   priceRules,
   TOUR_CODE_INDEX,
   TOUR_STATUSES,
@@ -29,6 +30,15 @@ import {
 } from '../shared.ts';
 
 const { orgId, ...columns } = getTableColumns(tours);
+
+const {
+  id: _dayId,
+  orgId: _dayOrg,
+  itineraryId: _dayItinerary,
+  createdAt: _dayCreated,
+  updatedAt: _dayUpdated,
+  ...dayFields
+} = getTableColumns(itineraryDays);
 
 export const Tour = createSelectSchema(tours, { cancellationPolicy: CancellationPolicy }).omit({
   orgId: true,
@@ -94,6 +104,46 @@ const get = reads(PERMISSIONS.view)
 
 type TourRow = z.infer<typeof Tour>;
 
+const checkGroup = ({ minGroupSize, maxGroupSize }: TourRow) => {
+  if (maxGroupSize !== null && minGroupSize > maxGroupSize) {
+    throw conflict(
+      `The smallest group (${minGroupSize}) can't be larger than the largest (${maxGroupSize})`,
+      { minGroupSize, maxGroupSize },
+    );
+  }
+};
+
+export const copyDays = async (tx: Tx, member: PluginMember, from: string, to: string) => {
+  const days = await tx
+    .select(dayFields)
+    .from(itineraryDays)
+    .where(eq(itineraryDays.itineraryId, from));
+
+  if (days.length) {
+    await tx
+      .insert(itineraryDays)
+      .values(days.map((day) => ({ ...day, orgId: member.orgId, itineraryId: to })));
+  }
+};
+
+const copyLatestItinerary = async (tx: Tx, member: PluginMember, from: string, to: string) => {
+  const [latest] = await tx
+    .select({ id: itineraries.id, notes: itineraries.notes })
+    .from(itineraries)
+    .where(eq(itineraries.tourId, from))
+    .orderBy(desc(itineraries.version))
+    .limit(1);
+
+  if (!latest) return;
+
+  const [draft] = await tx
+    .insert(itineraries)
+    .values({ orgId: member.orgId, tourId: to, version: 1, notes: latest.notes })
+    .returning({ id: itineraries.id });
+
+  await copyDays(tx, member, latest.id, found(draft, 'The itinerary was not saved').id);
+};
+
 const announce = (
   tx: Tx,
   member: PluginMember,
@@ -122,6 +172,7 @@ const create = writes(PERMISSIONS.tourManage)
 
     const tour = found(saved, 'The tour was not saved');
 
+    checkGroup(tour);
     await announce(tx, member, 'tms.tour.created', tour);
 
     return tour;
@@ -140,6 +191,7 @@ const update = writes(PERMISSIONS.tourManage)
 
     const tour = found(saved, 'No such tour');
 
+    checkGroup(tour);
     await announce(tx, member, 'tms.tour.updated', tour, Object.keys(fields));
 
     return tour;
@@ -182,6 +234,8 @@ const duplicate = writes(PERMISSIONS.tourManage)
         })),
       );
     }
+
+    await copyLatestItinerary(tx, member, id, tour.id);
 
     return tour;
   });
