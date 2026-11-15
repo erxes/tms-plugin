@@ -1,3 +1,4 @@
+import { ORPCError } from '@orpc/server';
 import { and, asc, eq, getTableColumns, ilike } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
@@ -24,6 +25,13 @@ const Fields = z.object({
   status: z.enum(RESOURCE_STATUSES).optional(),
   notes: Text.optional(),
 });
+
+const priced = <T extends { costRate: number | null; currency: string | null }>(resource: T) => {
+  if (resource.costRate !== null && resource.currency === null)
+    throw new ORPCError('BAD_REQUEST', { message: 'A day rate needs a currency' });
+
+  return resource;
+};
 
 const list = reads(PERMISSIONS.view)
   .input(
@@ -58,7 +66,7 @@ const create = writes(PERMISSIONS.resourceManage)
       .values({ ...input, orgId: member.orgId })
       .returning(columns);
 
-    return found(resource, 'The resource was not saved');
+    return priced(found(resource, 'The resource was not saved'));
   });
 
 const update = writes(PERMISSIONS.resourceManage)
@@ -71,7 +79,7 @@ const update = writes(PERMISSIONS.resourceManage)
       .where(eq(resources.id, id))
       .returning(columns);
 
-    return found(resource, 'No such resource');
+    return priced(found(resource, 'No such resource'));
   });
 
 export const resourceProcedures = { list, create, update };

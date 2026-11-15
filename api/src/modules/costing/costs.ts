@@ -4,27 +4,45 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent, recordAudit } from '#/db/outbox.ts';
+import { departures, tours } from '#/db/schema/catalog.ts';
 import { COST_CATEGORIES, costs, supplierServices, suppliers } from '#/db/schema/operations.ts';
 import { reads, writes } from '#/orpc.ts';
 import { loadDeparture } from '../departures/departures.ts';
-import { conflict, Currency, found, Id, Money, Quantity, Short } from '../shared.ts';
+import { conflict, Currency, digitsOf, found, Id, Money, Quantity, Short } from '../shared.ts';
 
 const { orgId, ...columns } = getTableColumns(costs);
 
 type CostRow = Omit<typeof costs.$inferSelect, 'orgId'>;
 
-/** A line's amount in the tour's currency, at the rate kept with it. */
-export const inTourCurrency = (quantity: number, unitCost: number, rate: number) =>
-  Math.round(quantity * unitCost * rate);
+/** A line's amount in the tour's currency, at the rate kept with it. Each currency counts in its own smallest unit. */
+const inTourCurrency = (quantity: number, unitCost: number, cost: CostRow, tourCurrency: string) =>
+  Math.round(
+    quantity *
+      unitCost *
+      cost.exchangeRate *
+      10 ** (digitsOf(tourCurrency) - digitsOf(cost.currency)),
+  );
 
-const totals = (cost: CostRow) => ({
+const totals = (cost: CostRow, tourCurrency: string) => ({
   ...cost,
-  plannedTotal: inTourCurrency(cost.plannedQuantity, cost.plannedUnitCost, cost.exchangeRate),
+  plannedTotal: inTourCurrency(cost.plannedQuantity, cost.plannedUnitCost, cost, tourCurrency),
   actualTotal:
     cost.actualQuantity === null || cost.actualUnitCost === null
       ? null
-      : inTourCurrency(cost.actualQuantity, cost.actualUnitCost, cost.exchangeRate),
+      : inTourCurrency(cost.actualQuantity, cost.actualUnitCost, cost, tourCurrency),
 });
+
+const tourCurrencyOf = async (tx: Tx, departureId: string) =>
+  found(
+    (
+      await tx
+        .select({ currency: tours.currency })
+        .from(departures)
+        .innerJoin(tours, eq(tours.id, departures.tourId))
+        .where(eq(departures.id, departureId))
+    )[0],
+    'No such departure',
+  ).currency;
 
 const Cost = createSelectSchema(costs)
   .omit({ orgId: true })
@@ -38,15 +56,17 @@ const loadCost = async (tx: Tx, id: string) =>
 const list = reads(PERMISSIONS.costView)
   .input(z.object({ departureId: Id }))
   .output(z.array(Cost))
-  .handler(async ({ input, context: { tx } }) =>
-    (
+  .handler(async ({ input, context: { tx } }) => {
+    const tourCurrency = await tourCurrencyOf(tx, input.departureId);
+
+    return (
       await tx
         .select(columns)
         .from(costs)
         .where(eq(costs.departureId, input.departureId))
         .orderBy(asc(costs.category), asc(costs.createdAt))
-    ).map(totals),
-  );
+    ).map((cost) => totals(cost, tourCurrency));
+  });
 
 /** A planned line. From a supplier service, its rate, currency and category are the defaults. */
 const addPlanned = writes(PERMISSIONS.costManage)
@@ -115,7 +135,7 @@ const addPlanned = writes(PERMISSIONS.costManage)
       })
       .returning(columns);
 
-    return totals(found(saved, 'The cost was not saved'));
+    return totals(found(saved, 'The cost was not saved'), await tourCurrencyOf(tx, departure.id));
   });
 
 const updatePlanned = writes(PERMISSIONS.costManage)
@@ -138,7 +158,7 @@ const updatePlanned = writes(PERMISSIONS.costManage)
 
     const [saved] = await tx.update(costs).set(fields).where(eq(costs.id, id)).returning(columns);
 
-    return totals(found(saved, 'No such cost'));
+    return totals(found(saved, 'No such cost'), await tourCurrencyOf(tx, cost.departureId));
   });
 
 /** What it really cost, once the tour runs. */
@@ -168,7 +188,7 @@ const recordActual = writes(PERMISSIONS.costManage)
       .where(eq(costs.id, id))
       .returning(columns);
 
-    const line = totals(found(saved, 'No such cost'));
+    const line = totals(found(saved, 'No such cost'), await tourCurrencyOf(tx, cost.departureId));
 
     await publishEvent(tx, {
       orgId: member.orgId,
@@ -202,7 +222,7 @@ const approve = writes(PERMISSIONS.costApprove)
       .where(eq(costs.id, cost.id))
       .returning(columns);
 
-    const line = totals(found(saved, 'No such cost'));
+    const line = totals(found(saved, 'No such cost'), await tourCurrencyOf(tx, cost.departureId));
 
     await recordAudit(tx, {
       orgId: member.orgId,
