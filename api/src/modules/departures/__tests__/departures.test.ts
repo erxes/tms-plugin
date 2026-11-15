@@ -202,6 +202,71 @@ describe('tours and departures', () => {
     });
   });
 
+  it('says a departure can be marked ready once nothing blocks it', async () => {
+    const client = clientAs(newOrg());
+    const { departure } = await openDeparture(client, 5);
+    const checklist = await client.tasks.addChecklist({ departureId: departure.id });
+
+    await expect(client.operations.readiness({ id: departure.id })).resolves.toMatchObject({
+      ready: false,
+      blocking: ['5 of 5 checklist tasks are open'],
+    });
+
+    for (const task of checklist) await client.tasks.update({ id: task.id, status: 'completed' });
+
+    await expect(client.operations.readiness({ id: departure.id })).resolves.toMatchObject({
+      ready: true,
+      blocking: [],
+      departure: { readyAt: null },
+    });
+  });
+
+  it('adds the standard checklist once, however often it is asked', async () => {
+    const client = clientAs(newOrg());
+    const { departure } = await openDeparture(client, 5);
+    const first = await client.tasks.addChecklist({ departureId: departure.id });
+    const again = await client.tasks.addChecklist({ departureId: departure.id });
+
+    expect(again.map((task) => task.id).toSorted()).toEqual(
+      first.map((task) => task.id).toSorted(),
+    );
+    await expect(client.tasks.list({ departureId: departure.id })).resolves.toHaveLength(5);
+    await expect(client.operations.readiness({ id: departure.id })).resolves.toMatchObject({
+      checklist: { total: 5, done: 0 },
+    });
+  });
+
+  it('checks passengers in and marks no-shows only once the departure has started', async () => {
+    const client = clientAs(newOrg());
+    const { departure } = await openDeparture(client, 5, 240);
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      passengers: people(2),
+    });
+
+    await client.bookings.confirm({ id: booking.id });
+
+    const { passengers } = await client.operations.manifest({ departureId: departure.id });
+    const passengerIds = passengers.map((p) => p.id);
+
+    for (const attendance of ['no_show', 'checked_in'] as const) {
+      await expect(
+        client.operations.attendance({ passengerIds, attendance }),
+      ).rejects.toMatchObject({
+        code: 'CONFLICT',
+        message: `${departure.code} is open. Check in and no-show open once it starts`,
+      });
+    }
+
+    await expect(client.bookings.get({ id: booking.id })).resolves.toMatchObject({
+      status: 'confirmed',
+    });
+    await expect(client.operations.manifest({ departureId: departure.id })).resolves.toMatchObject({
+      passengers: [{ attendance: 'expected' }, { attendance: 'expected' }],
+    });
+  });
+
   it('moves a booking to another departure of the tour', async () => {
     const client = clientAs(newOrg());
     const { tour, departure } = await openDeparture(client, 5);
