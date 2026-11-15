@@ -178,11 +178,15 @@ export const Itinerary = ({ tour }: { tour: Tour }) => {
   const { can } = useAccess();
   const versions = useQuery(orpc.itineraries.list.queryOptions({ input: { tourId: tour.id } }));
   const [picked, setPicked] = useState<string | null>(null);
+  const after = useAfterChange([orpc.itineraries.key()]);
 
   const draft = useMutation(
     orpc.itineraries.createDraft.mutationOptions({
-      ...useAfterChange([orpc.itineraries.key()]),
-      onSuccess: (created) => setPicked(created.id),
+      ...after,
+      onSuccess: (created) => {
+        after.onSuccess();
+        setPicked(created.id);
+      },
     }),
   );
 
