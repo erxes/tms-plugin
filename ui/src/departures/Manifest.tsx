@@ -84,11 +84,7 @@ export const Manifest = ({ departure }: { departure: Departure }) => {
   const rows = manifest.data?.passengers ?? [];
   const checkedIn = rows.filter((row) => row.attendance === 'checked_in').length;
 
-  const checking =
-    can('tms.operation.manage') &&
-    (departure.status === 'closed' ||
-      departure.status === 'in_progress' ||
-      departure.status === 'open');
+  const checking = can('tms.operation.manage') && departure.status === 'in_progress';
 
   return (
     <div className="flex flex-col gap-3">
