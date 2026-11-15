@@ -42,21 +42,21 @@ export const Passenger = createSelectSchema(passengers)
   .extend({ personalHidden: z.boolean() });
 
 export const PassengerInput = z.object({
-  customerId: z.string().trim().max(100).nullable().default(null),
+  customerId: z.string().trim().max(100).nullable().optional(),
   firstName: z.string().trim().min(1).max(100),
-  lastName: Short.default(''),
-  passengerType: z.enum(PASSENGER_TYPES).default('adult'),
-  singleRoom: z.boolean().default(false),
-  email: z.union([z.email(), z.literal('')]).default(''),
-  phone: Short.default(''),
-  birthDate: Day.nullable().default(null),
-  nationality: Short.default(''),
-  documentType: Short.default(''),
-  documentNumber: Short.default(''),
-  documentExpiry: Day.nullable().default(null),
-  emergencyContact: Short.default(''),
-  specialRequirements: Text.default(''),
-  dietaryRequirements: Text.default(''),
+  lastName: Short.optional(),
+  passengerType: z.enum(PASSENGER_TYPES).optional(),
+  singleRoom: z.boolean().optional(),
+  email: z.union([z.email(), z.literal('')]).optional(),
+  phone: Short.optional(),
+  birthDate: Day.nullable().optional(),
+  nationality: Short.optional(),
+  documentType: Short.optional(),
+  documentNumber: Short.optional(),
+  documentExpiry: Day.nullable().optional(),
+  emergencyContact: Short.optional(),
+  specialRequirements: Text.optional(),
+  dietaryRequirements: Text.optional(),
 });
 
 /** The passenger as this member may see them. */
@@ -123,6 +123,7 @@ export const reprice = async (tx: Tx, booking: BookingRow, startDate: string) =>
 
   const price = await quote(tx, booking.tourId, {
     departureId: booking.departureId,
+    channelId: booking.channelId,
     startDate,
     passengers: people,
     discount: booking.price.discount,

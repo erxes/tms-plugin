@@ -31,6 +31,7 @@ export default defineConfig({
       'coverage/**',
       'api/drizzle/**',
       'api/openapi.json',
+      'api/openapi.v1.json',
       'pnpm-lock.yaml',
     ],
   },

@@ -4,9 +4,13 @@ import { createProcedures } from '#/modules/bookings/create.ts';
 import { holdProcedures } from '#/modules/bookings/holds.ts';
 import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
 import { passengerProcedures } from '#/modules/bookings/passengers.ts';
+import { reinstateProcedures } from '#/modules/bookings/reinstate.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
 import { costProcedures } from '#/modules/costing/costs.ts';
 import { departureProcedures } from '#/modules/departures/departures.ts';
+import { channelProcedures } from '#/modules/distribution/channels.ts';
+import { apiKeyProcedures } from '#/modules/distribution/keys.ts';
+import { listingProcedures } from '#/modules/distribution/listings.ts';
 import { departureLifecycle } from '#/modules/departures/lifecycle.ts';
 import { operationProcedures } from '#/modules/operations/readiness.ts';
 import { taskProcedures } from '#/modules/operations/tasks.ts';
@@ -26,7 +30,12 @@ export const router = {
   departures: { ...departureProcedures, ...departureLifecycle },
   prices: priceProcedures,
   holds: holdProcedures,
-  bookings: { ...bookingProcedures, ...createProcedures, ...lifecycleProcedures },
+  bookings: {
+    ...bookingProcedures,
+    ...createProcedures,
+    ...lifecycleProcedures,
+    ...reinstateProcedures,
+  },
   passengers: passengerProcedures,
   payments: paymentProcedures,
   operations: operationProcedures,
@@ -36,6 +45,9 @@ export const router = {
   suppliers: supplierProcedures,
   costs: costProcedures,
   reports: reportProcedures,
+  channels: channelProcedures,
+  listings: listingProcedures,
+  apiKeys: apiKeyProcedures,
   settings: settingsProcedures,
 };
 

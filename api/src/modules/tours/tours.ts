@@ -1,3 +1,4 @@
+import type { PluginMember } from '@erxes/plugin-sdk';
 import { and, desc, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
@@ -36,18 +37,18 @@ export const Tour = createSelectSchema(tours, { cancellationPolicy: Cancellation
 const Fields = z.object({
   code: z.string().trim().min(1).max(40),
   name: Name,
-  category: Short.default(''),
-  destination: Short.default(''),
-  tourType: Short.default(''),
+  category: Short.optional(),
+  destination: Short.optional(),
+  tourType: Short.optional(),
   durationDays: z.int().min(1).max(365),
-  description: Text.default(''),
-  difficulty: Short.default(''),
-  minGroupSize: z.int().min(1).max(10_000).default(1),
-  maxGroupSize: z.int().min(1).max(10_000).nullable().default(null),
-  included: Tags.default([]),
-  excluded: Tags.default([]),
+  description: Text.optional(),
+  difficulty: Short.optional(),
+  minGroupSize: z.int().min(1).max(10_000).optional(),
+  maxGroupSize: z.int().min(1).max(10_000).nullable().optional(),
+  included: Tags.optional(),
+  excluded: Tags.optional(),
   currency: Currency,
-  cancellationPolicy: CancellationPolicy.default([]),
+  cancellationPolicy: CancellationPolicy.optional(),
 });
 
 /** Postgres's 23505 on the code index becomes TOUR_CODE_TAKEN. */
@@ -91,31 +92,57 @@ const get = reads(PERMISSIONS.view)
   .output(Tour)
   .handler(async ({ input, context: { tx } }) => loadTour(tx, input.id));
 
+type TourRow = z.infer<typeof Tour>;
+
+const announce = (
+  tx: Tx,
+  member: PluginMember,
+  type: 'tms.tour.created' | 'tms.tour.updated',
+  tour: TourRow,
+  changed: string[] = [],
+) =>
+  publishEvent(tx, {
+    orgId: member.orgId,
+    type,
+    entityType: 'tour',
+    entityId: tour.id,
+    payload: { tourId: tour.id, code: tour.code, name: tour.name, status: tour.status, changed },
+    actorUserId: member.userId,
+  });
+
 const create = writes(PERMISSIONS.tourManage)
   .input(Fields)
   .output(Tour)
   .handler(async ({ input, context: { tx, member } }) => {
-    const [tour] = await tx
+    const [saved] = await tx
       .insert(tours)
       .values({ ...input, orgId: member.orgId, createdBy: member.userId })
       .returning(columns)
       .catch(codeTaken(input.code));
 
-    return found(tour, 'The tour was not saved');
+    const tour = found(saved, 'The tour was not saved');
+
+    await announce(tx, member, 'tms.tour.created', tour);
+
+    return tour;
   });
 
 const update = writes(PERMISSIONS.tourManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(Tour)
-  .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
-    const [tour] = await tx
+  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+    const [saved] = await tx
       .update(tours)
       .set(fields)
       .where(eq(tours.id, id))
       .returning(columns)
       .catch(codeTaken(fields.code ?? ''));
 
-    return found(tour, 'No such tour');
+    const tour = found(saved, 'No such tour');
+
+    await announce(tx, member, 'tms.tour.updated', tour, Object.keys(fields));
+
+    return tour;
   });
 
 /** A copy as a draft, with its latest itinerary and its tour-level prices. */
@@ -139,6 +166,8 @@ const duplicate = writes(PERMISSIONS.tourManage)
       .catch(codeTaken(input.code));
 
     const tour = found(copy, 'The tour was not saved');
+
+    await announce(tx, member, 'tms.tour.created', tour);
 
     const rules = await tx
       .select()

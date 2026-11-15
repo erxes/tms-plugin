@@ -98,20 +98,22 @@ export const SaveForm = ({
   );
 };
 
-/** A side sheet holding one form; the form unmounts when it closes. */
+/** A side sheet holding one form; the form unmounts when it closes. `wide` fits a table. */
 export const FormSheet = ({
   open,
   onClose,
   title,
+  wide = false,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  wide?: boolean;
   children: ReactNode;
 }) => (
   <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-    <Sheet.View className="sm:max-w-lg">
+    <Sheet.View className={wide ? 'sm:max-w-3xl lg:w-4/6' : 'sm:max-w-lg'}>
       <Sheet.Header>
         <Sheet.Title>{title}</Sheet.Title>
         <Sheet.Description className="sr-only">{title}</Sheet.Description>

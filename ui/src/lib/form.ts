@@ -18,6 +18,12 @@ export const optionalInt = (form: FormData, name: string) => {
   return value ? Number.parseInt(value, 10) : null;
 };
 
+export const optionalNumber = (form: FormData, name: string) => {
+  const value = text(form, name);
+
+  return value ? Number(value) : null;
+};
+
 export const checked = (form: FormData, name: string) => form.get(name) === 'on';
 
 /** `a, b ,c` → `['a', 'b', 'c']`. */

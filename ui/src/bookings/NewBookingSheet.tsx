@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { FormInput, FormSelect, FormSheet, FormTextarea, SaveForm } from '../components/Forms.tsx';
-import { checked, text } from '../lib/form.ts';
+import { channelOf, ChannelSelect } from '../channels/ChannelSelect.tsx';
+import { checked, optionalNumber, text } from '../lib/form.ts';
 import { day, isoDay } from '../lib/format.ts';
 import { useAfterChange } from '../lib/mutate.ts';
 import { BOOKING_CHANNELS, oneOf, PASSENGER_TYPES } from '../lib/options.ts';
@@ -79,6 +80,7 @@ const ContactFields = () => {
         options={BOOKING_CHANNELS}
         defaultValue="direct"
       />
+      <ChannelSelect label={t('Sold through')} none={t('The office')} />
       <FormInput label={t('Agent')} name="agentName" />
       <FormInput
         label={t('Agent commission %')}
@@ -125,7 +127,8 @@ export const NewBookingSheet = ({
       contactEmail: text(form, 'contactEmail') || undefined,
       channel: oneOf(BOOKING_CHANNELS, text(form, 'channel')),
       agentName: text(form, 'agentName'),
-      commissionPercent: Number(text(form, 'commissionPercent') || 0),
+      channelId: channelOf(form),
+      commissionPercent: optionalNumber(form, 'commissionPercent') ?? undefined,
       notes: text(form, 'notes'),
       passengers: Array.from({ length: count }, (_, index) => passengerOf(form, index)),
     });

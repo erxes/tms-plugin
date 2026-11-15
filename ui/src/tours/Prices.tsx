@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { FormInput, FormSelect, SaveForm } from '../components/Forms.tsx';
 import { ErrorText, Section } from '../components/Page.tsx';
+import { channelOf, ChannelSelect, useChannelNames } from '../channels/ChannelSelect.tsx';
 import { useAccess } from '../lib/access.tsx';
 import type { Outputs, Tour } from '../lib/api.ts';
 import { int, optional, text } from '../lib/form.ts';
@@ -38,7 +39,11 @@ const RemoveRule = ({ rule }: { rule: Rule }) => {
   );
 };
 
-const columnsOf = (currency: string, manage: boolean): Column<Rule>[] => [
+const columnsOf = (
+  currency: string,
+  manage: boolean,
+  channels: Map<string, string>,
+): Column<Rule>[] => [
   { header: 'Passenger', cell: (row) => label(row.passengerType) },
   { header: 'Price', cell: (row) => money(row.amount, currency) },
   {
@@ -48,6 +53,10 @@ const columnsOf = (currency: string, manage: boolean): Column<Rule>[] => [
   { header: 'From group of', cell: (row) => row.minPassengers },
   { header: 'Valid', cell: validity },
   { header: 'Departure only', cell: (row) => (row.departureId ? '✓' : '') },
+  {
+    header: 'Channel only',
+    cell: (row) => (row.channelId ? (channels.get(row.channelId) ?? '✓') : ''),
+  },
   { header: 'Label', cell: (row) => row.label },
   ...(manage ? [{ header: 'Actions', cell: (row: Rule) => <RemoveRule rule={row} /> }] : []),
 ];
@@ -62,6 +71,7 @@ const NewRule = ({ tour }: { tour: Tour }) => {
   const save = (form: FormData) =>
     create.mutate({
       tourId: tour.id,
+      channelId: channelOf(form),
       passengerType: oneOf(PASSENGER_TYPES, text(form, 'passengerType')),
       amount: toMinor(text(form, 'amount'), tour.currency),
       singleSupplement: toMinor(text(form, 'singleSupplement'), tour.currency),
@@ -105,20 +115,22 @@ const NewRule = ({ tour }: { tour: Tour }) => {
         <FormInput label={t('Valid from')} name="validFrom" type="date" />
         <FormInput label={t('Valid until')} name="validUntil" type="date" />
         <FormInput label={t('Label')} name="label" />
+        <ChannelSelect label={t('For channel')} none={t('Everyone')} />
       </div>
     </SaveForm>
   );
 };
 
 /**
- * Price rules. A departure's own rule wins, then a dated (seasonal) one, then
- * the rule for the largest group size the booking reaches.
+ * Price rules. A channel's own rule wins, then a departure's, then a dated
+ * (seasonal) one, then the rule for the largest group size the booking reaches.
  */
 export const Prices = ({ tour }: { tour: Tour }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const manage = can('tms.price.manage');
   const rules = useQuery(orpc.prices.list.queryOptions({ input: { tourId: tour.id } }));
+  const channels = useChannelNames();
 
   return (
     <div className="flex flex-col gap-6">
@@ -126,7 +138,7 @@ export const Prices = ({ tour }: { tour: Tour }) => {
       <DataList
         rows={rules.data ?? []}
         rowKey={(row) => row.id}
-        columns={columnsOf(tour.currency, manage)}
+        columns={columnsOf(tour.currency, manage, channels)}
         empty={t('No prices yet')}
       />
       {manage && (

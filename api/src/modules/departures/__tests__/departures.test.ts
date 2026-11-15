@@ -233,4 +233,36 @@ describe('tours and departures', () => {
       availableSeats: 0,
     });
   });
+
+  it('changes only what an edit of a tour, a departure or a price sends', async () => {
+    const client = clientAs(newOrg());
+    const { tour, departure } = await openDeparture(client, 10);
+
+    await expect(client.tours.update({ id: tour.id, name: 'Gobi' })).resolves.toMatchObject({
+      name: 'Gobi',
+      description: 'Dunes, canyons and a night in a ger.',
+      cancellationPolicy: [
+        { daysBefore: 30, refundPercent: 100 },
+        { daysBefore: 7, refundPercent: 50 },
+      ],
+    });
+
+    await client.departures.update({ id: departure.id, minParticipants: 4, notes: 'Bring boots' });
+    await expect(
+      client.departures.update({ id: departure.id, departureTime: '08:30' }),
+    ).resolves.toMatchObject({ departureTime: '08:30', minParticipants: 4, notes: 'Bring boots' });
+
+    const adult = (await client.prices.list({ tourId: tour.id })).find(
+      (price) => price.singleSupplement > 0,
+    );
+
+    await expect(
+      client.prices.update({ id: adult?.id ?? '', amount: 1_100_000 }),
+    ).resolves.toMatchObject({
+      amount: 1_100_000,
+      singleSupplement: adult?.singleSupplement,
+      minPassengers: adult?.minPassengers,
+      passengerType: 'adult',
+    });
+  });
 });

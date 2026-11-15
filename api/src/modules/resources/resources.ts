@@ -14,15 +14,15 @@ const Fields = z.object({
   type: z.enum(RESOURCE_TYPES),
   name: Name,
   /** The core team member this person is, if any. */
-  userId: Id.nullable().default(null),
-  capacity: z.int().min(1).max(1000).nullable().default(null),
-  skills: Tags.default([]),
-  languages: Tags.default([]),
-  license: Short.default(''),
-  costRate: Money.nullable().default(null),
-  currency: Currency.nullable().default(null),
-  status: z.enum(RESOURCE_STATUSES).default('active'),
-  notes: Text.default(''),
+  userId: Id.nullable().optional(),
+  capacity: z.int().min(1).max(1000).nullable().optional(),
+  skills: Tags.optional(),
+  languages: Tags.optional(),
+  license: Short.optional(),
+  costRate: Money.nullable().optional(),
+  currency: Currency.nullable().optional(),
+  status: z.enum(RESOURCE_STATUSES).optional(),
+  notes: Text.optional(),
 });
 
 const list = reads(PERMISSIONS.view)

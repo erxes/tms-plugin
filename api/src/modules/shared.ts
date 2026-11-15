@@ -10,6 +10,12 @@ export const Tags = z.array(z.string().trim().min(1).max(100)).max(50);
 /** In the currency's smallest unit. */
 export const Money = z.int().min(0).max(1_000_000_000_00);
 
+export const Percent = z
+  .number()
+  .min(0)
+  .max(100)
+  .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-9, 'at most 2 decimals');
+
 export const Currency = z
   .string()
   .trim()
@@ -41,6 +47,9 @@ export const Page = z.object({
   cursor: z.string().optional(),
   limit: z.int().min(1).max(200).default(50),
 });
+
+export const daysUntil = (day: string) =>
+  Math.floor((Date.parse(`${day}T00:00:00Z`) - Date.now()) / 86_400_000);
 
 /** `ILIKE` text with its wildcards taken literally. */
 export const escapeLike = (text: string) => text.replaceAll(/[\\%_]/g, '\\$&');

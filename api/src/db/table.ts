@@ -31,5 +31,7 @@ export const money = () => bigint({ mode: 'number' });
 /** A quantity with up to 3 decimals (1.5 nights). */
 export const quantity = () => numeric({ precision: 14, scale: 3, mode: 'number' });
 
+export const percent = () => numeric({ precision: 5, scale: 2, mode: 'number' });
+
 /** An exchange rate, kept with the amount it converted. */
 export const rate = () => numeric({ precision: 18, scale: 8, mode: 'number' });

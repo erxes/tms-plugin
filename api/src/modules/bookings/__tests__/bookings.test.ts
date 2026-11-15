@@ -194,6 +194,32 @@ describe('bookings', () => {
     });
   });
 
+  it('keeps what an edit of a passenger does not send, and so the price', async () => {
+    const client = clientAs(newOrg());
+    const { departure } = await openDeparture(client, 3);
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      passengers: [
+        { firstName: 'Anu', lastName: 'Bat', passengerType: 'child', nationality: 'MN' },
+      ],
+    });
+
+    const { passengers } = await client.bookings.get({ id: booking.id });
+
+    await expect(
+      client.passengers.update({ id: passengers[0]?.id ?? '', phone: '99112233' }),
+    ).resolves.toMatchObject({
+      phone: '99112233',
+      lastName: 'Bat',
+      passengerType: 'child',
+      nationality: 'MN',
+    });
+    await expect(client.bookings.get({ id: booking.id })).resolves.toMatchObject({
+      totalAmount: 600_000,
+    });
+  });
+
   it('works out the refund from the cancellation policy', async () => {
     const client = clientAs(newOrg());
     const { departure } = await openDeparture(client, 5, 10);
@@ -274,5 +300,54 @@ describe('bookings', () => {
       viewer.bookings.create({ departureId: departure.id, passengers: people(1) }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(viewer.bookings.list({})).resolves.toMatchObject({ items: [] });
+  });
+});
+
+describe('reinstating', () => {
+  it('brings a cancelled booking back on hold at the current price, if seats are left', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { departure } = await openDeparture(client, 4);
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      customerId: 'customer-9',
+      passengers: people(2),
+    });
+
+    await client.bookings.confirm({ id: booking.id });
+    await expect(client.bookings.reinstate({ id: booking.id })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await client.bookings.cancel({ id: booking.id, reason: 'Changed plans' });
+
+    const taker = await client.bookings.create({
+      departureId: departure.id,
+      passengers: people(3),
+    });
+
+    await expect(client.bookings.reinstate({ id: booking.id })).rejects.toMatchObject(soldOut);
+
+    await client.bookings.cancel({ id: taker.id, reason: 'Made room' });
+
+    await expect(client.bookings.reinstate({ id: booking.id })).resolves.toMatchObject({
+      status: 'on_hold',
+      cancelledAt: null,
+      cancelReason: null,
+      totalAmount: 2_000_000,
+    });
+    await expect(client.departures.get({ id: departure.id })).resolves.toMatchObject({
+      heldSeats: 2,
+      availableSeats: 2,
+    });
+    expect(
+      (await eventsOf(org)).find((event) => event.type === 'tms.booking.reinstated'),
+    ).toMatchObject({ subject_id: 'customer-9' });
+    await expect(
+      clientAs(
+        org,
+        ALL.filter((action) => action !== PERMISSIONS.bookingCancel),
+      ).bookings.reinstate({ id: booking.id }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });

@@ -1,0 +1,43 @@
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { FormSelect } from '../components/Forms.tsx';
+import { text } from '../lib/form.ts';
+import { orpc } from '../orpc.ts';
+
+const OFFICE = 'office';
+
+export const channelOf = (form: FormData) => {
+  const value = text(form, 'channelId');
+
+  return value && value !== OFFICE ? value : null;
+};
+
+export const useChannelNames = () => {
+  const channels = useQuery(orpc.channels.list.queryOptions());
+
+  return new Map((channels.data ?? []).map((channel) => [channel.id, channel.name]));
+};
+
+export const ChannelSelect = ({ label, none }: { label: string; none: string }) => {
+  const { t } = useTranslation('tms');
+  const channels = useQuery(orpc.channels.list.queryOptions());
+  const rows = (channels.data ?? []).filter((channel) => channel.active);
+
+  return (
+    <FormSelect
+      label={label}
+      name="channelId"
+      defaultValue={OFFICE}
+      options={[OFFICE, ...rows.map((row) => row.id)]}
+      names={{
+        [OFFICE]: none,
+        ...Object.fromEntries(
+          rows.map((row) => [
+            row.id,
+            `${row.name} · ${t('{{percent}}% commission', { percent: row.commissionPercent })}`,
+          ]),
+        ),
+      }}
+    />
+  );
+};

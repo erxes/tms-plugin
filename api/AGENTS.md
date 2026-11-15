@@ -11,6 +11,10 @@ Node 26 runs the TypeScript directly; imports carry `.ts` and `#/` is `src/`.
 - `src/server.ts` verifies the session token on `/api/rpc/*` and hands
   procedures `context.member` (`PluginMember`: `orgId`, `userId`, `can()`,
   `canChange()`).
+- `src/public` is the REST API for sales channels at `/api/v1`. `caller.ts`
+  turns an API key into a member whose permissions are the key's scopes;
+  build its procedures on `fetches(scope)` or `changes(scope)` in `orpc.ts`
+  there, and call the same services the member procedures call.
 - `src/orpc.ts`: build every procedure on `reads(action)` or `writes(action)`.
   Both check the permission and run the handler in `withOrg(member.orgId)`, so
   row-level security shows `context.tx` one organisation's rows. Queries carry

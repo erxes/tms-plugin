@@ -23,11 +23,11 @@ export const Departure = createSelectSchema(departures).omit({ orgId: true }).ex
 const Schedule = z.object({
   startDate: Day,
   endDate: Day.optional(),
-  departureTime: TimeOfDay.nullable().default(null),
-  returnTime: TimeOfDay.nullable().default(null),
-  minParticipants: z.int().min(1).max(10_000).default(1),
-  bookingCutoff: z.coerce.date().nullable().default(null),
-  notes: Text.default(''),
+  departureTime: TimeOfDay.nullable().optional(),
+  returnTime: TimeOfDay.nullable().optional(),
+  minParticipants: z.int().min(1).max(10_000).optional(),
+  bookingCutoff: z.coerce.date().nullable().optional(),
+  notes: Text.optional(),
 });
 
 const addDays = (day: string, days: number) => {
@@ -58,7 +58,7 @@ const nextCode = async (tx: Tx, prefix: string) => {
 };
 
 /** The latest published itinerary of the tour, or the given one if it is the tour's and published. */
-const itineraryFor = async (tx: Tx, tourId: string, itineraryId?: string | null) => {
+export const itineraryFor = async (tx: Tx, tourId: string, itineraryId?: string | null) => {
   const [itinerary] = await tx
     .select({ id: itineraries.id })
     .from(itineraries)
@@ -183,7 +183,7 @@ const create = writes(PERMISSIONS.departureManage)
 const update = writes(PERMISSIONS.departureManage)
   .input(Schedule.partial().extend({ id: Id, itineraryId: Id.nullable().optional() }))
   .output(Departure)
-  .handler(async ({ input: { id, itineraryId, ...fields }, context: { tx } }) => {
+  .handler(async ({ input: { id, itineraryId, ...fields }, context: { tx, member } }) => {
     const departure = await lockDeparture(tx, id);
 
     if (['in_progress', 'completed', 'cancelled'].includes(departure.status)) {
@@ -209,6 +209,20 @@ const update = writes(PERMISSIONS.departureManage)
           : { itineraryId: await itineraryFor(tx, departure.tourId, itineraryId) }),
       })
       .where(eq(departures.id, id));
+    await publishEvent(tx, {
+      orgId: member.orgId,
+      type: 'tms.departure.updated',
+      entityType: 'departure',
+      entityId: id,
+      payload: {
+        departureId: id,
+        tourId: departure.tourId,
+        from: { startDate: departure.startDate, endDate: departure.endDate },
+        to: { startDate, endDate },
+        rescheduled: startDate !== departure.startDate || endDate !== departure.endDate,
+      },
+      actorUserId: member.userId,
+    });
 
     return loadDeparture(tx, id);
   });

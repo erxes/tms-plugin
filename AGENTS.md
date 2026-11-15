@@ -39,8 +39,9 @@ without line-by-line review.
 
 - `vp run check` runs the escape guard, format, lint, types, knip, the docs guard
   and `pnpm check:generated`. The drift check compares migrations with the schema
-  and `api/openapi.json` with the router's request and response schemas. After a
-  deliberate contract change, run `pnpm openapi` and commit the document.
+  and `api/openapi.json` and `api/openapi.v1.json` with the routers' request and
+  response schemas. After a deliberate contract change, run `pnpm openapi` and
+  commit both documents.
 - Other gates: `vp run test` on real Postgres via `DATA_TEST_URL`,
   `pnpm check:rls`, `pnpm build`. `vp run fix` formats and fixes lint.
 - Core finds the plugin by these names, so they stay fixed: plugin `tms`,
@@ -54,8 +55,8 @@ without line-by-line review.
 - The plugin reaches core only through `@erxes/plugin-sdk` (`api/src/core.ts`)
   and the UI's `pluginFetch`. It never reads `core_*` tables or imports core code.
 - Members are signed in by core: the UI sends a session token, the API checks it
-  with `verifyPluginSession`. There is no public route yet, because core can't
-  tell a public request's organisation.
+  with `verifyPluginSession`. Sales channels call `/api/v1` with a TMS API key
+  (`api/src/public`), which names its organisation and channel.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `verify` before calling a change done.
 - What core promises plugins, and what counts as a breaking change, is core's

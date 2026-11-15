@@ -22,29 +22,29 @@ const Service = createSelectSchema(supplierServices).omit({ orgId: true });
 
 const Fields = z.object({
   name: Name,
-  type: Short.default(''),
+  type: Short.optional(),
   /** The core company this supplier is, if any. */
-  companyId: Id.nullable().default(null),
-  contactName: Short.default(''),
-  email: z.union([z.email(), z.literal('')]).default(''),
-  phone: Short.default(''),
-  serviceArea: Short.default(''),
-  contractReference: Short.default(''),
-  paymentTerms: Short.default(''),
-  currency: Currency.nullable().default(null),
-  rating: z.int().min(1).max(5).nullable().default(null),
-  notes: Text.default(''),
+  companyId: Id.nullable().optional(),
+  contactName: Short.optional(),
+  email: z.union([z.email(), z.literal('')]).optional(),
+  phone: Short.optional(),
+  serviceArea: Short.optional(),
+  contractReference: Short.optional(),
+  paymentTerms: Short.optional(),
+  currency: Currency.nullable().optional(),
+  rating: z.int().min(1).max(5).nullable().optional(),
+  notes: Text.optional(),
 });
 
 const ServiceFields = z.object({
   name: Name,
-  category: z.enum(COST_CATEGORIES).default('other'),
-  unit: z.enum(SERVICE_UNITS).default('per_person'),
+  category: z.enum(COST_CATEGORIES).optional(),
+  unit: z.enum(SERVICE_UNITS).optional(),
   unitCost: Money,
   currency: Currency,
-  capacity: z.int().min(1).max(100_000).nullable().default(null),
-  active: z.boolean().default(true),
-  notes: Text.default(''),
+  capacity: z.int().min(1).max(100_000).nullable().optional(),
+  active: z.boolean().optional(),
+  notes: Text.optional(),
 });
 
 const nameTaken = (name: string) => (error: unknown) => {

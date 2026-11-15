@@ -5,12 +5,14 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
-import { BOOKING_CHANNELS, bookings, passengers } from '#/db/schema/bookings.ts';
+import { BOOKING_CHANNELS } from '#/db/schema/catalog.ts';
+import { bookings, passengers } from '#/db/schema/bookings.ts';
 import { writes } from '#/orpc.ts';
 import { assertOnSale, type DepartureRow, lockDeparture } from '../departures/capacity.ts';
+import { assertChannelSells } from '../distribution/allocation.ts';
 import { quote } from '../pricing/quote.ts';
 import { nextBookingNumber, settingsOf } from '../settings/settings.ts';
-import { conflict, found, Id, Money, Short, Text } from '../shared.ts';
+import { conflict, found, Id, Money, Percent, Short, Text } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { IdempotencyKey, isLive, loadHold, placeHold, resizeHold } from './holds.ts';
 import { assertPersonalAllowed, Booking, bookingColumns, PassengerInput } from './model.ts';
@@ -23,8 +25,9 @@ export const CreateInput = z.object({
   contactEmail: z.union([z.email(), z.literal('')]).default(''),
   contactPhone: Short.default(''),
   channel: z.enum(BOOKING_CHANNELS).default('direct'),
+  channelId: Id.nullable().default(null),
   agentName: Short.default(''),
-  commissionPercent: z.number().min(0).max(100).default(0),
+  commissionPercent: Percent.optional(),
   discount: Money.default(0),
   depositAmount: Money.default(0),
   passengers: z.array(PassengerInput).min(1).max(500),
@@ -57,7 +60,12 @@ const holdFor = async (
       .from(bookings)
       .where(eq(bookings.holdId, hold.id));
 
-    if (hold.departureId !== departure.id || !isLive(hold) || taken) {
+    if (
+      hold.departureId !== departure.id ||
+      hold.channelId !== input.channelId ||
+      !isLive(hold) ||
+      taken
+    ) {
       throw conflict('That hold has expired, was released or belongs to another booking');
     }
 
@@ -72,7 +80,9 @@ const holdFor = async (
     return null;
   }
 
-  return (await placeHold(tx, member, { departureId: departure.id, seats })).id;
+  return (
+    await placeHold(tx, member, { departureId: departure.id, seats, channelId: input.channelId })
+  ).id;
 };
 
 export const createBooking = async (tx: Tx, member: PluginMember, input: CreateInput) => {
@@ -94,10 +104,18 @@ export const createBooking = async (tx: Tx, member: PluginMember, input: CreateI
   }
 
   const tour = await loadTour(tx, departure.tourId);
+
+  const sale = input.channelId ? await assertChannelSells(tx, input.channelId, departure, 0) : null;
+
   const holdId = await holdFor(tx, member, departure, input);
 
   const price = await quote(tx, tour.id, {
     ...input,
+    passengers: input.passengers.map((passenger) => ({
+      passengerType: passenger.passengerType ?? 'adult',
+      singleRoom: passenger.singleRoom ?? false,
+    })),
+    commissionPercent: input.commissionPercent ?? sale?.commissionPercent ?? 0,
     departureId: departure.id,
     startDate: departure.startDate,
   });
@@ -112,6 +130,7 @@ export const createBooking = async (tx: Tx, member: PluginMember, input: CreateI
     .insert(bookings)
     .values({
       ...input,
+      channel: sale?.channel.kind ?? input.channel,
       orgId: member.orgId,
       number: await nextBookingNumber(tx, member.orgId),
       tourId: tour.id,
@@ -147,6 +166,7 @@ export const createBooking = async (tx: Tx, member: PluginMember, input: CreateI
       number: booking.number,
       tourId: tour.id,
       departureId: departure.id,
+      channelId: booking.channelId,
       passengers: input.passengers.length,
       total: booking.totalAmount,
       currency: booking.currency,

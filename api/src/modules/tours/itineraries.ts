@@ -20,7 +20,7 @@ const {
 
 const Itinerary = createSelectSchema(itineraries).omit({ orgId: true });
 
-const Day = createSelectSchema(itineraryDays).omit({
+export const ItineraryDay = createSelectSchema(itineraryDays).omit({
   orgId: true,
   itineraryId: true,
   createdAt: true,
@@ -63,7 +63,7 @@ const loadDraft = async (tx: Tx, id: string) => {
   return itinerary;
 };
 
-const daysOf = (tx: Tx, id: string) =>
+export const daysOf = (tx: Tx, id: string) =>
   tx
     .select(dayColumns)
     .from(itineraryDays)
@@ -85,7 +85,7 @@ const list = reads(PERMISSIONS.view)
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
-  .output(Itinerary.extend({ days: z.array(Day) }))
+  .output(Itinerary.extend({ days: z.array(ItineraryDay) }))
   .handler(async ({ input, context: { tx } }) => ({
     ...(await loadItinerary(tx, input.id)),
     days: await daysOf(tx, input.id),
@@ -141,7 +141,7 @@ const createDraft = writes(PERMISSIONS.tourManage)
 /** Replaces a draft's days with these, in this order. */
 const saveDays = writes(PERMISSIONS.tourManage)
   .input(z.object({ id: Id, notes: Text.optional(), days: z.array(DayInput).max(500) }))
-  .output(Itinerary.extend({ days: z.array(Day) }))
+  .output(Itinerary.extend({ days: z.array(ItineraryDay) }))
   .handler(async ({ input, context: { tx, member } }) => {
     const draft = await loadDraft(tx, input.id);
 

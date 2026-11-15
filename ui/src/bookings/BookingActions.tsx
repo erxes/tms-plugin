@@ -152,6 +152,22 @@ const MoveSheet = ({
   );
 };
 
+const Reinstate = ({ booking }: { booking: BookingDetail }) => {
+  const { t } = useTranslation('tms');
+
+  const reinstate = useMutation(orpc.bookings.reinstate.mutationOptions(useAfterChange(keys)));
+
+  return (
+    <Button
+      variant="outline"
+      disabled={reinstate.isPending}
+      onClick={() => reinstate.mutate({ id: booking.id })}
+    >
+      {t('Reinstate')}
+    </Button>
+  );
+};
+
 export const BookingActions = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
@@ -178,6 +194,10 @@ export const BookingActions = ({ booking }: { booking: BookingDetail }) => {
 
   const open =
     booking.status === 'pending' || booking.status === 'on_hold' || booking.status === 'confirmed';
+
+  if (booking.status === 'cancelled' && can('tms.booking.cancel')) {
+    return <Reinstate booking={booking} />;
+  }
 
   if (!open) return null;
 
