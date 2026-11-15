@@ -23,7 +23,6 @@ const lineColumns = (currency: string): Column<Line>[] => [
 
 const Figures = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
-  const due = booking.totalAmount - booking.paidAmount + booking.refundedAmount;
   const amount = (value: number) => money(value, booking.currency);
 
   return (
@@ -55,7 +54,11 @@ const Figures = ({ booking }: { booking: BookingDetail }) => {
             : undefined
         }
       />
-      <Stat label={t('To pay')} value={amount(Math.max(due, 0))} />
+      {booking.refundDue > 0 ? (
+        <Stat label={t('Refund due')} value={amount(booking.refundDue)} />
+      ) : (
+        <Stat label={t('To pay')} value={amount(booking.toPay)} />
+      )}
     </div>
   );
 };
@@ -79,7 +82,7 @@ const Contact = ({ booking }: { booking: BookingDetail }) => {
       </dd>
       <dt className="text-muted-foreground">{t('Channel')}</dt>
       <dd className="md:col-span-3">
-        {[label(booking.channel), booking.agentName, booking.externalReference]
+        {[label(booking.channel), booking.channelName, booking.agentName, booking.externalReference]
           .filter(Boolean)
           .join(' · ')}
       </dd>
