@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { CurrencyInput } from '../components/CurrencyInput.tsx';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { FormInput, FormSelect, FormTextarea, SaveForm } from '../components/Forms.tsx';
 import { ErrorText, Section } from '../components/Page.tsx';
@@ -51,10 +52,9 @@ const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
       <FormInput label={t('Contact')} name="contactName" defaultValue={supplier?.contactName} />
       <FormInput label={t('Phone')} name="phone" type="tel" defaultValue={supplier?.phone} />
       <FormInput label={t('Email')} name="email" type="email" defaultValue={supplier?.email} />
-      <FormInput
+      <CurrencyInput
         label={t('Currency')}
         name="currency"
-        maxLength={3}
         defaultValue={supplier?.currency ?? ''}
       />
       <FormInput
@@ -172,10 +172,9 @@ const NewService = ({ supplier }: { supplier: Supplier }) => {
           defaultValue="per_person"
         />
         <FormInput label={t('Rate')} name="unitCost" type="number" step="any" min={0} required />
-        <FormInput
+        <CurrencyInput
           label={t('Currency')}
           name="currency"
-          maxLength={3}
           required
           defaultValue={supplier.currency ?? ''}
         />

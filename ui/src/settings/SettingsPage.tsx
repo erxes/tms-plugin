@@ -1,6 +1,7 @@
 import { IconSettings } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { CurrencyInput } from '../components/CurrencyInput.tsx';
 import { FormInput, SaveForm } from '../components/Forms.tsx';
 import { ErrorText, Page, Section } from '../components/Page.tsx';
 import type { Outputs } from '../lib/api.ts';
@@ -43,10 +44,9 @@ const SettingsForm = ({ settings }: { settings: Outputs['settings']['get'] }) =>
             required
             defaultValue={settings.holdMinutes}
           />
-          <FormInput
+          <CurrencyInput
             label={t('Default currency')}
             name="defaultCurrency"
-            maxLength={3}
             defaultValue={settings.defaultCurrency ?? ''}
           />
           <FormInput

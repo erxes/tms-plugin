@@ -1,15 +1,24 @@
 // Amounts are integers in the currency's smallest unit, as the API keeps them.
 
+const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
+
+/** An ISO 4217 code this browser knows, such as `USD`. */
+export const isCurrency = (code: string) => CURRENCIES.has(code);
+
 /** How many minor digits a currency has: MNT 2, USD 2, JPY 0. */
 const digitsOf = (currency: string) =>
-  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-    .maximumFractionDigits ?? 2;
+  isCurrency(currency)
+    ? (new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+        .maximumFractionDigits ?? 2)
+    : 2;
 
-/** `150000` MNT → `₮1,500.00`. */
+/** `150000` MNT → `₮1,500.00`; a code the browser does not know shows as text after the number. */
 export const money = (amount: number, currency: string) =>
-  new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(
-    amount / 10 ** digitsOf(currency),
-  );
+  isCurrency(currency)
+    ? new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(
+        amount / 10 ** digitsOf(currency),
+      )
+    : `${(amount / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })} ${currency}`;
 
 /** What someone typed (`1500.5`) in the smallest unit (`150050`). */
 export const toMinor = (value: string, currency: string) =>
