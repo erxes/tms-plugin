@@ -97,7 +97,7 @@ export const Assignments = ({ departure }: { departure: Departure }) => {
         rows={assignments.data ?? []}
         rowKey={(row) => row.id}
         columns={manage ? [...COLUMNS, ACTIONS] : COLUMNS}
-        empty={t('Nobody assigned yet')}
+        empty={assignments.isPending ? t('Loading…') : t('Nobody assigned yet')}
       />
       {manage && <Assign departure={departure} />}
     </Section>
