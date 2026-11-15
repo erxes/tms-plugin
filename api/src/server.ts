@@ -61,8 +61,8 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
   app.use(PUBLIC_PREFIX, async (req, res, next) => {
     const caller = await callerOf(req.headers.authorization);
 
-    if (!caller) {
-      res.status(401).json({ code: 'UNAUTHORIZED', message: 'Send an API key as a Bearer token' });
+    if ('refused' in caller) {
+      res.status(401).json({ code: 'UNAUTHORIZED', message: caller.refused });
 
       return;
     }
