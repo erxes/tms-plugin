@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, Input } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CurrencyInput } from '../components/CurrencyInput.tsx';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { FormInput, FormSelect, FormSheet, FormTextarea, SaveForm } from '../components/Forms.tsx';
 import { ErrorText, Page } from '../components/Page.tsx';
@@ -29,12 +30,12 @@ const fieldsOf = (form: FormData) => {
     languages: list(form, 'languages'),
     license: text(form, 'license'),
     currency,
-    costRate: rate && currency ? toMinor(rate, currency) : null,
+    costRate: rate ? toMinor(rate, currency ?? '') : null,
     notes: text(form, 'notes'),
   };
 };
 
-const ResourceFields = ({ resource }: { resource?: Resource }) => {
+const ResourceFields = ({ resource, currency }: { resource?: Resource; currency?: string }) => {
   const { t } = useTranslation('tms');
 
   const rate =
@@ -85,11 +86,10 @@ const ResourceFields = ({ resource }: { resource?: Resource }) => {
         min={0}
         defaultValue={rate}
       />
-      <FormInput
+      <CurrencyInput
         label={t('Currency')}
         name="currency"
-        maxLength={3}
-        defaultValue={resource?.currency ?? ''}
+        defaultValue={(resource ? resource.currency : currency) ?? ''}
       />
       <div className="col-span-2">
         <FormTextarea label={t('Notes')} name="notes" rows={3} defaultValue={resource?.notes} />
@@ -104,6 +104,7 @@ const ResourceSheet = ({ resource, onClose }: { resource?: Resource; onClose: ()
   const create = useMutation(orpc.resources.create.mutationOptions(after));
   const update = useMutation(orpc.resources.update.mutationOptions(after));
   const { error, isPending } = resource ? update : create;
+  const currency = useQuery(orpc.settings.get.queryOptions()).data?.defaultCurrency ?? undefined;
 
   const save = (form: FormData) => {
     if (resource) update.mutate({ id: resource.id, ...fieldsOf(form) });
@@ -113,7 +114,7 @@ const ResourceSheet = ({ resource, onClose }: { resource?: Resource; onClose: ()
   return (
     <FormSheet open onClose={onClose} title={resource ? resource.name : t('New resource')}>
       <SaveForm save={save} error={error} pending={isPending}>
-        <ResourceFields resource={resource} />
+        <ResourceFields key={currency} resource={resource} currency={currency} />
       </SaveForm>
     </FormSheet>
   );
