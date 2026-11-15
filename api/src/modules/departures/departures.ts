@@ -30,6 +30,15 @@ const Schedule = z.object({
   notes: Text.optional(),
 });
 
+const checkParticipants = (minParticipants: number, capacity: number) => {
+  if (minParticipants > capacity) {
+    throw conflict(
+      `The fewest participants (${minParticipants}) can't be more than the seats (${capacity})`,
+      { minParticipants, capacity },
+    );
+  }
+};
+
 const addDays = (day: string, days: number) => {
   const date = new Date(`${day}T00:00:00Z`);
 
@@ -161,6 +170,7 @@ const create = writes(PERMISSIONS.departureManage)
 
     const departure = found(saved, 'The departure was not saved');
 
+    checkParticipants(departure.minParticipants, departure.capacity);
     await publishEvent(tx, {
       orgId: member.orgId,
       type: 'tms.departure.created',
@@ -197,6 +207,8 @@ const update = writes(PERMISSIONS.departureManage)
       fields.endDate ?? addDays(startDate, daysBetween(departure.startDate, departure.endDate));
 
     if (endDate < startDate) throw conflict('A departure ends on or after its start');
+
+    checkParticipants(fields.minParticipants ?? departure.minParticipants, departure.capacity);
 
     await tx
       .update(departures)
@@ -240,6 +252,8 @@ const setCapacity = writes(PERMISSIONS.departureManage)
         taken: seats.confirmed + seats.held,
       });
     }
+
+    checkParticipants(departure.minParticipants, input.capacity);
 
     await tx
       .update(departures)

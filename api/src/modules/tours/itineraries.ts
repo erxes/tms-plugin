@@ -6,7 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import { itineraries, itineraryDays } from '#/db/schema/catalog.ts';
 import { reads, writes } from '#/orpc.ts';
 import { conflict, found, Id, Name, Short, Tags, Text, TimeOfDay } from '../shared.ts';
-import { loadTour } from './tours.ts';
+import { copyDays, loadTour } from './tours.ts';
 
 const { orgId, ...columns } = getTableColumns(itineraries);
 
@@ -123,17 +123,8 @@ const createDraft = writes(PERMISSIONS.tourManage)
       .returning(columns);
 
     const saved = found(draft, 'The itinerary was not saved');
-    const days = latest ? await daysOf(tx, latest.id) : [];
 
-    if (days.length) {
-      await tx.insert(itineraryDays).values(
-        days.map(({ id: _id, ...day }) => ({
-          ...day,
-          orgId: member.orgId,
-          itineraryId: saved.id,
-        })),
-      );
-    }
+    if (latest) await copyDays(tx, member, latest.id, saved.id);
 
     return saved;
   });
