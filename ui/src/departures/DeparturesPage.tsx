@@ -47,7 +47,13 @@ export const DeparturesPage = () => {
 
   const departures = useQuery(
     orpc.departures.list.queryOptions({
-      input: { ...range, status, search: search || undefined, limit: 200 },
+      input: {
+        from: range.from || undefined,
+        to: range.to || undefined,
+        status,
+        search: search || undefined,
+        limit: 200,
+      },
     }),
   );
 

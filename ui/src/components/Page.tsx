@@ -1,6 +1,7 @@
 import { Breadcrumb, Button, buttonVariants, PageContainer, PageHeader } from 'erxes-ui';
 import { type ElementType, Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { reasonsOf } from '../lib/mutate.ts';
 
 export interface Crumb {
   label: string;
@@ -70,12 +71,14 @@ export const Section = ({
   </section>
 );
 
-/** An error from the API, shown where the data would be. */
+/** An error from the API, shown where the data would be, one line per refused field. */
 export const ErrorText = ({ error }: { error: { message: string } | null | undefined }) =>
   error ? (
-    <p role="alert" className="text-sm text-destructive">
-      {error.message}
-    </p>
+    <div role="alert" className="flex flex-col gap-1 text-sm text-destructive">
+      {reasonsOf(error).map((reason) => (
+        <p key={reason}>{reason}</p>
+      ))}
+    </div>
   ) : null;
 
 /** A label above a control. */

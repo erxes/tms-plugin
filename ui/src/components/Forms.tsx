@@ -1,5 +1,5 @@
 import { Button, Input, Select, Sheet, Textarea } from 'erxes-ui';
-import { type ComponentProps, type ReactNode, useId } from 'react';
+import { type ComponentProps, type ReactNode, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { text } from '../lib/form.ts';
 import { label as labelOf } from '../lib/format.ts';
@@ -84,9 +84,23 @@ export const SaveForm = ({
   children: ReactNode;
 }) => {
   const { t } = useTranslation('tms');
+  const form = useRef<HTMLFormElement>(null);
+  const wasPending = useRef(pending);
+
+  useEffect(() => {
+    if (wasPending.current && !pending && !error) form.current?.reset();
+    wasPending.current = pending;
+  }, [pending, error]);
 
   return (
-    <form action={save} className="flex flex-col gap-4">
+    <form
+      ref={form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        save(new FormData(event.currentTarget));
+      }}
+      className="flex flex-col gap-4"
+    >
       {children}
       <ErrorText error={error} />
       <div>

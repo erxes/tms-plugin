@@ -1,5 +1,5 @@
 import { IconLayoutDashboard } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Input } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -57,10 +57,11 @@ const Figures = ({ data }: { data: Outputs['reports']['overview'] }) => {
 export const OverviewPage = () => {
   const { t } = useTranslation('tms');
   const [range, setRange] = useState({ from: isoDay(0), to: isoDay(30) });
-  const overview = useQuery(orpc.reports.overview.queryOptions({ input: range }));
+  const settled = { enabled: Boolean(range.from && range.to), placeholderData: keepPreviousData };
+  const overview = useQuery(orpc.reports.overview.queryOptions({ input: range, ...settled }));
 
   const departures = useQuery(
-    orpc.departures.list.queryOptions({ input: { ...range, limit: 20 } }),
+    orpc.departures.list.queryOptions({ input: { ...range, limit: 20 }, ...settled }),
   );
 
   return (
