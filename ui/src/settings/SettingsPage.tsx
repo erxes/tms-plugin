@@ -25,37 +25,39 @@ const SettingsForm = ({ settings }: { settings: Outputs['settings']['get'] }) =>
     });
 
   return (
-    <SaveForm save={save} error={update.error} pending={update.isPending}>
-      <div className="grid max-w-2xl gap-3 md:grid-cols-2">
-        <FormInput
-          label={t('Booking number prefix')}
-          name="bookingPrefix"
-          required
-          maxLength={8}
-          defaultValue={settings.bookingPrefix}
-        />
-        <FormInput
-          label={t('Minutes a hold keeps seats')}
-          name="holdMinutes"
-          type="number"
-          min={1}
-          required
-          defaultValue={settings.holdMinutes}
-        />
-        <FormInput
-          label={t('Default currency')}
-          name="defaultCurrency"
-          maxLength={3}
-          defaultValue={settings.defaultCurrency ?? ''}
-        />
-        <FormInput
-          label={t('Default refunds (days:percent)')}
-          name="defaultCancellationPolicy"
-          placeholder="30:100, 7:50"
-          defaultValue={policyText(settings.defaultCancellationPolicy)}
-        />
-      </div>
-    </SaveForm>
+    <div className="mx-auto w-full max-w-2xl">
+      <SaveForm save={save} error={update.error} pending={update.isPending}>
+        <div className="grid gap-3 md:grid-cols-2">
+          <FormInput
+            label={t('Booking number prefix')}
+            name="bookingPrefix"
+            required
+            maxLength={8}
+            defaultValue={settings.bookingPrefix}
+          />
+          <FormInput
+            label={t('Minutes a hold keeps seats')}
+            name="holdMinutes"
+            type="number"
+            min={1}
+            required
+            defaultValue={settings.holdMinutes}
+          />
+          <FormInput
+            label={t('Default currency')}
+            name="defaultCurrency"
+            maxLength={3}
+            defaultValue={settings.defaultCurrency ?? ''}
+          />
+          <FormInput
+            label={t('Default refunds (days:percent)')}
+            name="defaultCancellationPolicy"
+            placeholder="30:100, 7:50"
+            defaultValue={policyText(settings.defaultCancellationPolicy)}
+          />
+        </div>
+      </SaveForm>
+    </div>
   );
 };
 
