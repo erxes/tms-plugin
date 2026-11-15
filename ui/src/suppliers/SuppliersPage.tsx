@@ -52,6 +52,36 @@ const Approval = ({ supplier }: { supplier: Supplier }) => {
   );
 };
 
+const Details = ({ supplier }: { supplier: Supplier }) => {
+  const { t } = useTranslation('tms');
+
+  const rows: [string, string][] = [
+    [t('Type'), supplier.type],
+    [t('Service area'), supplier.serviceArea],
+    [t('Contact'), supplier.contactName],
+    [t('Phone'), supplier.phone],
+    [t('Email'), supplier.email],
+    [t('Currency'), supplier.currency ?? ''],
+    [t('Contract'), supplier.contractReference],
+    [t('Payment terms'), supplier.paymentTerms],
+    [t('Rating'), supplier.rating ? '★'.repeat(supplier.rating) : ''],
+    [t('Notes'), supplier.notes],
+  ];
+
+  return (
+    <dl className="grid grid-cols-3 gap-x-6 gap-y-2 text-sm">
+      {rows
+        .filter(([, value]) => value)
+        .map(([name, value]) => (
+          <div key={name} className="contents">
+            <dt className="text-muted-foreground">{name}</dt>
+            <dd className="col-span-2 whitespace-pre-wrap">{value}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+};
+
 const SupplierSheet = ({ supplier, onClose }: { supplier?: Supplier; onClose: () => void }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
@@ -60,7 +90,11 @@ const SupplierSheet = ({ supplier, onClose }: { supplier?: Supplier; onClose: ()
     <FormSheet open onClose={onClose} title={supplier ? supplier.name : t('New supplier')}>
       <div className="flex flex-col gap-6">
         {supplier && can('tms.supplier.approve') && <Approval supplier={supplier} />}
-        <SupplierForm supplier={supplier} onDone={supplier ? () => undefined : onClose} />
+        {can('tms.supplier.manage') ? (
+          <SupplierForm supplier={supplier} onDone={supplier ? () => undefined : onClose} />
+        ) : (
+          supplier && <Details supplier={supplier} />
+        )}
         {supplier && <Services supplier={supplier} />}
       </div>
     </FormSheet>
@@ -110,7 +144,13 @@ export const SuppliersPage = () => {
           rows={rows}
           rowKey={(row) => row.id}
           columns={[nameColumn(setOpen), ...COLUMNS]}
-          empty={suppliers.isPending ? t('Loading…') : t('No suppliers yet')}
+          empty={
+            suppliers.isPending
+              ? t('Loading…')
+              : search
+                ? t('Nothing matches your search')
+                : t('No suppliers yet')
+          }
         />
       </div>
       {shown && (
