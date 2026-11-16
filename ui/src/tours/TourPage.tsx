@@ -34,8 +34,10 @@ const Details = ({ tour }: { tour: Tour }) => {
         <dd className="md:col-span-3">{tour.destination || none}</dd>
         <dt className="text-muted-foreground">{t('Category and type')}</dt>
         <dd className="md:col-span-3">
-          {[tour.category, tour.tourType, tour.difficulty].filter(Boolean).join(' · ') || none}
+          {[tour.category, tour.tourType].filter(Boolean).join(' · ') || none}
         </dd>
+        <dt className="text-muted-foreground">{t('Difficulty')}</dt>
+        <dd className="md:col-span-3">{tour.difficulty || none}</dd>
         <dt className="text-muted-foreground">{t('Description')}</dt>
         <dd className="whitespace-pre-wrap md:col-span-3">{tour.description || none}</dd>
         <dt className="text-muted-foreground">{t('Included')}</dt>
