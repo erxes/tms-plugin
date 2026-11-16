@@ -1,5 +1,5 @@
-import { AlertDialog } from 'erxes-ui';
-import { useEffect, useState } from 'react';
+import { useConfirm } from 'erxes-ui';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
@@ -26,7 +26,7 @@ const leavingLink = (event: MouseEvent) => {
 export const LeaveGuard = ({ dirty }: { dirty: boolean }) => {
   const { t } = useTranslation('tms');
   const navigate = useNavigate();
-  const [leaving, setLeaving] = useState<string | null>(null);
+  const { confirm } = useConfirm();
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -40,7 +40,15 @@ export const LeaveGuard = ({ dirty }: { dirty: boolean }) => {
 
       event.preventDefault();
       event.stopPropagation();
-      setLeaving(path);
+      void confirm({
+        message: t('Leave without saving?'),
+        options: {
+          description: t('Your changes on this page will be lost.'),
+          okLabel: t('Leave'),
+          cancelLabel: t('Stay'),
+          variants: { ok: 'destructive' },
+        },
+      }).then(() => navigate(path));
     };
 
     window.addEventListener('beforeunload', warn);
@@ -50,29 +58,7 @@ export const LeaveGuard = ({ dirty }: { dirty: boolean }) => {
       window.removeEventListener('beforeunload', warn);
       document.removeEventListener('click', hold, true);
     };
-  }, [dirty]);
+  }, [dirty, confirm, navigate, t]);
 
-  return (
-    <AlertDialog open={leaving !== null} onOpenChange={(open) => !open && setLeaving(null)}>
-      <AlertDialog.Content>
-        <AlertDialog.Header>
-          <AlertDialog.Title>{t('Leave without saving?')}</AlertDialog.Title>
-          <AlertDialog.Description>
-            {t('Your changes on this page will be lost.')}
-          </AlertDialog.Description>
-        </AlertDialog.Header>
-        <AlertDialog.Footer>
-          <AlertDialog.Cancel>{t('Stay')}</AlertDialog.Cancel>
-          <AlertDialog.Action
-            variant="destructive"
-            onClick={() => {
-              if (leaving) void navigate(leaving);
-            }}
-          >
-            {t('Leave')}
-          </AlertDialog.Action>
-        </AlertDialog.Footer>
-      </AlertDialog.Content>
-    </AlertDialog>
-  );
+  return null;
 };

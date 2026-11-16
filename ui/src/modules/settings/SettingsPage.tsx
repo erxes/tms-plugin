@@ -155,6 +155,12 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
         noValidate
         onSubmit={(event) => void submit(event)}
       >
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl font-semibold">{t('Tour settings')}</h1>
+          <p className="text-sm text-muted-foreground">
+            {t('How bookings are numbered, held, sold and refunded across all tours.')}
+          </p>
+        </div>
         {readOnly && (
           <p className="rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">
             {t('You can see these settings but not change them.')}
