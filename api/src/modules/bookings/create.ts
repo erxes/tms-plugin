@@ -187,7 +187,6 @@ const savePeople = async (
   );
 };
 
-/** The tour's refund rules, else the Settings'; the deposit asked for, else the Settings' share. */
 const termsOf = async (
   tx: Tx,
   org: string,
