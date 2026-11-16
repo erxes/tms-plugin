@@ -24,7 +24,7 @@ export const DetailsSection = () => {
       <Form.Section
         title={t('Passenger details')}
         description={t(
-          "Staff can't confirm a booking until every passenger has the details ticked here. Bookings from sales channels aren't affected.",
+          "Staff can't confirm a booking until every passenger has these details. Online and partner bookings skip this check.",
         )}
       >
         <Form.Field
@@ -54,9 +54,7 @@ export const DetailsSection = () => {
                 ))}
               </div>
               <Form.Description>
-                {t(
-                  'First name is always needed. Nothing ticked means any booking can be confirmed.',
-                )}
+                {t('First name is always required. Tick nothing to need only a first name.')}
               </Form.Description>
             </Form.Item>
           )}
@@ -76,7 +74,7 @@ export const ChecklistSection = () => {
       <Form.Section
         title={t('Readiness checklist')}
         description={t(
-          'The tasks "Add readiness checklist" puts on a departure. It can only be marked ready once they are done.',
+          'Tasks a departure must finish before it can be marked ready. Staff add them with Add readiness checklist. Changes apply to checklists added from now on.',
         )}
       >
         <Form.Field

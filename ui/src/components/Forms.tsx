@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { label as labelOf } from '~/lib/format.ts';
 import { ErrorText } from './Page.tsx';
 
-export type Named = { label: string; name: string; icon: Icon; hint?: string };
+export type Named = { label: string; name: string; icon: Icon; hint?: ReactNode };
 
 const FormErrors = createContext<Record<string, string>>({});
 

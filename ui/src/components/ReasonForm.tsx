@@ -34,22 +34,6 @@ export const ReasonForm = ({
         onCancel={onCancel}
       >
         {children}
-        {reasons.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {reasons.map((choice) => (
-              <Button
-                key={choice}
-                type="button"
-                size="sm"
-                variant={reason === choice ? 'default' : 'outline'}
-                aria-pressed={reason === choice}
-                onClick={() => setReason(choice)}
-              >
-                {choice}
-              </Button>
-            ))}
-          </div>
-        )}
         <FormTextarea
           label={t('Reason')}
           icon={IconMessage}
@@ -57,7 +41,25 @@ export const ReasonForm = ({
           required
           rows={3}
           value={reason}
-          hint={reasons.length ? t('Pick one above or type your own.') : undefined}
+          hint={
+            reasons.length > 0 && (
+              <span className="flex flex-wrap items-center gap-2 pt-1">
+                {t('Or pick one:')}
+                {reasons.map((choice) => (
+                  <Button
+                    key={choice}
+                    type="button"
+                    size="sm"
+                    variant={reason === choice ? 'secondary' : 'outline'}
+                    aria-pressed={reason === choice}
+                    onClick={() => setReason(choice)}
+                  >
+                    {choice}
+                  </Button>
+                ))}
+              </span>
+            )
+          }
           onChange={(event) => setReason(event.target.value)}
         />
       </SaveForm>
