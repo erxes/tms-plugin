@@ -34,9 +34,9 @@ const releaseLapsed = async (tx: Tx, departureId: string) => {
 
   if (!lapsed.length) return;
 
-  await tx
-    .update(bookings)
-    .set({ status: 'pending' })
+  const waiting = await tx
+    .select({ id: bookings.id })
+    .from(bookings)
     .where(
       and(
         inArray(
@@ -45,7 +45,21 @@ const releaseLapsed = async (tx: Tx, departureId: string) => {
         ),
         eq(bookings.status, 'on_hold'),
       ),
-    );
+    )
+    .for('update', { skipLocked: true });
+
+  if (waiting.length) {
+    await tx
+      .update(bookings)
+      .set({ status: 'pending' })
+      .where(
+        inArray(
+          bookings.id,
+          waiting.map((booking) => booking.id),
+        ),
+      );
+  }
+
   await inOrder(lapsed, (hold) =>
     publishEvent(tx, {
       orgId: hold.orgId,

@@ -1,6 +1,6 @@
 type Cell = string | number | null;
 
-const FORMULA = /^[=+\-@\t\r]/;
+const FORMULA = /^\s*[=+\-@]/;
 
 const csvCell = (value: Cell) => {
   if (value === null) return '';
@@ -21,5 +21,5 @@ export const downloadCsv = (name: string, header: string[], rows: Cell[][]) => {
   link.href = url;
   link.download = `${name}.csv`;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };

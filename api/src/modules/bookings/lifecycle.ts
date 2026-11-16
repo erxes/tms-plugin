@@ -37,13 +37,13 @@ const refundPercent = (policy: CancellationTier[], daysBefore: number) =>
     .find((tier) => daysBefore >= tier.daysBefore)?.refundPercent ?? 0;
 
 const shareOf = (booking: BookingRow, startDate: string) => {
-  if (booking.refundPercent !== null) return booking.refundPercent;
-
   if (!booking.cancelledAt) return 0;
+
+  if (booking.refundPercent !== null) return booking.refundPercent;
 
   return refundPercent(
     booking.cancellationPolicy,
-    daysBetween(dayIn('UTC', booking.cancelledAt), startDate),
+    Math.floor((Date.parse(`${startDate}T00:00:00Z`) - booking.cancelledAt.getTime()) / 86_400_000),
   );
 };
 

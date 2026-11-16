@@ -106,7 +106,7 @@ export const assertChannelSells = async (
 
   if (
     listing.cutoffDays !== null &&
-    daysBetween(dayIn(await timezoneOf(tx)), departure.startDate) < listing.cutoffDays
+    daysBetween(dayIn(await timezoneOf(tx)), departure.startDate) <= listing.cutoffDays
   ) {
     throw conflict(
       `${channel.name} stops selling ${listing.cutoffDays === 1 ? '1 day' : `${listing.cutoffDays} days`} before a departure starts`,
