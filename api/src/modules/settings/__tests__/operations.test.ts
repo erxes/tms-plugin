@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { clientAs, newOrg, openDeparture, people } from '#/test/helpers.ts';
+import { PERMISSIONS } from '#/core.ts';
+import { ALL, clientAs, newOrg, openDeparture, people } from '#/test/helpers.ts';
 
 describe('operations settings', () => {
   it('confirms a booking only once every passenger has the details Settings ask for', async () => {
@@ -33,6 +34,31 @@ describe('operations settings', () => {
     await expect(client.bookings.confirm({ id: complete.id })).resolves.toMatchObject({
       status: 'confirmed',
     });
+  });
+
+  it('names personal details only to members who may see them', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { departure } = await openDeparture(client);
+
+    await client.settings.update({ confirmNeedsDetails: ['nationality', 'birthDate'] });
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      passengers: people(1),
+    });
+
+    const office = clientAs(
+      org,
+      ALL.filter((permission) => permission !== PERMISSIONS.passengerPersonal),
+    );
+
+    await expect(office.bookings.confirm({ id: booking.id })).rejects.toThrow(
+      'Traveller 1 (nationality, personal details)',
+    );
+    await expect(client.bookings.confirm({ id: booking.id })).rejects.toThrow(
+      'Traveller 1 (nationality, birth date)',
+    );
   });
 
   it('puts the checklist from Settings on a departure', async () => {

@@ -103,7 +103,6 @@ const create = writes(PERMISSIONS.operationManage)
     return task;
   });
 
-/** Adds the readiness checklist tasks from Settings the departure doesn't have yet, and returns the set. */
 const addChecklist = writes(PERMISSIONS.operationManage)
   .input(z.object({ departureId: Id }))
   .output(z.array(Task))

@@ -41,27 +41,25 @@ export const ReasonForm = ({
           required
           rows={3}
           value={reason}
-          hint={
-            reasons.length > 0 && (
-              <span className="flex flex-wrap items-center gap-2 pt-1">
-                {t('Or pick one:')}
-                {reasons.map((choice) => (
-                  <Button
-                    key={choice}
-                    type="button"
-                    size="sm"
-                    variant={reason === choice ? 'secondary' : 'outline'}
-                    aria-pressed={reason === choice}
-                    onClick={() => setReason(choice)}
-                  >
-                    {choice}
-                  </Button>
-                ))}
-              </span>
-            )
-          }
           onChange={(event) => setReason(event.target.value)}
         />
+        {reasons.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {t('Or pick one:')}
+            {reasons.map((choice) => (
+              <Button
+                key={choice}
+                type="button"
+                size="sm"
+                variant={reason === choice ? 'secondary' : 'outline'}
+                aria-pressed={reason === choice}
+                onClick={() => setReason(choice)}
+              >
+                {choice}
+              </Button>
+            ))}
+          </div>
+        )}
       </SaveForm>
     </PanelSection>
   );

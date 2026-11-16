@@ -74,7 +74,7 @@ export const confirmBooking = async (
     throw conflict(`Departure ${departure.code} is ${departure.status.replace('_', ' ')}`);
   }
 
-  if (!fromChannel) await assertStaffCanConfirm(tx, member.orgId, booking, people);
+  if (!fromChannel) await assertStaffCanConfirm(tx, member, booking, people);
 
   // Without live held seats this is a new sale, so the departure must still be selling.
   if (!live) assertOnSale(departure);
