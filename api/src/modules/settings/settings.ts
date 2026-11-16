@@ -7,21 +7,15 @@ import { recordAudit } from '#/db/outbox.ts';
 import { settings } from '#/db/schema/catalog.ts';
 import { TimeZone } from '#/lib/days.ts';
 import { reads, signedIn, writes } from '#/orpc.ts';
-import { CancellationPolicy, Currency, found } from '../shared.ts';
+import { CancellationPolicy, conflict, Currency, found } from '../shared.ts';
 
-const {
-  orgId,
-  id,
-  createdAt,
-  updatedAt,
-  nextBookingNumber: _counter,
-  ...columns
-} = getTableColumns(settings);
+const { orgId, id, createdAt, updatedAt, ...columns } = getTableColumns(settings);
 
 const Settings = createSelectSchema(settings, {
   defaultCancellationPolicy: CancellationPolicy,
 }).pick({
   bookingPrefix: true,
+  nextBookingNumber: true,
   holdMinutes: true,
   defaultCurrency: true,
   timezone: true,
@@ -67,6 +61,7 @@ const update = writes(PERMISSIONS.settingsManage)
         .trim()
         .regex(/^[A-Z0-9]{1,10}$/, 'up to 10 capital letters or digits')
         .optional(),
+      nextBookingNumber: z.int().min(1).max(999_999_999).optional(),
       holdMinutes: z
         .int()
         .min(1)
@@ -79,7 +74,20 @@ const update = writes(PERMISSIONS.settingsManage)
   )
   .output(Settings)
   .handler(async ({ input, context: { tx, member } }) => {
-    const before = await settingsOf(tx, member.orgId);
+    await settingsOf(tx, member.orgId);
+
+    const before = found((await tx.select(columns).from(settings).for('update'))[0], 'No settings');
+
+    if (
+      input.nextBookingNumber !== undefined &&
+      input.nextBookingNumber < before.nextBookingNumber
+    ) {
+      throw conflict(
+        `Numbers below ${before.nextBookingNumber} may be taken, so the next number can only go up`,
+        { lowest: before.nextBookingNumber },
+      );
+    }
+
     const [saved] = await tx.update(settings).set(input).returning(columns);
 
     await recordAudit(tx, {

@@ -16,7 +16,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { PanelSection } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { Editable, EditList, EditNumber, EditText } from '~/components/EditFields.tsx';
+import { Editable, EditList, EditNumber, EditRefunds, EditText } from '~/components/EditFields.tsx';
 import { Field, MemberRow } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -24,7 +24,6 @@ import type { Inputs, Tour } from '~/lib/api.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-import { policyOf, policyText } from './TourForm.tsx';
 
 type TextField = 'name' | 'code' | 'destination' | 'category' | 'tourType' | 'difficulty';
 
@@ -105,12 +104,12 @@ export const TourDetails = ({ tour }: { tour: Tour }) => {
         <EditText label="Category" icon={IconCategory} {...text('category')} />
         <EditText label="Type" icon={IconCategory} {...text('tourType')} />
         <EditText label="Difficulty" icon={IconMountain} {...text('difficulty')} />
-        <EditText
+        <EditRefunds
           label="Refunds"
           icon={IconReceiptRefund}
           scope={`${scope}.cancellationPolicy`}
-          value={policyText(tour.cancellationPolicy)}
-          onSave={(policy) => save({ cancellationPolicy: policyOf(policy) })}
+          value={tour.cancellationPolicy}
+          onSave={(cancellationPolicy) => save({ cancellationPolicy })}
         />
         <EditList
           label="Included"

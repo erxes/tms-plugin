@@ -14,21 +14,6 @@ import { int, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 
-/** `30:100, 7:50` → refund 100% from 30 days out, 50% from 7. */
-export const policyOf = (value: string) =>
-  value
-    .split(',')
-    .map((tier) => tier.split(':').map((part) => Number.parseInt(part.trim(), 10)))
-    .filter(
-      (parts): parts is [number, number] => parts.length === 2 && parts.every(Number.isFinite),
-    )
-    .map(([daysBefore, refundPercent]) => ({ daysBefore, refundPercent }));
-
-export const policyText = (policy: { daysBefore: number; refundPercent: number }[]) =>
-  policy.map((tier) => `${tier.daysBefore}:${tier.refundPercent}`).join(', ');
-
-export const TIERS = /^\d+\s*:\s*\d+(\s*,\s*\d+\s*:\s*\d+)*$/;
-
 const fieldsOf = (form: FormData) => ({
   name: text(form, 'name'),
   durationDays: int(form, 'durationDays'),
