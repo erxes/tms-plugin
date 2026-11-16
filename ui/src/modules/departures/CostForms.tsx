@@ -11,7 +11,7 @@ import { fromAmountInput, toAmountInput } from 'erxes-ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CurrencyInput } from '~/components/CurrencyInput.tsx';
+import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
@@ -133,20 +133,14 @@ const PlannedFields = ({ service, currency }: { service?: SupplierService; curre
         type="number"
         step="any"
         min={0}
-        placeholder={service && service.unitCost === null ? t('Supplier rate') : lineCurrency}
+        placeholder={service && service.unitCost === null ? t('Supplier rate') : undefined}
         defaultValue={
           service && service.unitCost !== null
             ? toAmountInput(service.unitCost, service.currency)
             : ''
         }
       />
-      <CurrencyInput
-        icon={IconCoins}
-        label={t('Currency')}
-        name="currency"
-        defaultValue={fallback}
-        onChange={(event) => setLineCurrency(event.currentTarget.value.trim().toUpperCase())}
-      />
+      <CurrencySelect required defaultValue={fallback} onChange={setLineCurrency} />
       {lineCurrency && lineCurrency !== currency && (
         <FormInput
           icon={IconArrowsExchange}

@@ -14,7 +14,7 @@ import {
 import { PanelFormRow, SelectMember, type TRecordDraftProps, fromAmountInput } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CurrencyInput } from '~/components/CurrencyInput.tsx';
+import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { list, optionalInt, text } from '~/lib/form.ts';
@@ -92,14 +92,8 @@ const ResourceFields = ({
             type="number"
             step="any"
             min={0}
-            placeholder={currency}
           />
-          <CurrencyInput
-            icon={IconCoins}
-            label={t('Currency')}
-            name="currency"
-            defaultValue={currency ?? ''}
-          />
+          <CurrencySelect defaultValue={currency} />
         </>
       )}
       <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={3} />

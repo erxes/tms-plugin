@@ -1,5 +1,7 @@
+import { IconClock } from '@tabler/icons-react';
 import { DatePicker, PanelFormRow, TimeField, toIsoDay } from 'erxes-ui';
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type Named, PICKED, useError } from './Forms.tsx';
 
 const dayOf = (value: string) => (value ? new Date(`${value}T00:00:00`) : undefined);
@@ -75,23 +77,22 @@ export const FormDateTime = ({
   name,
   defaultValue = '',
 }: Named & { defaultValue?: string }) => {
+  const { t } = useTranslation('tms');
+  const id = useId();
   const [day, setDay] = useState(() => defaultValue.slice(0, 10));
   const [time, setTime] = useState(() => defaultValue.slice(11, 16));
 
   return (
-    <PanelFormRow label={label} icon={icon} hint={hint} error={useError(name)}>
-      <input type="hidden" name={name} value={day ? `${day}T${time || '00:00'}` : ''} />
-      <div className="flex gap-1">
-        <div className="min-w-0 flex-1">
-          <DayPicker name={`${name}.day`} value={day} onChange={setDay} />
-        </div>
-        <TimeField
-          className="w-20 shrink-0"
-          aria-label={label}
-          value={time}
-          onValueChange={setTime}
-        />
-      </div>
-    </PanelFormRow>
+    <>
+      <PanelFormRow label={label} icon={icon} hint={hint} error={useError(name)}>
+        <input type="hidden" name={name} value={day ? `${day}T${time || '00:00'}` : ''} />
+        <DayPicker name={`${name}.day`} value={day} onChange={setDay} />
+      </PanelFormRow>
+      {day && (
+        <PanelFormRow label={t('At')} icon={IconClock} htmlFor={id}>
+          <TimeField id={id} value={time} onValueChange={setTime} />
+        </PanelFormRow>
+      )}
+    </>
   );
 };

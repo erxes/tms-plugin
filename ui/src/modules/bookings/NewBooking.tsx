@@ -20,7 +20,7 @@ import { FormGroup, FormInput, FormSelect, FormTextarea, SaveForm } from '~/comp
 import { FormCheck } from '~/components/CheckFields.tsx';
 import { channelOf, ChannelSelect } from '@/channels/ChannelSelect.tsx';
 import { checked, optionalNumber, text } from '~/lib/form.ts';
-import { day, isoDay } from '~/lib/format.ts';
+import { isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { BOOKING_CHANNELS, oneOf, PASSENGER_TYPES } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
@@ -89,7 +89,7 @@ const DeparturePicker = () => {
       names={Object.fromEntries(
         rows.map((row) => [
           row.id,
-          `${row.code} · ${day(row.startDate)} · ${t('{{seats}} free', { seats: row.availableSeats })}`,
+          `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`,
         ]),
       )}
     />

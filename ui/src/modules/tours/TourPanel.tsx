@@ -51,7 +51,7 @@ const DuplicateForm = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => 
           label={t('Name')}
           name="name"
           required
-          defaultValue={tour.name}
+          defaultValue={t('{{name}} (copy)', { name: tour.name })}
         />
       </SaveForm>
     </PanelSection>

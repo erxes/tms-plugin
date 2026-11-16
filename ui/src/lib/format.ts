@@ -3,7 +3,9 @@ import { getI18n } from 'react-i18next';
 
 // Amounts are integers in the currency's smallest unit, as the API keeps them.
 
-const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
+export const CURRENCY_CODES = Intl.supportedValuesOf('currency');
+
+const CURRENCIES = new Set(CURRENCY_CODES);
 
 export const isCurrency = (code: string) => CURRENCIES.has(code);
 

@@ -1,7 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   IconCalendar,
-  IconCoins,
   IconLetterCase,
   IconMapPin,
   IconNotes,
@@ -9,7 +8,7 @@ import {
 } from '@tabler/icons-react';
 import type { TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { CurrencyInput } from '~/components/CurrencyInput.tsx';
+import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormInput, FormTextarea, SaveForm } from '~/components/Forms.tsx';
 import { int, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -54,13 +53,7 @@ const TourFields = ({ currency }: { currency?: string }) => {
         required
         defaultValue={1}
       />
-      <CurrencyInput
-        label={t('Currency')}
-        icon={IconCoins}
-        name="currency"
-        required
-        defaultValue={currency}
-      />
+      <CurrencySelect required defaultValue={currency} />
       <FormInput label={t('Destination')} icon={IconMapPin} name="destination" />
       <FormInput
         label={t('Max group')}

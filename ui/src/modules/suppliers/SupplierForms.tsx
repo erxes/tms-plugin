@@ -14,7 +14,7 @@ import {
 import { Button, PanelSection, type TRecordDraftProps, fromAmountInput } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CurrencyInput } from '~/components/CurrencyInput.tsx';
+import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
@@ -50,13 +50,7 @@ const SupplierFields = () => {
       <FormInput icon={IconCategory} label={t('Type')} name="type" placeholder={t('Hotel')} />
       <FormInput icon={IconMapPin} label={t('Area')} name="serviceArea" />
       <FormInput icon={IconUser} label={t('Contact')} name="contactName" />
-      <CurrencyInput
-        key={currency ?? 'none'}
-        icon={IconCoins}
-        label={t('Currency')}
-        name="currency"
-        defaultValue={currency}
-      />
+      <CurrencySelect defaultValue={currency} />
       <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={3} />
     </>
   );
@@ -193,14 +187,7 @@ const NewService = ({ supplier, onDone }: { supplier: Supplier; onDone: () => vo
           min={0}
           required
         />
-        <CurrencyInput
-          key={fallback ?? 'none'}
-          icon={IconCoins}
-          label={t('Currency')}
-          name="currency"
-          required
-          defaultValue={supplier.currency ?? fallback}
-        />
+        <CurrencySelect required defaultValue={supplier.currency ?? fallback} />
       </SaveForm>
     </PanelSection>
   );

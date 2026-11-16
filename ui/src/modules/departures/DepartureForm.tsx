@@ -39,6 +39,13 @@ const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: To
         required
         defaultValue={departure?.startDate}
       />
+      <FormDate
+        label={t('Ends')}
+        icon={IconCalendarEvent}
+        name="endDate"
+        hint={departure ? undefined : t('Leave empty to use the tour length.')}
+        defaultValue={departure?.endDate}
+      />
       {!departure && (
         <FormInput
           label={t('Seats')}
@@ -50,13 +57,6 @@ const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: To
           defaultValue={tour?.maxGroupSize ?? ''}
         />
       )}
-      <FormDate
-        label={t('Ends')}
-        icon={IconCalendarEvent}
-        name="endDate"
-        hint={departure ? undefined : t('Empty: from the tour length.')}
-        defaultValue={departure?.endDate}
-      />
       <FormTime
         label={t('Leaves at')}
         icon={IconClock}
