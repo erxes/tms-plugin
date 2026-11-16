@@ -12,7 +12,7 @@ import { manifest } from '#/core.ts';
 import { eventsRouter } from '#/events.ts';
 import { logger } from '#/logger.ts';
 import { type Caller, callerOf, corePlan, type PlanOf } from '#/public/caller.ts';
-import { PUBLIC_PREFIX, publicRouter } from '#/public/router.ts';
+import { PUBLIC_PREFIX, publicRouter, websiteDoc } from '#/public/router.ts';
 import { router } from '#/router.ts';
 
 const failed = (error: unknown) => {
@@ -35,22 +35,12 @@ const memberDoc = pluginOpenApi(router, {
   prefix: '/member/v1',
 });
 
-/** `/public/v1`, outside `api.url`: what a channel's website calls with its key. */
-const websiteDoc = pluginOpenApi(publicRouter, {
-  plugin: PLUGIN,
-  audience: 'website',
-  title: `${manifest.title} website API`,
-  version: manifest.version,
-  description: "What a channel's website calls with its API key (docs/public-api.md).",
-  server: config.publicUrl,
-  prefix: PUBLIC_PREFIX,
-});
+const websiteApiDoc = websiteDoc(manifest.version, config.publicUrl);
 
 export const LIMITS = { calls: 600, changes: 120 };
 
 const callers = new WeakMap<express.Request, Caller>();
 
-/** Per key, so one website's traffic never slows another's. */
 const perKey = (perMinute: number) =>
   rateLimit({
     windowMs: 60_000,
@@ -92,7 +82,12 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(pinoHttp({ logger, redact: ['req.headers.authorization', 'req.headers["x-api-key"]'] }));
+  app.use(
+    pinoHttp({
+      logger,
+      redact: ['req.url', 'req.headers.authorization', 'req.headers["x-api-key"]'],
+    }),
+  );
   // Core's API reference reads the document from web at the organisation's own address.
   app.use(
     ['/api/rpc', '/api/member', '/api/openapi', '/ui'],
@@ -108,7 +103,7 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
   });
 
   app.get('/api/openapi/website.json', async (_req, res) => {
-    res.json(await websiteDoc);
+    res.json(await websiteApiDoc);
   });
 
   // Core delivers the subscribed events (payments) here.
@@ -137,13 +132,7 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
   app.use(PUBLIC_PREFIX, async (req, res, next) => {
     const caller = callers.get(req);
 
-    if (!caller) {
-      res
-        .status(401)
-        .json({ code: 'UNAUTHORIZED', message: 'Send the API key in the x-api-key header' });
-
-      return;
-    }
+    if (!caller) return next();
 
     const plan = await planOf(caller.orgId).catch((error: unknown) => {
       logger.error({ err: error, orgId: caller.orgId }, 'no plan from core');

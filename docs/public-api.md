@@ -19,19 +19,24 @@ browser or app code.
 **Limits:** per key, 600 requests a minute, of which 120 may be `POST` or `PATCH`. Past it,
 the answer is 429 `RATE_LIMITED`.
 
-**Errors** carry `code` and `message`. 401: no key, a wrong, revoked or expired
-key, or a switched-off channel. 403: the key lacks a scope, or Tours is off or read-only for
-the organisation. 404: not on sale to this channel. 409: the seats or the state changed.
+**Errors** of a known route carry `code` and `message`. 400: bad input. 401: no key, a
+wrong, revoked or expired key, or a switched-off channel. 403: the key lacks a scope, or Tours
+is off or read-only for the organisation. 404: not on sale to this channel, or no such route.
+409: the seats or the state changed. 503: erxes did not answer; try again shortly.
 
-| Group      | Route                                                   | Scope            | Purpose                                                  |
-| ---------- | ------------------------------------------------------- | ---------------- | -------------------------------------------------------- |
-| Tours      | `GET /tours?search=&cursor=&limit=`                     | `catalog:read`   | Tours this channel sells, with refund rules              |
-| Tours      | `GET /tours/{id}`                                       | `catalog:read`   | A tour with its day-by-day itinerary                     |
-| Departures | `GET /departures?tourId=&from=&to=`                     | `catalog:read`   | Departures on sale, soonest first, with seats left       |
-| Departures | `GET /departures/{id}`, `GET /availability`             | `catalog:read`   | One departure; whether it has the seats asked for        |
-| Quotes     | `POST /quotes`                                          | `catalog:read`   | What a group would pay now; nothing is kept              |
-| Holds      | `POST /capacity-holds`, `GET`, `/release`, `/confirm`   | `bookings:write` | Keep seats for a while, then book them or give them back |
-| Bookings   | `POST /bookings`, `GET`, `PATCH`, `/confirm`, `/cancel` | `bookings:*`     | Book, read, confirm and cancel                           |
+The document also lists a customer token. TMS ignores it until the customer API is in.
+
+| Group      | Route                                                   | Scope                                   | Purpose                                            |
+| ---------- | ------------------------------------------------------- | --------------------------------------- | -------------------------------------------------- |
+| Tours      | `GET /tours?search=&cursor=&limit=`                     | `catalog:read`                          | Tours this channel sells, with refund rules        |
+| Tours      | `GET /tours/{id}`                                       | `catalog:read`                          | A tour with its day-by-day itinerary               |
+| Departures | `GET /departures?tourId=&from=&to=`                     | `catalog:read`                          | Departures on sale, soonest first, with seats left |
+| Departures | `GET /departures/{id}`, `GET /availability`             | `catalog:read`                          | One departure; whether it has the seats asked for  |
+| Quotes     | `POST /quotes`                                          | `catalog:read`                          | What a group would pay now; nothing is kept        |
+| Holds      | `POST /capacity-holds`, `/release`                      | `bookings:write`                        | Keep seats for a while, or give them back          |
+| Holds      | `GET /capacity-holds/{id}`                              | `bookings:read`                         | Whether a hold still keeps its seats               |
+| Holds      | `POST /capacity-holds/{id}/confirm`                     | `bookings:write` and `bookings:confirm` | Book the held seats for the passengers given       |
+| Bookings   | `POST /bookings`, `GET`, `PATCH`, `/confirm`, `/cancel` | `bookings:*`                            | Book, read, confirm and cancel                     |
 
 Seats left are the smaller of the departure's free seats and what the channel's allocation
 still allows. A tour's `cancellationPolicy` lists its refund rules: the share refunded when a
