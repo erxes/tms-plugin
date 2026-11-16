@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { RowLink } from '../components/Cells.tsx';
+import { CustomerLink } from '../components/CustomerLink.tsx';
 import type { Column } from '../components/DataList.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import type { BookingListed } from '../lib/api.ts';
@@ -18,7 +19,10 @@ export const BOOKING_COLUMNS: Column<BookingListed>[] = [
     header: 'Booking',
     cell: (row) => <RowLink to={`/tms/bookings/${row.id}`}>{row.number}</RowLink>,
   },
-  { header: 'Contact', cell: (row) => row.contactName },
+  {
+    header: 'Customer',
+    cell: (row) => <CustomerLink id={row.customerId} name={row.customerName} />,
+  },
   { header: 'Tour', cell: (row) => row.tourName },
   { header: 'Departure', cell: (row) => `${row.departureCode} · ${day(row.startDate)}` },
   { header: 'Channel', cell: (row) => row.channelName ?? label(row.channel) },

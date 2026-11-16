@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { holds } from '#/db/schema/bookings.ts';
+import { addCustomer } from '#/test/fake-core.ts';
 import { ALL, clientAs, eventsOf, newOrg, openDeparture, people } from '#/test/helpers.ts';
 
 const soldOut = { code: 'CONFLICT', data: { code: 'SOLD_OUT' } };
@@ -12,11 +13,11 @@ describe('bookings', () => {
     const org = newOrg();
     const client = clientAs(org);
     const { departure } = await openDeparture(client, 10);
+    const bat = addCustomer(org, { firstName: 'Bat' });
 
     const booking = await client.bookings.create({
       departureId: departure.id,
-      customerId: 'customer-1',
-      contactName: 'Bat',
+      customerId: bat.id,
       passengers: [
         { firstName: 'Bat', singleRoom: true },
         { firstName: 'Saraa' },
@@ -56,7 +57,7 @@ describe('bookings', () => {
     expect(types).toContain('tms.booking.confirmed');
     expect(
       (await eventsOf(org)).find((event) => event.type === 'tms.booking.confirmed')?.subject_id,
-    ).toBe('customer-1');
+    ).toBe(bat.id);
   });
 
   it('uses the group price once the group is big enough', async () => {
@@ -208,9 +209,9 @@ describe('bookings', () => {
     const { passengers } = await client.bookings.get({ id: booking.id });
 
     await expect(
-      client.passengers.update({ id: passengers[0]?.id ?? '', phone: '99112233' }),
+      client.passengers.update({ id: passengers[0]?.id ?? '', documentNumber: 'E7654321' }),
     ).resolves.toMatchObject({
-      phone: '99112233',
+      documentNumber: 'E7654321',
       lastName: 'Bat',
       passengerType: 'child',
       nationality: 'MN',
@@ -308,10 +309,11 @@ describe('reinstating', () => {
     const org = newOrg();
     const client = clientAs(org);
     const { departure } = await openDeparture(client, 4);
+    const bold = addCustomer(org, { firstName: 'Bold' });
 
     const booking = await client.bookings.create({
       departureId: departure.id,
-      customerId: 'customer-9',
+      customerId: bold.id,
       passengers: people(2),
     });
 
@@ -342,7 +344,7 @@ describe('reinstating', () => {
     });
     expect(
       (await eventsOf(org)).find((event) => event.type === 'tms.booking.reinstated'),
-    ).toMatchObject({ subject_id: 'customer-9' });
+    ).toMatchObject({ subject_id: bold.id });
     await expect(
       clientAs(
         org,

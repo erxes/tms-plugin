@@ -1,13 +1,23 @@
+import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { BOOKING_CHANNELS } from '#/db/schema/catalog.ts';
 import { bookings, passengers } from '#/db/schema/bookings.ts';
-import { writes } from '#/orpc.ts';
+import { inOrder } from '#/lib/sequence.ts';
+import { callsCore } from '#/orpc.ts';
+import {
+  filled,
+  linkCustomer,
+  type Person,
+  resolveCustomer,
+  resolveCustomers,
+  splitName,
+} from '../customers/link.ts';
 import { assertOnSale, type DepartureRow, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { quote } from '../pricing/quote.ts';
@@ -19,7 +29,7 @@ import { assertPersonalAllowed, Booking, bookingColumns, PassengerInput } from '
 
 export const CreateInput = z.object({
   departureId: Id,
-  /** The core customer who books and pays. */
+  /** The core customer who books and pays; without one, the contact, or else the first passenger. */
   customerId: Id.nullable().default(null),
   contactName: Short.default(''),
   contactEmail: z.union([z.email(), z.literal('')]).default(''),
@@ -85,7 +95,104 @@ const holdFor = async (
   ).id;
 };
 
-export const createBooking = async (tx: Tx, member: PluginMember, input: CreateInput) => {
+export interface BookingPeople {
+  booker: Customer;
+  travellers: Customer[];
+}
+
+export const repeatedBooking = (orgOf: string, idempotencyKey: string | undefined) =>
+  idempotencyKey
+    ? withOrg(orgOf, async (tx) => {
+        const [same] = await tx
+          .select(bookingColumns)
+          .from(bookings)
+          .where(eq(bookings.idempotencyKey, idempotencyKey));
+
+        return same;
+      })
+    : undefined;
+
+const nameOf = (person: Person) =>
+  `${person.firstName ?? ''} ${person.lastName ?? ''}`.trim().toLowerCase();
+
+const isBooker = (passenger: Person, booker: Person) =>
+  !passenger.customerId &&
+  nameOf(passenger) !== '' &&
+  nameOf(passenger) === nameOf(booker) &&
+  (!passenger.phone || passenger.phone === booker.phone) &&
+  (!passenger.email || passenger.email === booker.email);
+
+const namedBooker = (input: CreateInput): Person | undefined => {
+  if (input.customerId) return { customerId: input.customerId };
+
+  return input.contactName || input.contactEmail || input.contactPhone
+    ? { ...splitName(input.contactName), phone: input.contactPhone, email: input.contactEmail }
+    : undefined;
+};
+
+export const resolvePeople = async (orgOf: string, input: CreateInput): Promise<BookingPeople> => {
+  const named = namedBooker(input);
+
+  if (!named) {
+    const travellers = await resolveCustomers(orgOf, input.passengers);
+
+    return { booker: found(travellers[0], 'A booking needs a passenger'), travellers };
+  }
+
+  const booker = await resolveCustomer(orgOf, named);
+
+  const known: Person = named.customerId
+    ? {
+        firstName: booker.firstName ?? '',
+        lastName: booker.lastName ?? '',
+        phone: booker.primaryPhone ?? '',
+        email: booker.primaryEmail ?? '',
+      }
+    : named;
+
+  const travellers = await resolveCustomers(
+    orgOf,
+    input.passengers.map((passenger) =>
+      isBooker(passenger, known) ? { customerId: booker.id } : passenger,
+    ),
+  );
+
+  return { booker, travellers };
+};
+
+const savePeople = async (
+  tx: Tx,
+  orgOf: string,
+  booking: { id: string; departureId: string },
+  input: CreateInput,
+  people: BookingPeople,
+) => {
+  await linkCustomer(tx, orgOf, people.booker);
+  await inOrder(people.travellers, (traveller, index) =>
+    linkCustomer(tx, orgOf, traveller, filled(input.passengers[index] ?? {})),
+  );
+  const at = Date.now();
+
+  await tx.insert(passengers).values(
+    input.passengers.map((passenger, index) => ({
+      orgId: orgOf,
+      createdAt: new Date(at + index),
+      bookingId: booking.id,
+      departureId: booking.departureId,
+      customerId: people.travellers[index]?.id,
+      passengerType: passenger.passengerType,
+      singleRoom: passenger.singleRoom,
+      specialRequirements: passenger.specialRequirements,
+    })),
+  );
+};
+
+export const createBooking = async (
+  tx: Tx,
+  member: PluginMember,
+  input: CreateInput,
+  people: BookingPeople,
+) => {
   const departure = await lockDeparture(tx, input.departureId);
 
   if (input.idempotencyKey) {
@@ -130,6 +237,7 @@ export const createBooking = async (tx: Tx, member: PluginMember, input: CreateI
     .insert(bookings)
     .values({
       ...input,
+      customerId: people.booker.id,
       channel: sale?.channel.kind ?? input.channel,
       orgId: member.orgId,
       number: await nextBookingNumber(tx, member.orgId),
@@ -147,14 +255,7 @@ export const createBooking = async (tx: Tx, member: PluginMember, input: CreateI
 
   const booking = found(saved, 'The booking was not saved');
 
-  await tx.insert(passengers).values(
-    input.passengers.map((passenger) => ({
-      ...passenger,
-      orgId: member.orgId,
-      bookingId: booking.id,
-      departureId: departure.id,
-    })),
-  );
+  await savePeople(tx, member.orgId, booking, input, people);
   await publishEvent(tx, {
     orgId: member.orgId,
     type: 'tms.booking.created',
@@ -178,13 +279,19 @@ export const createBooking = async (tx: Tx, member: PluginMember, input: CreateI
   return booking;
 };
 
-const create = writes(PERMISSIONS.bookingManage)
+const create = callsCore(PERMISSIONS.bookingManage)
   .input(CreateInput)
   .output(Booking)
-  .handler(async ({ input, context: { tx, member } }) => {
+  .handler(async ({ input, context: { member } }) => {
     for (const passenger of input.passengers) assertPersonalAllowed(member, passenger);
 
-    return createBooking(tx, member, input);
+    const same = await repeatedBooking(member.orgId, input.idempotencyKey);
+
+    if (same) return same;
+
+    const people = await resolvePeople(member.orgId, input);
+
+    return withOrg(member.orgId, (tx) => createBooking(tx, member, input, people));
   });
 
 export const createProcedures = { create };

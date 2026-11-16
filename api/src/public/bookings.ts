@@ -1,10 +1,21 @@
 import { ORPCError } from '@orpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Tx } from '#/db/client.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
 import { bookings, holds } from '#/db/schema/bookings.ts';
-import { bookingDetail, Changes, Detail, updateBooking } from '#/modules/bookings/bookings.ts';
-import { CreateInput, createBooking } from '#/modules/bookings/create.ts';
+import {
+  bookingDetail,
+  Changes,
+  Detail,
+  resolveBooker,
+  updateBooking,
+} from '#/modules/bookings/bookings.ts';
+import {
+  CreateInput,
+  createBooking,
+  repeatedBooking,
+  resolvePeople,
+} from '#/modules/bookings/create.ts';
 import {
   Hold,
   HoldInput,
@@ -15,9 +26,9 @@ import {
   shown,
 } from '#/modules/bookings/holds.ts';
 import { cancelBooking, Cancelled, confirmBooking, Reason } from '#/modules/bookings/lifecycle.ts';
-import { Booking, PassengerInput } from '#/modules/bookings/model.ts';
+import { Booking, bookingColumns, PassengerInput } from '#/modules/bookings/model.ts';
 import { conflict, Id } from '#/modules/shared.ts';
-import { changes, fetches } from './orpc.ts';
+import { callsCore, changes, fetches } from './orpc.ts';
 
 const PublicHold = Hold.omit({ idempotencyKey: true, createdBy: true });
 
@@ -61,7 +72,7 @@ const ownBooking = async (tx: Tx, channelId: string, id: string) => {
 };
 
 const stored = async (tx: Tx, id: string) => {
-  const [row] = await tx.select().from(bookings).where(eq(bookings.id, id));
+  const [row] = await tx.select(bookingColumns).from(bookings).where(eq(bookings.id, id));
 
   if (!row) throw new ORPCError('NOT_FOUND', { message: 'No such booking' });
 
@@ -119,23 +130,26 @@ const releaseHeld = changes('bookings:write')
     return shown(await releaseHold(tx, member, hold.id));
   });
 
-const book = async (
-  tx: Tx,
-  member: Parameters<typeof createBooking>[1],
+const orderOf = (
   channelId: string,
   order: z.infer<typeof Order> & { departureId: string; holdId?: string; hold?: boolean },
 ) =>
-  createBooking(
-    tx,
-    member,
-    CreateInput.parse({
-      ...order,
-      channelId,
-      idempotencyKey: keyed(channelId, order.idempotencyKey),
-    }),
-  );
+  CreateInput.parse({
+    ...order,
+    channelId,
+    idempotencyKey: keyed(channelId, order.idempotencyKey),
+  });
 
-const confirmHold = changes('bookings:write', 'bookings:confirm')
+const takenBy = async (tx: Tx, holdId: string) => {
+  const [taken] = await tx
+    .select({ id: bookings.id, status: bookings.status })
+    .from(bookings)
+    .where(eq(bookings.holdId, holdId));
+
+  return taken;
+};
+
+const confirmHold = callsCore('bookings:write', 'bookings:confirm')
   .route({
     method: 'POST',
     path: '/capacity-holds/{id}/confirm',
@@ -144,24 +158,37 @@ const confirmHold = changes('bookings:write', 'bookings:confirm')
   })
   .input(Order.extend({ id: Id }))
   .output(Booking)
-  .handler(async ({ input: { id, ...order }, context: { tx, member, channelId } }) => {
-    const hold = await ownHold(tx, channelId, id);
+  .handler(async ({ input: { id, ...order }, context: { member, channelId } }) => {
+    const before = await withOrg(member.orgId, async (tx) => {
+      const hold = await ownHold(tx, channelId, id);
+      const taken = await takenBy(tx, hold.id);
 
-    const [taken] = await tx
-      .select({ id: bookings.id, status: bookings.status })
-      .from(bookings)
-      .where(eq(bookings.holdId, hold.id));
+      const booking =
+        taken &&
+        (taken.status === 'confirmed'
+          ? await stored(tx, taken.id)
+          : await confirmBooking(tx, member, taken.id));
 
-    if (taken?.status === 'confirmed') return stored(tx, taken.id);
+      return { booking, departureId: hold.departureId };
+    });
 
-    const booking =
-      taken ??
-      (await book(tx, member, channelId, { ...order, departureId: hold.departureId, holdId: id }));
+    if (before.booking) return before.booking;
 
-    return confirmBooking(tx, member, booking.id);
+    const input = orderOf(channelId, { ...order, departureId: before.departureId, holdId: id });
+    const people = await resolvePeople(member.orgId, input);
+
+    return withOrg(member.orgId, async (tx) => {
+      const taken = await takenBy(tx, id);
+
+      if (taken?.status === 'confirmed') return stored(tx, taken.id);
+
+      const booking = taken ?? (await createBooking(tx, member, input, people));
+
+      return confirmBooking(tx, member, booking.id);
+    });
   });
 
-const createOne = changes('bookings:write')
+const createOne = callsCore('bookings:write')
   .route({
     method: 'POST',
     path: '/bookings',
@@ -176,9 +203,16 @@ const createOne = changes('bookings:write')
     }),
   )
   .output(Booking)
-  .handler(async ({ input, context: { tx, member, channelId } }) =>
-    book(tx, member, channelId, input),
-  );
+  .handler(async ({ input, context: { member, channelId } }) => {
+    const order = orderOf(channelId, input);
+    const same = await repeatedBooking(member.orgId, order.idempotencyKey);
+
+    if (same) return same;
+
+    const people = await resolvePeople(member.orgId, order);
+
+    return withOrg(member.orgId, (tx) => createBooking(tx, member, order, people));
+  });
 
 const getOne = fetches('bookings:read')
   .route({
@@ -195,7 +229,7 @@ const getOne = fetches('bookings:read')
     return bookingDetail(tx, member, input.id);
   });
 
-const patchOne = changes('bookings:write')
+const patchOne = callsCore('bookings:write')
   .route({
     method: 'PATCH',
     path: '/bookings/{id}',
@@ -214,10 +248,16 @@ const patchOne = changes('bookings:write')
     }),
   )
   .output(Booking)
-  .handler(async ({ input, context: { tx, member, channelId } }) => {
-    await ownBooking(tx, channelId, input.id);
+  .handler(async ({ input, context: { member, channelId } }) => {
+    await withOrg(member.orgId, (tx) => ownBooking(tx, channelId, input.id));
 
-    return updateBooking(tx, member, input);
+    const booker = await resolveBooker(member.orgId, input);
+
+    return withOrg(member.orgId, async (tx) => {
+      await ownBooking(tx, channelId, input.id);
+
+      return updateBooking(tx, member, input, booker);
+    });
   });
 
 const confirmOne = changes('bookings:confirm')

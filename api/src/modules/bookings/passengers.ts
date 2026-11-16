@@ -2,10 +2,12 @@ import type { PluginMember } from '@erxes/plugin-sdk';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { passengers } from '#/db/schema/bookings.ts';
-import { writes } from '#/orpc.ts';
+import { customers } from '#/db/schema/customers.ts';
+import { callsCore, writes } from '#/orpc.ts';
+import { filled, linkCustomer, resolveCustomer } from '../customers/link.ts';
 import { assertSeats, lockDeparture } from '../departures/capacity.ts';
 import { assertAllocation } from '../distribution/allocation.ts';
 import { conflict, found, Id } from '../shared.ts';
@@ -17,9 +19,9 @@ import {
   lockBooking,
   Passenger,
   PassengerInput,
-  passengerColumns,
   passengersOf,
   reprice,
+  selectPassengers,
   visible,
 } from './model.ts';
 
@@ -80,61 +82,80 @@ const passengerEvent = (
   actorUserId: member.userId,
 });
 
-const add = writes(PERMISSIONS.bookingManage)
+const loadPassenger = async (tx: Tx, id: string) =>
+  found((await selectPassengers(tx).where(eq(passengers.id, id)))[0], 'No such passenger');
+
+const add = callsCore(PERMISSIONS.bookingManage)
   .input(PassengerInput.extend({ bookingId: Id }))
   .output(Passenger)
-  .handler(async ({ input: { bookingId, ...fields }, context: { tx, member } }) => {
+  .handler(async ({ input: { bookingId, ...fields }, context: { member } }) => {
     assertPersonalAllowed(member, fields);
 
-    const { booking, departure } = await lockForChange(tx, bookingId);
-    const count = (await passengersOf(tx, booking.id)).length;
+    const customer = await resolveCustomer(member.orgId, fields);
 
-    await fitSeats(tx, booking, departure, count + 1);
+    return withOrg(member.orgId, async (tx) => {
+      const { booking, departure } = await lockForChange(tx, bookingId);
+      const count = (await passengersOf(tx, booking.id)).length;
 
-    const [saved] = await tx
-      .insert(passengers)
-      .values({
-        ...fields,
-        orgId: member.orgId,
-        bookingId: booking.id,
-        departureId: booking.departureId,
-      })
-      .returning(passengerColumns);
+      await fitSeats(tx, booking, departure, count + 1);
+      await linkCustomer(tx, member.orgId, customer, filled(fields));
 
-    const passenger = found(saved, 'The passenger was not saved');
+      const [saved] = await tx
+        .insert(passengers)
+        .values({
+          orgId: member.orgId,
+          bookingId: booking.id,
+          departureId: booking.departureId,
+          customerId: customer.id,
+          passengerType: fields.passengerType,
+          singleRoom: fields.singleRoom,
+          specialRequirements: fields.specialRequirements,
+        })
+        .returning({ id: passengers.id });
 
-    await reprice(tx, booking, departure.startDate);
-    await publishEvent(tx, passengerEvent(member, booking, passenger.id, true));
+      const passenger = found(saved, 'The passenger was not saved');
 
-    return visible(member)(passenger);
+      await reprice(tx, booking, departure.startDate);
+      await publishEvent(tx, passengerEvent(member, booking, passenger.id, true));
+
+      return visible(member)(await loadPassenger(tx, passenger.id));
+    });
   });
 
-const loadPassenger = async (tx: Tx, id: string) =>
-  found(
-    (await tx.select(passengerColumns).from(passengers).where(eq(passengers.id, id)))[0],
-    'No such passenger',
-  );
-
 const update = writes(PERMISSIONS.bookingManage)
-  .input(PassengerInput.partial().extend({ id: Id }))
+  .input(
+    PassengerInput.omit({
+      customerId: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      phone: true,
+    }).extend({ id: Id }),
+  )
   .output(Passenger)
-  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
-    assertPersonalAllowed(member, fields);
+  .handler(async ({ input, context: { tx, member } }) => {
+    assertPersonalAllowed(member, input);
 
+    const { id, passengerType, singleRoom, specialRequirements, ...travel } = input;
     const current = await loadPassenger(tx, id);
     const { booking, departure } = await lockForChange(tx, current.bookingId);
 
-    const [saved] = await tx
+    await tx
       .update(passengers)
-      .set(fields)
-      .where(eq(passengers.id, id))
-      .returning(passengerColumns);
+      .set({ passengerType, singleRoom, specialRequirements, updatedAt: new Date() })
+      .where(eq(passengers.id, id));
 
-    if (fields.passengerType !== undefined || fields.singleRoom !== undefined) {
+    if (Object.values(travel).some((value) => value !== undefined)) {
+      if (!current.customerId) throw conflict('This passenger is still being linked to erxes');
+
+      await tx.update(customers).set(travel).where(eq(customers.customerId, current.customerId));
+    }
+
+    if (passengerType !== undefined || singleRoom !== undefined) {
       await reprice(tx, booking, departure.startDate);
     }
 
-    return visible(member)(found(saved, 'No such passenger'));
+    return visible(member)(await loadPassenger(tx, id));
   });
 
 const remove = writes(PERMISSIONS.bookingManage)

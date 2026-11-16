@@ -224,7 +224,11 @@ describe('public API', () => {
     });
     const detail = await call(key, 'GET', `/bookings/${id}`);
 
-    expect(detail.body).toMatchObject({ number: 'TB-000001', contactEmail: 'bat@example.com' });
+    expect(detail.body).toMatchObject({
+      number: 'TB-000001',
+      customerName: 'Bat',
+      customerEmail: 'bat@example.com',
+    });
     expect(JSON.stringify(detail.body.passengers)).toContain('"documentNumber":"E1234567"');
     await expect(client.departures.get({ id: departure.id })).resolves.toMatchObject({
       confirmedSeats: 2,

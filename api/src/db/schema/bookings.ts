@@ -102,10 +102,6 @@ export const holds = table(
   ],
 );
 
-/**
- * A tour booking. `customer_id` is the core customer who books and pays;
- * the passengers who travel are rows of `tms_passengers`.
- */
 export const bookings = table(
   'bookings',
   {
@@ -115,9 +111,9 @@ export const bookings = table(
     departureId: text().notNull(),
     itineraryId: text(),
     customerId: text(),
-    contactName: text().notNull().default(''),
-    contactEmail: text().notNull().default(''),
-    contactPhone: text().notNull().default(''),
+    typedName: text('contact_name').notNull().default(''),
+    typedEmail: text('contact_email').notNull().default(''),
+    typedPhone: text('contact_phone').notNull().default(''),
     channel: text({ enum: BOOKING_CHANNELS }).notNull().default('direct'),
     channelId: text(),
     agentName: text().notNull().default(''),
@@ -171,11 +167,6 @@ export const bookings = table(
   ],
 );
 
-/**
- * A person who travels. They take one seat of the booking's departure; a
- * core customer link is optional. Document and birth data show only to
- * members with the personal-data permission.
- */
 export const passengers = table(
   'passengers',
   {
@@ -183,26 +174,27 @@ export const passengers = table(
     bookingId: text().notNull(),
     departureId: text().notNull(),
     customerId: text(),
-    firstName: text().notNull(),
-    lastName: text().notNull().default(''),
+    typedFirstName: text('first_name').notNull().default(''),
+    typedLastName: text('last_name').notNull().default(''),
     passengerType: text({ enum: PASSENGER_TYPES }).notNull().default('adult'),
     singleRoom: boolean().notNull().default(false),
-    email: text().notNull().default(''),
-    phone: text().notNull().default(''),
-    birthDate: date({ mode: 'string' }),
-    nationality: text().notNull().default(''),
-    documentType: text().notNull().default(''),
-    documentNumber: text().notNull().default(''),
-    documentExpiry: date({ mode: 'string' }),
-    emergencyContact: text().notNull().default(''),
+    typedEmail: text('email').notNull().default(''),
+    typedPhone: text('phone').notNull().default(''),
+    typedBirthDate: date('birth_date', { mode: 'string' }),
+    typedNationality: text('nationality').notNull().default(''),
+    typedDocumentType: text('document_type').notNull().default(''),
+    typedDocumentNumber: text('document_number').notNull().default(''),
+    typedDocumentExpiry: date('document_expiry', { mode: 'string' }),
+    typedEmergencyContact: text('emergency_contact').notNull().default(''),
     specialRequirements: text().notNull().default(''),
-    dietaryRequirements: text().notNull().default(''),
+    typedDietaryRequirements: text('dietary_requirements').notNull().default(''),
     attendance: text({ enum: ATTENDANCE }).notNull().default('expected'),
     checkedInAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     index('tms_passengers_org_booking_idx').on(t.orgId, t.bookingId),
-    index('tms_passengers_org_departure_idx').on(t.orgId, t.departureId, t.lastName),
+    index('tms_passengers_org_departure_idx').on(t.orgId, t.departureId, t.typedLastName),
+    index('tms_passengers_org_customer_idx').on(t.orgId, t.customerId),
     foreignKey({
       name: 'tms_passengers_booking_fk',
       columns: [t.orgId, t.bookingId],

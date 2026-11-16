@@ -13,6 +13,8 @@ export const core = createCoreClient({
   clientSecret: config.pluginSecret,
 });
 
+export const LINK_JOB = 'customers.link';
+
 /** The actions members can be granted in core's roles. */
 export const PERMISSIONS = {
   view: 'tms.tour.view',
@@ -91,9 +93,9 @@ export const manifest = {
   version: config.version,
   ui: { remote: 'tms_ui', entry: config.uiEntryUrl },
   api: { url: `${config.publicUrl}/api` },
-  // Booking customers are core customers; bookings are paid through core invoices.
-  scopes: ['customers:read', 'payments:read', 'payments:write'],
-  subscriptions: ['core.payment.*'],
+  scopes: ['customers:read', 'customers:write', 'payments:read', 'payments:write'],
+  subscriptions: ['core.payment.*', 'core.customer.updated', 'core.customer.merged'],
+  jobs: [{ name: LINK_JOB, cron: '17 * * * *' }],
   events: EVENTS.map(([type, label]) => ({
     type,
     label,
