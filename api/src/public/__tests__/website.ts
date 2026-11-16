@@ -71,7 +71,20 @@ export const useWebsiteApi = () => {
     };
   };
 
-  return { at, plans, call };
+  const book = async (key: string, departureId: string, seats = 2) =>
+    call(key, 'POST', '/bookings', {
+      departureId,
+      contactName: 'Bat',
+      contactEmail: 'Bat@Example.mn',
+      notes: 'From the website',
+      passengers: Array.from({ length: seats }, (_, n) => ({
+        firstName: `Guest ${n}`,
+        documentNumber: `PASS-${n}`,
+        birthDate: '1990-01-01',
+      })),
+    });
+
+  return { at, plans, call, book };
 };
 
 export const shop = async (capacity = 10, allocation: number | null = null) => {

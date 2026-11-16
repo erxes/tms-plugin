@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { z } from 'zod';
 import { LIMITS } from '#/server.ts';
 import { shop, useWebsiteApi } from './website.ts';
 
@@ -43,7 +44,7 @@ describe('website API', () => {
     expect((await call(other.key, 'GET', '/tours')).status).toBe(200);
   });
 
-  it("is in core's API reference, and its catalog shows no internal fields", async () => {
+  it("is in core's API reference, and its answers show no office-only fields", async () => {
     const response = await fetch(`${at.origin}/api/openapi/website.json`);
     const doc: unknown = await response.json();
     const all = JSON.stringify(doc);
@@ -51,20 +52,35 @@ describe('website API', () => {
     expect(response.status).toBe(200);
     expect(all).toContain('"name":"x-api-key"');
 
-    const paths = typeof doc === 'object' && doc !== null && 'paths' in doc ? doc.paths : {};
+    const { paths } = z
+      .object({
+        paths: z.record(z.string(), z.record(z.string(), z.object({ responses: z.unknown() }))),
+      })
+      .parse(doc);
 
-    const catalog = ['/tours', '/tours/{id}', '/departures', '/departures/{id}', '/availability'];
+    expect(Object.keys(paths)).toEqual(
+      expect.arrayContaining(['/public/v1/tours/{id}', '/public/v1/bookings/find']),
+    );
 
-    for (const path of catalog) {
-      const shown = JSON.stringify(
-        Object.entries(paths ?? {}).find(([route]) => route === `/public/v1${path}`),
-      );
+    const answers = JSON.stringify(
+      Object.values(paths).flatMap((operations) =>
+        Object.values(operations).map((operation) => operation.responses),
+      ),
+    );
 
-      expect(shown).toContain('"get"');
-
-      for (const internal of ['"createdBy"', '"productId"', '"orgId"', '"capacity"', '"cost']) {
-        expect(shown).not.toContain(internal);
-      }
+    for (const internal of [
+      '"createdBy"',
+      '"productId"',
+      '"orgId"',
+      '"capacity"',
+      '"cost',
+      '"notes"',
+      '"agentName"',
+      '"invoiceId"',
+      '"idempotencyKey"',
+      '"supplierId"',
+    ]) {
+      expect(answers).not.toContain(internal);
     }
   });
 });

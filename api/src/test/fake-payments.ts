@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { EbarimtReceipt, Invoice, InvoiceLineInput, TaxBuyer } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 import { ebarimtState, putReceipt } from './fake-ebarimt.ts';
-import { later, now } from './fake-rows.ts';
+import { now } from './fake-rows.ts';
 
 const invoicesByOrg = new Map<string, Invoice[]>();
 
@@ -27,13 +27,21 @@ interface NewInvoice {
   lines?: InvoiceLineInput[];
   taxBuyer?: TaxBuyer;
   taxReceipt?: boolean;
+  dedupeKey?: string;
+  expiresInMinutes?: number;
 }
+
+const deduped = new Map<string, Invoice>();
 
 export const paymentsOf = (orgId: string) => {
   const invoices = coreInvoices(orgId);
 
   return {
     createInvoice: async (input: NewInvoice) => {
+      const same = input.dedupeKey && deduped.get(`${orgId}:${input.dedupeKey}`);
+
+      if (same) return structuredClone(same);
+
       const lines = (input.lines ?? []).map((line) => ({
         productId: line.productId ?? null,
         name: line.name ?? '',
@@ -64,7 +72,7 @@ export const paymentsOf = (orgId: string) => {
         taxReceipt: input.taxReceipt ?? true,
         paidAmount: null,
         refundedAmount: 0,
-        expiresAt: later(),
+        expiresAt: new Date(Date.now() + (input.expiresInMinutes ?? 30) * 60_000).toISOString(),
         paidAt: null,
         createdAt: now(),
         gatewayKind: 'test',
@@ -73,14 +81,16 @@ export const paymentsOf = (orgId: string) => {
 
       invoices.push(invoice);
 
-      return invoice;
+      if (input.dedupeKey) deduped.set(`${orgId}:${input.dedupeKey}`, invoice);
+
+      return structuredClone(invoice);
     },
     getInvoice: async ({ id }: { id: string }) => {
       const invoice = invoices.find((row) => row.id === id);
 
       if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
 
-      return invoice;
+      return structuredClone(invoice);
     },
   };
 };
