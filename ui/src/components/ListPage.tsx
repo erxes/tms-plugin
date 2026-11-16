@@ -1,4 +1,4 @@
-import { memberQueries } from '@erxes/core-contract/client';
+import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
 import { type Icon, IconPlus } from '@tabler/icons-react';
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
 import {
@@ -6,21 +6,25 @@ import {
   DisplayMenu,
   Empty,
   ListFilter,
+  ListFilterEmpty,
+  oneOf,
   RecordList,
   RecordTable,
   type RecordTableColumnDef,
   type TListFilterField,
+  type TRecordTableSort,
   useListDisplay,
   useListFilterParams,
   useOpenRecord,
   ViewBar,
 } from 'erxes-ui';
+import { createParser, useQueryState } from 'nuqs';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type Action, useAccess } from '../lib/access.tsx';
-import { label } from '../lib/format.ts';
-import type { RecordType } from '../lib/records.ts';
-import { PLUGIN } from '../orpc.ts';
+import { type Action, useAccess } from '~/lib/access.tsx';
+import { label } from '~/lib/format.ts';
+import type { RecordType } from '~/lib/records.ts';
+import { PLUGIN } from '~/orpc.ts';
 import { ErrorText, Page } from './Page.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
 
@@ -37,11 +41,27 @@ interface Paged<T> {
   nextCursor: string | null;
 }
 
-export const useListInput = () => {
+const sortParser = createParser<TRecordTableSort>({
+  parse: (value) => {
+    const [by, direction] = value.split('.');
+    const way = oneOf(['asc', 'desc'] as const, direction ?? null);
+
+    return by && way ? { by, direction: way } : null;
+  },
+  serialize: (sort) => `${sort.by}.${sort.direction}`,
+  eq: (a, b) => a.by === b.by && a.direction === b.direction,
+});
+
+const useListSort = () => useQueryState('sort', sortParser);
+
+export const useListInput = <S extends string>(sortable: readonly S[]) => {
   const params = useListFilterParams();
+  const [sort] = useListSort();
+  const by = oneOf(sortable, sort?.by ?? null);
+  const sorted = sort && by ? { by, direction: sort.direction } : undefined;
 
   return {
-    input: (cursor: string | undefined) => ({ cursor, ...params }),
+    input: (cursor: string | undefined) => ({ cursor, ...params, sort: sorted }),
     initialPageParam: undefined,
     getNextPageParam: (page: { nextCursor: string | null }) => page.nextCursor ?? undefined,
   };
@@ -49,7 +69,7 @@ export const useListInput = () => {
 
 const DISPLAYS = ['table', 'list'] as const;
 
-export interface ListSpec<T extends { id: string }, P extends string> {
+export interface ListSpec<T extends { id: string }, P extends string, S extends string = string> {
   name: string;
   recordType: RecordType;
   icon: Icon;
@@ -61,17 +81,19 @@ export interface ListSpec<T extends { id: string }, P extends string> {
   emptyText: string;
   fields: ListField<P>[];
   columns: RecordTableColumnDef<T>[];
+  sortable: readonly S[];
+  records: string;
   status: (row: T) => string;
   statuses: readonly string[];
   rowName: (row: T) => string;
   summary: (row: T) => ReactNode;
 }
 
-const Groups = <T extends { id: string }, P extends string>({
+const Groups = <T extends { id: string }, P extends string, S extends string>({
   spec,
   rows,
 }: {
-  spec: ListSpec<T, P>;
+  spec: ListSpec<T, P, S>;
   rows: T[];
 }) => {
   const { t } = useTranslation('tms');
@@ -109,16 +131,17 @@ const Groups = <T extends { id: string }, P extends string>({
   );
 };
 
-const Rows = <T extends { id: string }, P extends string>({
+const Rows = <T extends { id: string }, P extends string, S extends string>({
   spec,
   rows,
   query,
 }: {
-  spec: ListSpec<T, P>;
+  spec: ListSpec<T, P, S>;
   rows: T[];
   query: UseInfiniteQueryResult<InfiniteData<Paged<T>>>;
 }) => {
   const [display] = useListDisplay(`${PLUGIN}-${spec.name}`, DISPLAYS);
+  const [sort, setSort] = useListSort();
 
   if (display === 'list') {
     return query.isPending ? <RecordList.Skeleton /> : <Groups spec={spec} rows={rows} />;
@@ -131,6 +154,9 @@ const Rows = <T extends { id: string }, P extends string>({
       stickyColumns={['name']}
       tableId={`${PLUGIN}_${spec.name}`}
       className="m-3"
+      sort={sort}
+      sortable={spec.sortable}
+      onSortChange={(next) => void setSort(next)}
     >
       <RecordTable.CursorProvider dataLength={rows.length} hasNextPage={query.hasNextPage}>
         <RecordTable>
@@ -145,17 +171,16 @@ const Rows = <T extends { id: string }, P extends string>({
   );
 };
 
-export const ListPage = <T extends { id: string }, P extends string>({
+export const ListPage = <T extends { id: string }, P extends string, S extends string>({
   spec,
   query,
 }: {
-  spec: ListSpec<T, P>;
+  spec: ListSpec<T, P, S>;
   query: UseInfiniteQueryResult<InfiniteData<Paged<T>>>;
 }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
-  const { filter, search } = useListFilterParams();
   const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
   const recordType = `${PLUGIN}:${spec.name}` as const;
   const canAdd = can(spec.permission);
@@ -183,6 +208,7 @@ export const ListPage = <T extends { id: string }, P extends string>({
               options: field.options?.map((value) => ({ value, label: t(label(value)) })),
             }))}
             members={memberQueries}
+            contacts={contactSearchQueries}
             totalCount={query.isPending ? undefined : rows.length}
             totalCapped={query.hasNextPage}
           >
@@ -194,20 +220,21 @@ export const ListPage = <T extends { id: string }, P extends string>({
       <ErrorText error={query.error} />
       {!query.error && <Rows spec={spec} rows={rows} query={query} />}
       {!query.isPending && !query.error && !rows.length && (
-        <Empty className="absolute inset-x-0 top-1/3">
-          <Empty.Header>
-            <Empty.Media variant="icon">
-              <spec.icon />
-            </Empty.Media>
-            <Empty.Title>
-              {filter || search ? t('Nothing matches') : t(spec.emptyTitle)}
-            </Empty.Title>
-            <Empty.Description>
-              {filter || search ? t('Change the filters or search.') : t(spec.emptyText)}
-            </Empty.Description>
-          </Empty.Header>
-          {!filter && !search && add}
-        </Empty>
+        <ListFilterEmpty
+          records={t(spec.records)}
+          fallback={
+            <Empty className="absolute inset-x-0 top-1/3">
+              <Empty.Header>
+                <Empty.Media variant="icon">
+                  <spec.icon />
+                </Empty.Media>
+                <Empty.Title>{t(spec.emptyTitle)}</Empty.Title>
+                <Empty.Description>{t(spec.emptyText)}</Empty.Description>
+              </Empty.Header>
+              {add}
+            </Empty>
+          }
+        />
       )}
     </Page>
   );

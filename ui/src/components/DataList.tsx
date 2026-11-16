@@ -38,7 +38,11 @@ export const DataList = <T,>({
             {rows.map((row) => (
               <Table.Row key={rowKey(row)}>
                 {columns.map((column) => (
-                  <Table.Cell key={column.header}>{column.cell(row)}</Table.Cell>
+                  <Table.Cell key={column.header}>
+                    <span className="flex items-center gap-1.5 px-2 text-sm">
+                      {column.cell(row)}
+                    </span>
+                  </Table.Cell>
                 ))}
               </Table.Row>
             ))}

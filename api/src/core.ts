@@ -35,6 +35,7 @@ export const PERMISSIONS = {
   resourceManage: 'tms.resource.manage',
   supplierManage: 'tms.supplier.manage',
   supplierApprove: 'tms.supplier.approve',
+  supplierContract: 'tms.supplier.contract',
   costView: 'tms.cost.view',
   costManage: 'tms.cost.manage',
   costApprove: 'tms.cost.approve',
@@ -44,6 +45,17 @@ export const PERMISSIONS = {
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+const STAFF: Permission[] = [
+  PERMISSIONS.view,
+  PERMISSIONS.bookingView,
+  PERMISSIONS.bookingManage,
+  PERMISSIONS.bookingConfirm,
+  PERMISSIONS.bookingCancel,
+  PERMISSIONS.passengerPersonal,
+  PERMISSIONS.paymentManage,
+  PERMISSIONS.operationManage,
+];
 
 const GROUP = 'Tours';
 
@@ -81,7 +93,7 @@ export const manifest = {
     'core.company.merged',
     'core.product.updated',
   ],
-  jobs: [{ name: LINK_JOB, cron: '17 * * * *' }],
+  jobs: [{ name: LINK_JOB, cron: '17 * * * *', onInstall: true }],
   ...TIMELINE_MANIFEST,
   permissions: [
     permission(PERMISSIONS.view, 'View tours, itineraries and departures'),
@@ -105,6 +117,11 @@ export const manifest = {
     permission(PERMISSIONS.resourceManage, 'Manage and assign guides, drivers and vehicles'),
     permission(PERMISSIONS.supplierManage, 'Manage suppliers and their services'),
     permission(PERMISSIONS.supplierApprove, 'Approve suppliers'),
+    permission(
+      PERMISSIONS.supplierContract,
+      'See and set supplier contracts and rates',
+      'Contract references, payment terms and service rates',
+    ),
     permission(PERMISSIONS.costView, 'See costs and margins'),
     permission(PERMISSIONS.costManage, 'Enter planned and actual costs'),
     permission(PERMISSIONS.costApprove, 'Approve actual costs'),
@@ -115,5 +132,20 @@ export const manifest = {
       'Channels, their commission and the keys their systems call the public API with',
     ),
     permission(PERMISSIONS.channelPublish, 'List tours on sales channels'),
+  ],
+  permissionSets: [
+    {
+      key: 'staff',
+      label: 'Tours staff',
+      description: 'Sells and runs tours: bookings, payments, tasks and check-in',
+      permissions: STAFF,
+      defaultRoles: ['member'],
+    },
+    {
+      key: 'manager',
+      label: 'Tours manager',
+      description: 'Everything in Tours, with prices, costs, suppliers, channels and settings',
+      permissions: Object.values(PERMISSIONS),
+    },
   ],
 } satisfies PluginManifest;

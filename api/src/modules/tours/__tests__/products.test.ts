@@ -34,6 +34,28 @@ describe('each tour is a core product', () => {
     ]);
   });
 
+  it('picks the next code when another erxes product has the generated one', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+
+    addProduct(org, { name: 'Lake cruise', code: 'LAKE2' });
+
+    const tour = await client.tours.create(lake);
+    const copy = await client.tours.duplicate({ id: tour.id, name: 'Lake Khuvsgul' });
+
+    const [first, second] = await Promise.all([
+      client.tours.create({ ...lake, name: 'Altai eagles' }),
+      client.tours.create({ ...lake, name: 'Altai eagles' }),
+    ]);
+
+    expect([tour.code, copy.code]).toEqual(['LAKE2-2', 'LAKE2-3']);
+    expect(new Set([first.code, second.code])).toEqual(new Set(['ALTAI2', 'ALTAI2-2']));
+    await expect(client.tours.create({ ...lake, code: 'lake2' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+      message: 'Another product in erxes uses this code',
+    });
+  });
+
   it('saves no tour while core products are down', async () => {
     const org = newOrg();
     const client = clientAs(org);

@@ -1,3 +1,4 @@
+import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
 import {
   and,
@@ -17,6 +18,7 @@ import {
 } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
+import { dayIn } from '#/lib/days.ts';
 import { departures, tours } from '#/db/schema/catalog.ts';
 import { listings } from '#/db/schema/distribution.ts';
 import { assertOnSale, seatCounts } from '#/modules/departures/capacity.ts';
@@ -24,7 +26,8 @@ import { itineraryFor, loadDeparture } from '#/modules/departures/departures.ts'
 import { allocationOf, assertChannelSells } from '#/modules/distribution/allocation.ts';
 import { quote } from '#/modules/pricing/quote.ts';
 import { PassengerMix, PriceSnapshot } from '#/modules/pricing/rules.ts';
-import { Day, escapeLike, Id, pageOf, Short } from '#/modules/shared.ts';
+import { timezoneOf } from '#/modules/settings/settings.ts';
+import { Day, Id, pageOf, Short } from '#/modules/shared.ts';
 import { daysOf, ItineraryDay } from '#/modules/tours/itineraries.ts';
 import { Tour } from '#/modules/tours/tours.ts';
 import { fetches } from './orpc.ts';
@@ -72,6 +75,8 @@ const sold = (tx: Tx, channelId: string) =>
   );
 
 const offered = async (tx: Tx, channelId: string, filter: SQL | undefined, limit: number) => {
+  const today = dayIn(await timezoneOf(tx));
+
   const listing = tx
     .select({
       published: listings.published,
@@ -115,7 +120,7 @@ const offered = async (tx: Tx, channelId: string, filter: SQL | undefined, limit
         or(isNull(departures.bookingCutoff), gt(departures.bookingCutoff, sql`now()`)),
         or(
           isNull(listing.cutoffDays),
-          sql`${departures.startDate} - (now() at time zone 'utc')::date - 1 >= ${listing.cutoffDays}`,
+          sql`${departures.startDate} - ${today}::date - 1 >= ${listing.cutoffDays}`,
         ),
         filter,
       ),

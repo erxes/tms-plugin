@@ -10,12 +10,14 @@ const tsrs = 'OXLINT_TSGOLINT_PATH=node_modules/.bin/tsrs-lint';
 // install that changes a dependency always reruns the task.
 const tracked = { input: [{ auto: true }, 'pnpm-lock.yaml'] };
 
+const reactDoctor = 'react-doctor --no-score --no-supply-chain --blocking warning';
+
 export default defineConfig({
   run: {
     tasks: {
       // A rerun with no edits replays the last result.
       check: {
-        command: `erxes-check-escapes && ${tsrs} vp check && knip && erxes-check-docs && pnpm check:generated`,
+        command: `erxes-check-escapes && ${tsrs} vp check && ${reactDoctor} && knip && erxes-check-docs && pnpm check:generated`,
         cache: tracked,
       },
       fix: { command: `${tsrs} vp check --fix`, cache: false },

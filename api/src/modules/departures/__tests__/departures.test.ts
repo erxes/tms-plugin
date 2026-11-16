@@ -133,6 +133,7 @@ describe('tours and departures', () => {
     expect(cancelled.cancelledBookings.toSorted()).toEqual([confirmed.id, held.id].toSorted());
     await expect(client.bookings.get({ id: held.id })).resolves.toMatchObject({
       status: 'cancelled',
+      refundPercent: 100,
     });
     expect(
       (await eventsOf(org)).filter((event) => event.type === 'tms.booking.cancelled'),
@@ -240,12 +241,8 @@ describe('tours and departures', () => {
     for (const task of rest) await client.tasks.update({ id: task.id, status: 'completed' });
 
     await expect(client.operations.readiness({ id: departure.id })).resolves.toMatchObject({
-      blocking: ['1 of 5 checklist tasks is open'],
-      warnings: [
-        '1 confirmed passenger, below the minimum of 2',
-        'No guide assigned',
-        'Vehicles seat 0 for 1 passenger',
-      ],
+      blocking: ['1 of 5 checklist tasks is open', 'Vehicles seat 0 for 1 passenger'],
+      warnings: ['1 confirmed passenger, below the minimum of 2', 'No guide assigned'],
     });
   });
 

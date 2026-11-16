@@ -43,7 +43,42 @@ describe('what a booking tells the office', () => {
         .where(eq(bookings.id, booking.id)),
     );
 
+    expect(await listed()).toMatchObject([{ toPay: 0, refundDue: 200_000 }]);
+
+    await withOrg(org, (tx) =>
+      tx.update(bookings).set({ refundPercent: null }).where(eq(bookings.id, booking.id)),
+    );
+
     expect(await listed()).toMatchObject([{ toPay: 0, refundDue: 400_000 }]);
+  });
+
+  it('owes a reinstated booking no refund', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { departure } = await openDeparture(client, 5, 10);
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      passengers: people(1),
+    });
+
+    await client.bookings.confirm({ id: booking.id });
+    await withOrg(org, (tx) =>
+      tx.update(bookings).set({ paidAmount: 400_000 }).where(eq(bookings.id, booking.id)),
+    );
+    await client.bookings.cancel({ id: booking.id, reason: 'Ill' });
+    await expect(client.bookings.get({ id: booking.id })).resolves.toMatchObject({
+      refundPercent: 50,
+      refundDue: 200_000,
+    });
+
+    await client.bookings.reinstate({ id: booking.id });
+
+    await expect(client.bookings.get({ id: booking.id })).resolves.toMatchObject({
+      status: 'on_hold',
+      refundPercent: null,
+      refundDue: 0,
+    });
   });
 
   it('names the channel a booking came through', async () => {

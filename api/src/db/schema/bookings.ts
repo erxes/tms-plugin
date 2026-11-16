@@ -132,6 +132,7 @@ export const bookings = table(
     confirmedAt: timestamp({ withTimezone: true }),
     cancelledAt: timestamp({ withTimezone: true }),
     cancelReason: text(),
+    refundPercent: integer(),
     createdBy: text().notNull(),
   },
   (t) => [

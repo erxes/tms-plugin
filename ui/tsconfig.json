@@ -1,11 +1,12 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["es2024", "dom", "dom.iterable"],
+    "lib": ["es2024", "esnext.temporal", "dom", "dom.iterable"],
     "module": "esnext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "types": ["node"]
+    "types": ["node", "@rsbuild/core/types"],
+    "paths": { "@/*": ["./src/modules/*"], "~/*": ["./src/*"] }
   },
   "include": ["src", "rsbuild.config.ts"]
 }

@@ -11,8 +11,6 @@ catalog:
 minimumReleaseAgeExclude:
   - '@erxes/*'
 overrides:
-  # Not on npm yet: packed from core's postgre branch (packages/lint).
-  '@erxes/lint': 'file:.packs/erxes-lint-0.1.0.tgz'
   'vite@*': 'catalog:'
 # Install scripts nothing here needs: esbuild ships its binary as an optional
 # dependency, and the other two only print or check.

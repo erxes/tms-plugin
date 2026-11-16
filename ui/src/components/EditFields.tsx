@@ -12,10 +12,12 @@ import {
   SelectMember,
   TextField,
   toIsoDay,
+  fromAmountInput,
+  toAmountInput,
 } from 'erxes-ui';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { day, label as labelOf, money, toMajor, toMinor } from '../lib/format.ts';
+import { day, label as labelOf, money } from '~/lib/format.ts';
 
 interface Row<T> {
   label: string;
@@ -77,7 +79,10 @@ export const EditNumber = ({
   value,
   onSave,
   format,
-}: Row<number | null> & { format?: (value: number) => string }) => {
+}: Omit<Row<number | null>, 'onSave'> & {
+  onSave: (next: number) => void;
+  format?: (value: number) => string;
+}) => {
   const { t } = useTranslation('tms');
   const empty = useEmpty();
 
@@ -89,9 +94,7 @@ export const EditNumber = ({
         variant="field"
         formatValue={(next) => (value === null ? '' : (format?.(next) ?? String(next)))}
         onSave={(saved) => {
-          const next = saved === 0 ? null : saved;
-
-          if (next !== value) onSave(next);
+          if (saved !== value) onSave(saved);
         }}
       />
     </PanelField>
@@ -171,19 +174,16 @@ export const EditMember = ({
   onSave,
 }: Omit<Row<string | null>, 'icon'> & { icon?: Icon }) => {
   const { t } = useTranslation('tms');
-  const id = useId();
-  const empty = useEmpty();
 
   return (
-    <PanelField label={t(label)} icon={icon} htmlFor={id} placeholder={value ? undefined : empty}>
-      <SelectMember.InlineCell
-        id={id}
+    <PanelField label={t(label)} icon={icon} cell={false}>
+      <SelectMember.Linked
         scope={scope}
         value={value}
-        placeholder={value ? t(label) : ''}
-        variant="field"
         members={memberQueries}
         noneLabel={t('No one')}
+        addLabel={t('Add')}
+        changeLabel={t('Change {{label}}', { label: t(label).toLowerCase() })}
         onValueChange={(next) => {
           if (next !== value) onSave(next);
         }}
@@ -200,8 +200,8 @@ export const EditMoney = ({
 }: Row<number> & { currency: string }) => (
   <EditNumber
     {...row}
-    value={toMajor(value, currency)}
+    value={Number(toAmountInput(value, currency))}
     format={() => money(value, currency)}
-    onSave={(next) => onSave(toMinor(String(next ?? 0), currency))}
+    onSave={(next) => onSave(fromAmountInput(String(next), currency))}
   />
 );

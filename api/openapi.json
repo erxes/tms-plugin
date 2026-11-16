@@ -25,12 +25,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "code",
+                          "days"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   },
                   "status": {
                     "enum": [
@@ -459,7 +482,6 @@
                   }
                 },
                 "required": [
-                  "code",
                   "name",
                   "durationDays",
                   "currency"
@@ -876,7 +898,6 @@
                 },
                 "required": [
                   "id",
-                  "code",
                   "name"
                 ]
               }
@@ -2020,12 +2041,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "startDate",
+                          "endDate"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   },
                   "tourId": {
                     "type": "string",
@@ -5494,12 +5538,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "total",
+                          "createdAt"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   },
                   "status": {
                     "enum": [
@@ -5778,6 +5845,18 @@
                               }
                             ]
                           },
+                          "refundPercent": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "createdBy": {
                             "type": "string"
                           },
@@ -5845,6 +5924,7 @@
                           "confirmedAt",
                           "cancelledAt",
                           "cancelReason",
+                          "refundPercent",
                           "createdBy",
                           "customerName",
                           "customerPhone",
@@ -6148,6 +6228,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     },
@@ -6441,6 +6533,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy",
                     "customerName",
                     "customerPhone",
@@ -6783,6 +6876,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -6812,6 +6917,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy"
                   ]
                 }
@@ -7303,6 +7409,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -7332,6 +7450,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy"
                   ]
                 }
@@ -7609,6 +7728,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -7638,6 +7769,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy"
                   ]
                 }
@@ -7921,6 +8053,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     },
@@ -7955,6 +8099,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy",
                     "refundDue"
                   ]
@@ -8239,6 +8384,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -8268,6 +8425,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy"
                   ]
                 }
@@ -8545,6 +8703,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -8574,6 +8744,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy"
                   ]
                 }
@@ -11385,12 +11556,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "type",
+                          "status"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   },
                   "type": {
                     "enum": [
@@ -12521,12 +12715,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "type",
+                          "area"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   },
                   "status": {
                     "enum": [
@@ -12840,9 +13057,16 @@
                             "type": "string"
                           },
                           "unitCost": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100000000000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "currency": {
                             "type": "string"
@@ -13571,9 +13795,16 @@
                       "type": "string"
                     },
                     "unitCost": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "currency": {
                       "type": "string"
@@ -13746,9 +13977,16 @@
                       "type": "string"
                     },
                     "unitCost": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "currency": {
                       "type": "string"
@@ -15225,6 +15463,11 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
+                      "unrecordedCosts": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
                       "margin": {
                         "type": "integer",
                         "minimum": -9007199254740991,
@@ -15248,6 +15491,7 @@
                       "plannedCost",
                       "actualCost",
                       "cost",
+                      "unrecordedCosts",
                       "margin"
                     ]
                   }
@@ -15344,6 +15588,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "overdueTasks": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "money": {
                       "anyOf": [
                         {
@@ -15406,6 +15655,7 @@
                     "heldSeats",
                     "bookingsByStatus",
                     "openIncidents",
+                    "overdueTasks",
                     "money"
                   ]
                 }
@@ -15542,12 +15792,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "kind",
+                          "commission"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   }
                 }
               }
@@ -16800,12 +17073,16 @@
                         }
                       ]
                     },
+                    "timezone": {
+                      "type": "string"
+                    },
                     "defaultCancellationPolicy": {}
                   },
                   "required": [
                     "bookingPrefix",
                     "holdMinutes",
-                    "defaultCurrency"
+                    "defaultCurrency",
+                    "timezone"
                   ]
                 }
               }
@@ -16843,6 +17120,11 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
                   },
                   "defaultCancellationPolicy": {
                     "type": "array",
@@ -16898,12 +17180,16 @@
                         }
                       ]
                     },
+                    "timezone": {
+                      "type": "string"
+                    },
                     "defaultCancellationPolicy": {}
                   },
                   "required": [
                     "bookingPrefix",
                     "holdMinutes",
-                    "defaultCurrency"
+                    "defaultCurrency",
+                    "timezone"
                   ]
                 }
               }
@@ -16941,6 +17227,183 @@
                     "permissions",
                     "readOnly"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/properties/get": {
+      "post": {
+        "operationId": "properties.get",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "booking",
+                      "departure",
+                      "tour",
+                      "supplier",
+                      "resource",
+                      "channel"
+                    ],
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/properties/save": {
+      "post": {
+        "operationId": "properties.save",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "booking",
+                      "departure",
+                      "tour",
+                      "supplier",
+                      "resource",
+                      "channel"
+                    ],
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "patch": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "id",
+                  "patch"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
                 }
               }
             }

@@ -52,11 +52,13 @@ export const RESOURCE_TYPES = [
   'other',
 ] as const satisfies Inputs['resources']['create']['type'][];
 
-export const PERSON_TYPES = [
+const PERSON_TYPES = [
   'guide',
   'driver',
   'staff',
 ] as const satisfies Inputs['resources']['create']['type'][];
+
+export const isPerson = (type: string) => PERSON_TYPES.some((person) => person === type);
 
 export const RESOURCE_STATUSES = ['active', 'blocked', 'inactive'] as const satisfies NonNullable<
   Inputs['resources']['create']['status']
@@ -97,3 +99,12 @@ export const API_SCOPES = [
 /** Narrows a form's string to one of `options`, or the first one. */
 export const oneOf = <T extends string>(options: readonly [T, ...T[]], value: string): T =>
   options.find((option) => option === value) ?? options[0];
+
+export const withSaved = <T extends { id: string }>(
+  rows: readonly T[],
+  saved: readonly (T | undefined)[],
+): T[] => {
+  const known = new Set(rows.map((row) => row.id));
+
+  return [...rows, ...saved.filter((row): row is T => row !== undefined && !known.has(row.id))];
+};

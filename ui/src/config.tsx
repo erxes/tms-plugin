@@ -9,6 +9,7 @@ import {
   IconMap2,
   IconPlane,
   IconRoute,
+  IconSettings,
   IconShare,
   IconTag,
   IconTicket,
@@ -17,9 +18,9 @@ import {
   IconUsersGroup,
   IconWallet,
 } from '@tabler/icons-react';
-import type { IUIConfig } from 'erxes-ui';
+import type { IUIConfig, TRecordProperties } from 'erxes-ui';
 import { type ComponentType, lazy } from 'react';
-import { RECORD_CONTACTS } from './lib/recordContacts.ts';
+import { RECORD_CONTACTS } from '~/lib/recordContacts.ts';
 import {
   BOOKING,
   CHANNEL,
@@ -29,24 +30,43 @@ import {
   SUPPLIER,
   timelineOf,
   TOUR,
-} from './lib/records.ts';
-import { PLUGIN } from './orpc.ts';
+} from '~/lib/records.ts';
+import { client, orpc, PLUGIN } from './orpc.ts';
 
 const later = <P extends object>(load: () => Promise<ComponentType<P>>) =>
   lazy(async () => ({ default: await load() }));
 
-const booking = () => import('./bookings/BookingPanel.tsx');
-const departure = () => import('./departures/DeparturePanel.tsx');
-const tour = () => import('./tours/TourPanel.tsx');
-const supplier = () => import('./suppliers/SupplierPanel.tsx');
-const resource = () => import('./resources/ResourcePanel.tsx');
-const channel = () => import('./channels/ChannelPanel.tsx');
+type PropertyType = Parameters<typeof client.properties.save>[0]['type'];
+
+const propertiesOf = (type: PropertyType): TRecordProperties => ({
+  type: `${PLUGIN}.${type}`,
+  values: (id) => orpc.properties.get.queryOptions({ input: { type, id } }),
+  save: (id, patch) => client.properties.save({ type, id, patch }),
+});
+
+const booking = () => import('@/bookings/BookingPanel.tsx');
+const departure = () => import('@/departures/DeparturePanel.tsx');
+const tour = () => import('@/tours/TourPanel.tsx');
+const supplier = () => import('@/suppliers/SupplierPanel.tsx');
+const resource = () => import('@/resources/ResourcePanel.tsx');
+const channel = () => import('@/channels/ChannelPanel.tsx');
 
 export const CONFIG: IUIConfig = {
   name: PLUGIN,
   path: PLUGIN,
   icon: IconMap2,
   modules: [{ name: PLUGIN, path: PLUGIN, icon: IconMap2 }],
+  settings: [{ path: `/${PLUGIN}/settings`, label: 'Settings', icon: IconSettings }],
+  dashboardWidgets: [
+    {
+      name: 'next-departures',
+      title: 'Next departures',
+      description: 'Departures in the next two weeks, with their seats and readiness.',
+      icon: IconCalendarEvent,
+      preview: 'table',
+      component: later(async () => (await import('@/overview/NextDepartures.tsx')).NextDepartures),
+    },
+  ],
   recordTypes: [
     {
       contentType: BOOKING,
@@ -54,7 +74,7 @@ export const CONFIG: IUIConfig = {
       icon: IconTicket,
       detailPath: detailPath(BOOKING),
       Title: later(async () => (await booking()).BookingTitle),
-      Actions: later(async () => (await import('./bookings/BookingActions.tsx')).BookingActions),
+      Actions: later(async () => (await import('@/bookings/BookingActions.tsx')).BookingActions),
       Detail: later(async () => (await booking()).BookingDetail),
       tabs: [
         {
@@ -70,9 +90,10 @@ export const CONFIG: IUIConfig = {
           component: later(async () => (await booking()).BookingPayments),
         },
       ],
-      New: later(async () => (await import('./bookings/NewBooking.tsx')).BookingNew),
+      New: later(async () => (await import('@/bookings/NewBooking.tsx')).BookingNew),
       contacts: RECORD_CONTACTS.booking,
       activity: timelineOf(BOOKING),
+      properties: propertiesOf('booking'),
     },
     {
       contentType: DEPARTURE,
@@ -81,7 +102,7 @@ export const CONFIG: IUIConfig = {
       detailPath: detailPath(DEPARTURE),
       Title: later(async () => (await departure()).DepartureTitle),
       Actions: later(
-        async () => (await import('./departures/DepartureActions.tsx')).DepartureActions,
+        async () => (await import('@/departures/DepartureActions.tsx')).DepartureActions,
       ),
       Detail: later(async () => (await departure()).DepartureDetail),
       tabs: [
@@ -105,7 +126,7 @@ export const CONFIG: IUIConfig = {
         },
         {
           value: 'team',
-          label: 'Team and vehicles',
+          label: 'Team',
           icon: IconUsersGroup,
           component: later(async () => (await departure()).DepartureTeamTab),
         },
@@ -116,9 +137,10 @@ export const CONFIG: IUIConfig = {
           component: later(async () => (await departure()).DepartureCostsTab),
         },
       ],
-      New: later(async () => (await import('./departures/DepartureForm.tsx')).DepartureNew),
+      New: later(async () => (await import('@/departures/DepartureForm.tsx')).DepartureNew),
       contacts: RECORD_CONTACTS.departure,
       activity: timelineOf(DEPARTURE),
+      properties: propertiesOf('departure'),
     },
     {
       contentType: TOUR,
@@ -148,8 +170,9 @@ export const CONFIG: IUIConfig = {
           component: later(async () => (await tour()).TourDeparturesTab),
         },
       ],
-      New: later(async () => (await import('./tours/TourForm.tsx')).TourNew),
+      New: later(async () => (await import('@/tours/TourForm.tsx')).TourNew),
       activity: timelineOf(TOUR),
+      properties: propertiesOf('tour'),
     },
     {
       contentType: SUPPLIER,
@@ -167,9 +190,10 @@ export const CONFIG: IUIConfig = {
           component: later(async () => (await supplier()).SupplierServices),
         },
       ],
-      New: later(async () => (await import('./suppliers/SupplierForms.tsx')).SupplierNew),
+      New: later(async () => (await import('@/suppliers/SupplierForms.tsx')).SupplierNew),
       contacts: RECORD_CONTACTS.supplier,
       activity: timelineOf(SUPPLIER),
+      properties: propertiesOf('supplier'),
     },
     {
       contentType: RESOURCE,
@@ -186,8 +210,9 @@ export const CONFIG: IUIConfig = {
           component: later(async () => (await resource()).ResourceAssignments),
         },
       ],
-      New: later(async () => (await import('./resources/ResourceForm.tsx')).ResourceNew),
+      New: later(async () => (await import('@/resources/ResourceForm.tsx')).ResourceNew),
       activity: timelineOf(RESOURCE),
+      properties: propertiesOf('resource'),
     },
     {
       contentType: CHANNEL,
@@ -211,8 +236,9 @@ export const CONFIG: IUIConfig = {
           component: later(async () => (await channel()).ChannelKeysTab),
         },
       ],
-      New: later(async () => (await import('./channels/ChannelForm.tsx')).ChannelNew),
+      New: later(async () => (await import('@/channels/ChannelForm.tsx')).ChannelNew),
       activity: timelineOf(CHANNEL),
+      properties: propertiesOf('channel'),
     },
   ],
   recordSections: [
@@ -220,7 +246,7 @@ export const CONFIG: IUIConfig = {
       contentType: 'core:customer',
       title: 'Travel details',
       icon: IconPlane,
-      component: later(async () => (await import('./customers/TravelSection.tsx')).TravelSection),
+      component: later(async () => (await import('@/customers/TravelSection.tsx')).TravelSection),
     },
   ],
   relationTabs: [
@@ -228,13 +254,13 @@ export const CONFIG: IUIConfig = {
       name: 'bookings',
       title: 'Bookings',
       icon: IconTicket,
-      component: later(async () => (await import('./customers/RelationTabs.tsx')).BookingsTab),
+      component: later(async () => (await import('@/customers/RelationTabs.tsx')).BookingsTab),
     },
     {
       name: 'supplier',
       title: 'Supplier',
       icon: IconBuildingStore,
-      component: later(async () => (await import('./customers/RelationTabs.tsx')).SupplierTab),
+      component: later(async () => (await import('@/customers/RelationTabs.tsx')).SupplierTab),
     },
   ],
 };

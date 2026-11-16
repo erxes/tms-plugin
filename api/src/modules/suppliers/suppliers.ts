@@ -1,4 +1,5 @@
-import { and, asc, eq, getTableColumns, or, sql } from 'drizzle-orm';
+import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { type AnyColumn, and, asc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -15,18 +16,20 @@ import {
   suppliers,
 } from '#/db/schema/operations.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
-import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
 import {
+  assertMay,
   conflict,
   Currency,
   found,
   Id,
-  keyset,
+  listQuery,
   Money,
   Name,
   Page,
   pageOf,
+  searchSql,
   Short,
+  sortedKeyset,
   Text,
 } from '../shared.ts';
 import { type CompanyChoice, companyCopy, resolveCompany } from './company.ts';
@@ -35,7 +38,10 @@ const { orgId, syncedAt, ...columns } = getTableColumns(suppliers);
 const { orgId: _serviceOrg, ...serviceColumns } = getTableColumns(supplierServices);
 
 const Supplier = createSelectSchema(suppliers).omit({ orgId: true, syncedAt: true });
-const Service = createSelectSchema(supplierServices).omit({ orgId: true });
+
+const Service = createSelectSchema(supplierServices)
+  .omit({ orgId: true })
+  .extend({ unitCost: Money.nullable() });
 
 const Fields = z.object({
   type: Short.optional(),
@@ -92,6 +98,16 @@ const assertNotSupplier = (orgOf: string, choice: CompanyChoice) =>
 
 type SupplierRow = z.infer<typeof Supplier>;
 
+type ServiceRow = Omit<typeof supplierServices.$inferSelect, 'orgId'>;
+
+const CONTRACT = PERMISSIONS.supplierContract;
+
+const shown = (member: PluginMember) => (supplier: SupplierRow) =>
+  member.can(CONTRACT) ? supplier : { ...supplier, contractReference: '', paymentTerms: '' };
+
+const shownService = (member: PluginMember) => (service: ServiceRow) =>
+  member.can(CONTRACT) ? service : { ...service, unitCost: null };
+
 const STATUS_WORDS = {
   pending: 'Sent back for approval:',
   approved: 'Approved',
@@ -123,25 +139,41 @@ const loadSupplier = async (tx: Tx, id: string) =>
   );
 
 export const SUPPLIER_FILTER = {
-  'subject.name': { type: 'text', on: suppliers.name },
-  'subject.type': { type: 'text', on: suppliers.type },
-  'subject.status': { type: 'select', on: suppliers.status },
-  'subject.serviceArea': { type: 'text', on: suppliers.serviceArea },
-  'subject.contactName': { type: 'text', on: suppliers.contactName },
-  'subject.rating': { type: 'number', on: suppliers.rating },
-} satisfies ListFields;
+  'subject.name': { type: 'text', expr: suppliers.name },
+  'subject.companyId': { type: 'company', expr: suppliers.companyId, label: 'Company' },
+  'subject.type': { type: 'text', expr: suppliers.type },
+  'subject.status': { type: 'select', expr: suppliers.status },
+  'subject.serviceArea': { type: 'text', expr: suppliers.serviceArea },
+  'subject.contactName': { type: 'text', expr: suppliers.contactName },
+  'subject.rating': { type: 'number', expr: suppliers.rating },
+} satisfies FilterFields;
+
+export const SUPPLIER_SORTABLE = ['name', 'type', 'area'] as const;
+
+const SUPPLIER_SORTS = {
+  name: suppliers.name,
+  type: suppliers.type,
+  area: suppliers.serviceArea,
+} satisfies Record<(typeof SUPPLIER_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
   .input(
     Page.extend({
-      ...ListQuery,
+      ...listQuery(SUPPLIER_SORTABLE),
       status: z.enum(SUPPLIER_STATUSES).optional(),
       companyId: Id.optional(),
     }),
   )
   .output(z.object({ items: z.array(Supplier), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const page = keyset(suppliers, suppliers.id, [suppliers.name], 'asc', input.cursor);
+    const page = sortedKeyset(
+      suppliers,
+      suppliers.id,
+      SUPPLIER_SORTS,
+      input.sort,
+      { keys: [suppliers.name], order: 'asc' },
+      input.cursor,
+    );
 
     const rows = await tx
       .select(columns)
@@ -149,7 +181,7 @@ const list = reads(PERMISSIONS.view)
       .where(
         and(
           searchSql(input.search, suppliers.name, suppliers.contactName),
-          filterSql('Suppliers', SUPPLIER_FILTER, input.filter, member),
+          compileFilter(SUPPLIER_FILTER, input.filter, { me: member.userId }),
           input.status ? eq(suppliers.status, input.status) : undefined,
           input.companyId ? eq(suppliers.companyId, input.companyId) : undefined,
           page.after,
@@ -158,19 +190,21 @@ const list = reads(PERMISSIONS.view)
       .orderBy(...page.orderBy)
       .limit(input.limit + 1);
 
-    return pageOf(rows, input.limit);
+    return pageOf(rows.map(shown(member)), input.limit);
   });
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
   .output(Supplier.extend({ services: z.array(Service) }))
-  .handler(async ({ input, context: { tx } }) => ({
-    ...(await loadSupplier(tx, input.id)),
-    services: await tx
-      .select(serviceColumns)
-      .from(supplierServices)
-      .where(eq(supplierServices.supplierId, input.id))
-      .orderBy(asc(supplierServices.name)),
+  .handler(async ({ input, context: { tx, member } }) => ({
+    ...shown(member)(await loadSupplier(tx, input.id)),
+    services: (
+      await tx
+        .select(serviceColumns)
+        .from(supplierServices)
+        .where(eq(supplierServices.supplierId, input.id))
+        .orderBy(asc(supplierServices.name))
+    ).map(shownService(member)),
   }));
 
 /** New suppliers wait for approval. */
@@ -179,6 +213,8 @@ const create = callsCore(PERMISSIONS.supplierManage)
   .output(Supplier)
   .handler(async ({ input: { companyId, name, email, phone, ...own }, context: { member } }) => {
     const choice = { companyId, name, email, phone };
+
+    assertMay(member, CONTRACT, Boolean(own.contractReference || own.paymentTerms), 'a contract');
 
     await assertNotSupplier(member.orgId, choice);
 
@@ -195,7 +231,7 @@ const create = callsCore(PERMISSIONS.supplierManage)
 
       await announce(tx, member, saved, 'tms.supplier.created', `Added supplier ${saved.name}`);
 
-      return saved;
+      return shown(member)(saved);
     });
   });
 
@@ -203,6 +239,13 @@ const update = writes(PERMISSIONS.supplierManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(Supplier)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+    assertMay(
+      member,
+      CONTRACT,
+      fields.contractReference !== undefined || fields.paymentTerms !== undefined,
+      'a contract',
+    );
+
     const before = await loadSupplier(tx, id);
 
     const [supplier] = await tx
@@ -224,7 +267,7 @@ const update = writes(PERMISSIONS.supplierManage)
       );
     }
 
-    return saved;
+    return shown(member)(saved);
   });
 
 const setStatus = writes(PERMISSIONS.supplierApprove)
@@ -255,13 +298,14 @@ const setStatus = writes(PERMISSIONS.supplierApprove)
       `${STATUS_WORDS[saved.status]} ${saved.name}`,
     );
 
-    return saved;
+    return shown(member)(saved);
   });
 
 const addService = writes(PERMISSIONS.supplierManage)
   .input(ServiceFields.extend({ supplierId: Id }))
   .output(Service)
   .handler(async ({ input, context: { tx, member } }) => {
+    assertMay(member, CONTRACT, true, 'a service rate');
     found(
       (
         await tx
@@ -284,14 +328,16 @@ const addService = writes(PERMISSIONS.supplierManage)
 const updateService = writes(PERMISSIONS.supplierManage)
   .input(ServiceFields.partial().extend({ id: Id }))
   .output(Service)
-  .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
+  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+    assertMay(member, CONTRACT, fields.unitCost !== undefined, 'a service rate');
+
     const [service] = await tx
       .update(supplierServices)
       .set(fields)
       .where(eq(supplierServices.id, id))
       .returning(serviceColumns);
 
-    return found(service, 'No such service');
+    return shownService(member)(found(service, 'No such service'));
   });
 
 export const supplierProcedures = {

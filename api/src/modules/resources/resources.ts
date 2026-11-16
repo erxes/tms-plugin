@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/server';
-import { and, eq, getTableColumns, sql } from 'drizzle-orm';
+import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { type AnyColumn, and, eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -14,18 +15,20 @@ import {
   resources,
 } from '#/db/schema/operations.ts';
 import { reads, writes } from '#/orpc.ts';
-import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
 import {
+  assertMay,
   conflict,
   Currency,
   found,
   Id,
-  keyset,
+  listQuery,
   Money,
   Name,
   Page,
   pageOf,
+  searchSql,
   Short,
+  sortedKeyset,
   Tags,
   Text,
 } from '../shared.ts';
@@ -70,6 +73,11 @@ const checked = <T extends Checked>(resource: T) => {
   return resource;
 };
 
+type ResourceRow = z.infer<typeof Resource>;
+
+const shown = (member: PluginMember) => (resource: ResourceRow) =>
+  member.can(PERMISSIONS.costView) ? resource : { ...resource, costRate: null };
+
 const memberTaken = (userId: string | null | undefined) => (error: unknown) => {
   if (uniqueViolation(error) === RESOURCE_MEMBER_INDEX) {
     throw conflict('This team member is already another resource', { userId });
@@ -79,30 +87,39 @@ const memberTaken = (userId: string | null | undefined) => (error: unknown) => {
 };
 
 export const RESOURCE_FILTER = {
-  'subject.name': { type: 'text', on: resources.name },
-  'subject.type': { type: 'select', on: resources.type },
-  'subject.status': { type: 'select', on: resources.status },
-  'subject.userId': { type: 'member', on: resources.userId },
-  'subject.languages': { type: 'text', on: sql`array_to_string(${resources.languages}, ', ')` },
-  'subject.skills': { type: 'text', on: sql`array_to_string(${resources.skills}, ', ')` },
-  'subject.capacity': { type: 'number', on: resources.capacity },
-} satisfies ListFields;
+  'subject.name': { type: 'text', expr: resources.name },
+  'subject.type': { type: 'select', expr: resources.type },
+  'subject.status': { type: 'select', expr: resources.status },
+  'subject.userId': { type: 'member', expr: resources.userId },
+  'subject.languages': { type: 'text', expr: resources.languages, array: true },
+  'subject.skills': { type: 'text', expr: resources.skills, array: true },
+  'subject.capacity': { type: 'number', expr: resources.capacity },
+} satisfies FilterFields;
+
+export const RESOURCE_SORTABLE = ['name', 'type', 'status'] as const;
+
+const RESOURCE_SORTS = {
+  name: resources.name,
+  type: resources.type,
+  status: resources.status,
+} satisfies Record<(typeof RESOURCE_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
   .input(
     Page.extend({
-      ...ListQuery,
+      ...listQuery(RESOURCE_SORTABLE),
       type: z.enum(RESOURCE_TYPES).optional(),
       status: z.enum(RESOURCE_STATUSES).optional(),
     }),
   )
   .output(z.object({ items: z.array(Resource), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const page = keyset(
+    const page = sortedKeyset(
       resources,
       resources.id,
-      [resources.type, resources.name],
-      'asc',
+      RESOURCE_SORTS,
+      input.sort,
+      { keys: [resources.type, resources.name], order: 'asc' },
       input.cursor,
     );
 
@@ -112,7 +129,7 @@ const list = reads(PERMISSIONS.view)
       .where(
         and(
           searchSql(input.search, resources.name),
-          filterSql('Resources', RESOURCE_FILTER, input.filter, member),
+          compileFilter(RESOURCE_FILTER, input.filter, { me: member.userId }),
           input.type ? eq(resources.type, input.type) : undefined,
           input.status ? eq(resources.status, input.status) : undefined,
           page.after,
@@ -121,7 +138,7 @@ const list = reads(PERMISSIONS.view)
       .orderBy(...page.orderBy)
       .limit(input.limit + 1);
 
-    return pageOf(rows, input.limit);
+    return pageOf(rows.map(shown(member)), input.limit);
   });
 
 const loadResource = async (tx: Tx, id: string) =>
@@ -133,9 +150,9 @@ const loadResource = async (tx: Tx, id: string) =>
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
   .output(Resource)
-  .handler(async ({ input, context: { tx } }) => loadResource(tx, input.id));
-
-type ResourceRow = z.infer<typeof Resource>;
+  .handler(async ({ input, context: { tx, member } }) =>
+    shown(member)(await loadResource(tx, input.id)),
+  );
 
 const announce = (tx: Tx, member: PluginMember, resource: ResourceRow, changed?: string[]) =>
   publishEvent(tx, {
@@ -152,6 +169,8 @@ const create = writes(PERMISSIONS.resourceManage)
   .input(Fields)
   .output(Resource)
   .handler(async ({ input, context: { tx, member } }) => {
+    assertMay(member, PERMISSIONS.costView, input.costRate != null, 'a day rate');
+
     const [saved] = await tx
       .insert(resources)
       .values({ ...input, orgId: member.orgId })
@@ -162,13 +181,15 @@ const create = writes(PERMISSIONS.resourceManage)
 
     await announce(tx, member, resource);
 
-    return resource;
+    return shown(member)(resource);
   });
 
 const update = writes(PERMISSIONS.resourceManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(Resource)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+    assertMay(member, PERMISSIONS.costView, fields.costRate !== undefined, 'a day rate');
+
     const before = await loadResource(tx, id);
 
     const [saved] = await tx
@@ -183,7 +204,7 @@ const update = writes(PERMISSIONS.resourceManage)
 
     if (changed.length) await announce(tx, member, resource, changed);
 
-    return resource;
+    return shown(member)(resource);
   });
 
 export const resourceProcedures = { list, get, create, update };

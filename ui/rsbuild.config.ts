@@ -2,6 +2,7 @@ import { pluginModuleFederation } from '@module-federation/rsbuild-plugin';
 import { defineConfig } from '@rsbuild/core';
 import { pluginBabel } from '@rsbuild/plugin-babel';
 import { pluginReact } from '@rsbuild/plugin-react';
+import tailwindcss from '@tailwindcss/postcss';
 import reactCompiler from 'babel-plugin-react-compiler';
 // What web shares. The host provides each one (`import: false`), so the plugin
 // never bundles a second React, router, query client or erxes-ui.
@@ -29,8 +30,10 @@ export default defineConfig({
     }),
   ],
   source: { entry: { index: './src/index.ts' } },
+  resolve: { alias: { '@': './src/modules', '~': './src' } },
   // Chunks load from wherever remoteEntry.js came from, not from web's origin.
   output: { assetPrefix: 'auto' },
   dev: { assetPrefix: true, lazyCompilation: false },
   server: { port: Number(process.env.UI_PORT) || 3099, cors: { origin: '*' } },
+  tools: { postcss: (_options, { addPlugins }) => addPlugins(tailwindcss()) },
 });

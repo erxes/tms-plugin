@@ -5,6 +5,7 @@ import { type Permission, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { recordAudit } from '#/db/outbox.ts';
 import { settings } from '#/db/schema/catalog.ts';
+import { TimeZone } from '#/lib/days.ts';
 import { reads, signedIn, writes } from '#/orpc.ts';
 import { CancellationPolicy, Currency, found } from '../shared.ts';
 
@@ -23,6 +24,7 @@ const Settings = createSelectSchema(settings, {
   bookingPrefix: true,
   holdMinutes: true,
   defaultCurrency: true,
+  timezone: true,
   defaultCancellationPolicy: true,
 });
 
@@ -32,6 +34,9 @@ export const settingsOf = async (tx: Tx, org: string) => {
 
   return found((await tx.select(columns).from(settings))[0], 'No settings');
 };
+
+export const timezoneOf = async (tx: Tx) =>
+  (await tx.select({ timezone: settings.timezone }).from(settings))[0]?.timezone ?? 'UTC';
 
 /** `TB-000042`: the counter row is locked until the booking commits, so numbers never repeat. */
 export const nextBookingNumber = async (tx: Tx, org: string) => {
@@ -68,6 +73,7 @@ const update = writes(PERMISSIONS.settingsManage)
         .max(60 * 24 * 14)
         .optional(),
       defaultCurrency: Currency.nullable().optional(),
+      timezone: TimeZone.optional(),
       defaultCancellationPolicy: CancellationPolicy.optional(),
     }),
   )

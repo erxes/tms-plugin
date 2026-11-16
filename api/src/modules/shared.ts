@@ -1,5 +1,7 @@
+import type { PluginMember } from '@erxes/plugin-sdk';
+import { escapeLike, FilterParam } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { type AnyColumn, asc, desc, type SQL, sql, type Table } from 'drizzle-orm';
+import { type AnyColumn, asc, desc, ilike, or, type SQL, sql, type Table } from 'drizzle-orm';
 import { z } from 'zod';
 import { logger } from '#/logger.ts';
 
@@ -57,11 +59,13 @@ export const Page = z.object({
   limit: z.int().min(1).max(200).default(50),
 });
 
-export const daysUntil = (day: string) =>
-  Math.floor((Date.parse(`${day}T00:00:00Z`) - Date.now()) / 86_400_000);
-
-/** `ILIKE` text with its wildcards taken literally. */
-export const escapeLike = (text: string) => text.replaceAll(/[\\%_]/g, '\\$&');
+export const assertMay = (member: PluginMember, action: string, sent: boolean, what: string) => {
+  if (sent && !member.can(action)) {
+    throw new ORPCError('FORBIDDEN', {
+      message: `You need the ${action} permission to set ${what}`,
+    });
+  }
+};
 
 /** The row, or NOT_FOUND with `message`. */
 export const found = <T>(row: T | undefined, message: string): T => {
@@ -90,6 +94,29 @@ export const keyset = (
     orderBy: [...keys, id].map((key) => (order === 'asc' ? asc(key) : desc(key))),
   };
 };
+
+const Direction = z.enum(['asc', 'desc']);
+
+export const listQuery = <const K extends readonly [string, ...string[]]>(sortable: K) => ({
+  filter: FilterParam.optional(),
+  search: Short.optional(),
+  sort: z.object({ by: z.enum(sortable), direction: Direction }).optional(),
+});
+
+export const searchSql = (term: string | undefined, ...on: (AnyColumn | SQL)[]) =>
+  term ? or(...on.map((expr) => ilike(expr, `%${escapeLike(term)}%`))) : undefined;
+
+export const sortedKeyset = <K extends string>(
+  from: Table,
+  id: AnyColumn,
+  columns: Record<K, AnyColumn>,
+  sort: { by: K; direction: z.infer<typeof Direction> } | undefined,
+  fallback: { keys: (AnyColumn | SQL)[]; order: z.infer<typeof Direction> },
+  cursor: string | undefined,
+) =>
+  sort
+    ? keyset(from, id, [columns[sort.by]], sort.direction, cursor)
+    : keyset(from, id, fallback.keys, fallback.order, cursor);
 
 /** A keyset page of rows newest first: `nextCursor` is the id to pass for the next page. */
 export const pageOf = <T extends { id: string }>(rows: T[], limit: number) => {

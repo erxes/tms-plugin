@@ -33,8 +33,7 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
 
   app.disable('x-powered-by');
   app.use(pinoHttp({ logger }));
-  // The plugin UI runs inside web and calls this API from web's origin.
-  app.use(cors({ origin: config.coreUiOrigin, maxAge: 600 }));
+  app.use(['/api/rpc', '/ui'], cors({ origin: true, credentials: false, maxAge: 600 }));
 
   app.get('/health', (_req, res) => {
     res.json({ ok: true });

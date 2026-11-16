@@ -1,0 +1,152 @@
+import { toAmountInput } from 'erxes-ui';
+import { useTranslation } from 'react-i18next';
+import { type Column, DataList } from '~/components/DataList.tsx';
+import { ExportCsv } from '~/components/ExportCsv.tsx';
+import { ErrorText, Section, Stat } from '~/components/Page.tsx';
+import { RecordLink } from '~/components/Panel.tsx';
+import { StatusBadge } from '~/components/StatusBadge.tsx';
+import type { Outputs } from '~/lib/api.ts';
+import { day, money } from '~/lib/format.ts';
+import { DEPARTURE } from '~/lib/records.ts';
+
+type Row = Outputs['reports']['profitability'][number];
+
+const unrecorded = (row: Row) => row.status === 'completed' && row.unrecordedCosts > 0;
+
+const COLUMNS: Column<Row>[] = [
+  {
+    header: 'Departure',
+    cell: (row) => (
+      <RecordLink contentType={DEPARTURE} contentId={row.departureId}>
+        {row.code}
+      </RecordLink>
+    ),
+  },
+  { header: 'Tour', cell: (row) => row.tourName },
+  { header: 'Starts', cell: (row) => day(row.startDate) },
+  { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
+  { header: 'Passengers', cell: (row) => `${row.passengers} / ${row.capacity}` },
+  { header: 'Revenue', cell: (row) => money(row.revenue, row.currency) },
+  { header: 'Commission', cell: (row) => money(row.commission, row.currency) },
+  { header: 'Paid', cell: (row) => money(row.paid, row.currency) },
+  { header: 'Planned cost', cell: (row) => money(row.plannedCost, row.currency) },
+  {
+    header: 'Actual cost',
+    cell: (row) => (row.actualCost === null ? '' : money(row.actualCost, row.currency)),
+  },
+  {
+    header: 'Costs not recorded',
+    cell: (row) =>
+      unrecorded(row) ? (
+        <span className="font-medium text-destructive">{row.unrecordedCosts}</span>
+      ) : (
+        ''
+      ),
+  },
+  { header: 'Margin', cell: (row) => money(row.margin, row.currency) },
+];
+
+const HEADER = [
+  'Departure',
+  'Tour',
+  'Starts',
+  'Status',
+  'Currency',
+  'Passengers',
+  'Capacity',
+  'Revenue',
+  'Commission',
+  'Paid',
+  'Planned cost',
+  'Actual cost',
+  'Costs not recorded',
+  'Margin',
+];
+
+const exported = (row: Row) => {
+  const amount = (value: number) => toAmountInput(value, row.currency);
+
+  return [
+    row.code,
+    row.tourName,
+    row.startDate,
+    row.status,
+    row.currency,
+    row.passengers,
+    row.capacity,
+    amount(row.revenue),
+    amount(row.commission),
+    amount(row.paid),
+    amount(row.plannedCost),
+    row.actualCost === null ? null : amount(row.actualCost),
+    row.unrecordedCosts,
+    amount(row.margin),
+  ];
+};
+
+const Totals = ({ rows }: { rows: Row[] }) => {
+  const { t } = useTranslation('tms');
+  const byCurrency = Map.groupBy(rows, (row) => row.currency);
+
+  return (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {[...byCurrency].map(([currency, group]) => {
+        const sum = (pick: (row: Row) => number) =>
+          money(
+            group.reduce((total, row) => total + pick(row), 0),
+            currency,
+          );
+
+        return (
+          <Stat
+            key={currency}
+            label={t('Margin ({{currency}})', { currency })}
+            value={sum((row) => row.margin)}
+            hint={t('Revenue {{revenue}}, cost {{cost}}', {
+              revenue: sum((row) => row.revenue),
+              cost: sum((row) => row.cost),
+            })}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
+export const Profitability = ({
+  rows,
+  pending,
+  error,
+  name,
+}: {
+  rows: Row[];
+  pending: boolean;
+  error: { message: string } | null;
+  name: string;
+}) => {
+  const { t } = useTranslation('tms');
+  const late = rows.filter(unrecorded).length;
+
+  return (
+    <Section
+      title={t('Profit per departure')}
+      actions={<ExportCsv name={`profit-${name}`} header={HEADER} rows={rows.map(exported)} />}
+    >
+      <ErrorText error={error} />
+      <Totals rows={rows} />
+      {late > 0 && (
+        <p className="text-sm text-destructive">
+          {t('{{count}} completed departures still have planned costs without an actual amount.', {
+            count: late,
+          })}
+        </p>
+      )}
+      <DataList
+        rows={rows}
+        rowKey={(row) => row.departureId}
+        columns={COLUMNS}
+        empty={pending ? t('Loading…') : t('No departures in this period')}
+      />
+    </Section>
+  );
+};

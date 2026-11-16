@@ -1,7 +1,7 @@
 import { Breadcrumb, Button, buttonVariants, PageContainer, PageHeader } from 'erxes-ui';
 import { type ElementType, Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { reasonsOf } from '../lib/mutate.ts';
+import { reasonsOf } from '~/lib/mutate.ts';
 
 export interface Crumb {
   label: string;
@@ -83,24 +83,6 @@ export const ErrorText = ({ error }: { error: { message: string } | null | undef
       ))}
     </div>
   ) : null;
-
-/** A label above a control. */
-export const Field = ({
-  label,
-  htmlFor,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  children: ReactNode;
-}) => (
-  <div className="flex flex-col gap-2">
-    <label htmlFor={htmlFor} className="text-sm font-medium">
-      {label}
-    </label>
-    {children}
-  </div>
-);
 
 /** One figure with its name. */
 export const Stat = ({

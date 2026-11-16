@@ -34,6 +34,7 @@ const Row = z.object({
   actualCost: z.int().nullable(),
   /** Each line's actual where recorded, its plan otherwise. */
   cost: z.int(),
+  unrecordedCosts: z.int(),
   /** Revenue less commission and cost. */
   margin: z.int(),
 });
@@ -87,6 +88,7 @@ export const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
       cost: fromCosts(
         sql`coalesce(sum(round(coalesce(c.actual_quantity * c.actual_unit_cost, c.planned_quantity * c.planned_unit_cost) * ${lineRate})), 0)`,
       ),
+      unrecordedCosts: fromCosts(sql`count(*) filter (where c.status = 'planned')`),
     })
     .from(departures)
     .innerJoin(tours, eq(tours.id, departures.tourId))
@@ -152,6 +154,7 @@ const overview = reads(PERMISSIONS.view)
       heldSeats: z.int(),
       bookingsByStatus: z.record(z.string(), z.int()),
       openIncidents: z.int(),
+      overdueTasks: z.int(),
       /** Money per currency, only for members who may see costs. */
       money: z
         .array(
@@ -196,12 +199,18 @@ const overview = reads(PERMISSIONS.view)
       .where(and(gte(departures.startDate, input.from), lte(departures.startDate, input.to)))
       .groupBy(bookings.status);
 
-    const [incidents] = await tx
-      .select({ value: count() })
+    const [open] = await tx
+      .select({
+        incidents: sql<number>`count(*) filter (where ${tasks.kind} = 'incident')`.mapWith(Number),
+        overdue: sql<number>`count(*) filter (where ${tasks.dueAt} < now())`.mapWith(Number),
+      })
       .from(tasks)
+      .innerJoin(departures, eq(departures.id, tasks.departureId))
       .where(
         and(
-          eq(tasks.kind, 'incident'),
+          gte(departures.startDate, input.from),
+          lte(departures.startDate, input.to),
+          ne(departures.status, 'cancelled'),
           inArray(tasks.status, ['pending', 'in_progress', 'blocked']),
         ),
       );
@@ -222,7 +231,8 @@ const overview = reads(PERMISSIONS.view)
       passengers: all.reduce((total, row) => total + row.confirmed, 0),
       heldSeats: all.reduce((total, row) => total + row.held, 0),
       bookingsByStatus: Object.fromEntries(byStatus.map((row) => [row.status, row.value])),
-      openIncidents: incidents?.value ?? 0,
+      openIncidents: open?.incidents ?? 0,
+      overdueTasks: open?.overdue ?? 0,
       money: rows && moneyByCurrency(rows),
     };
   });
