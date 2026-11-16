@@ -5,9 +5,10 @@ import { config, PLUGIN } from '#/config.ts';
 
 /**
  * Stands in for core's signing key: core's JWKS address answers with a test key, and every
- * other fetch goes through. Returns a signer of session tokens core would issue for a member.
+ * other fetch goes through. Returns signers of the tokens core issues: a member's session
+ * token for this plugin, and a customer's access token.
  */
-export const fakeCoreSessions = async () => {
+export const fakeCoreTokens = async () => {
   const { privateKey, publicKey } = await generateKeyPair('ES256');
   const key = { ...(await exportJWK(publicKey)), kid: 'test', alg: 'ES256', use: 'sig' };
   const jwks = `${config.coreUrl.replace(/\/+$/, '')}${CORE_API_PREFIX}/.well-known/jwks.json`;
@@ -19,7 +20,7 @@ export const fakeCoreSessions = async () => {
     return url === jwks ? Response.json({ keys: [key] }) : passThrough(input, init);
   });
 
-  return (orgId: string, userId: string, permissions: string[]) =>
+  const session = (orgId: string, userId: string, permissions: string[]) =>
     new SignJWT({ org: orgId, role: 'member', permissions, tier: 'pro', access: 'full' })
       .setProtectedHeader({ alg: 'ES256', kid: 'test', typ: 'erxes-plugin-session+jwt' })
       .setIssuer('erxes-core')
@@ -28,4 +29,16 @@ export const fakeCoreSessions = async () => {
       .setIssuedAt()
       .setExpirationTime('5m')
       .sign(privateKey);
+
+  const customer = (orgId: string, customerId: string, expiresIn = '15m') =>
+    new SignJWT({ org: orgId, client_id: 'website' })
+      .setProtectedHeader({ alg: 'ES256', kid: 'test', typ: 'customer+jwt' })
+      .setIssuer('erxes-core')
+      .setAudience('erxes-customer')
+      .setSubject(customerId)
+      .setIssuedAt()
+      .setExpirationTime(expiresIn)
+      .sign(privateKey);
+
+  return { session, customer };
 };

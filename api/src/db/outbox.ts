@@ -10,8 +10,10 @@ import type { Tx } from './client.ts';
 
 export const CHANNEL_ACTOR = 'channel:';
 
+export const CUSTOMER_ACTOR = 'customer:';
+
 const userOf = (actor: string | null | undefined) =>
-  actor && !actor.startsWith(CHANNEL_ACTOR) ? actor : null;
+  actor && !actor.startsWith(CHANNEL_ACTOR) && !actor.startsWith(CUSTOMER_ACTOR) ? actor : null;
 
 export interface TmsEvent {
   orgId: string;

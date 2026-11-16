@@ -1,9 +1,11 @@
+import type { CustomerSignIn } from '@erxes/plugin-sdk';
 import { ORPCError, os } from '@orpc/server';
 import { withOrg } from '#/db/client.ts';
 import type { ApiScope } from '#/db/schema/distribution.ts';
 import { type Caller, memberOf, type Plan } from './caller.ts';
 
-const base = os.$context<{ caller: Caller; plan: Plan }>();
+/** `customer`: the traveller signed in on the website, when it sends their token. */
+const base = os.$context<{ caller: Caller; plan: Plan; customer: CustomerSignIn | null }>();
 
 const allowed = (caller: Caller, plan: Plan, scopes: ApiScope[], change: boolean) => {
   const missing = scopes.find((scope) => !caller.scopes.includes(scope));

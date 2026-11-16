@@ -26,7 +26,11 @@ wrong, revoked or expired key, or a switched-off channel. 403: the key lacks a s
 is off or read-only for the organisation. 404: not on sale to this channel, or no such route.
 409: the seats or the state changed. 503: erxes did not answer; try again shortly.
 
-The document also lists a customer token. TMS ignores it until the customer API is in.
+**Signed-in travellers:** send the traveller's customer token from core as
+`Authorization: Bearer <token>` next to the key. A booking made with it is theirs and shows in
+the customer API below. Without a token, erxes finds or adds the traveller from the contact's
+email or phone. A key can't name a customer itself. A token that isn't valid, or is of another
+organisation, answers 401 `Sign in again`.
 
 | Group      | Route                                                   | Scope                                   | Purpose                                            |
 | ---------- | ------------------------------------------------------- | --------------------------------------- | -------------------------------------------------- |
@@ -76,4 +80,30 @@ Answers never show the office's notes, who in the office made a record, supplier
    passengers' names only, never their documents or birth dates. `POST /bookings/{id}/cancel`
    cancels it and answers with the refund its rules give.
 
-A booking's `price` shows the channel's own commission. Show travellers `total`, not it.
+A booking's `price` shows the channel's own commission. Show travellers `total`, not it. The
+`/bookings/find` answer and the customer API leave the commission and the channel out.
+
+# Customer API
+
+For a traveller signed in on the operator's own website or app. The address is
+`https://<plugin address>/customer`; the document is `/api/openapi/customer.json`, also in core's
+API reference.
+
+**Token:** the traveller signs in with core (`POST /core/v1/customer-auth/sign-in`, in core's
+Customer API) and gets a 15-minute token. Send it as `Authorization: Bearer <token>`. No key is
+needed, so browsers may call it, but only from the sites in `CUSTOMER_APP_ORIGINS` (comma
+separated; `{subdomain}` matches one name, e.g. `https://{subdomain}.tours.example.com`).
+
+A traveller sees only the bookings they made, in their own organisation. Another booking
+answers 404. Answers hide the same office-only fields as the website API, and passengers'
+documents and birth dates.
+
+| Route                              | Purpose                                                            |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `GET /me`                          | Their name and contact, and the travel details TMS keeps           |
+| `GET /bookings`                    | Their bookings, newest first, up to 200                            |
+| `GET /bookings/{number}`           | One booking by its number (any case), with passengers and payments |
+| `POST /bookings/{number}/payments` | Pay the `deposit` or the `balance`, as on the website API          |
+
+**Limits:** per traveller, 600 requests a minute, 120 of them `POST`. Errors are as on the
+website API; 401 means sign in again.

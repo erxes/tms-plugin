@@ -1,3 +1,4 @@
+import type { CustomerSignIn } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -36,7 +37,6 @@ const keyed = (channelId: string, key: string | undefined) =>
   key === undefined ? undefined : `${channelId}:${key}`;
 
 const Order = CreateInput.pick({
-  customerId: true,
   contactName: true,
   contactEmail: true,
   contactPhone: true,
@@ -132,10 +132,12 @@ const releaseHeld = changes('bookings:write')
 
 const orderOf = (
   channelId: string,
+  customer: CustomerSignIn | null,
   order: z.infer<typeof Order> & { departureId: string; holdId?: string; hold?: boolean },
 ) =>
   CreateInput.parse({
     ...order,
+    customerId: customer?.customerId ?? null,
     channelId,
     idempotencyKey: keyed(channelId, order.idempotencyKey),
   });
@@ -158,7 +160,7 @@ const confirmHold = callsCore('bookings:write', 'bookings:confirm')
   })
   .input(Order.extend({ id: Id }))
   .output(PublicBooking)
-  .handler(async ({ input: { id, ...order }, context: { member, channelId } }) => {
+  .handler(async ({ input: { id, ...order }, context: { member, channelId, customer } }) => {
     const before = await withOrg(member.orgId, async (tx) => {
       const hold = await ownHold(tx, channelId, id);
       const taken = await takenBy(tx, hold.id);
@@ -174,7 +176,12 @@ const confirmHold = callsCore('bookings:write', 'bookings:confirm')
 
     if (before.booking) return before.booking;
 
-    const input = orderOf(channelId, { ...order, departureId: before.departureId, holdId: id });
+    const input = orderOf(channelId, customer, {
+      ...order,
+      departureId: before.departureId,
+      holdId: id,
+    });
+
     const people = await resolvePeople(member.orgId, input);
 
     return withOrg(member.orgId, async (tx) => {
@@ -203,8 +210,8 @@ const createOne = callsCore('bookings:write')
     }),
   )
   .output(PublicBooking)
-  .handler(async ({ input, context: { member, channelId } }) => {
-    const order = orderOf(channelId, input);
+  .handler(async ({ input, context: { member, channelId, customer } }) => {
+    const order = orderOf(channelId, customer, input);
     const same = await repeatedBooking(member.orgId, order.idempotencyKey);
 
     if (same) return same;
@@ -239,7 +246,6 @@ const patchOne = callsCore('bookings:write')
   .input(
     Changes.pick({
       id: true,
-      customerId: true,
       contactName: true,
       contactEmail: true,
       contactPhone: true,
