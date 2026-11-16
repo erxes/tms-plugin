@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { type Permission, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent, recordAudit } from '#/db/outbox.ts';
+import type { PayloadOf } from '#/timelines.ts';
 import type { DEPARTURE_STATUSES } from '#/db/schema/catalog.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { bookings, holds } from '#/db/schema/bookings.ts';
@@ -54,12 +55,18 @@ const SUMMARIES = {
   'tms.departure.cancelled': 'Cancelled',
 } as const;
 
-const announce = (
+const placeOf = (departure: DepartureRow) => ({
+  departureId: departure.id,
+  tourId: departure.tourId,
+  startDate: departure.startDate,
+});
+
+const announce = <Type extends keyof typeof SUMMARIES>(
   tx: Tx,
   member: PluginMember,
   departure: DepartureRow,
-  type: keyof typeof SUMMARIES,
-  extra: Record<string, unknown> = {},
+  type: Type,
+  payload: PayloadOf<Type>,
   why = '',
 ) =>
   publishEvent(tx, {
@@ -67,12 +74,7 @@ const announce = (
     type,
     entityType: 'departure',
     entityId: departure.id,
-    payload: {
-      departureId: departure.id,
-      tourId: departure.tourId,
-      startDate: departure.startDate,
-      ...extra,
-    },
+    payload,
     summary: `${SUMMARIES[type]} ${departure.code}${why ? `: ${why}` : ''}`,
     actorUserId: member.userId,
   });
@@ -136,6 +138,7 @@ const start = moveTo(PERMISSIONS.operationManage, 'start', async (tx, member, de
     .where(and(eq(holds.departureId, departure.id), eq(holds.status, 'active')));
   await setStatus(tx, departure.id, 'in_progress');
   await announce(tx, member, departure, 'tms.departure.started', {
+    ...placeOf(departure),
     passengers: (await seatsOf(tx, departure.id)).confirmed,
   });
 });
@@ -147,7 +150,7 @@ const complete = moveTo(PERMISSIONS.operationManage, 'complete', async (tx, memb
     .set({ status: 'completed' })
     .where(and(eq(bookings.departureId, departure.id), eq(bookings.status, 'in_progress')));
   await setStatus(tx, departure.id, 'completed');
-  await announce(tx, member, departure, 'tms.departure.completed');
+  await announce(tx, member, departure, 'tms.departure.completed', placeOf(departure));
 });
 
 /** Cancels the departure with every live booking and hold on it; refunds follow per booking. */
@@ -183,7 +186,7 @@ const cancel = writes(PERMISSIONS.departureCancel)
       member,
       departure,
       'tms.departure.cancelled',
-      { reason: input.reason, bookings: live.length },
+      { ...placeOf(departure), reason: input.reason, bookings: live.length },
       input.reason,
     );
     await recordAudit(tx, {

@@ -71,7 +71,7 @@ const passengerEvent = (
   booking: BookingRow,
   passenger: PassengerRow,
   added: boolean,
-): TmsEvent => {
+): TmsEvent<'tms.booking.passenger_added' | 'tms.booking.passenger_removed'> => {
   const name = `${passenger.firstName} ${passenger.lastName}`.trim();
 
   return {

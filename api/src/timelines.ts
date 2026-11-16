@@ -1,3 +1,4 @@
+import type { DataField } from '@erxes/core-contract';
 import type { Permission } from '#/core.ts';
 
 export const TIMELINES = {
@@ -55,6 +56,140 @@ const EVENTS = [
 
 export type EventType = (typeof EVENTS)[number][0];
 
+const field = <Key extends string>(key: Key, label: string, type: DataField['type'] = 'text') => ({
+  key,
+  label,
+  type,
+});
+
+const TOUR = field('tourId', 'Tour');
+const DEPARTURE = field('departureId', 'Departure');
+const BOOKING = field('bookingId', 'Booking');
+const NUMBER = field('number', 'Booking number');
+const CHANNEL = field('channelId', 'Sales channel');
+const HOLD = field('holdId', 'Hold');
+const RESOURCE = field('resourceId', 'Resource');
+const SUPPLIER = field('supplierId', 'Supplier');
+const TASK = field('taskId', 'Task');
+const CODE = field('code', 'Code');
+const NAME = field('name', 'Name');
+const STATUS = field('status', 'Status');
+const TITLE = field('title', 'Title');
+const RESOURCE_TYPE = field('type', 'Resource type');
+const REASON = field('reason', 'Reason');
+const CURRENCY = field('currency', 'Currency');
+const START = field('startDate', 'Start date', 'date');
+const PASSENGERS = field('passengers', 'Passengers', 'number');
+const TOTAL = field('total', 'Total', 'number');
+const PAID = field('paid', 'Paid', 'number');
+const ACTIVE = field('active', 'Active', 'boolean');
+const CHANGED = field('changed', 'Changed fields', 'list');
+
+const TOUR_FIELDS = [TOUR, CODE, NAME];
+const DEPARTURE_FIELDS = [DEPARTURE, TOUR, START];
+
+const PASSENGER_FIELDS = [
+  BOOKING,
+  field('passengerId', 'Passenger'),
+  field('customerId', 'Passenger customer'),
+  DEPARTURE,
+];
+
+const HOLD_FIELDS = [HOLD, DEPARTURE, CHANNEL, field('seats', 'Seats', 'number')];
+const SUPPLIER_FIELDS = [SUPPLIER, field('companyId', 'Company'), STATUS];
+
+const LISTING_FIELDS = [
+  field('listingId', 'Listing'),
+  CHANNEL,
+  TOUR,
+  DEPARTURE,
+  field('externalProductId', 'Channel product'),
+];
+
+const EVENT_FIELDS = {
+  'tms.tour.created': [...TOUR_FIELDS, STATUS, CHANGED],
+  'tms.tour.updated': [...TOUR_FIELDS, STATUS, CHANGED],
+  'tms.tour.published': TOUR_FIELDS,
+  'tms.departure.created': [...DEPARTURE_FIELDS, field('capacity', 'Seats', 'number')],
+  'tms.departure.updated': [
+    DEPARTURE,
+    TOUR,
+    field('from.startDate', 'Old start date', 'date'),
+    field('from.endDate', 'Old end date', 'date'),
+    field('to.startDate', 'New start date', 'date'),
+    field('to.endDate', 'New end date', 'date'),
+    field('rescheduled', 'Rescheduled', 'boolean'),
+    field('movedAssignments', 'Moved assignments', 'number'),
+  ],
+  'tms.departure.capacity_changed': [
+    DEPARTURE,
+    field('from', 'Old seats', 'number'),
+    field('to', 'New seats', 'number'),
+  ],
+  'tms.departure.cancelled': [
+    ...DEPARTURE_FIELDS,
+    REASON,
+    field('bookings', 'Cancelled bookings', 'number'),
+  ],
+  'tms.departure.started': [...DEPARTURE_FIELDS, PASSENGERS],
+  'tms.departure.completed': DEPARTURE_FIELDS,
+  'tms.booking.created': [BOOKING, NUMBER, TOUR, DEPARTURE, CHANNEL, PASSENGERS, TOTAL, CURRENCY],
+  'tms.booking.updated': [BOOKING, NUMBER, CHANGED],
+  'tms.booking.moved': [
+    BOOKING,
+    NUMBER,
+    field('fromDepartureId', 'Old departure'),
+    field('toDepartureId', 'New departure'),
+  ],
+  'tms.booking.confirmed': [BOOKING, NUMBER, DEPARTURE, PASSENGERS, TOTAL, CURRENCY],
+  'tms.booking.cancelled': [
+    BOOKING,
+    NUMBER,
+    DEPARTURE,
+    REASON,
+    PAID,
+    field('refundPercent', 'Refund %', 'number'),
+  ],
+  'tms.booking.reinstated': [BOOKING, NUMBER, DEPARTURE, CHANNEL, PASSENGERS],
+  'tms.booking.paid': [BOOKING, NUMBER, PAID, CURRENCY],
+  'tms.booking.passenger_added': PASSENGER_FIELDS,
+  'tms.booking.passenger_removed': PASSENGER_FIELDS,
+  'tms.hold.created': [...HOLD_FIELDS, field('expiresAt', 'Expires', 'date')],
+  'tms.hold.released': [...HOLD_FIELDS, field('lapsed', 'Lapsed', 'boolean')],
+  'tms.resource.created': [RESOURCE, RESOURCE_TYPE, NAME],
+  'tms.resource.updated': [RESOURCE, RESOURCE_TYPE, NAME, CHANGED],
+  'tms.resource.assigned': [
+    field('assignmentId', 'Assignment'),
+    DEPARTURE,
+    RESOURCE,
+    RESOURCE_TYPE,
+    field('userId', 'Staff member', 'member'),
+  ],
+  'tms.task.assigned': [TASK, DEPARTURE, TITLE, field('assigneeUserId', 'Assignee', 'member')],
+  'tms.task.completed': [TASK, DEPARTURE, TITLE, field('kind', 'Task type')],
+  'tms.cost.actual_recorded': [
+    field('costId', 'Cost'),
+    DEPARTURE,
+    field('category', 'Category'),
+    field('planned', 'Planned', 'number'),
+    field('actual', 'Actual', 'number'),
+  ],
+  'tms.supplier.created': SUPPLIER_FIELDS,
+  'tms.supplier.updated': SUPPLIER_FIELDS,
+  'tms.supplier.status_changed': SUPPLIER_FIELDS,
+  'tms.channel.created': [CHANNEL, NAME, ACTIVE],
+  'tms.channel.updated': [CHANNEL, NAME, ACTIVE, CHANGED],
+  'tms.listing.published': LISTING_FIELDS,
+  'tms.listing.unpublished': LISTING_FIELDS,
+} satisfies Record<EventType, DataField[]>;
+
+type Top<Key extends string> = Key extends `${infer Head}.${string}` ? Head : Key;
+
+export type PayloadOf<Type extends EventType> = Record<
+  Top<(typeof EVENT_FIELDS)[Type][number]['key']>,
+  unknown
+>;
+
 const subjectOf = (type: EventType) => {
   if (type.startsWith('tms.booking.')) return 'customer' as const;
 
@@ -67,6 +202,11 @@ export const TIMELINE_MANIFEST = {
     label: timeline.label,
     permission: timeline.permission,
   })),
-  events: EVENTS.map(([type, label]) => ({ type, label, subject: subjectOf(type) })),
+  events: EVENTS.map(([type, label]) => ({
+    type,
+    label,
+    subject: subjectOf(type),
+    fields: EVENT_FIELDS[type],
+  })),
   activityTypes: EVENTS.map(([type, label, icon, color]) => ({ type, label, icon, color })),
 };
