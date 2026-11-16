@@ -3983,31 +3983,11 @@
                           "id": {
                             "type": "string"
                           },
-                          "createdAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "x-native-type": "date"
-                          },
-                          "updatedAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "x-native-type": "date"
-                          },
-                          "bookingId": {
+                          "firstName": {
                             "type": "string"
                           },
-                          "departureId": {
+                          "lastName": {
                             "type": "string"
-                          },
-                          "customerId": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           },
                           "passengerType": {
                             "enum": [
@@ -4016,108 +3996,13 @@
                               "infant"
                             ],
                             "type": "string"
-                          },
-                          "singleRoom": {
-                            "type": "boolean"
-                          },
-                          "specialRequirements": {
-                            "type": "string"
-                          },
-                          "attendance": {
-                            "enum": [
-                              "expected",
-                              "checked_in",
-                              "no_show"
-                            ],
-                            "type": "string"
-                          },
-                          "checkedInAt": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "date-time",
-                                "x-native-type": "date"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "firstName": {
-                            "type": "string"
-                          },
-                          "lastName": {
-                            "type": "string"
-                          },
-                          "birthDate": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "nationality": {
-                            "type": "string"
-                          },
-                          "documentType": {
-                            "type": "string"
-                          },
-                          "documentNumber": {
-                            "type": "string"
-                          },
-                          "documentExpiry": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "emergencyContact": {
-                            "type": "string"
-                          },
-                          "dietaryRequirements": {
-                            "type": "string"
-                          },
-                          "email": {
-                            "type": "string"
-                          },
-                          "phone": {
-                            "type": "string"
-                          },
-                          "personalHidden": {
-                            "type": "boolean"
                           }
                         },
                         "required": [
                           "id",
-                          "createdAt",
-                          "updatedAt",
-                          "bookingId",
-                          "departureId",
-                          "customerId",
-                          "passengerType",
-                          "singleRoom",
-                          "specialRequirements",
-                          "attendance",
-                          "checkedInAt",
                           "firstName",
                           "lastName",
-                          "birthDate",
-                          "nationality",
-                          "documentType",
-                          "documentNumber",
-                          "documentExpiry",
-                          "emergencyContact",
-                          "dietaryRequirements",
-                          "email",
-                          "phone",
-                          "personalHidden"
+                          "passengerType"
                         ]
                       }
                     },
@@ -4230,7 +4115,7 @@
     "/public/v1/bookings/{id}/payments": {
       "post": {
         "operationId": "bookings.pay",
-        "summary": "Pay what is left, or the deposit, online; while an invoice is open, the same one",
+        "summary": "Pay what is left, or the deposit, online; one invoice is open at a time, and asking again returns it",
         "tags": [
           "Payments"
         ],

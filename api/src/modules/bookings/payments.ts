@@ -30,19 +30,18 @@ export const PaymentRequest = createSelectSchema(payments)
     links: z.array(z.object({ name: z.string(), logo: z.string().nullable(), link: z.string() })),
   });
 
-export const bookingToPay = async (orgOf: string, bookingId: string) =>
-  withOrg(orgOf, async (tx) => {
-    const booking = await lockBooking(tx, bookingId);
+export const loadToPay = async (tx: Tx, bookingId: string) => {
+  const booking = await lockBooking(tx, bookingId);
 
-    if (booking.status === 'cancelled') throw conflict('This booking is cancelled');
+  if (booking.status === 'cancelled') throw conflict('This booking is cancelled');
 
-    const [tour] = await tx
-      .select({ name: tours.name, productId: tours.productId })
-      .from(tours)
-      .where(eq(tours.id, booking.tourId));
+  const [tour] = await tx
+    .select({ name: tours.name, productId: tours.productId })
+    .from(tours)
+    .where(eq(tours.id, booking.tourId));
 
-    return { booking, tour };
-  });
+  return { booking, tour };
+};
 
 const LINE_NAME_MAX = 200;
 
@@ -98,31 +97,35 @@ const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: st
 };
 
 /** Brings the stored payment in line with core's invoice. */
+export const syncInvoiceIn = async (
+  tx: Tx,
+  orgOf: string,
+  invoice: Invoice,
+  actorUserId: string | null,
+) => {
+  const [payment] = await tx
+    .update(payments)
+    .set({
+      status: invoice.status,
+      paidAmount:
+        invoice.status === 'paid' || invoice.status === 'refunded' ? (invoice.paidAmount ?? 0) : 0,
+      refundedAmount: invoice.refundedAmount,
+    })
+    .where(eq(payments.invoiceId, invoice.id))
+    .returning(columns);
+
+  if (payment) await totalUp(tx, orgOf, payment.bookingId, actorUserId);
+
+  return payment;
+};
+
 export const syncInvoice = async (
   orgOf: string,
   invoice: Invoice,
   actorUserId: string | null = null,
-) =>
-  withOrg(orgOf, async (tx) => {
-    const [payment] = await tx
-      .update(payments)
-      .set({
-        status: invoice.status,
-        paidAmount:
-          invoice.status === 'paid' || invoice.status === 'refunded'
-            ? (invoice.paidAmount ?? 0)
-            : 0,
-        refundedAmount: invoice.refundedAmount,
-      })
-      .where(eq(payments.invoiceId, invoice.id))
-      .returning(columns);
+) => withOrg(orgOf, (tx) => syncInvoiceIn(tx, orgOf, invoice, actorUserId));
 
-    if (payment) await totalUp(tx, orgOf, payment.bookingId, actorUserId);
-
-    return payment;
-  });
-
-type ToPay = Awaited<ReturnType<typeof bookingToPay>>;
+type ToPay = Awaited<ReturnType<typeof loadToPay>>;
 
 export const dueOf = (booking: ToPay['booking']) =>
   booking.totalAmount - booking.paidAmount + booking.refundedAmount;
@@ -133,6 +136,7 @@ type InvoiceExtras = Pick<
 >;
 
 export const invoiceFor = async (
+  tx: Tx,
   member: Pick<PluginMember, 'orgId' | 'userId'>,
   booking: ToPay['booking'],
   tour: ToPay['tour'],
@@ -150,28 +154,21 @@ export const invoiceFor = async (
     ...extras,
   });
 
-  const payment = await withOrg(member.orgId, async (tx) => {
-    await tx
-      .insert(payments)
-      .values({
-        orgId: member.orgId,
-        bookingId: booking.id,
-        invoiceId: invoice.id,
-        amount,
-        createdBy: member.userId,
-      })
-      .onConflictDoNothing();
+  await tx
+    .insert(payments)
+    .values({
+      orgId: member.orgId,
+      bookingId: booking.id,
+      invoiceId: invoice.id,
+      amount,
+      createdBy: member.userId,
+    })
+    .onConflictDoNothing();
 
-    const [saved] = await tx
-      .select(columns)
-      .from(payments)
-      .where(eq(payments.invoiceId, invoice.id));
-
-    return found(saved, 'The payment was not saved');
-  });
+  const [saved] = await tx.select(columns).from(payments).where(eq(payments.invoiceId, invoice.id));
 
   return {
-    ...payment,
+    ...found(saved, 'The payment was not saved'),
     qrImage: invoice.payment.qrImage,
     shortUrl: invoice.payment.shortUrl,
     links: invoice.payment.links,
@@ -195,20 +192,22 @@ const request = callsCore(PERMISSIONS.paymentManage)
     ),
   )
   .output(PaymentRequest)
-  .handler(async ({ input, context: { member } }) => {
-    const { booking, tour } = await bookingToPay(member.orgId, input.bookingId);
-    const due = dueOf(booking);
-    const amount = input.amount ?? due;
+  .handler(async ({ input, context: { member } }) =>
+    withOrg(member.orgId, async (tx) => {
+      const { booking, tour } = await loadToPay(tx, input.bookingId);
+      const due = dueOf(booking);
+      const amount = input.amount ?? due;
 
-    if (amount < 1 || amount > due)
-      throw conflict(`Up to ${Math.max(due, 0)} is left to pay`, { due });
+      if (amount < 1 || amount > due)
+        throw conflict(`Up to ${Math.max(due, 0)} is left to pay`, { due });
 
-    return invoiceFor(member, booking, tour, amount, {
-      expiresInMinutes: input.expiresInMinutes,
-      taxBuyer: taxBuyerOf(input),
-      taxReceipt: input.taxReceipt,
-    });
-  });
+      return invoiceFor(tx, member, booking, tour, amount, {
+        expiresInMinutes: input.expiresInMinutes,
+        taxBuyer: taxBuyerOf(input),
+        taxReceipt: input.taxReceipt,
+      });
+    }),
+  );
 
 /** Gives money back through core: all that is left of the payment unless `amount`. */
 const refund = callsCore(PERMISSIONS.paymentManage)

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { EbarimtReceipt, Invoice, InvoiceLineInput, TaxBuyer } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 import { ebarimtState, putReceipt } from './fake-ebarimt.ts';
-import { later, now } from './fake-rows.ts';
+import { now } from './fake-rows.ts';
 
 const invoicesByOrg = new Map<string, Invoice[]>();
 
@@ -28,6 +28,7 @@ interface NewInvoice {
   taxBuyer?: TaxBuyer;
   taxReceipt?: boolean;
   dedupeKey?: string;
+  expiresInMinutes?: number;
 }
 
 const deduped = new Map<string, Invoice>();
@@ -71,7 +72,7 @@ export const paymentsOf = (orgId: string) => {
         taxReceipt: input.taxReceipt ?? true,
         paidAmount: null,
         refundedAmount: 0,
-        expiresAt: later(),
+        expiresAt: new Date(Date.now() + (input.expiresInMinutes ?? 30) * 60_000).toISOString(),
         paidAt: null,
         createdAt: now(),
         gatewayKind: 'test',
@@ -81,6 +82,15 @@ export const paymentsOf = (orgId: string) => {
       invoices.push(invoice);
 
       if (input.dedupeKey) deduped.set(`${orgId}:${input.dedupeKey}`, invoice);
+
+      return invoice;
+    },
+    cancelInvoice: async ({ id }: { id: string }) => {
+      const invoice = invoices.find((row) => row.id === id);
+
+      if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
+
+      if (invoice.status === 'pending') invoice.status = 'cancelled';
 
       return invoice;
     },

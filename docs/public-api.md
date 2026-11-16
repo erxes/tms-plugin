@@ -17,7 +17,8 @@ browser or app code.
 - Revoke a key, or switch its channel off, and it stops at once. A key may also expire.
 
 **Limits:** per key, 600 requests a minute, of which 120 may be `POST` or `PATCH`, and 60
-may be look-ups or payments. Past it, the answer is 429 `RATE_LIMITED`.
+may be `POST /bookings/find`. Past it, the answer is 429 `RATE_LIMITED`. Paying has no limit
+of its own, so guessed look-ups never stop travellers paying.
 
 **Errors** of a known route carry `code` and `message`. 400: bad input. 401: no key, a
 wrong, revoked or expired key, or a switched-off channel. 403: the key lacks a scope, or Tours
@@ -59,9 +60,14 @@ Answers never show the office's notes, who in the office made a record, supplier
    `POST /bookings` holds and books in one call.
 3. `POST /bookings/{id}/payments` with `part`: `deposit` or `balance` (the default). The
    answer has `qrImage`, `shortUrl` and bank app `links`, from the payment gateway set up in
-   erxes. While that invoice is open, asking again returns the same one; once it is paid or
-   lapsed, the next call makes a new one. 409 when nothing is left to pay or the booking is
-   cancelled.
-4. A traveller looks up a booking with `POST /bookings/find`, `number` and `email`. A wrong
-   pair and a booking of another channel both answer 404. `POST /bookings/{id}/cancel`
+   erxes. A booking has one open invoice at a time. Asking again for the same part returns
+   it while it has more than 5 minutes left. Asking for another part, or after the deposit
+   changed, cancels it and makes a new one, so a traveller can never pay more than the
+   booking costs. Each call first checks erxes for invoices paid since. 409 when nothing is
+   left to pay or the booking is cancelled.
+4. A traveller looks up a booking with `POST /bookings/find`, `number` (any case) and
+   `email`. A wrong pair and a booking of another channel both answer 404. The answer shows
+   passengers' names only, never their documents or birth dates. `POST /bookings/{id}/cancel`
    cancels it and answers with the refund its rules give.
+
+A booking's `price` shows the channel's own commission. Show travellers `total`, not it.

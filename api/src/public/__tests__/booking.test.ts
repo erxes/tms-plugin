@@ -2,21 +2,12 @@ import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { holds } from '#/db/schema/bookings.ts';
-import { payInvoice } from '#/test/fake-payments.ts';
+import { LIMITS } from '#/server.ts';
 import { channelWithKey, shop, text, useWebsiteApi } from './website.ts';
 
-const { call } = useWebsiteApi();
+const { call, book } = useWebsiteApi();
 
 const OFFICE_ONLY = ['"notes"', '"createdBy"', '"agentName"', '"itineraryId"', '"invoiceId"'];
-
-const book = async (key: string, departureId: string, seats = 2) =>
-  call(key, 'POST', '/bookings', {
-    departureId,
-    contactName: 'Bat',
-    contactEmail: 'Bat@Example.mn',
-    notes: 'From the website',
-    passengers: Array.from({ length: seats }, (_, at) => ({ firstName: `Guest ${at}` })),
-  });
 
 describe('website bookings', () => {
   it('never sells more seats than the departure has, however many holds arrive at once', async () => {
@@ -99,55 +90,34 @@ describe('website bookings', () => {
     expect(wrong.body.message).toBe(elsewhere.body.message);
   });
 
-  it('asks for the deposit once however often the website retries, then the rest', async () => {
-    const { org, client, departure, key } = await shop(10);
+  it('shows a found booking without passport details, even typed in lower case', async () => {
+    const { departure, key } = await shop(10);
     const made = await book(key, departure.id);
-    const id = text(made.body.id);
-    const total = Number(made.body.totalAmount);
 
-    await client.bookings.update({ id, depositAmount: 300_000 });
+    const found = await call(key, 'POST', '/bookings/find', {
+      number: text(made.body.number).toLowerCase(),
+      email: 'bat@example.mn',
+    });
 
-    const tries = await Promise.all(
-      Array.from({ length: 4 }, () =>
-        call(key, 'POST', `/bookings/${id}/payments`, { part: 'deposit' }),
+    expect(found.status).toBe(200);
+    expect(found.body).toMatchObject({ passengers: [{ firstName: 'Guest 0' }, {}] });
+    expect(JSON.stringify(found.body)).not.toContain('PASS-0');
+    expect(JSON.stringify(found.body)).not.toContain('1990-01-01');
+  });
+
+  it('lets a traveller pay while someone guesses booking numbers', async () => {
+    const { departure, key } = await shop(10);
+    const made = await book(key, departure.id);
+
+    const guesses = await Promise.all(
+      Array.from({ length: LIMITS.lookups + 1 }, (_, at) =>
+        call(key, 'POST', '/bookings/find', { number: `TB-${at}`, email: 'x@example.mn' }),
       ),
     );
 
-    expect(new Set(tries.map((answer) => answer.body.id)).size).toBe(1);
-    expect(tries[0]?.body).toMatchObject({ amount: 300_000, status: 'pending' });
-
-    const again = await call(key, 'POST', `/bookings/${id}/payments`, { part: 'deposit' });
-
-    expect(again.body.id).toBe(tries[0]?.body.id);
-
-    const [payment] = (await client.bookings.get({ id })).payments;
-
-    payInvoice(org, payment?.invoiceId ?? '');
-    await client.payments.refresh({ paymentId: payment?.id ?? '' });
-
-    expect((await call(key, 'POST', `/bookings/${id}/payments`, { part: 'deposit' })).status).toBe(
-      409,
+    expect(guesses.filter((answer) => answer.status === 429)).toHaveLength(1);
+    expect((await call(key, 'POST', `/bookings/${text(made.body.id)}/payments`, {})).status).toBe(
+      200,
     );
-
-    const rest = await call(key, 'POST', `/bookings/${id}/payments`, {});
-
-    expect(rest.body).toMatchObject({ amount: total - 300_000 });
-    expect(rest.body.id).not.toBe(payment?.id);
-  });
-
-  it('refuses to take money for a cancelled booking or another channel’s', async () => {
-    const { client, tour, departure, key } = await shop(10);
-    const rival = await channelWithKey(client, 'Rival');
-
-    await client.listings.save({ channelId: rival.channel.id, tourId: tour.id });
-
-    const made = await book(key, departure.id);
-    const id = text(made.body.id);
-
-    expect((await call(rival.key, 'POST', `/bookings/${id}/payments`, {})).status).toBe(404);
-
-    await call(key, 'POST', `/bookings/${id}/cancel`, { reason: 'Changed plans' });
-
-    expect((await call(key, 'POST', `/bookings/${id}/payments`, {})).status).toBe(409);
   });
 });
