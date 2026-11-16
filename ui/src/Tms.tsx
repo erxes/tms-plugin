@@ -19,7 +19,7 @@ import {
 import { type ComponentType, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
-import { type Action, AccessGuard, useAccess } from '~/lib/access.tsx';
+import { type Action, AccessFailed, AccessGuard, useAccess } from '~/lib/access.tsx';
 import {
   BOOKING,
   CHANNEL,
@@ -50,7 +50,7 @@ const NAV = [
   { name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' },
 ] as const satisfies { name: string; path: string; icon: ComponentType; action: Action }[];
 
-const recordPage = (contentType: RecordType, action: Action) => {
+const recordPage = (contentType: RecordType, name: string, action: Action) => {
   const Component = () => (
     <RecordPage
       contentType={contentType}
@@ -59,58 +59,67 @@ const recordPage = (contentType: RecordType, action: Action) => {
     />
   );
 
-  return { path: `${LIST_PATHS[contentType]}/:id`, action, Component };
+  return { path: `${LIST_PATHS[contentType]}/:id`, name, action, Component };
 };
 
-const ROUTES: { path: string; action: Action; Component: ComponentType }[] = [
-  recordPage(BOOKING, 'tms.booking.view'),
-  recordPage(DEPARTURE, 'tms.tour.view'),
-  recordPage(TOUR, 'tms.tour.view'),
-  recordPage(SUPPLIER, 'tms.tour.view'),
-  recordPage(RESOURCE, 'tms.tour.view'),
-  recordPage(CHANNEL, 'tms.tour.view'),
+const ROUTES: { path: string; name: string; action: Action; Component: ComponentType }[] = [
+  recordPage(BOOKING, 'Bookings', 'tms.booking.view'),
+  recordPage(DEPARTURE, 'Departures', 'tms.tour.view'),
+  recordPage(TOUR, 'Tours', 'tms.tour.view'),
+  recordPage(SUPPLIER, 'Suppliers', 'tms.tour.view'),
+  recordPage(RESOURCE, 'Resources', 'tms.tour.view'),
+  recordPage(CHANNEL, 'Channels', 'tms.tour.view'),
   {
     path: 'overview',
+    name: 'Overview',
     action: 'tms.tour.view',
     Component: page(() => import('@/overview/OverviewPage.tsx'), 'OverviewPage'),
   },
   {
     path: 'tours',
+    name: 'Tours',
     action: 'tms.tour.view',
     Component: page(() => import('@/tours/ToursPage.tsx'), 'ToursPage'),
   },
   {
     path: 'departures',
+    name: 'Departures',
     action: 'tms.tour.view',
     Component: page(() => import('@/departures/DeparturesPage.tsx'), 'DeparturesPage'),
   },
   {
     path: 'bookings',
+    name: 'Bookings',
     action: 'tms.booking.view',
     Component: page(() => import('@/bookings/BookingsPage.tsx'), 'BookingsPage'),
   },
   {
     path: 'resources',
+    name: 'Resources',
     action: 'tms.tour.view',
     Component: page(() => import('@/resources/ResourcesPage.tsx'), 'ResourcesPage'),
   },
   {
     path: 'suppliers',
+    name: 'Suppliers',
     action: 'tms.tour.view',
     Component: page(() => import('@/suppliers/SuppliersPage.tsx'), 'SuppliersPage'),
   },
   {
     path: 'channels',
+    name: 'Channels',
     action: 'tms.tour.view',
     Component: page(() => import('@/channels/ChannelsPage.tsx'), 'ChannelsPage'),
   },
   {
     path: 'reports',
+    name: 'Reports',
     action: 'tms.cost.view',
     Component: page(() => import('@/reports/ReportsPage.tsx'), 'ReportsPage'),
   },
   {
     path: 'settings',
+    name: 'Settings',
     action: 'tms.settings.manage',
     Component: page(() => import('@/settings/SettingsPage.tsx'), 'SettingsPage'),
   },
@@ -124,13 +133,13 @@ const Loading = () => (
 
 const TmsSidebar = () => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
+  const { can, failed } = useAccess();
 
   return (
     <Sidebar.Group>
       <Sidebar.GroupContent>
         <Sidebar.Menu>
-          {NAV.filter((item) => can(item.action)).map(({ path, name, icon }) => (
+          {NAV.filter((item) => failed !== null || can(item.action)).map(({ path, name, icon }) => (
             <NavigationMenuLinkItem key={path} to={`/tms/${path}`} icon={icon} name={t(name)} />
           ))}
         </Sidebar.Menu>
@@ -142,22 +151,26 @@ const TmsSidebar = () => {
 /** The page module web renders under `/tms/*` (loaded as `tms_ui/tms`). */
 export const Tms = () => {
   const { t } = useTranslation('tms');
-  const { can, loading } = useAccess();
-  const home = NAV.find((item) => can(item.action))?.path ?? 'overview';
+  const { can, failed, loading } = useAccess();
+  const first = NAV.find((item) => can(item.action));
+  const home = first?.path ?? 'overview';
+  const wayOut = first && { to: `/tms/${first.path}`, name: t(first.name) };
 
   return (
     <AppLayout id="tms" title={t('Tours')} sidebar={<TmsSidebar />}>
       {loading ? (
         <Loading />
+      ) : failed ? (
+        <AccessFailed />
       ) : (
         <Suspense fallback={<Loading />}>
           <Routes>
-            {ROUTES.map(({ path, action, Component }) => (
+            {ROUTES.map(({ path, name, action, Component }) => (
               <Route
                 key={path}
                 path={path}
                 element={
-                  <AccessGuard action={action}>
+                  <AccessGuard action={action} page={t(name)} wayOut={wayOut}>
                     <Component />
                   </AccessGuard>
                 }
