@@ -131,6 +131,7 @@ const VersionActions = ({ version }: { version: Version }) => {
   const { t } = useTranslation('tms');
   const after = useAfterChange([orpc.itineraries.key(), orpc.tours.key()]);
   const publish = useMutation(orpc.itineraries.publish.mutationOptions(after));
+
   const remove = useMutation(
     orpc.itineraries.removeDraft.mutationOptions(
       useAfterChange([orpc.itineraries.list.key(), orpc.tours.key()]),
