@@ -1,6 +1,6 @@
 import type { Invoice } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { eq, getTableColumns, sum } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, sum } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { core, PERMISSIONS } from '#/core.ts';
@@ -28,6 +28,7 @@ export const PaymentRequest = createSelectSchema(payments)
     qrImage: z.string().nullable(),
     shortUrl: z.string().nullable(),
     links: z.array(z.object({ name: z.string(), logo: z.string().nullable(), link: z.string() })),
+    expiresAt: z.string(),
   });
 
 export const loadToPay = async (tx: Tx, bookingId: string) => {
@@ -97,7 +98,7 @@ const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: st
 };
 
 /** Brings the stored payment in line with core's invoice. */
-export const syncInvoiceIn = async (
+const syncInvoiceIn = async (
   tx: Tx,
   orgOf: string,
   invoice: Invoice,
@@ -111,7 +112,12 @@ export const syncInvoiceIn = async (
         invoice.status === 'paid' || invoice.status === 'refunded' ? (invoice.paidAmount ?? 0) : 0,
       refundedAmount: invoice.refundedAmount,
     })
-    .where(eq(payments.invoiceId, invoice.id))
+    .where(
+      and(
+        eq(payments.invoiceId, invoice.id),
+        invoice.status === 'pending' ? eq(payments.status, 'pending') : undefined,
+      ),
+    )
     .returning(columns);
 
   if (payment) await totalUp(tx, orgOf, payment.bookingId, actorUserId);
@@ -136,7 +142,6 @@ type InvoiceExtras = Pick<
 >;
 
 export const invoiceFor = async (
-  tx: Tx,
   member: Pick<PluginMember, 'orgId' | 'userId'>,
   booking: ToPay['booking'],
   tour: ToPay['tour'],
@@ -154,25 +159,54 @@ export const invoiceFor = async (
     ...extras,
   });
 
-  await tx
-    .insert(payments)
-    .values({
-      orgId: member.orgId,
-      bookingId: booking.id,
-      invoiceId: invoice.id,
-      amount,
-      createdBy: member.userId,
-    })
-    .onConflictDoNothing();
+  const saved = await withOrg(member.orgId, async (tx) => {
+    await tx
+      .insert(payments)
+      .values({
+        orgId: member.orgId,
+        bookingId: booking.id,
+        invoiceId: invoice.id,
+        amount: invoice.amount,
+        createdBy: member.userId,
+      })
+      .onConflictDoNothing();
 
-  const [saved] = await tx.select(columns).from(payments).where(eq(payments.invoiceId, invoice.id));
+    const [row] = await tx.select(columns).from(payments).where(eq(payments.invoiceId, invoice.id));
 
-  return {
-    ...found(saved, 'The payment was not saved'),
-    qrImage: invoice.payment.qrImage,
-    shortUrl: invoice.payment.shortUrl,
-    links: invoice.payment.links,
-  };
+    return found(row, 'The payment was not saved');
+  });
+
+  return shownWith(saved, invoice);
+};
+
+export const shownWith = <T>(payment: T, invoice: Pick<Invoice, 'payment' | 'expiresAt'>) => ({
+  ...payment,
+  qrImage: invoice.payment.qrImage,
+  shortUrl: invoice.payment.shortUrl,
+  links: invoice.payment.links,
+  expiresAt: invoice.expiresAt,
+});
+
+export const pendingOf = async (orgOf: string, bookingId: string) => {
+  const rows = await withOrg(orgOf, (tx) =>
+    tx
+      .select(columns)
+      .from(payments)
+      .where(and(eq(payments.bookingId, bookingId), eq(payments.status, 'pending')))
+      .orderBy(desc(payments.createdAt)),
+  );
+
+  const invoices = await Promise.all(
+    rows.map(async (row) => core.forOrg(orgOf).payments.getInvoice({ id: row.invoiceId })),
+  );
+
+  await Promise.all(invoices.map(async (invoice) => syncInvoice(orgOf, invoice)));
+
+  return rows.flatMap((row, at) => {
+    const invoice = invoices[at];
+
+    return invoice?.status === 'pending' ? [{ payment: row, invoice }] : [];
+  });
 };
 
 /** An invoice through core for what is left to pay, or for `amount`; its tax receipt is for the company or person named, a person by default, or none with `taxReceipt: false`. */
@@ -192,22 +226,24 @@ const request = callsCore(PERMISSIONS.paymentManage)
     ),
   )
   .output(PaymentRequest)
-  .handler(async ({ input, context: { member } }) =>
-    withOrg(member.orgId, async (tx) => {
-      const { booking, tour } = await loadToPay(tx, input.bookingId);
-      const due = dueOf(booking);
-      const amount = input.amount ?? due;
+  .handler(async ({ input, context: { member } }) => {
+    const open = await pendingOf(member.orgId, input.bookingId);
+    const { booking, tour } = await withOrg(member.orgId, (tx) => loadToPay(tx, input.bookingId));
+    const due = dueOf(booking) - open.reduce((total, { payment }) => total + payment.amount, 0);
+    const amount = input.amount ?? due;
 
-      if (amount < 1 || amount > due)
-        throw conflict(`Up to ${Math.max(due, 0)} is left to pay`, { due });
-
-      return invoiceFor(tx, member, booking, tour, amount, {
-        expiresInMinutes: input.expiresInMinutes,
-        taxBuyer: taxBuyerOf(input),
-        taxReceipt: input.taxReceipt,
+    if (amount < 1 || amount > due) {
+      throw conflict(`Up to ${Math.max(due, 0)} is left to pay, after the open invoices`, {
+        due: Math.max(due, 0),
       });
-    }),
-  );
+    }
+
+    return invoiceFor(member, booking, tour, amount, {
+      expiresInMinutes: input.expiresInMinutes,
+      taxBuyer: taxBuyerOf(input),
+      taxReceipt: input.taxReceipt,
+    });
+  });
 
 /** Gives money back through core: all that is left of the payment unless `amount`. */
 const refund = callsCore(PERMISSIONS.paymentManage)

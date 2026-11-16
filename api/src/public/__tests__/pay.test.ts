@@ -34,22 +34,41 @@ describe('website payments', () => {
     expect(open()).toHaveLength(1);
   });
 
-  it('keeps one invoice open, so a traveller can never pay more than the booking costs', async () => {
-    const { org, pay, open, total } = await booked();
+  it('never lets open invoices add up to more than the booking costs', async () => {
+    const { org, client, id, pay, open, total } = await booked();
 
     await pay('deposit');
 
     const rest = await pay('balance');
 
-    expect(rest.body).toMatchObject({ amount: total });
-    expect(open()).toHaveLength(1);
+    expect(rest.body).toMatchObject({ amount: total - 300_000 });
+    expect((await pay('balance')).body.id).toBe(rest.body.id);
+    await expect(client.payments.request({ bookingId: id })).rejects.toMatchObject({
+      status: 409,
+    });
 
-    const [only] = open();
+    const all = open();
 
-    payInvoice(org, only?.id ?? '');
+    expect(all.reduce((sum, invoice) => sum + invoice.amount, 0)).toBe(total);
+
+    for (const invoice of all) payInvoice(org, invoice.id);
 
     expect((await pay('deposit')).status).toBe(409);
     expect((await pay('balance')).status).toBe(409);
+    expect((await client.bookings.get({ id })).paidAmount).toBe(total);
+  });
+
+  it('lets the office ask only for what the website’s open invoice leaves', async () => {
+    const { client, id, pay, total } = await booked();
+
+    await pay('deposit');
+
+    await expect(client.payments.request({ bookingId: id, amount: total })).rejects.toMatchObject({
+      status: 409,
+    });
+    await expect(client.payments.request({ bookingId: id })).resolves.toMatchObject({
+      amount: total - 300_000,
+    });
   });
 
   it('asks only for the rest once the deposit is paid, before TMS has heard of it', async () => {

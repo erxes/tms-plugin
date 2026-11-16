@@ -40,7 +40,7 @@ export const paymentsOf = (orgId: string) => {
     createInvoice: async (input: NewInvoice) => {
       const same = input.dedupeKey && deduped.get(`${orgId}:${input.dedupeKey}`);
 
-      if (same) return same;
+      if (same) return structuredClone(same);
 
       const lines = (input.lines ?? []).map((line) => ({
         productId: line.productId ?? null,
@@ -83,23 +83,14 @@ export const paymentsOf = (orgId: string) => {
 
       if (input.dedupeKey) deduped.set(`${orgId}:${input.dedupeKey}`, invoice);
 
-      return invoice;
-    },
-    cancelInvoice: async ({ id }: { id: string }) => {
-      const invoice = invoices.find((row) => row.id === id);
-
-      if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
-
-      if (invoice.status === 'pending') invoice.status = 'cancelled';
-
-      return invoice;
+      return structuredClone(invoice);
     },
     getInvoice: async ({ id }: { id: string }) => {
       const invoice = invoices.find((row) => row.id === id);
 
       if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
 
-      return invoice;
+      return structuredClone(invoice);
     },
   };
 };

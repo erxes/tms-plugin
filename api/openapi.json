@@ -9665,6 +9665,9 @@
                           "link"
                         ]
                       }
+                    },
+                    "expiresAt": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -9680,7 +9683,8 @@
                     "createdBy",
                     "qrImage",
                     "shortUrl",
-                    "links"
+                    "links",
+                    "expiresAt"
                   ]
                 }
               }

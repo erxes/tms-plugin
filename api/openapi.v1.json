@@ -4115,7 +4115,7 @@
     "/public/v1/bookings/{id}/payments": {
       "post": {
         "operationId": "bookings.pay",
-        "summary": "Pay what is left, or the deposit, online; one invoice is open at a time, and asking again returns it",
+        "summary": "Pay what is left, or the deposit, online; open invoices never add up to more than is due",
         "tags": [
           "Payments"
         ],
@@ -4241,6 +4241,9 @@
                           "link"
                         ]
                       }
+                    },
+                    "expiresAt": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -4252,7 +4255,8 @@
                     "createdAt",
                     "qrImage",
                     "shortUrl",
-                    "links"
+                    "links",
+                    "expiresAt"
                   ]
                 }
               }

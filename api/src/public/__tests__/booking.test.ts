@@ -110,12 +110,14 @@ describe('website bookings', () => {
     const made = await book(key, departure.id);
 
     const guesses = await Promise.all(
-      Array.from({ length: LIMITS.lookups + 1 }, (_, at) =>
+      Array.from({ length: LIMITS.changes + 1 }, (_, at) =>
         call(key, 'POST', '/bookings/find', { number: `TB-${at}`, email: 'x@example.mn' }),
       ),
     );
 
-    expect(guesses.filter((answer) => answer.status === 429)).toHaveLength(1);
+    expect(guesses.filter((answer) => answer.status === 429)).toHaveLength(
+      LIMITS.changes + 1 - LIMITS.lookups,
+    );
     expect((await call(key, 'POST', `/bookings/${text(made.body.id)}/payments`, {})).status).toBe(
       200,
     );

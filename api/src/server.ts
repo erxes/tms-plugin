@@ -41,10 +41,13 @@ export const LIMITS = { calls: 600, changes: 120, lookups: 60 };
 
 const callers = new WeakMap<express.Request, Caller>();
 
-const perKey = (perMinute: number) =>
+const FIND = /\/bookings\/find\/?$/i;
+
+const perKey = (perMinute: number, skip?: (req: express.Request) => boolean) =>
   rateLimit({
     windowMs: 60_000,
     limit: perMinute,
+    skip,
     standardHeaders: true,
     legacyHeaders: false,
     keyGenerator: (req) => callers.get(req)?.keyId ?? 'unknown',
@@ -127,8 +130,10 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
     next();
   });
   app.use(PUBLIC_PREFIX, perKey(LIMITS.calls));
-  app.post(`${PUBLIC_PREFIX}/*path`, perKey(LIMITS.changes));
-  app.patch(`${PUBLIC_PREFIX}/*path`, perKey(LIMITS.changes));
+  const changes = perKey(LIMITS.changes, (req) => FIND.test(req.path));
+
+  app.post(`${PUBLIC_PREFIX}/*path`, changes);
+  app.patch(`${PUBLIC_PREFIX}/*path`, changes);
   app.post(`${PUBLIC_PREFIX}/bookings/find`, perKey(LIMITS.lookups));
   app.use(PUBLIC_PREFIX, async (req, res, next) => {
     const caller = callers.get(req);
