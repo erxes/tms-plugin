@@ -16,12 +16,15 @@ export const cutoffFor = async (
     : hoursBefore(input.startDate, input.departureTime ?? null, timezone, salesCloseHours);
 };
 
+const sameMinute = (a: Date | null, b: Date) =>
+  a !== null && Math.floor(a.getTime() / 60_000) === Math.floor(b.getTime() / 60_000);
+
 export const movedCutoff = async (
   tx: Tx,
   { bookingCutoff: current }: { bookingCutoff: Date | null },
   given: Date | null | undefined,
   shift: number,
 ) =>
-  shift && current && (given === undefined || given?.getTime() === current.getTime())
+  shift && current && (given === undefined || sameMinute(given, current))
     ? shiftDays(current, shift, await timezoneOf(tx))
     : given;

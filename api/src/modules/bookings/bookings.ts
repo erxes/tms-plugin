@@ -259,7 +259,11 @@ export const updateBooking = async (
 
     await reprice(
       tx,
-      { ...booking, price: { ...booking.price, discount } },
+      {
+        ...booking,
+        depositAmount: depositAmount ?? booking.depositAmount,
+        price: { ...booking.price, discount },
+      },
       found(departure, 'No such departure').startDate,
     );
   }

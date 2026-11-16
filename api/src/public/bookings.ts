@@ -167,7 +167,7 @@ const confirmHold = callsCore('bookings:write', 'bookings:confirm')
         taken &&
         (taken.status === 'confirmed'
           ? await stored(tx, taken.id)
-          : await confirmBooking(tx, member, taken.id));
+          : await confirmBooking(tx, member, taken.id, { fromChannel: true }));
 
       return { booking, departureId: hold.departureId };
     });
@@ -184,7 +184,7 @@ const confirmHold = callsCore('bookings:write', 'bookings:confirm')
 
       const booking = taken ?? (await createBooking(tx, member, input, people));
 
-      return confirmBooking(tx, member, booking.id);
+      return confirmBooking(tx, member, booking.id, { fromChannel: true });
     });
   });
 
@@ -272,7 +272,9 @@ const confirmOne = changes('bookings:confirm')
   .handler(async ({ input, context: { tx, member, channelId } }) => {
     const { status } = await ownBooking(tx, channelId, input.id);
 
-    return status === 'confirmed' ? stored(tx, input.id) : confirmBooking(tx, member, input.id);
+    return status === 'confirmed'
+      ? stored(tx, input.id)
+      : confirmBooking(tx, member, input.id, { fromChannel: true });
   });
 
 const cancelOne = changes('bookings:write')

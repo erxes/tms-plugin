@@ -53,7 +53,12 @@ export const refundDue = (booking: BookingRow, startDate: string) =>
     0,
   );
 
-export const confirmBooking = async (tx: Tx, member: PluginMember, id: string) => {
+export const confirmBooking = async (
+  tx: Tx,
+  member: PluginMember,
+  id: string,
+  { fromChannel = false } = {},
+) => {
   const booking = await lockBooking(tx, id);
 
   if (!isOpen(booking))
@@ -69,13 +74,13 @@ export const confirmBooking = async (tx: Tx, member: PluginMember, id: string) =
   }
 
   if (
-    !booking.channelId &&
-    booking.paidAmount < booking.depositAmount &&
+    !fromChannel &&
+    booking.paidAmount - booking.refundedAmount < booking.depositAmount &&
     (await settingsOf(tx, member.orgId)).confirmNeedsDeposit
   ) {
     throw conflict('Take the deposit before confirming this booking', {
       depositAmount: booking.depositAmount,
-      paidAmount: booking.paidAmount,
+      paidAmount: booking.paidAmount - booking.refundedAmount,
     });
   }
 

@@ -21,7 +21,7 @@ import {
 import { assertOnSale, type DepartureRow, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { quote } from '../pricing/quote.ts';
-import { nextBookingNumber, settingsOf } from '../settings/settings.ts';
+import { depositShare, nextBookingNumber, settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id, Money, Percent, Short, Text } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { IdempotencyKey, isLive, loadHold, placeHold, resizeHold } from './holds.ts';
@@ -195,7 +195,7 @@ const termsOf = async (
   input: Pick<CreateInput, 'depositAmount'>,
 ) => {
   const defaults = await settingsOf(tx, org);
-  const depositAmount = input.depositAmount ?? Math.round((total * defaults.depositPercent) / 100);
+  const depositAmount = input.depositAmount ?? (await depositShare(tx, total));
 
   if (depositAmount > total) throw conflict('The deposit is more than the total');
 

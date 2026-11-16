@@ -91,4 +91,76 @@ describe('sales defaults', () => {
       status: 'confirmed',
     });
   });
+
+  it('counts a refunded deposit as unpaid and holds staff to it on channel bookings too', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { tour, departure } = await openDeparture(client);
+    const channel = await client.channels.create({ name: 'Partner desk', kind: 'agent' });
+
+    await client.listings.save({ channelId: channel.id, tourId: tour.id, allocation: 5 });
+    await client.settings.update({ depositPercent: 30, confirmNeedsDeposit: true });
+
+    const refunded = await client.bookings.create({
+      departureId: departure.id,
+      passengers: people(1),
+    });
+
+    await withOrg(org, (tx) =>
+      tx
+        .update(bookings)
+        .set({ paidAmount: 300_000, refundedAmount: 300_000 })
+        .where(eq(bookings.id, refunded.id)),
+    );
+
+    await expect(client.bookings.confirm({ id: refunded.id })).rejects.toThrow(
+      'Take the deposit before confirming',
+    );
+
+    const viaPartner = await client.bookings.create({
+      departureId: departure.id,
+      passengers: people(1),
+      channelId: channel.id,
+    });
+
+    await expect(client.bookings.confirm({ id: viaPartner.id })).rejects.toThrow(
+      'Take the deposit before confirming',
+    );
+  });
+
+  it('keeps the set deposit share when the price changes', async () => {
+    const client = clientAs(newOrg());
+    const { departure } = await openDeparture(client);
+
+    await client.settings.update({ depositPercent: 30 });
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      passengers: people(2),
+    });
+
+    expect(booking.depositAmount).toBe(600_000);
+
+    const { passengers } = await client.bookings.get({ id: booking.id });
+
+    await client.passengers.remove({ id: passengers[0]?.id ?? '' });
+
+    await expect(client.bookings.get({ id: booking.id })).resolves.toMatchObject({
+      totalAmount: 1_000_000,
+      depositAmount: 300_000,
+    });
+
+    const fixed = await client.bookings.create({
+      departureId: departure.id,
+      passengers: people(2),
+      depositAmount: 500_000,
+    });
+
+    await client.bookings.update({ id: fixed.id, discount: 1_700_000 });
+
+    await expect(client.bookings.get({ id: fixed.id })).resolves.toMatchObject({
+      totalAmount: 300_000,
+      depositAmount: 300_000,
+    });
+  });
 });

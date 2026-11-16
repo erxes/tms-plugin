@@ -35,6 +35,12 @@ export const settingsOf = async (tx: Tx, org: string) => {
 export const timezoneOf = async (tx: Tx) =>
   (await tx.select({ timezone: settings.timezone }).from(settings))[0]?.timezone ?? 'UTC';
 
+export const depositShare = async (tx: Tx, total: number) => {
+  const [row] = await tx.select({ percent: settings.depositPercent }).from(settings);
+
+  return Math.round((total * (row?.percent ?? 0)) / 100);
+};
+
 /** `TB-000042`: the counter row is locked until the booking commits, so numbers never repeat. */
 export const nextBookingNumber = async (tx: Tx, org: string) => {
   await settingsOf(tx, org);
