@@ -113,10 +113,8 @@ services:
       DATA_URL: postgres://erxes_plugin_tms:${TMS_DATA_PASSWORD:?set TMS_DATA_PASSWORD}@postgres:5432/erxes
       CORE_URL: http://api:3400
       PLUGIN_SECRET: ${TMS_PLUGIN_SECRET:?set TMS_PLUGIN_SECRET}
-      # Where core and browsers reach the plugin. CI maps the name to 127.0.0.1.
+      # Where core and browsers reach the plugin.
       PUBLIC_URL: ${TMS_PUBLIC_URL:-http://tms:3399}
-      # web's origin, which calls the plugin's API from the browser.
-      CORE_UI_URL: ${APP_URL:-http://localhost:8080}
     ports:
       - '${TMS_PORT:-3399}:3399'
     depends_on:
