@@ -26,6 +26,7 @@ import { dropProperties } from '../properties/properties.ts';
 import { moveAssignments } from '../resources/assignments.ts';
 import { loadTour } from '../tours/tours.ts';
 import { lockDeparture, seatCounts, seatsOf, withSeats } from './capacity.ts';
+import { cutoffFor, movedCutoff } from './cutoff.ts';
 
 const { orgId, ...columns } = getTableColumns(departures);
 
@@ -198,6 +199,7 @@ const create = writes(PERMISSIONS.departureManage)
       .insert(departures)
       .values({
         ...input,
+        bookingCutoff: await cutoffFor(tx, member.orgId, input),
         endDate,
         orgId: member.orgId,
         itineraryId: await itineraryFor(tx, tour.id, input.itineraryId),
@@ -258,6 +260,7 @@ const update = writes(PERMISSIONS.departureManage)
         ...fields,
         startDate,
         endDate,
+        bookingCutoff: await movedCutoff(tx, departure, fields.bookingCutoff, shift),
         ...(itineraryId === undefined
           ? {}
           : { itineraryId: await itineraryFor(tx, departure.tourId, itineraryId) }),

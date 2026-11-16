@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
-import { BOOKING_CHANNELS } from '#/db/schema/catalog.ts';
+import { BOOKING_CHANNELS, type CancellationTier } from '#/db/schema/catalog.ts';
 import { bookings, passengers } from '#/db/schema/bookings.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { callsCore } from '#/orpc.ts';
@@ -21,7 +21,7 @@ import {
 import { assertOnSale, type DepartureRow, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { quote } from '../pricing/quote.ts';
-import { nextBookingNumber, settingsOf } from '../settings/settings.ts';
+import { depositShare, nextBookingNumber, settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id, Money, Percent, Short, Text } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { IdempotencyKey, isLive, loadHold, placeHold, resizeHold } from './holds.ts';
@@ -39,7 +39,7 @@ export const CreateInput = z.object({
   agentName: Short.default(''),
   commissionPercent: Percent.optional(),
   discount: Money.default(0),
-  depositAmount: Money.default(0),
+  depositAmount: Money.optional(),
   passengers: z.array(PassengerInput).min(1).max(500),
   /** Seats already held (by a cart in another plugin): the booking takes them over. */
   holdId: Id.optional(),
@@ -187,6 +187,26 @@ const savePeople = async (
   );
 };
 
+const termsOf = async (
+  tx: Tx,
+  org: string,
+  tour: { cancellationPolicy: CancellationTier[] },
+  total: number,
+  input: Pick<CreateInput, 'depositAmount'>,
+) => {
+  const defaults = await settingsOf(tx, org);
+  const depositAmount = input.depositAmount ?? (await depositShare(tx, total));
+
+  if (depositAmount > total) throw conflict('The deposit is more than the total');
+
+  return {
+    policy: tour.cancellationPolicy.length
+      ? tour.cancellationPolicy
+      : defaults.defaultCancellationPolicy,
+    depositAmount,
+  };
+};
+
 export const createBooking = async (
   tx: Tx,
   member: PluginMember,
@@ -227,17 +247,14 @@ export const createBooking = async (
     startDate: departure.startDate,
   });
 
-  const policy = tour.cancellationPolicy.length
-    ? tour.cancellationPolicy
-    : (await settingsOf(tx, member.orgId)).defaultCancellationPolicy;
-
-  if (input.depositAmount > price.total) throw conflict('The deposit is more than the total');
+  const { policy, depositAmount } = await termsOf(tx, member.orgId, tour, price.total, input);
 
   const [saved] = await tx
     .insert(bookings)
     .values({
       ...input,
       customerId: people.booker.id,
+      depositAmount,
       channel: sale?.channel.kind ?? input.channel,
       orgId: member.orgId,
       number: await nextBookingNumber(tx, member.orgId),

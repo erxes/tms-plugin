@@ -1,5 +1,6 @@
 import {
   IconAlertTriangle,
+  IconCash,
   IconClockPause,
   IconHash,
   IconReceiptRefund,
@@ -18,6 +19,7 @@ import { useAccess } from '~/lib/access.tsx';
 import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { GeneralSection } from './GeneralSection.tsx';
+import { SalesSection } from './SalesSection.tsx';
 import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSections.tsx';
 import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
 
@@ -25,6 +27,7 @@ const SECTIONS: { id: string; label: string; icon: ElementType }[] = [
   { id: 'general', label: 'General', icon: IconWorld },
   { id: 'bookings', label: 'Booking numbers', icon: IconHash },
   { id: 'holds', label: 'Seat holds', icon: IconClockPause },
+  { id: 'sales', label: 'Sales and deposits', icon: IconCash },
   { id: 'refunds', label: 'Refunds', icon: IconReceiptRefund },
 ];
 
@@ -82,6 +85,15 @@ const SectionNav = () => {
   const { t } = useTranslation('tms');
   const [visible, pick] = useVisibleSection();
 
+  useEffect(() => {
+    const link = document.querySelector<HTMLElement>(`[data-section-link="${visible}"]`);
+    const nav = link?.closest('nav');
+
+    if (link && nav && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollTo({ left: link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2 });
+    }
+  }, [visible]);
+
   return (
     <nav
       aria-label={t('Settings sections')}
@@ -93,6 +105,7 @@ const SectionNav = () => {
             <Button
               type="button"
               variant="nav"
+              data-section-link={id}
               className="justify-start lg:w-full"
               aria-current={visible === id ? 'page' : undefined}
               onClick={() => {
@@ -142,6 +155,12 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
         noValidate
         onSubmit={(event) => void submit(event)}
       >
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl font-semibold">{t('Tour settings')}</h1>
+          <p className="text-sm text-muted-foreground">
+            {t('How bookings are numbered, held, sold and refunded across all tours.')}
+          </p>
+        </div>
         {readOnly && (
           <p className="rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">
             {t('You can see these settings but not change them.')}
@@ -150,6 +169,7 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
         <GeneralSection />
         <BookingsSection lowestNext={settings.nextBookingNumber} />
         <HoldsSection />
+        <SalesSection />
         <RefundsSection />
         {!readOnly && <Form.SaveBar saving={update.isPending} saveLabel={t('Save settings')} />}
         <Guard />

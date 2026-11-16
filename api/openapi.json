@@ -7019,8 +7019,7 @@
                   "depositAmount": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 100000000000,
-                    "default": 0
+                    "maximum": 100000000000
                   },
                   "passengers": {
                     "type": "array",
@@ -17356,6 +17355,26 @@
                       "minimum": -2147483648,
                       "maximum": 2147483647
                     },
+                    "salesCloseHours": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "depositPercent": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "confirmNeedsDeposit": {
+                      "type": "boolean"
+                    },
                     "defaultCurrency": {
                       "anyOf": [
                         {
@@ -17375,6 +17394,9 @@
                     "bookingPrefix",
                     "nextBookingNumber",
                     "holdMinutes",
+                    "salesCloseHours",
+                    "depositPercent",
+                    "confirmNeedsDeposit",
                     "defaultCurrency",
                     "timezone"
                   ]
@@ -17408,6 +17430,26 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 20160
+                  },
+                  "salesCloseHours": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2160
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "depositPercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "confirmNeedsDeposit": {
+                    "type": "boolean"
                   },
                   "defaultCurrency": {
                     "anyOf": [
@@ -17474,6 +17516,26 @@
                       "minimum": -2147483648,
                       "maximum": 2147483647
                     },
+                    "salesCloseHours": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "depositPercent": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "confirmNeedsDeposit": {
+                      "type": "boolean"
+                    },
                     "defaultCurrency": {
                       "anyOf": [
                         {
@@ -17493,6 +17555,9 @@
                     "bookingPrefix",
                     "nextBookingNumber",
                     "holdMinutes",
+                    "salesCloseHours",
+                    "depositPercent",
+                    "confirmNeedsDeposit",
                     "defaultCurrency",
                     "timezone"
                   ]

@@ -11,7 +11,7 @@ import { inOrder } from '#/lib/sequence.ts';
 import { writes } from '#/orpc.ts';
 import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
-import { timezoneOf } from '../settings/settings.ts';
+import { settingsOf, timezoneOf } from '../settings/settings.ts';
 import { conflict, found, Id } from '../shared.ts';
 import { isLive, loadHold, placeHold, releaseHold } from './holds.ts';
 import {
@@ -53,7 +53,12 @@ export const refundDue = (booking: BookingRow, startDate: string) =>
     0,
   );
 
-export const confirmBooking = async (tx: Tx, member: PluginMember, id: string) => {
+export const confirmBooking = async (
+  tx: Tx,
+  member: PluginMember,
+  id: string,
+  { fromChannel = false } = {},
+) => {
   const booking = await lockBooking(tx, id);
 
   if (!isOpen(booking))
@@ -66,6 +71,17 @@ export const confirmBooking = async (tx: Tx, member: PluginMember, id: string) =
 
   if (!['open', 'closed'].includes(departure.status)) {
     throw conflict(`Departure ${departure.code} is ${departure.status.replace('_', ' ')}`);
+  }
+
+  if (
+    !fromChannel &&
+    booking.paidAmount - booking.refundedAmount < booking.depositAmount &&
+    (await settingsOf(tx, member.orgId)).confirmNeedsDeposit
+  ) {
+    throw conflict('Take the deposit before confirming this booking', {
+      depositAmount: booking.depositAmount,
+      paidAmount: booking.paidAmount - booking.refundedAmount,
+    });
   }
 
   // Without live held seats this is a new sale, so the departure must still be selling.

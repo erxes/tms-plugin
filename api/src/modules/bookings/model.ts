@@ -11,6 +11,7 @@ import { bookings, passengers } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { PriceSnapshot } from '../pricing/rules.ts';
 import { quote } from '../pricing/quote.ts';
+import { depositShare } from '../settings/settings.ts';
 import { CancellationPolicy, Day, found, Short, Text } from '../shared.ts';
 
 const { orgId, idempotencyKey, typedName, typedEmail, typedPhone, ...columns } =
@@ -194,8 +195,15 @@ export const reprice = async (tx: Tx, booking: BookingRow, startDate: string) =>
     commissionPercent: booking.price.commissionPercent,
   });
 
+  const followsShare = booking.depositAmount === (await depositShare(tx, booking.totalAmount));
+
+  const depositAmount = Math.min(
+    followsShare ? await depositShare(tx, price.total) : booking.depositAmount,
+    price.total,
+  );
+
   await tx
     .update(bookings)
-    .set({ price, totalAmount: price.total })
+    .set({ price, totalAmount: price.total, depositAmount })
     .where(eq(bookings.id, booking.id));
 };

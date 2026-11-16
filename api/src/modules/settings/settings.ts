@@ -17,6 +17,9 @@ const Settings = createSelectSchema(settings, {
   bookingPrefix: true,
   nextBookingNumber: true,
   holdMinutes: true,
+  salesCloseHours: true,
+  depositPercent: true,
+  confirmNeedsDeposit: true,
   defaultCurrency: true,
   timezone: true,
   defaultCancellationPolicy: true,
@@ -31,6 +34,12 @@ export const settingsOf = async (tx: Tx, org: string) => {
 
 export const timezoneOf = async (tx: Tx) =>
   (await tx.select({ timezone: settings.timezone }).from(settings))[0]?.timezone ?? 'UTC';
+
+export const depositShare = async (tx: Tx, total: number) => {
+  const [row] = await tx.select({ percent: settings.depositPercent }).from(settings);
+
+  return Math.round((total * (row?.percent ?? 0)) / 100);
+};
 
 /** `TB-000042`: the counter row is locked until the booking commits, so numbers never repeat. */
 export const nextBookingNumber = async (tx: Tx, org: string) => {
@@ -67,6 +76,14 @@ const update = writes(PERMISSIONS.settingsManage)
         .min(1)
         .max(60 * 24 * 14)
         .optional(),
+      salesCloseHours: z
+        .int()
+        .min(1)
+        .max(24 * 90)
+        .nullable()
+        .optional(),
+      depositPercent: z.int().min(0).max(100).optional(),
+      confirmNeedsDeposit: z.boolean().optional(),
       defaultCurrency: Currency.nullable().optional(),
       timezone: TimeZone.optional(),
       defaultCancellationPolicy: CancellationPolicy.optional(),
