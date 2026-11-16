@@ -1,4 +1,12 @@
+import {
+  IconCalendarEvent,
+  IconChecklist,
+  IconCircleCheck,
+  IconPlane,
+  IconUsers,
+} from '@tabler/icons-react';
 import { YesNo } from '../components/Cells.tsx';
+import { column, memberColumn, nameColumn } from '../components/Columns.tsx';
 import type { Column } from '../components/DataList.tsx';
 import { RecordLink } from '../components/Panel.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
@@ -6,7 +14,11 @@ import type { Departure } from '../lib/api.ts';
 import { day } from '../lib/format.ts';
 import { DEPARTURE } from '../lib/records.ts';
 
-/** Departures in a list: seats as confirmed + held of capacity. */
+const starts = (row: Departure) => day(row.startDate);
+const status = (row: Departure) => <StatusBadge status={row.status} />;
+const seats = (row: Departure) => `${row.confirmedSeats} + ${row.heldSeats} / ${row.capacity}`;
+const ready = (row: Departure) => <YesNo value={row.readyAt !== null} />;
+
 export const DEPARTURE_COLUMNS: Column<Departure>[] = [
   {
     header: 'Departure',
@@ -16,11 +28,20 @@ export const DEPARTURE_COLUMNS: Column<Departure>[] = [
       </RecordLink>
     ),
   },
-  { header: 'Starts', cell: (row) => day(row.startDate) },
-  { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
-  {
-    header: 'Seats taken',
-    cell: (row) => `${row.confirmedSeats} + ${row.heldSeats} / ${row.capacity}`,
-  },
-  { header: 'Ready', cell: (row) => <YesNo value={row.readyAt !== null} /> },
+  { header: 'Starts', cell: starts },
+  { header: 'Status', cell: status },
+  { header: 'Seats taken', cell: seats },
+  { header: 'Ready', cell: ready },
 ];
+
+export const DEPARTURE_TABLE = [
+  nameColumn<Departure>('Departure', IconPlane, DEPARTURE, (row) => row.code, 180),
+  column('startDate', 'Starts', IconCalendarEvent, starts, 140),
+  column('endDate', 'Ends', IconCalendarEvent, (row: Departure) => day(row.endDate), 140),
+  column('status', 'Status', IconCircleCheck, status, 130),
+  column('seats', 'Seats taken', IconUsers, seats, 140),
+  column('ready', 'Ready', IconChecklist, ready, 100),
+  memberColumn('createdBy', 'Created by', (row: Departure) => row.createdBy),
+];
+
+export const departureSummary = (row: Departure) => `${starts(row)} · ${seats(row)}`;

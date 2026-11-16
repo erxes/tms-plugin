@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { sql } from 'drizzle-orm';
 import { PLUGIN } from '#/config.ts';
 import { type EventType, type Timeline, TIMELINES } from '#/timelines.ts';
@@ -29,8 +30,7 @@ export interface TmsEvent {
 
 export const changedFields = (before: Record<string, unknown>, fields: Record<string, unknown>) =>
   Object.keys(fields).filter(
-    (key) =>
-      fields[key] !== undefined && JSON.stringify(fields[key]) !== JSON.stringify(before[key]),
+    (key) => fields[key] !== undefined && !isDeepStrictEqual(fields[key], before[key]),
   );
 
 export const changedSummary = (changed: string[], what: string) => {

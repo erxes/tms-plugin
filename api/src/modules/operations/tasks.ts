@@ -2,6 +2,7 @@ import { and, asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
+import type { PluginMember } from '@erxes/plugin-sdk';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { departures } from '#/db/schema/catalog.ts';
@@ -32,6 +33,24 @@ const STANDARD_CHECKLIST = [
   'Check the final passenger list',
   'Brief the guide',
 ] as const;
+
+type TaskRow = z.infer<typeof Task>;
+
+const announceAssignee = (tx: Tx, member: PluginMember, task: TaskRow) =>
+  publishEvent(tx, {
+    orgId: member.orgId,
+    type: 'tms.task.assigned',
+    entityType: 'departure',
+    entityId: task.departureId,
+    payload: {
+      taskId: task.id,
+      departureId: task.departureId,
+      title: task.title,
+      assigneeUserId: task.assigneeUserId,
+    },
+    summary: task.assigneeUserId ? `Assigned: ${task.title}` : `Unassigned: ${task.title}`,
+    actorUserId: member.userId,
+  });
 
 const loadTask = async (tx: Tx, id: string) =>
   found((await tx.select(columns).from(tasks).where(eq(tasks.id, id)))[0], 'No such task');
@@ -80,12 +99,16 @@ const create = writes(PERMISSIONS.operationManage)
   .handler(async ({ input, context: { tx, member } }) => {
     await assertDepartureOpen(tx, input.departureId);
 
-    const [task] = await tx
+    const [saved] = await tx
       .insert(tasks)
       .values({ ...input, orgId: member.orgId, createdBy: member.userId })
       .returning(columns);
 
-    return found(task, 'The task was not saved');
+    const task = found(saved, 'The task was not saved');
+
+    if (task.assigneeUserId) await announceAssignee(tx, member, task);
+
+    return task;
   });
 
 /** Adds the standard readiness checklist tasks the departure doesn't have yet, and returns the set. */
@@ -150,6 +173,12 @@ const update = writes(PERMISSIONS.operationManage)
       .where(eq(tasks.id, id))
       .returning(columns);
 
+    const assigned = found(task, 'No such task');
+
+    if (fields.assigneeUserId !== undefined && fields.assigneeUserId !== current.assigneeUserId) {
+      await announceAssignee(tx, member, assigned);
+    }
+
     if (completing) {
       await publishEvent(tx, {
         orgId: member.orgId,
@@ -180,7 +209,7 @@ const update = writes(PERMISSIONS.operationManage)
         );
     }
 
-    return found(task, 'No such task');
+    return assigned;
   });
 
 const remove = writes(PERMISSIONS.operationManage)

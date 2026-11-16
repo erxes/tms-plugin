@@ -34,7 +34,7 @@ const MoveForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () => v
     }),
   );
 
-  const rows = (departures.data ?? []).filter((row) => row.id !== booking.departureId);
+  const rows = (departures.data?.items ?? []).filter((row) => row.id !== booking.departureId);
 
   return (
     <PanelSection title={t('Move {{number}}', { number: booking.number })}>

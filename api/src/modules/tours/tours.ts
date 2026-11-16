@@ -1,5 +1,5 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, desc, eq, getTableColumns, ilike, ne, or, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, ne, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -17,9 +17,9 @@ import {
   CancellationPolicy,
   conflict,
   Currency,
-  escapeLike,
   found,
   Id,
+  keyset,
   Name,
   Page,
   pageOf,
@@ -27,6 +27,7 @@ import {
   Tags,
   Text,
 } from '../shared.ts';
+import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
 import { createProduct, productCopy, type ProductFields, updateProduct } from './product.ts';
 
 const { orgId: _orgId, productSyncedAt: _syncedAt, ...columns } = getTableColumns(tours);
@@ -94,25 +95,36 @@ export const assertCodeFree = (orgOf: string, code: string, self?: string) =>
 export const loadTour = async (tx: Tx, id: string) =>
   found((await tx.select(tourColumns).from(tours).where(eq(tours.id, id)))[0], 'No such tour');
 
+export const TOUR_FILTER = {
+  'subject.name': { type: 'text', on: tours.name },
+  'subject.code': { type: 'text', on: tours.code },
+  'subject.status': { type: 'select', on: tours.status },
+  'subject.destination': { type: 'text', on: tours.destination },
+  'subject.category': { type: 'text', on: tours.category },
+  'subject.durationDays': { type: 'number', on: tours.durationDays },
+  'subject.currency': { type: 'text', on: tours.currency },
+  'subject.createdAt': { type: 'date', on: tours.createdAt },
+  'subject.createdBy': { type: 'member', on: tours.createdBy },
+} satisfies ListFields;
+
 const list = reads(PERMISSIONS.view)
-  .input(Page.extend({ search: Short.optional(), status: z.enum(TOUR_STATUSES).optional() }))
+  .input(Page.extend({ ...ListQuery, status: z.enum(TOUR_STATUSES).optional() }))
   .output(z.object({ items: z.array(Tour), nextCursor: z.string().nullable() }))
-  .handler(async ({ input, context: { tx } }) => {
-    const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+  .handler(async ({ input, context: { tx, member } }) => {
+    const page = keyset(tours, tours.id, [tours.createdAt], 'desc', input.cursor);
 
     const rows = await tx
       .select(tourColumns)
       .from(tours)
       .where(
         and(
-          pattern ? or(ilike(tours.name, pattern), ilike(tours.code, pattern)) : undefined,
+          searchSql(input.search, tours.name, tours.code),
+          filterSql('Tours', TOUR_FILTER, input.filter, member),
           input.status ? eq(tours.status, input.status) : undefined,
-          input.cursor
-            ? sql`(${tours.createdAt}, ${tours.id}) < (select created_at, id from ${tours} where id = ${input.cursor})`
-            : undefined,
+          page.after,
         ),
       )
-      .orderBy(desc(tours.createdAt), desc(tours.id))
+      .orderBy(...page.orderBy)
       .limit(input.limit + 1);
 
     return pageOf(rows, input.limit);

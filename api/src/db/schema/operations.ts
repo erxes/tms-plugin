@@ -21,6 +21,10 @@ export const RESOURCE_TYPES = [
   'other',
 ] as const;
 
+export const PERSON_RESOURCE_TYPES = ['guide', 'driver', 'staff'] as const;
+
+export const RESOURCE_MEMBER_INDEX = 'tms_resources_org_user_key';
+
 export const RESOURCE_STATUSES = ['active', 'blocked', 'inactive'] as const;
 export const SUPPLIER_STATUSES = ['pending', 'approved', 'inactive'] as const;
 
@@ -79,6 +83,9 @@ export const resources = table(
   (t) => [
     index('tms_resources_org_type_idx').on(t.orgId, t.type, t.name),
     unique('tms_resources_org_id_key').on(t.orgId, t.id),
+    uniqueIndex(RESOURCE_MEMBER_INDEX)
+      .on(t.orgId, t.userId)
+      .where(sql`${t.userId} is not null`),
   ],
 );
 

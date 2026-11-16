@@ -1,91 +1,69 @@
-import { IconMap2, IconPlus } from '@tabler/icons-react';
+import {
+  IconCalendar,
+  IconCategory,
+  IconCircleCheck,
+  IconCoins,
+  IconHash,
+  IconLetterCase,
+  IconMap2,
+  IconMapPin,
+} from '@tabler/icons-react';
+import type { FilterPaths } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Button, Input, useOpenRecord } from 'erxes-ui';
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { type Column, DataList } from '../components/DataList.tsx';
-import { ErrorText, Page } from '../components/Page.tsx';
-import { RecordLink } from '../components/Panel.tsx';
+import { column, memberColumn, nameColumn } from '../components/Columns.tsx';
+import { type ListField, ListPage, type ListSpec, useListInput } from '../components/ListPage.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import type { Tour } from '../lib/api.ts';
-import { useAccess } from '../lib/access.tsx';
+import { TOUR_STATUSES } from '../lib/options.ts';
 import { TOUR } from '../lib/records.ts';
 import { orpc } from '../orpc.ts';
 
-const COLUMNS: Column<Tour>[] = [
-  { header: 'Code', cell: (row) => row.code },
-  {
-    header: 'Name',
-    cell: (row) => (
-      <RecordLink contentType={TOUR} contentId={row.id}>
-        {row.name}
-      </RecordLink>
-    ),
-  },
-  { header: 'Destination', cell: (row) => row.destination },
-  { header: 'Days', cell: (row) => row.durationDays },
-  { header: 'Currency', cell: (row) => row.currency },
-  { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
+const COLUMNS = [
+  nameColumn<Tour>('Name', IconLetterCase, TOUR, (row) => row.name, 240),
+  column('code', 'Code', IconHash, (row: Tour) => row.code, 120),
+  column('destination', 'Destination', IconMapPin, (row: Tour) => row.destination, 180),
+  column('days', 'Days', IconCalendar, (row: Tour) => row.durationDays, 90),
+  column('currency', 'Currency', IconCoins, (row: Tour) => row.currency, 100),
+  column('status', 'Status', IconCircleCheck, (row: Tour) => <StatusBadge status={row.status} />),
+  memberColumn('createdBy', 'Created by', (row: Tour) => row.createdBy),
 ];
 
-/** Every tour product, newest first. */
-export const ToursPage = () => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const [search, setSearch] = useState('');
-  const { openNew } = useOpenRecord();
+const FIELDS: ListField<FilterPaths['tours']>[] = [
+  { path: 'subject.name', label: 'Name', type: 'text', icon: IconLetterCase },
+  { path: 'subject.code', label: 'Code', type: 'text', icon: IconHash },
+  {
+    path: 'subject.status',
+    label: 'Status',
+    type: 'select',
+    icon: IconCircleCheck,
+    options: TOUR_STATUSES,
+  },
+  { path: 'subject.destination', label: 'Destination', type: 'text', icon: IconMapPin },
+  { path: 'subject.category', label: 'Category', type: 'text', icon: IconCategory },
+  { path: 'subject.durationDays', label: 'Days', type: 'number', icon: IconCalendar },
+  { path: 'subject.currency', label: 'Currency', type: 'text', icon: IconCoins },
+  { path: 'subject.createdAt', label: 'Added', type: 'date', icon: IconCalendar },
+  { path: 'subject.createdBy', label: 'Created by', type: 'member' },
+];
 
-  const tours = useInfiniteQuery(
-    orpc.tours.list.infiniteOptions({
-      input: (cursor: string | undefined) => ({ cursor, search: search || undefined }),
-      initialPageParam: undefined,
-      getNextPageParam: (page) => page.nextCursor ?? undefined,
-    }),
-  );
-
-  const rows = tours.data?.pages.flatMap((page) => page.items) ?? [];
-
-  return (
-    <Page
-      icon={IconMap2}
-      crumbs={[{ label: t('Tours') }]}
-      actions={
-        can('tms.tour.manage') && (
-          <Button onClick={() => openNew(TOUR)}>
-            <IconPlus />
-            {t('New tour')}
-          </Button>
-        )
-      }
-    >
-      <div className="flex flex-col gap-3 p-4">
-        <Input
-          type="search"
-          aria-label={t('Search tours')}
-          placeholder={t('Search by name or code')}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="max-w-sm"
-        />
-        <ErrorText error={tours.error} />
-        <DataList
-          rows={rows}
-          rowKey={(row) => row.id}
-          columns={COLUMNS}
-          empty={
-            tours.isPending
-              ? t('Loading…')
-              : search
-                ? t('Nothing matches your search')
-                : t('No tours yet')
-          }
-        />
-        {tours.hasNextPage && (
-          <Button variant="outline" onClick={() => void tours.fetchNextPage()}>
-            {t('Load more')}
-          </Button>
-        )}
-      </div>
-    </Page>
-  );
+const SPEC: ListSpec<Tour, FilterPaths['tours']> = {
+  name: 'tour',
+  recordType: TOUR,
+  icon: IconMap2,
+  title: 'Tours',
+  allLabel: 'All tours',
+  newLabel: 'New tour',
+  permission: 'tms.tour.manage',
+  emptyTitle: 'No tours yet',
+  emptyText: 'A tour is a product you sell: its days, prices and departures.',
+  fields: FIELDS,
+  columns: COLUMNS,
+  status: (row) => row.status,
+  statuses: TOUR_STATUSES,
+  rowName: (row) => row.name,
+  summary: (row) => [row.code, row.destination].filter(Boolean).join(' · '),
 };
+
+export const ToursPage = () => (
+  <ListPage spec={SPEC} query={useInfiniteQuery(orpc.tours.list.infiniteOptions(useListInput()))} />
+);

@@ -1,4 +1,5 @@
 import {
+  type Icon,
   IconBuilding,
   IconCategory,
   IconCircleCheck,
@@ -16,14 +17,16 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '../components/ContactName.tsx';
+import { Editable, EditNumber, EditText } from '../components/EditFields.tsx';
 import { MoreMenu } from '../components/MoreMenu.tsx';
 import { Field, Loaded, PanelTitle, TabBody } from '../components/Panel.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { useAccess } from '../lib/access.tsx';
-import type { Supplier } from '../lib/api.ts';
+import type { Inputs, Supplier } from '../lib/api.ts';
+import { SUPPLIER } from '../lib/records.ts';
 import { useAfterChange } from '../lib/mutate.ts';
 import { orpc } from '../orpc.ts';
-import { Services, SupplierForm } from './SupplierForms.tsx';
+import { Services } from './SupplierForms.tsx';
 
 const useSupplier = (id: string) => useQuery(orpc.suppliers.get.queryOptions({ input: { id } }));
 
@@ -31,38 +34,73 @@ export const SupplierTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useSupplier(contentId)} title={(supplier) => supplier.name} />
 );
 
-export const SupplierTerms = ({ supplier }: { supplier: Supplier }) => (
-  <>
-    <Field label="Type" icon={IconCategory}>
-      {supplier.type}
-    </Field>
-    <Field label="Service area" icon={IconMapPin}>
-      {supplier.serviceArea}
-    </Field>
-    <Field label="Contact" icon={IconUser}>
-      {supplier.contactName}
-    </Field>
-    <Field label="Currency" icon={IconCoins}>
-      {supplier.currency}
-    </Field>
-    <Field label="Contract" icon={IconFileText}>
-      {supplier.contractReference}
-    </Field>
-    <Field label="Payment terms" icon={IconWallet}>
-      {supplier.paymentTerms}
-    </Field>
-    <Field label="Rating" icon={IconStar}>
-      {supplier.rating ? '★'.repeat(supplier.rating) : ''}
-    </Field>
-    <Field label="Notes" icon={IconNotes}>
-      {supplier.notes}
-    </Field>
-  </>
-);
+type TermField =
+  | 'type'
+  | 'serviceArea'
+  | 'contactName'
+  | 'contractReference'
+  | 'paymentTerms'
+  | 'notes';
+
+const TERMS: [TermField, string, Icon][] = [
+  ['type', 'Type', IconCategory],
+  ['serviceArea', 'Service area', IconMapPin],
+  ['contactName', 'Contact', IconUser],
+  ['contractReference', 'Contract', IconFileText],
+  ['paymentTerms', 'Payment terms', IconWallet],
+];
+
+export const SupplierTerms = ({ supplier }: { supplier: Supplier }) => {
+  const { can } = useAccess();
+  const scope = `${SUPPLIER}.${supplier.id}`;
+
+  const update = useMutation(
+    orpc.suppliers.update.mutationOptions(useAfterChange([orpc.suppliers.key()])),
+  );
+
+  const save = (fields: Omit<Inputs['suppliers']['update'], 'id'>) =>
+    update.mutate({ id: supplier.id, ...fields });
+
+  return (
+    <Editable editable={can('tms.supplier.manage')}>
+      {TERMS.map(([field, label, icon]) => (
+        <EditText
+          key={field}
+          label={label}
+          icon={icon}
+          scope={`${scope}.${field}`}
+          value={supplier[field]}
+          onSave={(value) => save({ [field]: value })}
+        />
+      ))}
+      <EditText
+        label="Currency"
+        icon={IconCoins}
+        scope={`${scope}.currency`}
+        value={supplier.currency ?? ''}
+        onSave={(currency) => save({ currency: currency.toUpperCase() || null })}
+      />
+      <EditNumber
+        label="Rating (1–5)"
+        icon={IconStar}
+        scope={`${scope}.rating`}
+        value={supplier.rating}
+        format={(rating) => '★'.repeat(rating)}
+        onSave={(rating) => save({ rating })}
+      />
+      <EditText
+        label="Notes"
+        icon={IconNotes}
+        scope={`${scope}.notes`}
+        value={supplier.notes}
+        onSave={(notes) => save({ notes })}
+      />
+    </Editable>
+  );
+};
 
 const SupplierBody = ({ supplier }: { supplier: Supplier }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
 
   return (
     <>
@@ -81,11 +119,7 @@ const SupplierBody = ({ supplier }: { supplier: Supplier }) => {
         </Field>
       </PanelSection>
       <PanelSection title={t('Terms')}>
-        {can('tms.supplier.manage') ? (
-          <SupplierForm key={new Date(supplier.updatedAt).getTime()} supplier={supplier} />
-        ) : (
-          <SupplierTerms supplier={supplier} />
-        )}
+        <SupplierTerms supplier={supplier} />
       </PanelSection>
     </>
   );

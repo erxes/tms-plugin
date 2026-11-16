@@ -41,6 +41,7 @@ const EVENTS = [
   ['tms.resource.created', 'Resource added', 'IconBriefcase', BLUE],
   ['tms.resource.updated', 'Resource changed', 'IconFileText', GREY],
   ['tms.resource.assigned', 'Resource assigned', 'IconUserCheck', BLUE],
+  ['tms.task.assigned', 'Operation task assigned', 'IconUserCheck', BLUE],
   ['tms.task.completed', 'Operation task completed', 'IconChecklist', GREEN],
   ['tms.cost.actual_recorded', 'Actual cost recorded', 'IconReceipt', GREY],
   ['tms.supplier.created', 'Supplier added', 'IconHeartHandshake', BLUE],

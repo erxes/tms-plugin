@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -8,7 +8,8 @@ import type { Tx } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent, recordAudit } from '#/db/outbox.ts';
 import { BOOKING_CHANNELS, channels } from '#/db/schema/catalog.ts';
 import { reads, writes } from '#/orpc.ts';
-import { conflict, found, Id, Name, Percent, Text } from '../shared.ts';
+import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
+import { conflict, found, Id, keyset, Name, Page, pageOf, Percent, Text } from '../shared.ts';
 import { channelColumns, loadChannel } from './allocation.ts';
 
 const Channel = createSelectSchema(channels).omit({ orgId: true });
@@ -31,11 +32,35 @@ const nameTaken = (name: string) => (error: unknown) => {
   throw error;
 };
 
+export const CHANNEL_FILTER = {
+  'subject.name': { type: 'text', on: channels.name },
+  'subject.kind': { type: 'select', on: channels.kind },
+  'subject.active': { type: 'boolean', on: channels.active },
+  'subject.commissionPercent': { type: 'number', on: channels.commissionPercent },
+  'subject.createdBy': { type: 'member', on: channels.createdBy },
+} satisfies ListFields;
+
 const list = reads(PERMISSIONS.view)
-  .output(z.array(Channel))
-  .handler(async ({ context: { tx } }) =>
-    tx.select(channelColumns).from(channels).orderBy(asc(channels.name), asc(channels.id)),
-  );
+  .input(Page.extend(ListQuery))
+  .output(z.object({ items: z.array(Channel), nextCursor: z.string().nullable() }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const page = keyset(channels, channels.id, [channels.name], 'asc', input.cursor);
+
+    const rows = await tx
+      .select(channelColumns)
+      .from(channels)
+      .where(
+        and(
+          searchSql(input.search, channels.name),
+          filterSql('Channels', CHANNEL_FILTER, input.filter, member),
+          page.after,
+        ),
+      )
+      .orderBy(...page.orderBy)
+      .limit(input.limit + 1);
+
+    return pageOf(rows, input.limit);
+  });
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))

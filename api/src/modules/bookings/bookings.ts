@@ -1,7 +1,7 @@
 import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
-import { and, desc, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -12,7 +12,8 @@ import { BOOKING_STATUSES, bookings, passengers, payments } from '#/db/schema/bo
 import { customers } from '#/db/schema/customers.ts';
 import { callsCore, reads } from '#/orpc.ts';
 import { linkCustomer, resolveCustomer, splitName } from '../customers/link.ts';
-import { conflict, escapeLike, found, Id, Money, Page, pageOf, Short, Text } from '../shared.ts';
+import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
+import { conflict, found, Id, keyset, Money, Page, pageOf, Short, Text } from '../shared.ts';
 import { isLive, loadHold } from './holds.ts';
 import { refundDue } from './lifecycle.ts';
 import {
@@ -78,40 +79,52 @@ const onBooking = (customerId: string) =>
     sql`exists (select 1 from ${passengers} where ${passengers.bookingId} = ${bookings.id} and ${passengers.customerId} = ${customerId})`,
   );
 
+export const BOOKING_FILTER = {
+  'subject.number': { type: 'text', on: bookings.number },
+  'subject.customerName': { type: 'text', on: listedColumns.customerName },
+  'subject.status': { type: 'select', on: bookings.status },
+  'subject.channel': { type: 'select', on: bookings.channel },
+  'subject.channelName': { type: 'text', on: channels.name },
+  'subject.agentName': { type: 'text', on: bookings.agentName },
+  'subject.tourName': { type: 'text', on: tours.name },
+  'subject.departureCode': { type: 'text', on: departures.code },
+  'subject.startDate': { type: 'day', on: departures.startDate },
+  'subject.createdAt': { type: 'date', on: bookings.createdAt },
+  'subject.createdBy': { type: 'member', on: bookings.createdBy },
+} satisfies ListFields;
+
 const list = reads(PERMISSIONS.bookingView)
   .input(
     Page.extend({
-      search: Short.optional(),
+      ...ListQuery,
       status: z.enum(BOOKING_STATUSES).optional(),
       departureId: Id.optional(),
       customerId: Id.optional(),
     }),
   )
   .output(z.object({ items: z.array(Listed), nextCursor: z.string().nullable() }))
-  .handler(async ({ input, context: { tx } }) => {
-    const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
+  .handler(async ({ input, context: { tx, member } }) => {
+    const page = keyset(bookings, bookings.id, [bookings.createdAt], 'desc', input.cursor);
 
     const rows = await selectListed(tx)
       .where(
         and(
-          pattern
-            ? or(
-                ilike(bookings.number, pattern),
-                ilike(sql`concat(${customers.firstName}, ' ', ${customers.lastName})`, pattern),
-                ilike(customers.email, pattern),
-                ilike(customers.phone, pattern),
-                ilike(bookings.typedName, pattern),
-              )
-            : undefined,
+          searchSql(
+            input.search,
+            bookings.number,
+            sql`concat(${customers.firstName}, ' ', ${customers.lastName})`,
+            customers.email,
+            customers.phone,
+            bookings.typedName,
+          ),
+          filterSql('Bookings', BOOKING_FILTER, input.filter, member),
           input.status ? eq(bookings.status, input.status) : undefined,
           input.departureId ? eq(bookings.departureId, input.departureId) : undefined,
           input.customerId ? onBooking(input.customerId) : undefined,
-          input.cursor
-            ? sql`(${bookings.createdAt}, ${bookings.id}) < (select created_at, id from ${bookings} where id = ${input.cursor})`
-            : undefined,
+          page.after,
         ),
       )
-      .orderBy(desc(bookings.createdAt), desc(bookings.id))
+      .orderBy(...page.orderBy)
       .limit(input.limit + 1);
 
     return pageOf(rows.map(withAmounts), input.limit);

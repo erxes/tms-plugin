@@ -10,8 +10,11 @@ import { useAfterChange } from '../lib/mutate.ts';
 import { usePanelForm } from '../lib/panelForm.ts';
 import { DEPARTURE } from '../lib/records.ts';
 import { orpc } from '../orpc.ts';
+import { DepartureEdit } from './DepartureForm.tsx';
 
-const ACTIONS = ['capacity', 'cancel'] as const;
+export const CHANGEABLE = new Set(['draft', 'open', 'closed']);
+
+const ACTIONS = ['schedule', 'capacity', 'cancel'] as const;
 
 type Action = (typeof ACTIONS)[number];
 
@@ -77,12 +80,23 @@ export const DepartureForm = ({
   departure: Departure;
   action: Action;
   onDone: () => void;
-}) =>
-  action === 'capacity' ? (
+}) => {
+  const { t } = useTranslation('tms');
+
+  if (action === 'schedule') {
+    return (
+      <PanelSection title={t('Schedule of {{code}}', { code: departure.code })}>
+        <DepartureEdit departure={departure} onDone={onDone} />
+      </PanelSection>
+    );
+  }
+
+  return action === 'capacity' ? (
     <CapacityForm departure={departure} onDone={onDone} />
   ) : (
     <CancelForm departure={departure} onDone={onDone} />
   );
+};
 
 const useSteps = (departure: Departure): MenuItem[] => {
   const { t } = useTranslation('tms');
@@ -115,6 +129,11 @@ const Menu = ({ departure }: { departure: Departure }) => {
     <MoreMenu
       items={[
         ...steps.map((step) => ({ ...step, shown: step.shown && manage })),
+        {
+          label: t('Change schedule'),
+          shown: manage && CHANGEABLE.has(departure.status),
+          run: () => form.open('schedule'),
+        },
         { label: t('Change seats'), shown: manage && live, run: () => form.open('capacity') },
         {
           label: t('Cancel departure'),

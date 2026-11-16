@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '../components/ContactName.tsx';
-import { Field, Loaded, PanelTitle, RecordLink, TabBody } from '../components/Panel.tsx';
+import { Field, Loaded, MemberRow, PanelTitle, RecordLink, TabBody } from '../components/Panel.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import type { BookingDetail as Booking } from '../lib/api.ts';
 import { dateTime, day, label, money } from '../lib/format.ts';
@@ -59,6 +59,7 @@ const Summary = ({ booking }: { booking: Booking }) => {
           .filter(Boolean)
           .join(' · ')}
       </Field>
+      <MemberRow label="Created by" memberId={booking.createdBy} />
     </PanelSection>
   );
 };

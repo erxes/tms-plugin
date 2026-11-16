@@ -1,65 +1,75 @@
-import { IconPlus, IconShare } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
-import { Button, useOpenRecord } from 'erxes-ui';
-import { useTranslation } from 'react-i18next';
-import { type Column, DataList } from '../components/DataList.tsx';
-import { ErrorText, Page } from '../components/Page.tsx';
-import { RecordLink } from '../components/Panel.tsx';
+import {
+  IconCategory,
+  IconCircleCheck,
+  IconLetterCase,
+  IconPercentage,
+  IconShare,
+} from '@tabler/icons-react';
+import type { FilterPaths } from '@tms/api';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { column, memberColumn, nameColumn } from '../components/Columns.tsx';
+import { type ListField, ListPage, type ListSpec, useListInput } from '../components/ListPage.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
-import { useAccess } from '../lib/access.tsx';
 import type { Channel } from '../lib/api.ts';
 import { label } from '../lib/format.ts';
+import { BOOKING_CHANNELS } from '../lib/options.ts';
 import { CHANNEL } from '../lib/records.ts';
 import { orpc } from '../orpc.ts';
 
-const COLUMNS: Column<Channel>[] = [
-  {
-    header: 'Name',
-    cell: (row) => (
-      <RecordLink contentType={CHANNEL} contentId={row.id}>
-        {row.name}
-      </RecordLink>
-    ),
-  },
-  { header: 'Kind', cell: (row) => label(row.kind) },
-  { header: 'Commission', cell: (row) => `${row.commissionPercent}%` },
-  { header: 'Status', cell: (row) => <StatusBadge status={row.active ? 'active' : 'inactive'} /> },
+const stateOf = (row: Channel) => (row.active ? 'active' : 'inactive');
+
+const COLUMNS = [
+  nameColumn<Channel>('Name', IconLetterCase, CHANNEL, (row) => row.name, 220),
+  column('kind', 'Kind', IconCategory, (row: Channel) => label(row.kind), 120),
+  column(
+    'commission',
+    'Commission',
+    IconPercentage,
+    (row: Channel) => `${row.commissionPercent}%`,
+    120,
+  ),
+  column('status', 'Status', IconCircleCheck, (row: Channel) => (
+    <StatusBadge status={stateOf(row)} />
+  )),
+  memberColumn('createdBy', 'Created by', (row: Channel) => row.createdBy),
 ];
 
-export const ChannelsPage = () => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const { openNew } = useOpenRecord();
-  const channels = useQuery(orpc.channels.list.queryOptions());
+const FIELDS: ListField<FilterPaths['channels']>[] = [
+  { path: 'subject.name', label: 'Name', type: 'text', icon: IconLetterCase },
+  {
+    path: 'subject.kind',
+    label: 'Kind',
+    type: 'select',
+    icon: IconCategory,
+    options: BOOKING_CHANNELS,
+  },
+  { path: 'subject.active', label: 'On', type: 'boolean', icon: IconCircleCheck },
+  { path: 'subject.commissionPercent', label: 'Commission', type: 'number', icon: IconPercentage },
+  { path: 'subject.createdBy', label: 'Created by', type: 'member' },
+];
 
-  return (
-    <Page
-      icon={IconShare}
-      crumbs={[{ label: t('Channels') }]}
-      actions={
-        can('tms.channel.manage') && (
-          <Button onClick={() => openNew(CHANNEL)}>
-            <IconPlus />
-            {t('New channel')}
-          </Button>
-        )
-      }
-    >
-      <div className="flex flex-col gap-3 p-4">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            'channels-intro',
-            'Agents, websites and other systems that sell your tours. Each sells only what you list for it.',
-          )}
-        </p>
-        <ErrorText error={channels.error} />
-        <DataList
-          rows={channels.data ?? []}
-          rowKey={(row) => row.id}
-          columns={COLUMNS}
-          empty={channels.isPending ? t('Loading…') : t('No channels yet')}
-        />
-      </div>
-    </Page>
-  );
+const SPEC: ListSpec<Channel, FilterPaths['channels']> = {
+  name: 'channel',
+  recordType: CHANNEL,
+  icon: IconShare,
+  title: 'Channels',
+  allLabel: 'All channels',
+  newLabel: 'New channel',
+  permission: 'tms.channel.manage',
+  emptyTitle: 'No channels yet',
+  emptyText:
+    'Agents, websites and other systems that sell your tours. Each sells only what you list for it.',
+  fields: FIELDS,
+  columns: COLUMNS,
+  status: stateOf,
+  statuses: ['active', 'inactive'],
+  rowName: (row) => row.name,
+  summary: (row) => `${label(row.kind)} · ${row.commissionPercent}%`,
 };
+
+export const ChannelsPage = () => (
+  <ListPage
+    spec={SPEC}
+    query={useInfiniteQuery(orpc.channels.list.infiniteOptions(useListInput()))}
+  />
+);

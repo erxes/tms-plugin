@@ -63,7 +63,7 @@ const DeparturePicker = () => {
     orpc.departures.list.queryOptions({ input: { status: 'open', from: isoDay(0), limit: 200 } }),
   );
 
-  const rows = departures.data ?? [];
+  const rows = departures.data?.items ?? [];
 
   return (
     <FormSelect

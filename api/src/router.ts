@@ -1,4 +1,5 @@
 import type { RouterClient } from '@orpc/server';
+import type { BOOKING_FILTER } from '#/modules/bookings/bookings.ts';
 import { bookingProcedures } from '#/modules/bookings/bookings.ts';
 import { createProcedures } from '#/modules/bookings/create.ts';
 import { holdProcedures } from '#/modules/bookings/holds.ts';
@@ -8,7 +9,9 @@ import { reinstateProcedures } from '#/modules/bookings/reinstate.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
 import { costProcedures } from '#/modules/costing/costs.ts';
 import { travelProcedures } from '#/modules/customers/travel.ts';
+import type { DEPARTURE_FILTER } from '#/modules/departures/departures.ts';
 import { departureProcedures } from '#/modules/departures/departures.ts';
+import type { CHANNEL_FILTER } from '#/modules/distribution/channels.ts';
 import { channelProcedures } from '#/modules/distribution/channels.ts';
 import { apiKeyProcedures } from '#/modules/distribution/keys.ts';
 import { listingProcedures } from '#/modules/distribution/listings.ts';
@@ -18,11 +21,14 @@ import { taskProcedures } from '#/modules/operations/tasks.ts';
 import { priceProcedures } from '#/modules/pricing/rules.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
 import { assignmentProcedures } from '#/modules/resources/assignments.ts';
+import type { RESOURCE_FILTER } from '#/modules/resources/resources.ts';
 import { resourceProcedures } from '#/modules/resources/resources.ts';
 import { settingsProcedures } from '#/modules/settings/settings.ts';
+import type { SUPPLIER_FILTER } from '#/modules/suppliers/suppliers.ts';
 import { supplierProcedures } from '#/modules/suppliers/suppliers.ts';
 import { itineraryProcedures } from '#/modules/tours/itineraries.ts';
 import { tourLifecycle } from '#/modules/tours/lifecycle.ts';
+import type { TOUR_FILTER } from '#/modules/tours/tours.ts';
 import { tourProcedures } from '#/modules/tours/tours.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
@@ -56,3 +62,12 @@ export const router = {
 
 /** The typed client the UI builds (`ui/src/orpc.ts`). */
 export type Client = RouterClient<typeof router>;
+
+export type FilterPaths = {
+  bookings: keyof typeof BOOKING_FILTER;
+  departures: keyof typeof DEPARTURE_FILTER;
+  tours: keyof typeof TOUR_FILTER;
+  suppliers: keyof typeof SUPPLIER_FILTER;
+  resources: keyof typeof RESOURCE_FILTER;
+  channels: keyof typeof CHANNEL_FILTER;
+};

@@ -13,11 +13,13 @@ export const Page = ({
   icon: Icon,
   crumbs,
   actions,
+  bar,
   children,
 }: {
   icon: ElementType;
   crumbs: Crumb[];
   actions?: ReactNode;
+  bar?: ReactNode;
   children: ReactNode;
 }) => (
   <PageContainer>
@@ -48,7 +50,8 @@ export const Page = ({
       </PageHeader.Start>
       {actions && <PageHeader.End>{actions}</PageHeader.End>}
     </PageHeader>
-    <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+    {bar}
+    <div className="relative min-h-0 flex-1 overflow-auto">{children}</div>
   </PageContainer>
 );
 

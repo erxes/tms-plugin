@@ -35,8 +35,8 @@ const ServicePicker = ({
       <FormSelect
         label={t('Supplier (approved only)')}
         name="supplierId"
-        options={(suppliers.data ?? []).map((row) => row.id)}
-        names={Object.fromEntries((suppliers.data ?? []).map((row) => [row.id, row.name]))}
+        options={(suppliers.data?.items ?? []).map((row) => row.id)}
+        names={Object.fromEntries((suppliers.data?.items ?? []).map((row) => [row.id, row.name]))}
         onChange={setSupplierId}
       />
       <FormSelect

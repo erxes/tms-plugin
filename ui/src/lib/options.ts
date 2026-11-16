@@ -35,6 +35,14 @@ export const DEPARTURE_STATUSES = [
   'cancelled',
 ] as const satisfies NonNullable<Inputs['departures']['list']['status']>[];
 
+export const TOUR_STATUSES = ['draft', 'published', 'archived'] as const satisfies NonNullable<
+  Inputs['tours']['list']['status']
+>[];
+
+export const SUPPLIER_STATUSES = ['pending', 'approved', 'inactive'] as const satisfies NonNullable<
+  Inputs['suppliers']['list']['status']
+>[];
+
 export const RESOURCE_TYPES = [
   'guide',
   'driver',
@@ -42,6 +50,12 @@ export const RESOURCE_TYPES = [
   'equipment',
   'staff',
   'other',
+] as const satisfies Inputs['resources']['create']['type'][];
+
+export const PERSON_TYPES = [
+  'guide',
+  'driver',
+  'staff',
 ] as const satisfies Inputs['resources']['create']['type'][];
 
 export const RESOURCE_STATUSES = ['active', 'blocked', 'inactive'] as const satisfies NonNullable<

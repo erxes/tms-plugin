@@ -56,7 +56,7 @@ const Assign = ({ departure, onDone }: { departure: Departure; onDone: () => voi
   const { t } = useTranslation('tms');
   const resources = useQuery(orpc.resources.list.queryOptions({ input: { status: 'active' } }));
   const assign = useMutation(orpc.assignments.assign.mutationOptions(useAfterChange(keys, onDone)));
-  const options = resources.data ?? [];
+  const options = resources.data?.items ?? [];
 
   return (
     <PanelSection title={t('Assign')}>

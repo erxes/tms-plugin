@@ -68,7 +68,7 @@ describe('each supplier is a core company', () => {
       code: 'CONFLICT',
       message: 'This company is already a supplier',
     });
-    await expect(client.suppliers.list({})).resolves.toHaveLength(1);
+    expect((await client.suppliers.list({})).items).toHaveLength(1);
   });
 
   it('saves no supplier while core companies are down', async () => {
@@ -80,7 +80,7 @@ describe('each supplier is a core company', () => {
     await expect(client.suppliers.create({ name: 'Gobi Camp' })).rejects.toMatchObject({
       code: 'SERVICE_UNAVAILABLE',
     });
-    await expect(client.suppliers.list({})).resolves.toHaveLength(0);
+    expect((await client.suppliers.list({})).items).toHaveLength(0);
   });
 });
 
@@ -122,7 +122,7 @@ describe('core company events', () => {
       (await deliver(org, 'core.company.merged', keptId, { mergedIds: [older.companyId] })).status,
     ).toBe(204);
 
-    const left = await client.suppliers.list({});
+    const left = (await client.suppliers.list({})).items;
 
     expect(left).toMatchObject([{ id: older.id, companyId: keptId, name: 'Gobi Camp Group' }]);
 

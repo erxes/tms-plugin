@@ -22,7 +22,7 @@ type Passenger = BookingDetail['passengers'][number];
 const keys = [orpc.bookings.key(), orpc.departures.key(), orpc.operations.key()];
 
 /** Birth date, document and emergency contact: shown and sent only to members allowed them. */
-export const personalOf = (form: FormData) =>
+const personalOf = (form: FormData) =>
   form.has('documentNumber')
     ? {
         birthDate: optional(form, 'birthDate'),
@@ -54,7 +54,7 @@ type Personal = Pick<
   'birthDate' | 'emergencyContact' | 'documentType' | 'documentNumber' | 'documentExpiry'
 >;
 
-export const PersonalFields = ({ passenger }: { passenger?: Personal }) => {
+const PersonalFields = ({ passenger }: { passenger?: Personal }) => {
   const { t } = useTranslation('tms');
 
   return (
