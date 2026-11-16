@@ -104,7 +104,7 @@ export const assertChannelSells = async (
 
   if (listing.cutoffDays !== null && daysUntil(departure.startDate) < listing.cutoffDays) {
     throw conflict(
-      `${channel.name} stops selling ${listing.cutoffDays} days before a departure starts`,
+      `${channel.name} stops selling ${listing.cutoffDays === 1 ? '1 day' : `${listing.cutoffDays} days`} before a departure starts`,
       { code: 'CHANNEL_CUTOFF' },
     );
   }

@@ -38,7 +38,6 @@ const reasonOf = ({ code, origin, minimum, maximum, inclusive, message }: Issue)
   return typeof message === 'string' ? message : 'is not valid';
 };
 
-/** The API's message, or one line per field when it refused the input: `Hold minutes: must be 1 or more`. */
 export const reasonsOf = (error: { message: string }) => {
   const data = 'data' in error ? error.data : undefined;
   const issues = isIssue(data) && Array.isArray(data.issues) ? data.issues : [];

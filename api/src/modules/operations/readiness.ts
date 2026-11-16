@@ -41,17 +41,20 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
   const total = checklist?.total ?? 0;
   const done = checklist?.done ?? 0;
 
+  const open = total - done;
+  const travellers = departure.confirmedSeats === 1 ? 'passenger' : 'passengers';
+
   const blocking = [
-    total > done ? `${total - done} of ${total} checklist tasks are open` : null,
+    open > 0 ? `${open} of ${total} checklist tasks ${open === 1 ? 'is' : 'are'} open` : null,
   ].filter((item) => item !== null);
 
   const warnings = [
     departure.confirmedSeats < departure.minParticipants
-      ? `${departure.confirmedSeats} confirmed passengers, below the minimum of ${departure.minParticipants}`
+      ? `${departure.confirmedSeats} confirmed ${travellers}, below the minimum of ${departure.minParticipants}`
       : null,
     assigned.some((row) => row.type === 'guide') ? null : 'No guide assigned',
     assigned.some((row) => row.type === 'vehicle') && seats < departure.confirmedSeats
-      ? `Vehicles seat ${seats} for ${departure.confirmedSeats} passengers`
+      ? `Vehicles seat ${seats} for ${departure.confirmedSeats} ${travellers}`
       : null,
   ].filter((item) => item !== null);
 

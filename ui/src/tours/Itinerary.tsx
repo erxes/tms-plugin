@@ -131,7 +131,12 @@ const VersionActions = ({ version }: { version: Version }) => {
   const { t } = useTranslation('tms');
   const after = useAfterChange([orpc.itineraries.key(), orpc.tours.key()]);
   const publish = useMutation(orpc.itineraries.publish.mutationOptions(after));
-  const remove = useMutation(orpc.itineraries.removeDraft.mutationOptions(after));
+
+  const remove = useMutation(
+    orpc.itineraries.removeDraft.mutationOptions(
+      useAfterChange([orpc.itineraries.list.key(), orpc.tours.key()]),
+    ),
+  );
 
   if (version.status !== 'draft') return null;
 
@@ -191,7 +196,7 @@ export const Itinerary = ({ tour }: { tour: Tour }) => {
   );
 
   const rows = versions.data ?? [];
-  const shown = picked ?? rows[0]?.id;
+  const shown = rows.find((row) => row.id === picked)?.id ?? rows[0]?.id;
 
   return (
     <div className="grid gap-6 md:grid-cols-4">

@@ -2,7 +2,6 @@
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 
-/** An ISO 4217 code this browser knows, such as `USD`. */
 export const isCurrency = (code: string) => CURRENCIES.has(code);
 
 /** How many minor digits a currency has: MNT 2, USD 2, JPY 0. */

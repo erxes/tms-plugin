@@ -8,7 +8,7 @@ import type { Outputs } from '../lib/api.ts';
 import { int, text } from '../lib/form.ts';
 import { useAfterChange } from '../lib/mutate.ts';
 import { orpc } from '../orpc.ts';
-import { policyOf, policyText } from '../tours/TourSheet.tsx';
+import { PolicyInput, policyOf, policyText } from '../tours/TourSheet.tsx';
 
 const SettingsForm = ({ settings }: { settings: Outputs['settings']['get'] }) => {
   const { t } = useTranslation('tms');
@@ -49,10 +49,9 @@ const SettingsForm = ({ settings }: { settings: Outputs['settings']['get'] }) =>
             name="defaultCurrency"
             defaultValue={settings.defaultCurrency ?? ''}
           />
-          <FormInput
+          <PolicyInput
             label={t('Default refunds (days:percent)')}
             name="defaultCancellationPolicy"
-            placeholder="30:100, 7:50"
             defaultValue={policyText(settings.defaultCancellationPolicy)}
           />
         </div>

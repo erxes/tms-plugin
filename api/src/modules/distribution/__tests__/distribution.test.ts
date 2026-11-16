@@ -140,6 +140,24 @@ describe('sales channels', () => {
 
     await expect(book()).rejects.toMatchObject(refused('CHANNEL_CUTOFF'));
 
+    const today = await client.departures.create({
+      tourId: tour.id,
+      startDate: daysFromNow(0),
+      capacity: 10,
+    });
+
+    await client.departures.open({ id: today.id });
+    await client.listings.save({ channelId: channel.id, tourId: tour.id, cutoffDays: 1 });
+    await expect(
+      client.bookings.create({
+        departureId: today.id,
+        channelId: channel.id,
+        passengers: people(1),
+      }),
+    ).rejects.toMatchObject({
+      message: 'Nomad Agency stops selling 1 day before a departure starts',
+    });
+
     await client.listings.save({ channelId: channel.id, tourId: tour.id, cutoffDays: 7 });
 
     await expect(book()).resolves.toMatchObject({ status: 'on_hold' });
