@@ -50,6 +50,8 @@ const NAV = [
   { name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' },
 ] as const satisfies { name: string; path: string; icon: ComponentType; action: Action }[];
 
+const SETTINGS = { name: 'Settings', path: 'settings', action: 'tms.settings.manage' } as const;
+
 const recordPage = (contentType: RecordType, name: string, action: Action) => {
   const Component = () => (
     <RecordPage
@@ -151,8 +153,8 @@ const TmsSidebar = () => {
 /** The page module web renders under `/tms/*` (loaded as `tms_ui/tms`). */
 export const Tms = () => {
   const { t } = useTranslation('tms');
-  const { can, failed, loading } = useAccess();
-  const first = NAV.find((item) => can(item.action));
+  const { can, failed, loading, retry } = useAccess();
+  const first = [...NAV, SETTINGS].find((item) => can(item.action));
   const home = first?.path ?? 'overview';
   const wayOut = first && { to: `/tms/${first.path}`, name: t(first.name) };
 
@@ -161,7 +163,7 @@ export const Tms = () => {
       {loading ? (
         <Loading />
       ) : failed ? (
-        <AccessFailed />
+        <AccessFailed error={failed} retry={retry} />
       ) : (
         <Suspense fallback={<Loading />}>
           <Routes>

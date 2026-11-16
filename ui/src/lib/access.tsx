@@ -14,9 +14,7 @@ export type Action = `tms.${string}`;
  * every call again; this only hides what it would refuse.
  */
 export const useAccess = () => {
-  const { data, error, isPending, refetch } = useQuery(
-    orpc.settings.me.queryOptions({ retryOnMount: false }),
-  );
+  const { data, error, isPending, refetch } = useQuery(orpc.settings.me.queryOptions());
 
   const granted = new Set(data?.permissions ?? []);
 
@@ -46,9 +44,8 @@ export interface WayOut {
   name: string;
 }
 
-export const AccessFailed = () => {
+export const AccessFailed = ({ error, retry }: { error: Error; retry: () => void }) => {
   const { t } = useTranslation('tms');
-  const { failed, retry } = useAccess();
 
   return (
     <Empty className="h-full">
@@ -66,7 +63,7 @@ export const AccessFailed = () => {
           <IconRefresh />
           {t('Retry')}
         </Button>
-        <p className="text-xs text-muted-foreground">{failed?.message}</p>
+        <p className="text-xs text-muted-foreground">{error.message}</p>
       </Empty.Content>
     </Empty>
   );
