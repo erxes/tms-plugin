@@ -2,9 +2,10 @@ import { type DeliveredEvent, verifyCoreEvent, verifyCoreJob } from '@erxes/plug
 import express, { type Router } from 'express';
 import { z } from 'zod';
 import { config, PLUGIN } from '#/config.ts';
-import { core, LINK_JOB } from '#/core.ts';
+import { CLOSE_INVOICES_JOB, core, LINK_JOB } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
+import { closeInvoices } from '#/modules/bookings/close.ts';
 import { INVOICE_REFERENCE, syncInvoice } from '#/modules/bookings/payments.ts';
 import { mergeCustomers, refreshCustomer } from '#/modules/customers/sync.ts';
 import { linkAll } from '#/modules/link.ts';
@@ -93,6 +94,13 @@ export const applyEvent = async (event: DeliveredEvent) => {
 };
 
 const options = { coreUrl: config.coreUrl, plugin: PLUGIN };
+
+/** The manifest's jobs: what each does for an organisation, and how many things it did. */
+const JOBS: Record<string, (orgId: string, payload: Record<string, unknown>) => Promise<number>> = {
+  [LINK_JOB]: linkAll,
+  [CLOSE_INVOICES_JOB]: closeInvoices,
+};
+
 const raw = express.text({ type: '*/*', limit: '256kb' });
 const bodyOf = (body: unknown) => (typeof body === 'string' ? body : '');
 
@@ -120,28 +128,30 @@ export const eventsRouter = (): Router => {
     }
   });
 
-  router.post(`/jobs/${LINK_JOB}`, raw, async (req, res) => {
-    const job = await verifyCoreJob(req.headers.authorization, bodyOf(req.body), options).catch(
-      () => null,
-    );
+  for (const [name, run] of Object.entries(JOBS)) {
+    router.post(`/jobs/${name}`, raw, async (req, res) => {
+      const job = await verifyCoreJob(req.headers.authorization, bodyOf(req.body), options).catch(
+        () => null,
+      );
 
-    if (!job) {
-      res.sendStatus(401);
+      if (!job) {
+        res.sendStatus(401);
 
-      return;
-    }
+        return;
+      }
 
-    try {
-      const linked = await linkAll(job.orgId);
+      try {
+        const done = await run(job.orgId, job.payload);
 
-      if (linked) logger.info({ orgId: job.orgId, linked }, 'old records linked to core');
+        if (done) logger.info({ orgId: job.orgId, job: name, done }, 'job done');
 
-      res.sendStatus(204);
-    } catch (error) {
-      logger.error({ err: error, jobId: job.jobId, orgId: job.orgId }, 'old records not linked');
-      res.sendStatus(500);
-    }
-  });
+        res.sendStatus(204);
+      } catch (error) {
+        logger.error({ err: error, jobId: job.jobId, orgId: job.orgId, job: name }, 'job failed');
+        res.sendStatus(500);
+      }
+    });
+  }
 
   return router;
 };

@@ -12,6 +12,7 @@ import { callsCore } from '#/orpc.ts';
 import { conflict, found, Id, Money } from '../shared.ts';
 import { BuyerFields, checkBuyer, taxBuyerOf } from './buyer.ts';
 import { whilePaying } from './claim.ts';
+import { queueClosing } from './closeJob.ts';
 import { lockBooking } from './model.ts';
 
 // Core owns the money: invoices, gateways and refunds. TMS keeps which
@@ -162,7 +163,9 @@ export const invoiceFor = async (
     ...extras,
   });
 
-  const saved = await withOrg(member.orgId, async (tx) => {
+  const { saved, cancelled } = await withOrg(member.orgId, async (tx) => {
+    const { status } = await lockBooking(tx, booking.id);
+
     await tx
       .insert(payments)
       .values({
@@ -176,8 +179,17 @@ export const invoiceFor = async (
 
     const [row] = await tx.select(columns).from(payments).where(eq(payments.invoiceId, invoice.id));
 
-    return found(row, 'The payment was not saved');
+    if (status === 'cancelled') {
+      await queueClosing(tx, member.orgId, booking.id, `${booking.id}:${invoice.id}`);
+    }
+
+    return {
+      saved: found(row, 'The payment was not saved'),
+      cancelled: status === 'cancelled',
+    };
   });
+
+  if (cancelled) throw conflict('This booking is cancelled');
 
   if (invoice.status !== 'pending') {
     await syncInvoice(member.orgId, invoice);

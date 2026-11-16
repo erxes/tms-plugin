@@ -33,6 +33,13 @@ interface NewInvoice {
 
 const deduped = new Map<string, Invoice>();
 
+const onNextInvoice = new Map<string, () => Promise<unknown>>();
+
+/** Runs `meanwhile` while core makes the organisation's next invoice, before it answers. */
+export const whileInvoicing = (orgId: string, meanwhile: () => Promise<unknown>) => {
+  onNextInvoice.set(orgId, meanwhile);
+};
+
 export const paymentsOf = (orgId: string) => {
   const invoices = coreInvoices(orgId);
 
@@ -83,12 +90,28 @@ export const paymentsOf = (orgId: string) => {
 
       if (input.dedupeKey) deduped.set(`${orgId}:${input.dedupeKey}`, invoice);
 
+      const meanwhile = onNextInvoice.get(orgId);
+
+      onNextInvoice.delete(orgId);
+      await meanwhile?.();
+
       return structuredClone(invoice);
     },
     getInvoice: async ({ id }: { id: string }) => {
       const invoice = invoices.find((row) => row.id === id);
 
       if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
+
+      return structuredClone(invoice);
+    },
+    cancelInvoice: async ({ id }: { id: string }) => {
+      const invoice = invoices.find((row) => row.id === id);
+
+      if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
+
+      if (invoice.status !== 'pending') throw new ORPCError('NOT_PENDING', { status: 409 });
+
+      invoice.status = 'cancelled';
 
       return structuredClone(invoice);
     },

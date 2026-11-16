@@ -1,6 +1,9 @@
 import { DeliveredEvent } from '@erxes/plugin-sdk';
 import { afterAll, beforeAll } from 'vite-plus/test';
+import { sql } from 'drizzle-orm';
 import { LINK_JOB } from '#/core.ts';
+import { db } from '#/db/client.ts';
+import { inOrder } from '#/lib/sequence.ts';
 import { createApp } from '#/server.ts';
 
 let base = '';
@@ -79,6 +82,37 @@ export const deliver = (
     token,
   );
 };
+
+/** Delivers each job the plugin queued for the organisation once, as core would; their answers. */
+export const runQueuedJobs = async (orgId: string) => {
+  const { rows } = await db.execute<{
+    id: number;
+    org_id: string;
+    name: string;
+    payload: Record<string, unknown> | null;
+  }>(sql`select id, org_id, name, payload from test_core_jobs order by id`);
+
+  const answers: { name: string; payload: Record<string, unknown>; status: number }[] = [];
+
+  await inOrder(
+    rows.filter((row) => row.org_id === orgId && !delivered.has(row.id)),
+    async ({ id, name, payload }) => {
+      delivered.add(id);
+
+      const { status } = await post(
+        `/jobs/${name}`,
+        { jobId: `job-${id}`, orgId, name, attempt: 1, payload: payload ?? {} },
+        'core',
+      );
+
+      answers.push({ name, payload: payload ?? {}, status });
+    },
+  );
+
+  return answers;
+};
+
+const delivered = new Set<number>();
 
 export const runLinkJob = (orgId: string, token = 'core') =>
   post(

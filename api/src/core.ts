@@ -16,6 +16,9 @@ export const core = createCoreClient({
 
 export const LINK_JOB = 'core.link';
 
+/** Cancels a cancelled booking's open invoices in core, so nobody pays them. */
+export const CLOSE_INVOICES_JOB = 'booking.close-invoices';
+
 /** The actions members can be granted in core's roles. */
 export const PERMISSIONS = {
   view: 'tms.tour.view',
@@ -101,7 +104,10 @@ export const manifest = {
     'core.company.merged',
     'core.product.updated',
   ],
-  jobs: [{ name: LINK_JOB, cron: '17 * * * *', onInstall: true }],
+  jobs: [
+    { name: LINK_JOB, cron: '17 * * * *', onInstall: true },
+    { name: CLOSE_INVOICES_JOB, retry: { attempts: 25, delay: 30, maxDelay: 3600 } },
+  ],
   ...TIMELINE_MANIFEST,
   permissions: [
     permission(PERMISSIONS.view, 'View tours, itineraries and departures'),

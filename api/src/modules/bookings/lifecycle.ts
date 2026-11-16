@@ -14,6 +14,7 @@ import { assertChannelSells } from '../distribution/allocation.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { conflict, found, Id } from '../shared.ts';
 import { isLive, loadHold, placeHold, releaseHold } from './holds.ts';
+import { queueClosingAll } from './close.ts';
 import { assertStaffCanConfirm } from './staffConfirm.ts';
 import {
   Booking,
@@ -149,6 +150,11 @@ export const cancelBookings = async (
         rows.map((booking) => booking.id),
       ),
     );
+  await queueClosingAll(
+    tx,
+    member.orgId,
+    rows.map((booking) => booking.id),
+  );
   await inOrder(rows, async (booking) => {
     await publishEvent(tx, {
       orgId: member.orgId,
