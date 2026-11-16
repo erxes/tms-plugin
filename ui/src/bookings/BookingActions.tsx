@@ -37,9 +37,6 @@ const EditSheet = ({
   const save = (form: FormData) =>
     update.mutate({
       id: booking.id,
-      contactName: text(form, 'contactName'),
-      contactPhone: text(form, 'contactPhone'),
-      contactEmail: text(form, 'contactEmail') || undefined,
       agentName: text(form, 'agentName'),
       externalReference: text(form, 'externalReference') || null,
       discount: minor(form, 'discount'),
@@ -50,24 +47,6 @@ const EditSheet = ({
   return (
     <FormSheet open={open} onClose={onClose} title={booking.number}>
       <SaveForm save={save} error={update.error} pending={update.isPending}>
-        <FormInput
-          label={t('Contact name')}
-          name="contactName"
-          required
-          defaultValue={booking.contactName}
-        />
-        <FormInput
-          label={t('Phone')}
-          name="contactPhone"
-          type="tel"
-          defaultValue={booking.contactPhone}
-        />
-        <FormInput
-          label={t('Email')}
-          name="contactEmail"
-          type="email"
-          defaultValue={booking.contactEmail}
-        />
         <FormInput label={t('Agent')} name="agentName" defaultValue={booking.agentName} />
         <FormInput
           label={t('External reference')}

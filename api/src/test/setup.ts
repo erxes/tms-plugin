@@ -1,7 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Client } from 'pg';
-import { afterAll } from 'vite-plus/test';
+import { afterAll, vi } from 'vite-plus/test';
+import type * as CoreModule from '#/core.ts';
+
+vi.mock('#/core.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof CoreModule>()),
+  core: (await import('./fake-core.ts')).fakeCore,
+}));
 
 // Runs before each test file: a throwaway database owned by a role without
 // BYPASSRLS, like the plugin role core creates, migrated from drizzle/.

@@ -2,6 +2,7 @@ import { IconTicket } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
+import { CustomerLink } from '../components/CustomerLink.tsx';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { ErrorText, Page, Section, Stat } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
@@ -74,11 +75,10 @@ const Contact = ({ booking }: { booking: BookingDetail }) => {
           {`${booking.tourName} · ${booking.departureCode} · ${day(booking.startDate)}`}
         </Link>
       </dd>
-      <dt className="text-muted-foreground">{t('Contact')}</dt>
-      <dd className="md:col-span-3">
-        {[booking.contactName, booking.contactPhone, booking.contactEmail]
-          .filter(Boolean)
-          .join(' · ')}
+      <dt className="text-muted-foreground">{t('Customer')}</dt>
+      <dd className="flex flex-wrap items-center gap-2 md:col-span-3">
+        <CustomerLink id={booking.customerId} name={booking.customerName} />
+        {[booking.customerPhone, booking.customerEmail].filter(Boolean).join(' · ')}
       </dd>
       <dt className="text-muted-foreground">{t('Channel')}</dt>
       <dd className="md:col-span-3">

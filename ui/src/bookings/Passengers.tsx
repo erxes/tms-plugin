@@ -15,6 +15,7 @@ import { useAfterChange } from '../lib/mutate.ts';
 import { oneOf, PASSENGER_TYPES } from '../lib/options.ts';
 import { orpc } from '../orpc.ts';
 import { RowButton } from '../components/Cells.tsx';
+import { CustomerLink } from '../components/CustomerLink.tsx';
 
 type Passenger = BookingDetail['passengers'][number];
 
@@ -32,13 +33,16 @@ const personalOf = (form: FormData) =>
       }
     : {};
 
-const fieldsOf = (form: FormData) => ({
+const personOf = (form: FormData) => ({
   firstName: text(form, 'firstName'),
   lastName: text(form, 'lastName'),
-  passengerType: oneOf(PASSENGER_TYPES, text(form, 'passengerType')),
-  singleRoom: checked(form, 'singleRoom'),
   phone: text(form, 'phone'),
   email: text(form, 'email') || undefined,
+});
+
+const fieldsOf = (form: FormData) => ({
+  passengerType: oneOf(PASSENGER_TYPES, text(form, 'passengerType')),
+  singleRoom: checked(form, 'singleRoom'),
   nationality: text(form, 'nationality'),
   dietaryRequirements: text(form, 'dietaryRequirements'),
   specialRequirements: text(form, 'specialRequirements'),
@@ -88,13 +92,14 @@ const PassengerFields = ({ passenger }: { passenger?: Passenger }) => {
 
   return (
     <div className="grid grid-cols-2 gap-3">
-      <FormInput
-        label={t('First name')}
-        name="firstName"
-        required
-        defaultValue={passenger?.firstName}
-      />
-      <FormInput label={t('Last name')} name="lastName" defaultValue={passenger?.lastName} />
+      {!passenger && (
+        <>
+          <FormInput label={t('First name')} name="firstName" required />
+          <FormInput label={t('Last name')} name="lastName" />
+          <FormInput label={t('Phone')} name="phone" type="tel" />
+          <FormInput label={t('Email')} name="email" type="email" />
+        </>
+      )}
       <FormSelect
         label={t('Type')}
         name="passengerType"
@@ -105,8 +110,6 @@ const PassengerFields = ({ passenger }: { passenger?: Passenger }) => {
         <input type="checkbox" name="singleRoom" defaultChecked={passenger?.singleRoom} />
         {t('Single room')}
       </label>
-      <FormInput label={t('Phone')} name="phone" type="tel" defaultValue={passenger?.phone} />
-      <FormInput label={t('Email')} name="email" type="email" defaultValue={passenger?.email} />
       <FormInput
         label={t('Nationality')}
         name="nationality"
@@ -144,7 +147,7 @@ const PassengerSheet = ({
 
   const save = (form: FormData) => {
     if (passenger) update.mutate({ id: passenger.id, ...fieldsOf(form) });
-    else add.mutate({ bookingId: booking.id, ...fieldsOf(form) });
+    else add.mutate({ bookingId: booking.id, ...personOf(form), ...fieldsOf(form) });
   };
 
   return (
@@ -173,7 +176,6 @@ const RemovePassenger = ({ passenger }: { passenger: Passenger }) => {
 };
 
 const COLUMNS: Column<Passenger>[] = [
-  { header: 'Type', cell: (row) => label(row.passengerType) },
   {
     header: 'Document',
     cell: (row) =>
@@ -186,11 +188,19 @@ const COLUMNS: Column<Passenger>[] = [
   { header: 'Attendance', cell: (row) => <StatusBadge status={row.attendance} /> },
 ];
 
-const nameColumn = (open?: (row: Passenger) => void): Column<Passenger> => ({
+const PERSON: Column<Passenger> = {
   header: 'Passenger',
-  cell: (row) =>
-    open ? <RowButton onClick={() => open(row)}>{fullName(row)}</RowButton> : fullName(row),
+  cell: (row) => (
+    <CustomerLink id={row.customerId} name={`${row.firstName} ${row.lastName}`.trim()} />
+  ),
+};
+
+const editColumn = (open: (row: Passenger) => void): Column<Passenger> => ({
+  header: 'Travel details',
+  cell: (row) => <RowButton onClick={() => open(row)}>{label(row.passengerType)}</RowButton>,
 });
+
+const TYPE: Column<Passenger> = { header: 'Type', cell: (row) => label(row.passengerType) };
 
 const REMOVE: Column<Passenger> = {
   header: 'Actions',
@@ -222,7 +232,8 @@ export const Passengers = ({ booking }: { booking: BookingDetail }) => {
         rows={booking.passengers}
         rowKey={(row) => row.id}
         columns={[
-          nameColumn(manage ? setEditing : undefined),
+          PERSON,
+          manage ? editColumn(setEditing) : TYPE,
           ...COLUMNS,
           ...(manage ? [REMOVE] : []),
         ]}

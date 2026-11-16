@@ -5483,15 +5483,6 @@
                               }
                             ]
                           },
-                          "contactName": {
-                            "type": "string"
-                          },
-                          "contactEmail": {
-                            "type": "string"
-                          },
-                          "contactPhone": {
-                            "type": "string"
-                          },
                           "channel": {
                             "enum": [
                               "direct",
@@ -5690,6 +5681,15 @@
                           "createdBy": {
                             "type": "string"
                           },
+                          "customerName": {
+                            "type": "string"
+                          },
+                          "customerPhone": {
+                            "type": "string"
+                          },
+                          "customerEmail": {
+                            "type": "string"
+                          },
                           "tourName": {
                             "type": "string"
                           },
@@ -5729,9 +5729,6 @@
                           "departureId",
                           "itineraryId",
                           "customerId",
-                          "contactName",
-                          "contactEmail",
-                          "contactPhone",
                           "channel",
                           "channelId",
                           "agentName",
@@ -5749,6 +5746,9 @@
                           "cancelledAt",
                           "cancelReason",
                           "createdBy",
+                          "customerName",
+                          "customerPhone",
+                          "customerEmail",
                           "tourName",
                           "departureCode",
                           "startDate",
@@ -5852,15 +5852,6 @@
                           "type": "null"
                         }
                       ]
-                    },
-                    "contactName": {
-                      "type": "string"
-                    },
-                    "contactEmail": {
-                      "type": "string"
-                    },
-                    "contactPhone": {
-                      "type": "string"
                     },
                     "channel": {
                       "enum": [
@@ -6060,6 +6051,15 @@
                     "createdBy": {
                       "type": "string"
                     },
+                    "customerName": {
+                      "type": "string"
+                    },
+                    "customerPhone": {
+                      "type": "string"
+                    },
+                    "customerEmail": {
+                      "type": "string"
+                    },
                     "tourName": {
                       "type": "string"
                     },
@@ -6123,12 +6123,6 @@
                               }
                             ]
                           },
-                          "firstName": {
-                            "type": "string"
-                          },
-                          "lastName": {
-                            "type": "string"
-                          },
                           "passengerType": {
                             "enum": [
                               "adult",
@@ -6140,10 +6134,33 @@
                           "singleRoom": {
                             "type": "boolean"
                           },
-                          "email": {
+                          "specialRequirements": {
                             "type": "string"
                           },
-                          "phone": {
+                          "attendance": {
+                            "enum": [
+                              "expected",
+                              "checked_in",
+                              "no_show"
+                            ],
+                            "type": "string"
+                          },
+                          "checkedInAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
                             "type": "string"
                           },
                           "birthDate": {
@@ -6178,31 +6195,14 @@
                           "emergencyContact": {
                             "type": "string"
                           },
-                          "specialRequirements": {
-                            "type": "string"
-                          },
                           "dietaryRequirements": {
                             "type": "string"
                           },
-                          "attendance": {
-                            "enum": [
-                              "expected",
-                              "checked_in",
-                              "no_show"
-                            ],
+                          "email": {
                             "type": "string"
                           },
-                          "checkedInAt": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "date-time",
-                                "x-native-type": "date"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                          "phone": {
+                            "type": "string"
                           },
                           "personalHidden": {
                             "type": "boolean"
@@ -6215,22 +6215,22 @@
                           "bookingId",
                           "departureId",
                           "customerId",
-                          "firstName",
-                          "lastName",
                           "passengerType",
                           "singleRoom",
-                          "email",
-                          "phone",
+                          "specialRequirements",
+                          "attendance",
+                          "checkedInAt",
+                          "firstName",
+                          "lastName",
                           "birthDate",
                           "nationality",
                           "documentType",
                           "documentNumber",
                           "documentExpiry",
                           "emergencyContact",
-                          "specialRequirements",
                           "dietaryRequirements",
-                          "attendance",
-                          "checkedInAt",
+                          "email",
+                          "phone",
                           "personalHidden"
                         ]
                       }
@@ -6325,9 +6325,6 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
-                    "contactName",
-                    "contactEmail",
-                    "contactPhone",
                     "channel",
                     "channelId",
                     "agentName",
@@ -6345,6 +6342,9 @@
                     "cancelledAt",
                     "cancelReason",
                     "createdBy",
+                    "customerName",
+                    "customerPhone",
+                    "customerEmail",
                     "tourName",
                     "departureCode",
                     "startDate",
@@ -6378,16 +6378,9 @@
                     "maxLength": 100
                   },
                   "customerId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   },
                   "contactName": {
                     "type": "string",
@@ -6495,15 +6488,6 @@
                         }
                       ]
                     },
-                    "contactName": {
-                      "type": "string"
-                    },
-                    "contactEmail": {
-                      "type": "string"
-                    },
-                    "contactPhone": {
-                      "type": "string"
-                    },
                     "channel": {
                       "enum": [
                         "direct",
@@ -6712,9 +6696,6 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
-                    "contactName",
-                    "contactEmail",
-                    "contactPhone",
                     "channel",
                     "channelId",
                     "agentName",
@@ -6846,6 +6827,7 @@
                           "anyOf": [
                             {
                               "type": "string",
+                              "minLength": 1,
                               "maxLength": 100
                             },
                             {
@@ -6855,12 +6837,11 @@
                         },
                         "firstName": {
                           "type": "string",
-                          "minLength": 1,
                           "maxLength": 100
                         },
                         "lastName": {
                           "type": "string",
-                          "maxLength": 200
+                          "maxLength": 100
                         },
                         "passengerType": {
                           "enum": [
@@ -6934,10 +6915,7 @@
                           "type": "string",
                           "maxLength": 5000
                         }
-                      },
-                      "required": [
-                        "firstName"
-                      ]
+                      }
                     }
                   },
                   "holdId": {
@@ -7029,15 +7007,6 @@
                           "type": "null"
                         }
                       ]
-                    },
-                    "contactName": {
-                      "type": "string"
-                    },
-                    "contactEmail": {
-                      "type": "string"
-                    },
-                    "contactPhone": {
-                      "type": "string"
                     },
                     "channel": {
                       "enum": [
@@ -7247,9 +7216,6 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
-                    "contactName",
-                    "contactEmail",
-                    "contactPhone",
                     "channel",
                     "channelId",
                     "agentName",
@@ -7348,15 +7314,6 @@
                         }
                       ]
                     },
-                    "contactName": {
-                      "type": "string"
-                    },
-                    "contactEmail": {
-                      "type": "string"
-                    },
-                    "contactPhone": {
-                      "type": "string"
-                    },
                     "channel": {
                       "enum": [
                         "direct",
@@ -7565,9 +7522,6 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
-                    "contactName",
-                    "contactEmail",
-                    "contactPhone",
                     "channel",
                     "channelId",
                     "agentName",
@@ -7671,15 +7625,6 @@
                           "type": "null"
                         }
                       ]
-                    },
-                    "contactName": {
-                      "type": "string"
-                    },
-                    "contactEmail": {
-                      "type": "string"
-                    },
-                    "contactPhone": {
-                      "type": "string"
                     },
                     "channel": {
                       "enum": [
@@ -7894,9 +7839,6 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
-                    "contactName",
-                    "contactEmail",
-                    "contactPhone",
                     "channel",
                     "channelId",
                     "agentName",
@@ -8002,15 +7944,6 @@
                         }
                       ]
                     },
-                    "contactName": {
-                      "type": "string"
-                    },
-                    "contactEmail": {
-                      "type": "string"
-                    },
-                    "contactPhone": {
-                      "type": "string"
-                    },
                     "channel": {
                       "enum": [
                         "direct",
@@ -8219,9 +8152,6 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
-                    "contactName",
-                    "contactEmail",
-                    "contactPhone",
                     "channel",
                     "channelId",
                     "agentName",
@@ -8320,15 +8250,6 @@
                         }
                       ]
                     },
-                    "contactName": {
-                      "type": "string"
-                    },
-                    "contactEmail": {
-                      "type": "string"
-                    },
-                    "contactPhone": {
-                      "type": "string"
-                    },
                     "channel": {
                       "enum": [
                         "direct",
@@ -8537,9 +8458,6 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
-                    "contactName",
-                    "contactEmail",
-                    "contactPhone",
                     "channel",
                     "channelId",
                     "agentName",
@@ -8579,6 +8497,7 @@
                     "anyOf": [
                       {
                         "type": "string",
+                        "minLength": 1,
                         "maxLength": 100
                       },
                       {
@@ -8588,12 +8507,11 @@
                   },
                   "firstName": {
                     "type": "string",
-                    "minLength": 1,
                     "maxLength": 100
                   },
                   "lastName": {
                     "type": "string",
-                    "maxLength": 200
+                    "maxLength": 100
                   },
                   "passengerType": {
                     "enum": [
@@ -8674,7 +8592,6 @@
                   }
                 },
                 "required": [
-                  "firstName",
                   "bookingId"
                 ]
               }
@@ -8718,12 +8635,6 @@
                         }
                       ]
                     },
-                    "firstName": {
-                      "type": "string"
-                    },
-                    "lastName": {
-                      "type": "string"
-                    },
                     "passengerType": {
                       "enum": [
                         "adult",
@@ -8735,10 +8646,33 @@
                     "singleRoom": {
                       "type": "boolean"
                     },
-                    "email": {
+                    "specialRequirements": {
                       "type": "string"
                     },
-                    "phone": {
+                    "attendance": {
+                      "enum": [
+                        "expected",
+                        "checked_in",
+                        "no_show"
+                      ],
+                      "type": "string"
+                    },
+                    "checkedInAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
                       "type": "string"
                     },
                     "birthDate": {
@@ -8773,31 +8707,14 @@
                     "emergencyContact": {
                       "type": "string"
                     },
-                    "specialRequirements": {
-                      "type": "string"
-                    },
                     "dietaryRequirements": {
                       "type": "string"
                     },
-                    "attendance": {
-                      "enum": [
-                        "expected",
-                        "checked_in",
-                        "no_show"
-                      ],
+                    "email": {
                       "type": "string"
                     },
-                    "checkedInAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                    "phone": {
+                      "type": "string"
                     },
                     "personalHidden": {
                       "type": "boolean"
@@ -8810,22 +8727,22 @@
                     "bookingId",
                     "departureId",
                     "customerId",
-                    "firstName",
-                    "lastName",
                     "passengerType",
                     "singleRoom",
-                    "email",
-                    "phone",
+                    "specialRequirements",
+                    "attendance",
+                    "checkedInAt",
+                    "firstName",
+                    "lastName",
                     "birthDate",
                     "nationality",
                     "documentType",
                     "documentNumber",
                     "documentExpiry",
                     "emergencyContact",
-                    "specialRequirements",
                     "dietaryRequirements",
-                    "attendance",
-                    "checkedInAt",
+                    "email",
+                    "phone",
                     "personalHidden"
                   ]
                 }
@@ -8845,26 +8762,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "customerId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 100
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "firstName": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  },
-                  "lastName": {
-                    "type": "string",
-                    "maxLength": 200
-                  },
                   "passengerType": {
                     "enum": [
                       "adult",
@@ -8875,21 +8772,6 @@
                   },
                   "singleRoom": {
                     "type": "boolean"
-                  },
-                  "email": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "format": "email"
-                      },
-                      {
-                        "const": ""
-                      }
-                    ]
-                  },
-                  "phone": {
-                    "type": "string",
-                    "maxLength": 200
                   },
                   "birthDate": {
                     "anyOf": [
@@ -8987,12 +8869,6 @@
                         }
                       ]
                     },
-                    "firstName": {
-                      "type": "string"
-                    },
-                    "lastName": {
-                      "type": "string"
-                    },
                     "passengerType": {
                       "enum": [
                         "adult",
@@ -9004,10 +8880,33 @@
                     "singleRoom": {
                       "type": "boolean"
                     },
-                    "email": {
+                    "specialRequirements": {
                       "type": "string"
                     },
-                    "phone": {
+                    "attendance": {
+                      "enum": [
+                        "expected",
+                        "checked_in",
+                        "no_show"
+                      ],
+                      "type": "string"
+                    },
+                    "checkedInAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
                       "type": "string"
                     },
                     "birthDate": {
@@ -9042,31 +8941,14 @@
                     "emergencyContact": {
                       "type": "string"
                     },
-                    "specialRequirements": {
-                      "type": "string"
-                    },
                     "dietaryRequirements": {
                       "type": "string"
                     },
-                    "attendance": {
-                      "enum": [
-                        "expected",
-                        "checked_in",
-                        "no_show"
-                      ],
+                    "email": {
                       "type": "string"
                     },
-                    "checkedInAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                    "phone": {
+                      "type": "string"
                     },
                     "personalHidden": {
                       "type": "boolean"
@@ -9079,22 +8961,22 @@
                     "bookingId",
                     "departureId",
                     "customerId",
-                    "firstName",
-                    "lastName",
                     "passengerType",
                     "singleRoom",
-                    "email",
-                    "phone",
+                    "specialRequirements",
+                    "attendance",
+                    "checkedInAt",
+                    "firstName",
+                    "lastName",
                     "birthDate",
                     "nationality",
                     "documentType",
                     "documentNumber",
                     "documentExpiry",
                     "emergencyContact",
-                    "specialRequirements",
                     "dietaryRequirements",
-                    "attendance",
-                    "checkedInAt",
+                    "email",
+                    "phone",
                     "personalHidden"
                   ]
                 }
@@ -10274,12 +10156,6 @@
                               }
                             ]
                           },
-                          "firstName": {
-                            "type": "string"
-                          },
-                          "lastName": {
-                            "type": "string"
-                          },
                           "passengerType": {
                             "enum": [
                               "adult",
@@ -10291,10 +10167,33 @@
                           "singleRoom": {
                             "type": "boolean"
                           },
-                          "email": {
+                          "specialRequirements": {
                             "type": "string"
                           },
-                          "phone": {
+                          "attendance": {
+                            "enum": [
+                              "expected",
+                              "checked_in",
+                              "no_show"
+                            ],
+                            "type": "string"
+                          },
+                          "checkedInAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
                             "type": "string"
                           },
                           "birthDate": {
@@ -10329,31 +10228,14 @@
                           "emergencyContact": {
                             "type": "string"
                           },
-                          "specialRequirements": {
-                            "type": "string"
-                          },
                           "dietaryRequirements": {
                             "type": "string"
                           },
-                          "attendance": {
-                            "enum": [
-                              "expected",
-                              "checked_in",
-                              "no_show"
-                            ],
+                          "email": {
                             "type": "string"
                           },
-                          "checkedInAt": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "date-time",
-                                "x-native-type": "date"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                          "phone": {
+                            "type": "string"
                           },
                           "personalHidden": {
                             "type": "boolean"
@@ -10372,22 +10254,22 @@
                           "bookingId",
                           "departureId",
                           "customerId",
-                          "firstName",
-                          "lastName",
                           "passengerType",
                           "singleRoom",
-                          "email",
-                          "phone",
+                          "specialRequirements",
+                          "attendance",
+                          "checkedInAt",
+                          "firstName",
+                          "lastName",
                           "birthDate",
                           "nationality",
                           "documentType",
                           "documentNumber",
                           "documentExpiry",
                           "emergencyContact",
-                          "specialRequirements",
                           "dietaryRequirements",
-                          "attendance",
-                          "checkedInAt",
+                          "email",
+                          "phone",
                           "personalHidden",
                           "bookingNumber",
                           "bookingStatus"

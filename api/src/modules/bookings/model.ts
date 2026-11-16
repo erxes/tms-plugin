@@ -1,30 +1,71 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
-import { asc, eq, getTableColumns } from 'drizzle-orm';
+import { asc, eq, getTableColumns, sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { PASSENGER_TYPES } from '#/db/schema/catalog.ts';
 import { bookings, passengers } from '#/db/schema/bookings.ts';
+import { customers } from '#/db/schema/customers.ts';
 import { PriceSnapshot } from '../pricing/rules.ts';
 import { quote } from '../pricing/quote.ts';
 import { CancellationPolicy, Day, found, Short, Text } from '../shared.ts';
 
-const { orgId, idempotencyKey, ...columns } = getTableColumns(bookings);
-const { orgId: _passengerOrg, ...passengerFields } = getTableColumns(passengers);
+const { orgId, idempotencyKey, typedName, typedEmail, typedPhone, ...columns } =
+  getTableColumns(bookings);
 
 export const bookingColumns = columns;
-export const passengerColumns = passengerFields;
 
-export type BookingRow = Omit<typeof bookings.$inferSelect, 'orgId' | 'idempotencyKey'>;
-
-export type PassengerRow = Omit<typeof passengers.$inferSelect, 'orgId'>;
+export type BookingRow = Omit<
+  typeof bookings.$inferSelect,
+  'orgId' | 'idempotencyKey' | 'typedName' | 'typedEmail' | 'typedPhone'
+>;
 
 export const Booking = createSelectSchema(bookings, {
   price: PriceSnapshot,
   cancellationPolicy: CancellationPolicy,
-}).omit({ orgId: true, idempotencyKey: true });
+}).omit({ orgId: true, idempotencyKey: true, typedName: true, typedEmail: true, typedPhone: true });
+
+const text = (column: AnyPgColumn, typed: AnyPgColumn) =>
+  sql<string>`coalesce(${column}, ${typed}, '')`;
+
+const day = (column: AnyPgColumn, typed: AnyPgColumn) =>
+  sql<string | null>`coalesce(${column}, ${typed})::text`;
+
+export const passengerColumns = {
+  id: passengers.id,
+  createdAt: passengers.createdAt,
+  updatedAt: passengers.updatedAt,
+  bookingId: passengers.bookingId,
+  departureId: passengers.departureId,
+  customerId: passengers.customerId,
+  passengerType: passengers.passengerType,
+  singleRoom: passengers.singleRoom,
+  specialRequirements: passengers.specialRequirements,
+  attendance: passengers.attendance,
+  checkedInAt: passengers.checkedInAt,
+  firstName: text(customers.firstName, passengers.typedFirstName),
+  lastName: text(customers.lastName, passengers.typedLastName),
+  email: text(customers.email, passengers.typedEmail),
+  phone: text(customers.phone, passengers.typedPhone),
+  birthDate: day(customers.birthDate, passengers.typedBirthDate),
+  nationality: text(customers.nationality, passengers.typedNationality),
+  documentType: text(customers.documentType, passengers.typedDocumentType),
+  documentNumber: text(customers.documentNumber, passengers.typedDocumentNumber),
+  documentExpiry: day(customers.documentExpiry, passengers.typedDocumentExpiry),
+  emergencyContact: text(customers.emergencyContact, passengers.typedEmergencyContact),
+  dietaryRequirements: text(customers.dietaryRequirements, passengers.typedDietaryRequirements),
+};
+
+export const selectPassengers = (tx: Tx) =>
+  tx
+    .select(passengerColumns)
+    .from(passengers)
+    .leftJoin(customers, eq(customers.customerId, passengers.customerId));
+
+export type PassengerRow = Awaited<ReturnType<typeof selectPassengers>>[number];
 
 /** Documents, birth date and emergency contact: shown only with the personal-data permission. */
 const PERSONAL = [
@@ -37,14 +78,39 @@ const PERSONAL = [
 
 const PERSONAL_PERMISSION = PERMISSIONS.passengerPersonal;
 
+const Travel = createSelectSchema(customers).pick({
+  firstName: true,
+  lastName: true,
+  birthDate: true,
+  nationality: true,
+  documentType: true,
+  documentNumber: true,
+  documentExpiry: true,
+  emergencyContact: true,
+  dietaryRequirements: true,
+});
+
 export const Passenger = createSelectSchema(passengers)
-  .omit({ orgId: true })
-  .extend({ personalHidden: z.boolean() });
+  .pick({
+    id: true,
+    createdAt: true,
+    updatedAt: true,
+    bookingId: true,
+    departureId: true,
+    customerId: true,
+    passengerType: true,
+    singleRoom: true,
+    specialRequirements: true,
+    attendance: true,
+    checkedInAt: true,
+  })
+  .extend(Travel.shape)
+  .extend({ email: z.string(), phone: z.string(), personalHidden: z.boolean() });
 
 export const PassengerInput = z.object({
-  customerId: z.string().trim().max(100).nullable().optional(),
-  firstName: z.string().trim().min(1).max(100),
-  lastName: Short.optional(),
+  customerId: z.string().trim().min(1).max(100).nullable().optional(),
+  firstName: z.string().trim().max(100).optional(),
+  lastName: z.string().trim().max(100).optional(),
   passengerType: z.enum(PASSENGER_TYPES).optional(),
   singleRoom: z.boolean().optional(),
   email: z.union([z.email(), z.literal('')]).optional(),
@@ -106,9 +172,7 @@ export const lockBooking = async (tx: Tx, id: string) =>
   );
 
 export const passengersOf = (tx: Tx, bookingId: string) =>
-  tx
-    .select(passengerColumns)
-    .from(passengers)
+  selectPassengers(tx)
     .where(eq(passengers.bookingId, bookingId))
     .orderBy(asc(passengers.createdAt), asc(passengers.id));
 

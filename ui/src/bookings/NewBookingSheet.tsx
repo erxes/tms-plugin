@@ -15,6 +15,8 @@ import { orpc } from '../orpc.ts';
 const passengerOf = (form: FormData, index: number) => ({
   firstName: text(form, `firstName-${index}`),
   lastName: text(form, `lastName-${index}`),
+  phone: text(form, `phone-${index}`),
+  email: text(form, `email-${index}`),
   passengerType: oneOf(PASSENGER_TYPES, text(form, `passengerType-${index}`)),
   singleRoom: checked(form, `singleRoom-${index}`),
 });
@@ -35,6 +37,8 @@ const PassengerRow = ({
       <legend className="px-1 text-sm font-medium">{t('Passenger {{n}}', { n: number })}</legend>
       <FormInput label={t('First name')} name={`firstName-${id}`} required />
       <FormInput label={t('Last name')} name={`lastName-${id}`} />
+      <FormInput label={t('Phone')} name={`phone-${id}`} type="tel" />
+      <FormInput label={t('Email')} name={`email-${id}`} type="email" />
       <FormSelect
         label={t('Type')}
         name={`passengerType-${id}`}

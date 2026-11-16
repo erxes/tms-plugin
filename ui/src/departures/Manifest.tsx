@@ -1,12 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { CustomerLink } from '../components/CustomerLink.tsx';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { ErrorText } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { useAccess } from '../lib/access.tsx';
 import type { Departure, Outputs } from '../lib/api.ts';
-import { fullName, label } from '../lib/format.ts';
+import { label } from '../lib/format.ts';
 import { useAfterChange } from '../lib/mutate.ts';
 import { orpc } from '../orpc.ts';
 
@@ -62,7 +63,12 @@ const needs = (row: Row) =>
   [row.dietaryRequirements, row.specialRequirements].filter(Boolean).join(' · ');
 
 const COLUMNS: Column<Row>[] = [
-  { header: 'Passenger', cell: (row) => fullName(row) },
+  {
+    header: 'Passenger',
+    cell: (row) => (
+      <CustomerLink id={row.customerId} name={`${row.firstName} ${row.lastName}`.trim()} />
+    ),
+  },
   { header: 'Type', cell: (row) => label(row.passengerType) },
   { header: 'Booking', cell: (row) => row.bookingNumber },
   { header: 'Document and phone', cell: details },

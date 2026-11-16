@@ -1,13 +1,16 @@
+import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { and, desc, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
 import { channels, departures, tours } from '#/db/schema/catalog.ts';
 import { BOOKING_STATUSES, bookings, payments } from '#/db/schema/bookings.ts';
-import { reads, writes } from '#/orpc.ts';
+import { customers } from '#/db/schema/customers.ts';
+import { callsCore, reads } from '#/orpc.ts';
+import { linkCustomer, resolveCustomer, splitName } from '../customers/link.ts';
 import { conflict, escapeLike, found, Id, Money, Page, pageOf, Short, Text } from '../shared.ts';
 import { isLive, loadHold } from './holds.ts';
 import { refundDue } from './lifecycle.ts';
@@ -28,6 +31,9 @@ const { orgId, ...paymentColumns } = getTableColumns(payments);
 const Payment = createSelectSchema(payments).omit({ orgId: true });
 
 const Listed = Booking.extend({
+  customerName: z.string(),
+  customerPhone: z.string(),
+  customerEmail: z.string(),
   tourName: z.string(),
   departureCode: z.string(),
   startDate: z.string(),
@@ -38,6 +44,9 @@ const Listed = Booking.extend({
 
 const listedColumns = {
   ...bookingColumns,
+  customerName: sql<string>`case when ${customers.customerId} is null then coalesce(${bookings.typedName}, '') else trim(concat(${customers.firstName}, ' ', ${customers.lastName})) end`,
+  customerPhone: sql<string>`coalesce(${customers.phone}, ${bookings.typedPhone}, '')`,
+  customerEmail: sql<string>`coalesce(${customers.email}, ${bookings.typedEmail}, '')`,
   tourName: tours.name,
   departureCode: departures.code,
   startDate: departures.startDate,
@@ -53,6 +62,15 @@ const withAmounts = <T extends BookingRow & { startDate: string }>(row: T) => ({
   refundDue: refundDue(row, row.startDate),
 });
 
+const selectListed = (tx: Tx) =>
+  tx
+    .select(listedColumns)
+    .from(bookings)
+    .innerJoin(tours, eq(tours.id, bookings.tourId))
+    .innerJoin(departures, eq(departures.id, bookings.departureId))
+    .leftJoin(channels, eq(channels.id, bookings.channelId))
+    .leftJoin(customers, eq(customers.customerId, bookings.customerId));
+
 const list = reads(PERMISSIONS.bookingView)
   .input(
     Page.extend({
@@ -66,19 +84,16 @@ const list = reads(PERMISSIONS.bookingView)
   .handler(async ({ input, context: { tx } }) => {
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
 
-    const rows = await tx
-      .select(listedColumns)
-      .from(bookings)
-      .innerJoin(tours, eq(tours.id, bookings.tourId))
-      .innerJoin(departures, eq(departures.id, bookings.departureId))
-      .leftJoin(channels, eq(channels.id, bookings.channelId))
+    const rows = await selectListed(tx)
       .where(
         and(
           pattern
             ? or(
                 ilike(bookings.number, pattern),
-                ilike(bookings.contactName, pattern),
-                ilike(bookings.contactEmail, pattern),
+                ilike(sql`concat(${customers.firstName}, ' ', ${customers.lastName})`, pattern),
+                ilike(customers.email, pattern),
+                ilike(customers.phone, pattern),
+                ilike(bookings.typedName, pattern),
               )
             : undefined,
           input.status ? eq(bookings.status, input.status) : undefined,
@@ -102,13 +117,7 @@ export const Detail = Listed.extend({
 });
 
 export const bookingDetail = async (tx: Tx, member: PluginMember, id: string) => {
-  const [row] = await tx
-    .select(listedColumns)
-    .from(bookings)
-    .innerJoin(tours, eq(tours.id, bookings.tourId))
-    .innerJoin(departures, eq(departures.id, bookings.departureId))
-    .leftJoin(channels, eq(channels.id, bookings.channelId))
-    .where(eq(bookings.id, id));
+  const [row] = await selectListed(tx).where(eq(bookings.id, id));
 
   const booking = withAmounts(found(row, 'No such booking'));
   const hold = booking.holdId ? await loadHold(tx, booking.holdId) : null;
@@ -132,7 +141,7 @@ const get = reads(PERMISSIONS.bookingView)
 
 export const Changes = z.object({
   id: Id,
-  customerId: Id.nullable().optional(),
+  customerId: Id.optional(),
   contactName: Short.optional(),
   contactEmail: z.union([z.email(), z.literal('')]).optional(),
   contactPhone: Short.optional(),
@@ -144,18 +153,47 @@ export const Changes = z.object({
   discount: Money.optional(),
 });
 
+type Changes = z.infer<typeof Changes>;
+
+export const resolveBooker = (orgOf: string, input: Changes) => {
+  if (input.customerId) return resolveCustomer(orgOf, { customerId: input.customerId });
+
+  if (input.contactName || input.contactEmail || input.contactPhone) {
+    return resolveCustomer(orgOf, {
+      ...splitName(input.contactName ?? ''),
+      phone: input.contactPhone,
+      email: input.contactEmail,
+    });
+  }
+
+  return undefined;
+};
+
 export const updateBooking = async (
   tx: Tx,
   member: PluginMember,
-  { id, discount, ...fields }: z.infer<typeof Changes>,
+  { id, discount, agentName, depositAmount, externalReference, notes }: Changes,
+  booker: Customer | undefined,
 ) => {
   const booking = await lockBooking(tx, id);
 
-  if (fields.depositAmount !== undefined && fields.depositAmount > booking.totalAmount) {
+  if (depositAmount !== undefined && depositAmount > booking.totalAmount) {
     throw conflict('The deposit is more than the total');
   }
 
-  await tx.update(bookings).set(fields).where(eq(bookings.id, id));
+  if (booker) await linkCustomer(tx, member.orgId, booker);
+
+  await tx
+    .update(bookings)
+    .set({
+      customerId: booker?.id,
+      agentName,
+      depositAmount,
+      externalReference,
+      notes,
+      updatedAt: new Date(),
+    })
+    .where(eq(bookings.id, id));
 
   if (discount !== undefined && discount !== booking.price.discount) {
     if (!member.can(PERMISSIONS.priceOverride)) {
@@ -184,9 +222,13 @@ export const updateBooking = async (
   );
 };
 
-const update = writes(PERMISSIONS.bookingManage)
+const update = callsCore(PERMISSIONS.bookingManage)
   .input(Changes)
   .output(Booking)
-  .handler(async ({ input, context: { tx, member } }) => updateBooking(tx, member, input));
+  .handler(async ({ input, context: { member } }) => {
+    const booker = await resolveBooker(member.orgId, input);
+
+    return withOrg(member.orgId, (tx) => updateBooking(tx, member, input, booker));
+  });
 
 export const bookingProcedures = { list, get, update };

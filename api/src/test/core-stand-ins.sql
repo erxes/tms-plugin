@@ -38,4 +38,13 @@ BEGIN
   VALUES (p_org_id, p_action, p_actor_user_id, p_target_type, p_target_id);
   RETURN p_action;
 END $$;
-GRANT SELECT ON test_core_events, test_core_audit TO ROLE;
+CREATE TABLE test_core_jobs (id serial PRIMARY KEY, org_id text, name text, dedupe_key text);
+CREATE OR REPLACE FUNCTION core_enqueue_job(
+  p_org_id text, p_name text, p_payload jsonb DEFAULT '{}'::jsonb,
+  p_run_at timestamptz DEFAULT NULL, p_dedupe_key text DEFAULT NULL
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+  INSERT INTO test_core_jobs (org_id, name, dedupe_key) VALUES (p_org_id, p_name, p_dedupe_key);
+  RETURN gen_random_uuid();
+END $$;
+GRANT SELECT ON test_core_events, test_core_audit, test_core_jobs TO ROLE;

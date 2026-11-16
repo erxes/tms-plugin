@@ -6,6 +6,7 @@ import { recordAudit } from '#/db/outbox.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { assignments, resources, tasks } from '#/db/schema/operations.ts';
 import { ATTENDANCE, bookings, passengers, SEAT_TAKING } from '#/db/schema/bookings.ts';
+import { customers } from '#/db/schema/customers.ts';
 import { reads, writes } from '#/orpc.ts';
 import { Passenger, passengerColumns, visible } from '../bookings/model.ts';
 import { lockDeparture } from '../departures/capacity.ts';
@@ -134,13 +135,14 @@ const manifest = reads(PERMISSIONS.bookingView)
       })
       .from(passengers)
       .innerJoin(bookings, eq(bookings.id, passengers.bookingId))
+      .leftJoin(customers, eq(customers.customerId, passengers.customerId))
       .where(
         and(
           eq(passengers.departureId, input.departureId),
           inArray(bookings.status, [...SEAT_TAKING]),
         ),
       )
-      .orderBy(asc(passengers.lastName), asc(passengers.firstName));
+      .orderBy(asc(customers.lastName), asc(customers.firstName), asc(passengers.id));
 
     const show = visible(member);
 

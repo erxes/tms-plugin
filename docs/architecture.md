@@ -11,7 +11,7 @@ and the rules the code enforces.
 | Standard                                      | Here, and why                                                                                                                                                                                                                                                 |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tenantId` on every record                    | `org_id` with forced row-level security. Queries carry no org filter; `pnpm check:rls` guards it.                                                                                                                                                             |
-| Customer/Contact from CRM                     | Booking customers are core customers (`customer_id`, scope `customers:read`). Passengers are TMS rows with an optional `customer_id`.                                                                                                                         |
+| Customer/Contact from CRM                     | Every booker and passenger is a core customer: bookings and passengers store the core `customer_id`, and `tms_customers` keeps the traveller's profile. See Customers below.                                                                                  |
 | User, staff, guides from Core/HR              | Members sign in through core; a guide or driver may be a core team member (`resources.user_id`). Permissions are core roles over the `tms.*` actions in the manifest.                                                                                         |
 | Payment plugin                                | Core invoices (`payments:write`). TMS stores which invoice is for which booking (`tms_payments`); core's `core.payment.*` events keep the booking's paid and refunded totals current. Refunds go through core.                                                |
 | Versioned events with an outbox               | `core_publish_event()` in the same transaction as the change: core's event stream is the outbox. Its envelope gives id, type, org, time, actor and entity; booking events name the customer, so they reach the customer's timeline, automations and webhooks. |
@@ -22,6 +22,26 @@ and the rules the code enforces.
 | Departure status `Scheduled`, `Full`          | `draft` serves as scheduled; full is computed (`soldOut`), never stored.                                                                                                                                                                                      |
 | Booking status `Draft`, `Partially Confirmed` | Not used. A booking is `pending` (no seats kept) or `on_hold` (a hold keeps its seats) until confirmed.                                                                                                                                                       |
 | Hold expiry worker                            | None needed: a hold keeps seats only while `expires_at` is ahead, so a lapsed hold frees its seats the moment it lapses.                                                                                                                                      |
+
+## Customers
+
+Core owns people. A booker or passenger comes from core by id, or through
+`customers.findOrCreate` by phone or email, so the same phone links the
+customer core already has. A traveller with only a name is matched by passport
+number in TMS, or else created in core. Without a named booker, the first
+passenger books. A passenger with the booker's name is the booker, so one
+person is one customer.
+
+`tms_customers` is TMS's profile of a core customer, keyed by `(org_id,
+customer_id)`. It copies the name, phone and email for lists and search, and
+holds what only TMS knows: passport, nationality, birth date, emergency contact
+and diet, saved once and reused on the next trip. `core.customer.updated`
+refreshes the copy; `core.customer.merged` moves bookings, passengers and the
+passport to the kept customer. Names, phones and emails are edited in core.
+
+The hourly `customers.link` job gives bookings and passengers typed before this
+their core customer, a batch at a time. Until then they show the name as typed.
+Their typed columns stay in the tables, unread once linked.
 
 ## Seats
 
