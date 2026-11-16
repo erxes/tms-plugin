@@ -2,11 +2,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormTextarea, SaveForm } from '../components/Forms.tsx';
+import { FormInput, FormSelect, FormTextarea, SaveForm } from '../components/Forms.tsx';
 import { ErrorText, Section } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { useAccess } from '../lib/access.tsx';
-import type { Outputs, Tour } from '../lib/api.ts';
+import type { Outputs, Supplier, Tour } from '../lib/api.ts';
 import { text } from '../lib/form.ts';
 import { dateTime } from '../lib/format.ts';
 import { useAfterChange } from '../lib/mutate.ts';
@@ -30,21 +30,29 @@ const dayOf = (form: FormData, dayNumber: number) => {
     title: field('title'),
     description: field('description'),
     location: field('location'),
+    startTime: field('startTime') || null,
+    endTime: field('endTime') || null,
     accommodation: field('accommodation'),
     transport: field('transport'),
+    supplierId: field('supplierId') === NO_SUPPLIER ? null : field('supplierId') || null,
     activities: listOf(field('activities')),
     meals: listOf(field('meals')),
+    notes: field('notes'),
   };
 };
+
+const NO_SUPPLIER = 'none';
 
 const DayFields = ({
   dayNumber,
   day,
   disabled,
+  suppliers,
 }: {
   dayNumber: number;
   day?: Day;
   disabled: boolean;
+  suppliers: Supplier[];
 }) => {
   const { t } = useTranslation('tms');
   const name = (field: string) => `${field}-${dayNumber}`;
@@ -61,6 +69,18 @@ const DayFields = ({
         />
         <FormInput label={t('Location')} name={name('location')} defaultValue={day?.location} />
         <FormInput
+          label={t('Starts')}
+          name={name('startTime')}
+          type="time"
+          defaultValue={day?.startTime ?? ''}
+        />
+        <FormInput
+          label={t('Ends')}
+          name={name('endTime')}
+          type="time"
+          defaultValue={day?.endTime ?? ''}
+        />
+        <FormInput
           label={t('Accommodation')}
           name={name('accommodation')}
           defaultValue={day?.accommodation}
@@ -76,6 +96,17 @@ const DayFields = ({
           name={name('activities')}
           defaultValue={day?.activities.join(', ')}
         />
+        <FormSelect
+          label={t('Supplier')}
+          name={name('supplierId')}
+          options={[NO_SUPPLIER, ...suppliers.map((row) => row.id)]}
+          names={{
+            [NO_SUPPLIER]: t('None'),
+            ...Object.fromEntries(suppliers.map((row) => [row.id, row.name])),
+          }}
+          defaultValue={day?.supplierId ?? NO_SUPPLIER}
+        />
+        <FormTextarea label={t('Notes')} name={name('notes')} rows={2} defaultValue={day?.notes} />
       </fieldset>
     </PanelSection>
   );
@@ -88,6 +119,7 @@ const VersionDays = ({ version, tour }: { version: Version; tour: Tour }) => {
   const editable = version.status === 'draft' && can('tms.tour.manage');
   const after = useAfterChange([orpc.itineraries.key()]);
   const save = useMutation(orpc.itineraries.saveDays.mutationOptions(after));
+  const suppliers = useQuery(orpc.suppliers.list.queryOptions({ input: { limit: 200 } }));
 
   const numbers = Array.from(
     { length: Math.max(tour.durationDays, version.days.length) },
@@ -120,6 +152,7 @@ const VersionDays = ({ version, tour }: { version: Version; tour: Tour }) => {
           dayNumber={dayNumber}
           day={version.days.find((day) => day.dayNumber === dayNumber)}
           disabled={!editable}
+          suppliers={suppliers.data?.items ?? []}
         />
       ))}
     </SaveForm>
