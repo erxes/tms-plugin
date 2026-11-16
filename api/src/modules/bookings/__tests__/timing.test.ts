@@ -5,21 +5,20 @@ import { holds } from '#/db/schema/bookings.ts';
 import { clientAs, eventsOf, newOrg, openDeparture, people } from '#/test/helpers.ts';
 
 describe('refund days and lapsed holds', () => {
-  it('counts refund days in the organisation time zone', async () => {
+  it('counts refund days in the organisation time zone, a calendar day off UTC', async () => {
     const client = clientAs(newOrg());
-    const { departure } = await openDeparture(client, 5, 7);
+    const ahead = new Date().getUTCHours() >= 10;
+    const { departure } = await openDeparture(client, 5, ahead ? 7 : 6);
 
     const booking = await client.bookings.create({
       departureId: departure.id,
       passengers: people(1),
     });
 
-    await client.settings.update({ timezone: 'Pacific/Kiritimati' });
-
-    const local = new Date().getUTCHours() + 14 >= 24;
+    await client.settings.update({ timezone: ahead ? 'Pacific/Kiritimati' : 'Pacific/Pago_Pago' });
 
     await expect(client.bookings.cancel({ id: booking.id, reason: 'Ill' })).resolves.toMatchObject({
-      refundPercent: local ? 0 : 50,
+      refundPercent: ahead ? 0 : 50,
     });
   });
 
