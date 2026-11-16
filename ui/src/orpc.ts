@@ -29,4 +29,4 @@ const link = new RPCLink({
 export const client: Client = createORPCClient(link);
 
 /** TanStack Query options per procedure: `useQuery(orpc.items.list.queryOptions({ input }))`. */
-export const orpc = createTanstackQueryUtils(client);
+export const orpc = createTanstackQueryUtils(client, { path: [PLUGIN] });
