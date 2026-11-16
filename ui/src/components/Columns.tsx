@@ -9,7 +9,7 @@ import {
 } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { RecordType } from '../lib/records.ts';
+import type { RecordType } from '~/lib/records.ts';
 
 const Head = ({ icon, label }: { icon: Icon; label: string }) => {
   const { t } = useTranslation('tms');

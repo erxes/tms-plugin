@@ -1,5 +1,5 @@
 import { Badge, type BadgeProps } from 'erxes-ui';
-import { label } from '../lib/format.ts';
+import { label } from '~/lib/format.ts';
 
 type Variant = NonNullable<BadgeProps['variant']>;
 

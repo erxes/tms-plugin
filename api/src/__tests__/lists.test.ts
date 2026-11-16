@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { addCompany, addCustomer } from '#/test/fake-core.ts';
 import { ALL, clientAs, daysFromNow, newOrg, openDeparture, people } from '#/test/helpers.ts';
 
 type Rule = { path: string; op: string; value?: unknown } | Group;
@@ -251,5 +252,66 @@ describe('list filters', () => {
     await expect(
       channels(all({ path: 'subject.notes', op: 'contains', value: 'x' })),
     ).rejects.toMatchObject(refused);
+  });
+
+  it('narrows bookings by their core customer and suppliers by their core company', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { departure } = await openDeparture(client, 20);
+    const bat = addCustomer(org, { firstName: 'Bat' });
+    const saraa = addCustomer(org, { firstName: 'Saraa' });
+
+    const book = (customerId: string) =>
+      client.bookings.create({ departureId: departure.id, customerId, passengers: people(1) });
+
+    const first = await book(bat.id);
+    const second = await book(saraa.id);
+    const third = await book(bat.id);
+
+    const bookings = (group: Group) => client.bookings.list({ filter: filter(group) });
+
+    expect(
+      idsOf(await bookings(all({ path: 'subject.customerId', op: 'eq', value: bat.id }))),
+    ).toEqual(sorted(first.id, third.id));
+    expect(
+      idsOf(await bookings(all({ path: 'subject.customerId', op: 'not_in', value: [bat.id] }))),
+    ).toEqual([second.id]);
+    await expect(
+      bookings(all({ path: 'subject.customerId', op: 'contains', value: 'Bat' })),
+    ).rejects.toMatchObject(refused);
+
+    const camp = addCompany(org, { primaryName: 'Gobi Camp' });
+    const linked = await client.suppliers.create({ companyId: camp.id });
+
+    await client.suppliers.create({ name: 'Blue Bus' });
+
+    const suppliers = (group: Group) => client.suppliers.list({ filter: filter(group) });
+
+    expect(
+      idsOf(await suppliers(all({ path: 'subject.companyId', op: 'in', value: [camp.id] }))),
+    ).toEqual([linked.id]);
+  });
+
+  it('sorts a list by the column its header picks, in pages', async () => {
+    const client = clientAs(newOrg());
+
+    for (const [code, name, durationDays] of [
+      ['B', 'Altai', 5],
+      ['C', 'Gobi', 2],
+      ['A', 'Khuvsgul', 9],
+    ] as const) {
+      await client.tours.create({ code, name, durationDays, currency: 'MNT' });
+    }
+
+    const codes = async (sort: { by: 'code' | 'days'; direction: 'asc' | 'desc' }) => {
+      const first = await client.tours.list({ sort, limit: 2 });
+      const next = await client.tours.list({ sort, limit: 2, cursor: first.nextCursor ?? '' });
+
+      return [...first.items, ...next.items].map((tour) => tour.code);
+    };
+
+    expect(await codes({ by: 'code', direction: 'asc' })).toEqual(['A', 'B', 'C']);
+    expect(await codes({ by: 'days', direction: 'desc' })).toEqual(['A', 'B', 'C']);
+    expect(await codes({ by: 'days', direction: 'asc' })).toEqual(['C', 'B', 'A']);
   });
 });

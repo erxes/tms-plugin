@@ -1,0 +1,78 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Button } from 'erxes-ui';
+import { useTranslation } from 'react-i18next';
+import { ErrorText, Section } from '~/components/Page.tsx';
+import { useAccess } from '~/lib/access.tsx';
+import type { Departure } from '~/lib/api.ts';
+import { useAfterChange } from '~/lib/mutate.ts';
+import { orpc } from '~/orpc.ts';
+import { Tasks } from './Tasks.tsx';
+
+const Notes = ({ items, tone }: { items: string[]; tone: 'blocking' | 'warning' }) =>
+  items.length ? (
+    <ul
+      className={
+        tone === 'blocking'
+          ? 'list-disc pl-5 text-sm text-destructive'
+          : 'list-disc pl-5 text-sm text-muted-foreground'
+      }
+    >
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  ) : null;
+
+/** What stops the departure from leaving, and the task checklist behind it. */
+export const Readiness = ({ departure }: { departure: Departure }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+
+  const readiness = useQuery(
+    orpc.operations.readiness.queryOptions({ input: { id: departure.id } }),
+  );
+
+  const mark = useMutation(
+    orpc.operations.markReady.mutationOptions(
+      useAfterChange([orpc.operations.key(), orpc.departures.key()]),
+    ),
+  );
+
+  const data = readiness.data;
+  const ready = departure.readyAt !== null;
+
+  const changeable =
+    can('tms.operation.manage') && (departure.status === 'open' || departure.status === 'closed');
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Section
+        title={
+          data
+            ? t('Checklist: {{done}} of {{total}} required tasks done', {
+                done: data.checklist.done,
+                total: data.checklist.total,
+              })
+            : t('Readiness')
+        }
+        actions={
+          changeable && (
+            <Button
+              variant={ready ? 'outline' : 'default'}
+              disabled={mark.isPending || (!ready && !data?.ready)}
+              onClick={() => mark.mutate({ id: departure.id, ready: !ready })}
+            >
+              {ready ? t('Mark not ready') : t('Mark ready')}
+            </Button>
+          )
+        }
+      >
+        <ErrorText error={readiness.error ?? mark.error} />
+        {data && <Notes items={data.blocking} tone="blocking" />}
+        {data && <Notes items={data.warnings} tone="warning" />}
+        {data?.ready && !ready && <p className="text-sm">{t('Nothing blocks this departure.')}</p>}
+      </Section>
+      <Tasks departure={departure} />
+    </div>
+  );
+};

@@ -1,3 +1,4 @@
+import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
 import {
   and,
@@ -26,7 +27,7 @@ import { allocationOf, assertChannelSells } from '#/modules/distribution/allocat
 import { quote } from '#/modules/pricing/quote.ts';
 import { PassengerMix, PriceSnapshot } from '#/modules/pricing/rules.ts';
 import { timezoneOf } from '#/modules/settings/settings.ts';
-import { Day, escapeLike, Id, pageOf, Short } from '#/modules/shared.ts';
+import { Day, Id, pageOf, Short } from '#/modules/shared.ts';
 import { daysOf, ItineraryDay } from '#/modules/tours/itineraries.ts';
 import { Tour } from '#/modules/tours/tours.ts';
 import { fetches } from './orpc.ts';

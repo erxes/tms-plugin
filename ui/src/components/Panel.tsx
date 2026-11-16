@@ -4,7 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { MemberLink, PanelField, Skeleton, Spinner, useOpenRecord } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { RecordType } from '../lib/records.ts';
+import type { RecordType } from '~/lib/records.ts';
 import { RowButton } from './Cells.tsx';
 import { ErrorText } from './Page.tsx';
 

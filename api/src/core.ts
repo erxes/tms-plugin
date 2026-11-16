@@ -46,6 +46,17 @@ export const PERMISSIONS = {
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
+const STAFF: Permission[] = [
+  PERMISSIONS.view,
+  PERMISSIONS.bookingView,
+  PERMISSIONS.bookingManage,
+  PERMISSIONS.bookingConfirm,
+  PERMISSIONS.bookingCancel,
+  PERMISSIONS.passengerPersonal,
+  PERMISSIONS.paymentManage,
+  PERMISSIONS.operationManage,
+];
+
 const GROUP = 'Tours';
 
 const permission = (action: Permission, label: string, description?: string) => ({
@@ -82,7 +93,7 @@ export const manifest = {
     'core.company.merged',
     'core.product.updated',
   ],
-  jobs: [{ name: LINK_JOB, cron: '17 * * * *' }],
+  jobs: [{ name: LINK_JOB, cron: '17 * * * *', onInstall: true }],
   ...TIMELINE_MANIFEST,
   permissions: [
     permission(PERMISSIONS.view, 'View tours, itineraries and departures'),
@@ -121,5 +132,20 @@ export const manifest = {
       'Channels, their commission and the keys their systems call the public API with',
     ),
     permission(PERMISSIONS.channelPublish, 'List tours on sales channels'),
+  ],
+  permissionSets: [
+    {
+      key: 'staff',
+      label: 'Tours staff',
+      description: 'Sells and runs tours: bookings, payments, tasks and check-in',
+      permissions: STAFF,
+      defaultRoles: ['member'],
+    },
+    {
+      key: 'manager',
+      label: 'Tours manager',
+      description: 'Everything in Tours, with prices, costs, suppliers, channels and settings',
+      permissions: Object.values(PERMISSIONS),
+    },
   ],
 } satisfies PluginManifest;

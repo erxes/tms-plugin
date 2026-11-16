@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/server';
-import { and, eq, getTableColumns, sql } from 'drizzle-orm';
+import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { type AnyColumn, and, eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -14,19 +15,20 @@ import {
   resources,
 } from '#/db/schema/operations.ts';
 import { reads, writes } from '#/orpc.ts';
-import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
 import {
   assertMay,
   conflict,
   Currency,
   found,
   Id,
-  keyset,
+  listQuery,
   Money,
   Name,
   Page,
   pageOf,
+  searchSql,
   Short,
+  sortedKeyset,
   Tags,
   Text,
 } from '../shared.ts';
@@ -85,30 +87,39 @@ const memberTaken = (userId: string | null | undefined) => (error: unknown) => {
 };
 
 export const RESOURCE_FILTER = {
-  'subject.name': { type: 'text', on: resources.name },
-  'subject.type': { type: 'select', on: resources.type },
-  'subject.status': { type: 'select', on: resources.status },
-  'subject.userId': { type: 'member', on: resources.userId },
-  'subject.languages': { type: 'text', on: sql`array_to_string(${resources.languages}, ', ')` },
-  'subject.skills': { type: 'text', on: sql`array_to_string(${resources.skills}, ', ')` },
-  'subject.capacity': { type: 'number', on: resources.capacity },
-} satisfies ListFields;
+  'subject.name': { type: 'text', expr: resources.name },
+  'subject.type': { type: 'select', expr: resources.type },
+  'subject.status': { type: 'select', expr: resources.status },
+  'subject.userId': { type: 'member', expr: resources.userId },
+  'subject.languages': { type: 'text', expr: resources.languages, array: true },
+  'subject.skills': { type: 'text', expr: resources.skills, array: true },
+  'subject.capacity': { type: 'number', expr: resources.capacity },
+} satisfies FilterFields;
+
+export const RESOURCE_SORTABLE = ['name', 'type', 'status'] as const;
+
+const RESOURCE_SORTS = {
+  name: resources.name,
+  type: resources.type,
+  status: resources.status,
+} satisfies Record<(typeof RESOURCE_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
   .input(
     Page.extend({
-      ...ListQuery,
+      ...listQuery(RESOURCE_SORTABLE),
       type: z.enum(RESOURCE_TYPES).optional(),
       status: z.enum(RESOURCE_STATUSES).optional(),
     }),
   )
   .output(z.object({ items: z.array(Resource), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const page = keyset(
+    const page = sortedKeyset(
       resources,
       resources.id,
-      [resources.type, resources.name],
-      'asc',
+      RESOURCE_SORTS,
+      input.sort,
+      { keys: [resources.type, resources.name], order: 'asc' },
       input.cursor,
     );
 
@@ -118,7 +129,7 @@ const list = reads(PERMISSIONS.view)
       .where(
         and(
           searchSql(input.search, resources.name),
-          filterSql('Resources', RESOURCE_FILTER, input.filter, member),
+          compileFilter(RESOURCE_FILTER, input.filter, { me: member.userId }),
           input.type ? eq(resources.type, input.type) : undefined,
           input.status ? eq(resources.status, input.status) : undefined,
           page.after,

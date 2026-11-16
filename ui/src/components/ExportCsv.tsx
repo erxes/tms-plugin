@@ -1,7 +1,7 @@
 import { IconDownload } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { downloadCsv } from '../lib/csv.ts';
+import { downloadCsv } from '~/lib/csv.ts';
 
 export const ExportCsv = ({
   name,

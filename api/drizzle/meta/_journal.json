@@ -43,6 +43,13 @@
       "when": 1794825616513,
       "tag": "0005_timezone_and_refund_share",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794830660480,
+      "tag": "0006_record_properties",
+      "breakpoints": true
     }
   ]
 }

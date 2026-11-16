@@ -1,4 +1,5 @@
-import { and, eq, getTableColumns, gte, ilike, lte, sql } from 'drizzle-orm';
+import { compileFilter, escapeLike, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { type AnyColumn, and, eq, getTableColumns, gte, ilike, lte, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -8,19 +9,20 @@ import { DEPARTURE_STATUSES, departures, itineraries, tours } from '#/db/schema/
 import { bookings, holds } from '#/db/schema/bookings.ts';
 import { addDays, daysBetween } from '#/lib/days.ts';
 import { reads, writes } from '#/orpc.ts';
-import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
 import {
   conflict,
   Day,
-  escapeLike,
   found,
   Id,
-  keyset,
+  listQuery,
   Page,
   pageOf,
+  searchSql,
+  sortedKeyset,
   Text,
   TimeOfDay,
 } from '../shared.ts';
+import { dropProperties } from '../properties/properties.ts';
 import { moveAssignments } from '../resources/assignments.ts';
 import { loadTour } from '../tours/tours.ts';
 import { lockDeparture, seatCounts, seatsOf, withSeats } from './capacity.ts';
@@ -101,20 +103,28 @@ export const loadDeparture = async (tx: Tx, id: string) => {
 const tourName = sql<string>`(select ${tours.name} from ${tours} where ${tours.id} = ${departures.tourId})`;
 
 export const DEPARTURE_FILTER = {
-  'subject.code': { type: 'text', on: departures.code },
-  'subject.tourName': { type: 'text', on: tourName },
-  'subject.status': { type: 'select', on: departures.status },
-  'subject.startDate': { type: 'day', on: departures.startDate },
-  'subject.endDate': { type: 'day', on: departures.endDate },
-  'subject.capacity': { type: 'number', on: departures.capacity },
-  'subject.ready': { type: 'boolean', on: sql`(${departures.readyAt} is not null)` },
-  'subject.createdBy': { type: 'member', on: departures.createdBy },
-} satisfies ListFields;
+  'subject.code': { type: 'text', expr: departures.code },
+  'subject.tourName': { type: 'text', expr: tourName },
+  'subject.status': { type: 'select', expr: departures.status },
+  'subject.startDate': { type: 'date', expr: departures.startDate, dateOnly: true },
+  'subject.endDate': { type: 'date', expr: departures.endDate, dateOnly: true },
+  'subject.capacity': { type: 'number', expr: departures.capacity },
+  'subject.ready': { type: 'boolean', expr: sql`(${departures.readyAt} is not null)` },
+  'subject.createdBy': { type: 'member', expr: departures.createdBy },
+} satisfies FilterFields;
+
+export const DEPARTURE_SORTABLE = ['name', 'startDate', 'endDate'] as const;
+
+const DEPARTURE_SORTS = {
+  name: departures.code,
+  startDate: departures.startDate,
+  endDate: departures.endDate,
+} satisfies Record<(typeof DEPARTURE_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
   .input(
     Page.extend({
-      ...ListQuery,
+      ...listQuery(DEPARTURE_SORTABLE),
       tourId: Id.optional(),
       status: z.enum(DEPARTURE_STATUSES).optional(),
       from: Day.optional(),
@@ -123,11 +133,12 @@ const list = reads(PERMISSIONS.view)
   )
   .output(z.object({ items: z.array(Departure), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const page = keyset(
+    const page = sortedKeyset(
       departures,
       departures.id,
-      [sql`(${departures.endDate} < current_date)`, departures.startDate],
-      'asc',
+      DEPARTURE_SORTS,
+      input.sort,
+      { keys: [sql`(${departures.endDate} < current_date)`, departures.startDate], order: 'asc' },
       input.cursor,
     );
 
@@ -137,7 +148,7 @@ const list = reads(PERMISSIONS.view)
       .where(
         and(
           searchSql(input.search, departures.code, tourName),
-          filterSql('Departures', DEPARTURE_FILTER, input.filter, member),
+          compileFilter(DEPARTURE_FILTER, input.filter, { me: member.userId }),
           input.tourId ? eq(departures.tourId, input.tourId) : undefined,
           input.status ? eq(departures.status, input.status) : undefined,
           input.from ? gte(departures.endDate, input.from) : undefined,
@@ -334,6 +345,7 @@ const remove = writes(PERMISSIONS.departureManage)
     }
 
     await tx.delete(departures).where(eq(departures.id, departure.id));
+    await dropProperties(tx, 'departure', [departure.id]);
 
     return { id: departure.id };
   });
