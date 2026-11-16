@@ -5,6 +5,7 @@ import { ebarimtOf, ebarimtState } from './fake-ebarimt.ts';
 import { coreInvoices, paymentsOf } from './fake-payments.ts';
 import { type FakeField, fieldsOf } from './fake-fields.ts';
 import { blankCompany, blankCustomer, blankProduct, later, now } from './fake-rows.ts';
+import { teamFor } from './fake-team.ts';
 
 type Area = 'customers' | 'products' | 'companies';
 
@@ -237,6 +238,7 @@ export const fakeCore = {
       payments: paymentsOf(orgId),
       ebarimt: ebarimtOf(ebarimtState(orgId), coreInvoices(orgId)),
       fields: fieldsOf(data.fields),
+      ...teamFor(orgId),
     };
   },
   registerManifest: async () => ({ ok: true as const }),

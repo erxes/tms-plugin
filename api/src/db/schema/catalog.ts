@@ -295,6 +295,7 @@ export const settings = table(
     defaultCurrency: text(),
     timezone: text().notNull().default('UTC'),
     defaultCancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
+    notifications: jsonb().$type<Record<string, unknown>[]>().notNull().default([]),
   },
   (t) => [uniqueIndex('tms_settings_org_key').on(t.orgId)],
 );

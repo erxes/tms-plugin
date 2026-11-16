@@ -6,6 +6,9 @@ import { type Client, clientAs, newOrg, openDeparture } from '#/test/helpers.ts'
 
 serveApi();
 
+const closingJobs = async (org: string) =>
+  (await runQueuedJobs(org)).filter((job) => job.name === CLOSE_INVOICES_JOB);
+
 const withInvoice = async (client: Client, departureId: string) => {
   const booking = await client.bookings.create({
     departureId,
@@ -30,7 +33,7 @@ describe('cancelling a booking', () => {
     await client.bookings.cancel({ id: booking.id, reason: 'Changed plans' });
 
     expect(invoiceStatus(org, payment.invoiceId)).toBe('pending');
-    expect(await runQueuedJobs(org)).toEqual([
+    expect(await closingJobs(org)).toEqual([
       { name: CLOSE_INVOICES_JOB, payload: { bookingId: booking.id }, status: 204 },
     ]);
     expect(invoiceStatus(org, payment.invoiceId)).toBe('cancelled');
@@ -49,7 +52,7 @@ describe('cancelling a booking', () => {
     await client.bookings.cancel({ id: booking.id, reason: 'Changed plans' });
     payInvoice(org, payment.invoiceId);
 
-    expect((await runQueuedJobs(org)).map(({ status }) => status)).toEqual([204]);
+    expect((await closingJobs(org)).map(({ status }) => status)).toEqual([204]);
     expect(invoiceStatus(org, payment.invoiceId)).toBe('paid');
     expect(await client.bookings.get({ id: booking.id })).toMatchObject({
       paidAmount: 100_000,
@@ -70,7 +73,7 @@ describe('cancelling a booking', () => {
     });
     await client.departures.cancel({ id: departure.id, reason: 'Road closed' });
 
-    expect(await runQueuedJobs(org)).toHaveLength(2);
+    expect(await closingJobs(org)).toHaveLength(2);
     expect(invoiceStatus(org, first.payment.invoiceId)).toBe('cancelled');
     expect(invoiceStatus(org, second.payment.invoiceId)).toBe('cancelled');
   });
@@ -94,7 +97,7 @@ describe('cancelling a booking', () => {
     const [made] = coreInvoices(org);
 
     expect(made?.status).toBe('pending');
-    expect((await runQueuedJobs(org)).map(({ status }) => status)).toEqual([204]);
+    expect((await closingJobs(org)).map(({ status }) => status)).toEqual([204]);
     expect(made?.status).toBe('cancelled');
   });
 });

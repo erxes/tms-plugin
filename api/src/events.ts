@@ -2,13 +2,14 @@ import { type DeliveredEvent, verifyCoreEvent, verifyCoreJob } from '@erxes/plug
 import express, { type Router } from 'express';
 import { z } from 'zod';
 import { config, PLUGIN } from '#/config.ts';
-import { CLOSE_INVOICES_JOB, core, LINK_JOB } from '#/core.ts';
+import { CLOSE_INVOICES_JOB, core, LINK_JOB, NOTIFY_JOB } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
 import { closeInvoices } from '#/modules/bookings/close.ts';
 import { INVOICE_REFERENCE, syncInvoice } from '#/modules/bookings/payments.ts';
 import { mergeCustomers, refreshCustomer } from '#/modules/customers/sync.ts';
 import { linkAll } from '#/modules/link.ts';
+import { sendNotices } from '#/modules/notifications/send.ts';
 import { mergeSuppliers, refreshSupplier, supplierOfCompany } from '#/modules/suppliers/sync.ts';
 import { refreshTour } from '#/modules/tours/sync.ts';
 
@@ -99,6 +100,7 @@ const options = { coreUrl: config.coreUrl, plugin: PLUGIN };
 const JOBS: Record<string, (orgId: string, payload: Record<string, unknown>) => Promise<number>> = {
   [LINK_JOB]: linkAll,
   [CLOSE_INVOICES_JOB]: closeInvoices,
+  [NOTIFY_JOB]: sendNotices,
 };
 
 const raw = express.text({ type: '*/*', limit: '256kb' });

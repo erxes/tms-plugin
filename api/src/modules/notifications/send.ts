@@ -1,0 +1,166 @@
+import { and, eq, isNotNull } from 'drizzle-orm';
+import { z } from 'zod';
+import { PLUGIN } from '#/config.ts';
+import { core } from '#/core.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
+import { staffUserOf } from '#/db/outbox.ts';
+import { bookings } from '#/db/schema/bookings.ts';
+import { assignments, resources } from '#/db/schema/operations.ts';
+import { inOrder } from '#/lib/sequence.ts';
+import { type Message, messageOf, NoticeEvent } from './messages.ts';
+import { type NoticeKey, type NoticeRule, noticesFor, responsibleOf } from './notices.ts';
+import { savedRules } from './queue.ts';
+
+const MAX_RECIPIENTS = 500;
+
+const PersonFacts = z.object({
+  assigneeUserId: z.string().nullable().optional(),
+  userId: z.string().nullable().optional(),
+});
+
+const crewOf = async (tx: Tx, departureId: string) =>
+  (
+    await tx
+      .selectDistinct({ userId: resources.userId })
+      .from(assignments)
+      .innerJoin(resources, eq(resources.id, assignments.resourceId))
+      .where(and(eq(assignments.departureId, departureId), isNotNull(resources.userId)))
+  ).flatMap((row) => (row.userId ? [row.userId] : []));
+
+const bookerOf = async (tx: Tx, bookingId: string) => {
+  const [row] = await tx
+    .select({ createdBy: bookings.createdBy })
+    .from(bookings)
+    .where(eq(bookings.id, bookingId));
+
+  const user = staffUserOf(row?.createdBy);
+
+  return user ? [user] : [];
+};
+
+const responsiblePeople = async (
+  tx: Tx,
+  notice: NoticeKey,
+  event: NoticeEvent,
+  message: Message,
+) => {
+  const facts = PersonFacts.parse(event.payload);
+
+  switch (responsibleOf(notice)) {
+    case 'booker':
+      return message.bookingId ? bookerOf(tx, message.bookingId) : [];
+    case 'crew':
+      return crewOf(tx, message.departureId);
+    case 'assignee':
+      return facts.assigneeUserId ? [facts.assigneeUserId] : [];
+    case 'assigned':
+      return facts.userId ? [facts.userId] : [];
+    default:
+      return [];
+  }
+};
+
+interface Due {
+  notice: NoticeKey;
+  rule: NoticeRule;
+  message: Message;
+  people: string[];
+}
+
+const dueNotices = (orgId: string, event: NoticeEvent, notices: NoticeKey[]) =>
+  withOrg(orgId, async (tx) => {
+    const rules = await savedRules(tx);
+    const due: Due[] = [];
+
+    await inOrder(notices, async (notice) => {
+      const rule = rules.find((row) => row.notice === notice);
+
+      if (!rule?.on) return;
+
+      const message = await messageOf(tx, notice, event);
+
+      if (!message) return;
+
+      const people = rule.responsible ? await responsiblePeople(tx, notice, event, message) : [];
+
+      due.push({ notice, rule, message, people });
+    });
+
+    return due;
+  });
+
+const PAGE = 100;
+
+const activeMembers = async (
+  orgId: string,
+  query: { ids?: string; role?: string },
+  cursor?: string,
+  found: string[] = [],
+): Promise<string[]> => {
+  const page = await core
+    .forOrg(orgId)
+    .users.list({ ...query, isActive: true, limit: PAGE, cursor });
+
+  const all = [...found, ...page.data.map((user) => user.id)];
+  const next = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+
+  return next && all.length < MAX_RECIPIENTS ? activeMembers(orgId, query, next, all) : all;
+};
+
+const chunks = (ids: string[]) =>
+  Array.from({ length: Math.ceil(ids.length / PAGE) }, (_, index) =>
+    ids.slice(index * PAGE, (index + 1) * PAGE),
+  );
+
+const recipientsOf = async (orgId: string, { rule, people }: Due) => {
+  const named = [...new Set([...rule.userIds, ...people])];
+
+  const groups = await Promise.all([
+    ...chunks(named).map((ids) => activeMembers(orgId, { ids: ids.join(',') })),
+    ...rule.roles.map((role) => activeMembers(orgId, { role })),
+  ]);
+
+  return [...new Set(groups.flat())].slice(0, MAX_RECIPIENTS);
+};
+
+const send = async (orgId: string, event: NoticeEvent, due: Due) => {
+  const userIds = await recipientsOf(orgId, due);
+
+  if (!userIds.length) return 0;
+
+  const actor = staffUserOf(event.actorUserId);
+  const { message } = due;
+
+  const entity = message.bookingId
+    ? { entityType: `${PLUGIN}.booking`, entityId: message.bookingId }
+    : { entityType: `${PLUGIN}.departure`, entityId: message.departureId };
+
+  const { created } = await core.forOrg(orgId).notifications.create({
+    userIds,
+    kind: due.notice,
+    title: message.title,
+    body: message.body,
+    link: `/${PLUGIN}/${message.path}`,
+    dedupeKey: message.dedupeKey,
+    ...entity,
+    ...(actor ? { actorUserId: actor } : {}),
+  });
+
+  return created;
+};
+
+export const sendNotices = async (orgId: string, payload: Record<string, unknown>) => {
+  const event = NoticeEvent.parse(payload);
+  const notices = noticesFor(event.type);
+
+  if (!notices.length) return 0;
+
+  const due = await dueNotices(orgId, event, notices);
+  let sent = 0;
+
+  await inOrder(due, async (item) => {
+    sent += await send(orgId, event, item);
+  });
+
+  return sent;
+};

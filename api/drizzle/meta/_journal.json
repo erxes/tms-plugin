@@ -71,6 +71,13 @@
       "when": 1794861347093,
       "tag": "0009_payment_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794872641382,
+      "tag": "0010_shallow_speedball",
+      "breakpoints": true
     }
   ]
 }

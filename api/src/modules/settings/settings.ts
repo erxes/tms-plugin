@@ -7,6 +7,7 @@ import { recordAudit } from '#/db/outbox.ts';
 import { PASSENGER_DETAILS, settings } from '#/db/schema/catalog.ts';
 import { TimeZone } from '#/lib/days.ts';
 import { reads, signedIn, writes } from '#/orpc.ts';
+import { NoticeRules, rulesOf } from '../notifications/notices.ts';
 import { CancellationPolicy, conflict, Currency, found } from '../shared.ts';
 
 const { orgId, id, createdAt, updatedAt, ...columns } = getTableColumns(settings);
@@ -21,6 +22,7 @@ const Lines = z
 
 const Settings = createSelectSchema(settings, {
   defaultCancellationPolicy: CancellationPolicy,
+  notifications: NoticeRules,
 }).pick({
   bookingPrefix: true,
   nextBookingNumber: true,
@@ -35,6 +37,7 @@ const Settings = createSelectSchema(settings, {
   defaultCurrency: true,
   timezone: true,
   defaultCancellationPolicy: true,
+  notifications: true,
 });
 
 /** The organisation's settings row, made on first use. Row-level security shows only its own. */
@@ -70,9 +73,14 @@ export const nextBookingNumber = async (tx: Tx, org: string) => {
   return `${counter.prefix}-${String(counter.number).padStart(6, '0')}`;
 };
 
+const shown = <T extends { notifications: unknown }>(row: T) => ({
+  ...row,
+  notifications: rulesOf(row.notifications),
+});
+
 const get = reads(PERMISSIONS.view)
   .output(Settings)
-  .handler(async ({ context: { tx, member } }) => settingsOf(tx, member.orgId));
+  .handler(async ({ context: { tx, member } }) => shown(await settingsOf(tx, member.orgId)));
 
 const update = writes(PERMISSIONS.settingsManage)
   .input(
@@ -106,6 +114,7 @@ const update = writes(PERMISSIONS.settingsManage)
       defaultCurrency: Currency.nullable().optional(),
       timezone: TimeZone.optional(),
       defaultCancellationPolicy: CancellationPolicy.optional(),
+      notifications: NoticeRules.optional(),
     }),
   )
   .output(Settings)
@@ -135,7 +144,7 @@ const update = writes(PERMISSIONS.settingsManage)
       changes: { before, after: input },
     });
 
-    return found(saved, 'No settings');
+    return shown(found(saved, 'No settings'));
   });
 
 /** Who is signed in and which TMS actions they hold, so the UI hides what the API would refuse. */
