@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { CurrencyInput } from '../components/CurrencyInput.tsx';
@@ -20,6 +21,28 @@ export const policyOf = (value: string) =>
 
 export const policyText = (policy: { daysBefore: number; refundPercent: number }[]) =>
   policy.map((tier) => `${tier.daysBefore}:${tier.refundPercent}`).join(', ');
+
+const TIERS = /^\d+\s*:\s*\d+(\s*,\s*\d+\s*:\s*\d+)*$/;
+
+export const PolicyInput = (props: ComponentProps<typeof FormInput>) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <FormInput
+      placeholder="30:100, 7:50"
+      {...props}
+      onInput={(event) => {
+        const value = event.currentTarget.value.trim();
+
+        event.currentTarget.setCustomValidity(
+          value && !TIERS.test(value)
+            ? t('Refunds: write days before:percent, such as 30:100, 7:50')
+            : '',
+        );
+      }}
+    />
+  );
+};
 
 const fieldsOf = (form: FormData) => ({
   code: text(form, 'code'),
@@ -97,7 +120,7 @@ const TourFields = ({ tour, currency }: { tour?: Tour; currency?: string }) => {
         name="excluded"
         defaultValue={tour?.excluded.join(', ')}
       />
-      <FormInput
+      <PolicyInput
         label={t('Refunds as days before:percent, e.g. 30:100, 7:50')}
         name="cancellationPolicy"
         defaultValue={policyText(tour?.cancellationPolicy ?? [])}
