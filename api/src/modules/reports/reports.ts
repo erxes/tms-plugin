@@ -134,6 +134,7 @@ const moneyByCurrency = (rows: ReportRow[]) =>
       revenue: sumOf(mine, (row) => row.revenue),
       plannedCost: sumOf(mine, (row) => row.plannedCost),
       actualCost: sumOf(mine, (row) => row.actualCost ?? 0),
+      cost: sumOf(mine, (row) => row.cost),
       margin: sumOf(mine, (row) => row.margin),
     };
   });
@@ -160,6 +161,7 @@ const overview = reads(PERMISSIONS.view)
             revenue: z.int(),
             plannedCost: z.int(),
             actualCost: z.int(),
+            cost: z.int(),
             margin: z.int(),
           }),
         )

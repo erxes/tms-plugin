@@ -43,9 +43,9 @@ const Figures = ({ data }: { data: Outputs['reports']['overview'] }) => {
           key={row.currency}
           label={t('Margin ({{currency}})', { currency: row.currency })}
           value={money(row.margin, row.currency)}
-          hint={t('Revenue {{revenue}}, actual cost {{cost}}', {
+          hint={t('Revenue {{revenue}}, cost {{cost}}', {
             revenue: money(row.revenue, row.currency),
-            cost: money(row.actualCost, row.currency),
+            cost: money(row.cost, row.currency),
           })}
         />
       ))}

@@ -14992,6 +14992,11 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "cost": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
                               "margin": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
@@ -15003,6 +15008,7 @@
                               "revenue",
                               "plannedCost",
                               "actualCost",
+                              "cost",
                               "margin"
                             ]
                           }
