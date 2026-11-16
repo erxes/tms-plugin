@@ -1,7 +1,7 @@
 import { memberQueries } from '@erxes/core-contract/client';
 import { IconPlus, IconUserCircle } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, MemberInline, PanelFormRow, PanelSection, SelectMember } from 'erxes-ui';
+import { Button, MemberLink, PanelFormRow, PanelSection, SelectMember } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
@@ -121,7 +121,7 @@ const columnsFor = (manage: boolean): Column<Task>[] => [
       manage ? (
         <Assignee task={row} />
       ) : (
-        <MemberInline memberId={row.assigneeUserId} members={memberQueries} placeholder="" />
+        row.assigneeUserId && <MemberLink memberId={row.assigneeUserId} members={memberQueries} />
       ),
   },
   { header: 'Due', cell: (row) => <Due task={row} /> },

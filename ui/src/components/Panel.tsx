@@ -1,7 +1,7 @@
 import { memberQueries } from '@erxes/core-contract/client';
 import { type Icon, IconUserCircle } from '@tabler/icons-react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { MemberInline, PanelField, Skeleton, Spinner, useOpenRecord } from 'erxes-ui';
+import { MemberLink, PanelField, Skeleton, Spinner, useOpenRecord } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RecordType } from '../lib/records.ts';
@@ -30,7 +30,7 @@ export const Field = ({
 
 export const MemberRow = ({ label, memberId }: { label: string; memberId: string | null }) => (
   <Field label={label} icon={IconUserCircle}>
-    <MemberInline memberId={memberId} members={memberQueries} />
+    {memberId && <MemberLink memberId={memberId} members={memberQueries} />}
   </Field>
 );
 
