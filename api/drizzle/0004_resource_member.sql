@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "tms_resources_org_user_key" ON "tms_resources" USING btree ("org_id","user_id") WHERE "tms_resources"."user_id" is not null;

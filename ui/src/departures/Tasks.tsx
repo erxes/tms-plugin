@@ -1,6 +1,7 @@
+import { memberQueries } from '@erxes/core-contract/client';
+import { IconPlus, IconUserCircle } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { IconPlus } from '@tabler/icons-react';
-import { Button, PanelSection } from 'erxes-ui';
+import { Button, MemberInline, PanelFormRow, PanelSection, SelectMember } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
@@ -74,18 +75,45 @@ const TaskButtons = ({ task }: { task: Task }) => {
   );
 };
 
-const COLUMNS: Column<Task>[] = [
+const Assignee = ({ task }: { task: Task }) => {
+  const { t } = useTranslation('tms');
+  const update = useMutation(orpc.tasks.update.mutationOptions(useAfterChange(keys)));
+
+  return (
+    <SelectMember.InlineCell
+      scope={`tms.task.${task.id}.assignee`}
+      value={task.assigneeUserId}
+      members={memberQueries}
+      noneLabel={t('No one')}
+      aria-label={t('Assignee')}
+      onValueChange={(assigneeUserId) => {
+        if (assigneeUserId !== task.assigneeUserId) update.mutate({ id: task.id, assigneeUserId });
+      }}
+    />
+  );
+};
+
+const columnsFor = (manage: boolean): Column<Task>[] => [
   { header: 'Task', cell: (row) => (row.required ? `${row.title} *` : row.title) },
   { header: 'Kind', cell: (row) => label(row.kind) },
+  {
+    header: 'Assignee',
+    cell: (row) =>
+      manage ? (
+        <Assignee task={row} />
+      ) : (
+        <MemberInline memberId={row.assigneeUserId} members={memberQueries} placeholder="" />
+      ),
+  },
   { header: 'Due', cell: (row) => (row.dueAt ? dateTime(row.dueAt) : '') },
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
+  ...(manage ? [{ header: 'Actions', cell: (row: Task) => <TaskButtons task={row} /> }] : []),
 ];
-
-const ACTIONS: Column<Task> = { header: 'Actions', cell: (row) => <TaskButtons task={row} /> };
 
 const NewTask = ({ departure, onDone }: { departure: Departure; onDone: () => void }) => {
   const { t } = useTranslation('tms');
   const create = useMutation(orpc.tasks.create.mutationOptions(useAfterChange(keys, onDone)));
+  const [assignee, setAssignee] = useState<string | null>(null);
 
   const save = (form: FormData) => {
     create.mutate({
@@ -94,6 +122,7 @@ const NewTask = ({ departure, onDone }: { departure: Departure; onDone: () => vo
       kind: oneOf(TASK_KINDS, text(form, 'kind')),
       required: checked(form, 'required'),
       dueAt: optionalInstant(form, 'dueAt'),
+      assigneeUserId: assignee,
     });
   };
 
@@ -108,6 +137,14 @@ const NewTask = ({ departure, onDone }: { departure: Departure; onDone: () => vo
       >
         <FormInput label={t('Task')} name="title" required />
         <FormSelect label={t('Kind')} name="kind" options={TASK_KINDS} defaultValue="preparation" />
+        <PanelFormRow label={t('Assignee')} icon={IconUserCircle}>
+          <SelectMember.Field
+            value={assignee}
+            onValueChange={setAssignee}
+            members={memberQueries}
+            noneLabel={t('No one')}
+          />
+        </PanelFormRow>
         <FormInput label={t('Due')} name="dueAt" type="datetime-local" />
         <FormCheck
           label={t('Required')}
@@ -155,7 +192,7 @@ export const Tasks = ({ departure }: { departure: Departure }) => {
       <DataList
         rows={tasks.data ?? []}
         rowKey={(row) => row.id}
-        columns={manage ? [...COLUMNS, ACTIONS] : COLUMNS}
+        columns={columnsFor(manage)}
         empty={tasks.isPending ? t('Loading…') : t('No tasks yet')}
       />
     </Section>

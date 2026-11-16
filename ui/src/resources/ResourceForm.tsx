@@ -1,14 +1,17 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { TRecordDraftProps } from 'erxes-ui';
+import { memberQueries } from '@erxes/core-contract/client';
+import { IconUserCircle } from '@tabler/icons-react';
+import { PanelFormRow, SelectMember, type TRecordDraftProps } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencyInput } from '../components/CurrencyInput.tsx';
 import { FormInput, FormSelect, FormTextarea, SaveForm } from '../components/Forms.tsx';
-import type { Resource } from '../lib/api.ts';
 import { list, optionalInt, text } from '../lib/form.ts';
-import { toMajor, toMinor } from '../lib/format.ts';
+import { toMinor } from '../lib/format.ts';
 import { useAfterChange } from '../lib/mutate.ts';
 import { oneOf, RESOURCE_STATUSES, RESOURCE_TYPES } from '../lib/options.ts';
 import { orpc } from '../orpc.ts';
+import { useMemberName } from './ResourceFacts.tsx';
 
 const fieldsOf = (form: FormData) => {
   const currency = text(form, 'currency').toUpperCase() || null;
@@ -28,61 +31,26 @@ const fieldsOf = (form: FormData) => {
   };
 };
 
-const ResourceFields = ({ resource, currency }: { resource?: Resource; currency?: string }) => {
+const ResourceFields = ({ name, currency }: { name?: string; currency?: string }) => {
   const { t } = useTranslation('tms');
-
-  const rate =
-    resource?.costRate != null && resource.currency
-      ? toMajor(resource.costRate, resource.currency)
-      : '';
 
   return (
     <>
-      <FormInput label={t('Name')} name="name" required defaultValue={resource?.name} />
-      <FormSelect
-        label={t('Type')}
-        name="type"
-        options={RESOURCE_TYPES}
-        defaultValue={resource?.type ?? 'guide'}
-      />
+      <FormInput label={t('Name')} name="name" required defaultValue={name} />
+      <FormSelect label={t('Type')} name="type" options={RESOURCE_TYPES} defaultValue="guide" />
       <FormSelect
         label={t('Status')}
         name="status"
         options={RESOURCE_STATUSES}
-        defaultValue={resource?.status ?? 'active'}
+        defaultValue="active"
       />
-      <FormInput
-        label={t('Seats (vehicles)')}
-        name="capacity"
-        type="number"
-        min={1}
-        defaultValue={resource?.capacity ?? ''}
-      />
-      <FormInput label={t('License')} name="license" defaultValue={resource?.license} />
-      <FormInput
-        label={t('Skills, separated by commas')}
-        name="skills"
-        defaultValue={resource?.skills.join(', ')}
-      />
-      <FormInput
-        label={t('Languages, separated by commas')}
-        name="languages"
-        defaultValue={resource?.languages.join(', ')}
-      />
-      <FormInput
-        label={t('Day rate')}
-        name="costRate"
-        type="number"
-        step="any"
-        min={0}
-        defaultValue={rate}
-      />
-      <CurrencyInput
-        label={t('Currency')}
-        name="currency"
-        defaultValue={(resource ? resource.currency : currency) ?? ''}
-      />
-      <FormTextarea label={t('Notes')} name="notes" rows={3} defaultValue={resource?.notes} />
+      <FormInput label={t('Seats (vehicles)')} name="capacity" type="number" min={1} />
+      <FormInput label={t('License')} name="license" />
+      <FormInput label={t('Skills, separated by commas')} name="skills" />
+      <FormInput label={t('Languages, separated by commas')} name="languages" />
+      <FormInput label={t('Day rate')} name="costRate" type="number" step="any" min={0} />
+      <CurrencyInput label={t('Currency')} name="currency" defaultValue={currency ?? ''} />
+      <FormTextarea label={t('Notes')} name="notes" rows={3} />
     </>
   );
 };
@@ -90,6 +58,8 @@ const ResourceFields = ({ resource, currency }: { resource?: Resource; currency?
 export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const currency = useQuery(orpc.settings.get.queryOptions()).data?.defaultCurrency ?? undefined;
+  const nameOf = useMemberName();
+  const [member, setMember] = useState<string | null>(null);
 
   const create = useMutation(
     orpc.resources.create.mutationOptions(
@@ -99,29 +69,29 @@ export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
 
   return (
     <SaveForm
-      save={(form) => create.mutate(fieldsOf(form))}
+      save={(form) => create.mutate({ ...fieldsOf(form), userId: member })}
       error={create.error}
       pending={create.isPending}
       submit={t('Create resource')}
       onCancel={onCancel}
     >
-      <ResourceFields key={currency} currency={currency} />
-    </SaveForm>
-  );
-};
-
-export const ResourceForm = ({ resource }: { resource: Resource }) => {
-  const update = useMutation(
-    orpc.resources.update.mutationOptions(useAfterChange([orpc.resources.key()])),
-  );
-
-  return (
-    <SaveForm
-      save={(form) => update.mutate({ id: resource.id, ...fieldsOf(form) })}
-      error={update.error}
-      pending={update.isPending}
-    >
-      <ResourceFields resource={resource} />
+      <PanelFormRow
+        label={t('Team member')}
+        icon={IconUserCircle}
+        hint={t('A guide, driver or staff member on the team. Leave it empty for a freelancer.')}
+      >
+        <SelectMember.Field
+          value={member}
+          onValueChange={setMember}
+          members={memberQueries}
+          noneLabel={t('Not on the team')}
+        />
+      </PanelFormRow>
+      <ResourceFields
+        key={`${member ?? ''}|${currency ?? ''}`}
+        name={member ? nameOf(member) : undefined}
+        currency={currency}
+      />
     </SaveForm>
   );
 };

@@ -1,85 +1,83 @@
-import { IconPlus, IconUsersGroup } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
-import { Button, Input, useOpenRecord } from 'erxes-ui';
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { type Column, DataList } from '../components/DataList.tsx';
-import { ErrorText, Page } from '../components/Page.tsx';
-import { RecordLink } from '../components/Panel.tsx';
+import {
+  IconCategory,
+  IconCircleCheck,
+  IconCoins,
+  IconLanguage,
+  IconLetterCase,
+  IconSparkles,
+  IconUsers,
+  IconUsersGroup,
+} from '@tabler/icons-react';
+import type { FilterPaths } from '@tms/api';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { column, memberColumn, nameColumn } from '../components/Columns.tsx';
+import { type ListField, ListPage, type ListSpec, useListInput } from '../components/ListPage.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
-import { useAccess } from '../lib/access.tsx';
 import type { Resource } from '../lib/api.ts';
 import { label, money } from '../lib/format.ts';
+import { RESOURCE_STATUSES, RESOURCE_TYPES } from '../lib/options.ts';
 import { RESOURCE } from '../lib/records.ts';
 import { orpc } from '../orpc.ts';
 
-const COLUMNS: Column<Resource>[] = [
-  {
-    header: 'Name',
-    cell: (row) => (
-      <RecordLink contentType={RESOURCE} contentId={row.id}>
-        {row.name}
-      </RecordLink>
-    ),
-  },
-  { header: 'Type', cell: (row) => label(row.type) },
-  { header: 'Seats', cell: (row) => row.capacity ?? '' },
-  { header: 'Languages', cell: (row) => row.languages.join(', ') },
-  { header: 'Skills', cell: (row) => row.skills.join(', ') },
-  {
-    header: 'Day rate',
-    cell: (row) => (row.costRate != null && row.currency ? money(row.costRate, row.currency) : ''),
-  },
-  { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
+const rate = (row: Resource) =>
+  row.costRate != null && row.currency ? money(row.costRate, row.currency) : '';
+
+const COLUMNS = [
+  nameColumn<Resource>('Name', IconLetterCase, RESOURCE, (row) => row.name, 200),
+  column('type', 'Type', IconCategory, (row: Resource) => label(row.type), 120),
+  memberColumn('userId', 'Team member', (row: Resource) => row.userId),
+  column('seats', 'Seats', IconUsers, (row: Resource) => row.capacity ?? '', 90),
+  column('languages', 'Languages', IconLanguage, (row: Resource) => row.languages.join(', ')),
+  column('skills', 'Skills', IconSparkles, (row: Resource) => row.skills.join(', ')),
+  column('rate', 'Day rate', IconCoins, rate, 130),
+  column('status', 'Status', IconCircleCheck, (row: Resource) => (
+    <StatusBadge status={row.status} />
+  )),
 ];
 
-/** Guides, drivers, vehicles and equipment that departures are staffed with. */
-export const ResourcesPage = () => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const { openNew } = useOpenRecord();
-  const [search, setSearch] = useState('');
+const FIELDS: ListField<FilterPaths['resources']>[] = [
+  { path: 'subject.name', label: 'Name', type: 'text', icon: IconLetterCase },
+  {
+    path: 'subject.type',
+    label: 'Type',
+    type: 'select',
+    icon: IconCategory,
+    options: RESOURCE_TYPES,
+  },
+  {
+    path: 'subject.status',
+    label: 'Status',
+    type: 'select',
+    icon: IconCircleCheck,
+    options: RESOURCE_STATUSES,
+  },
+  { path: 'subject.userId', label: 'Team member', type: 'member' },
+  { path: 'subject.languages', label: 'Languages', type: 'text', icon: IconLanguage },
+  { path: 'subject.skills', label: 'Skills', type: 'text', icon: IconSparkles },
+  { path: 'subject.capacity', label: 'Seats', type: 'number', icon: IconUsers },
+];
 
-  const resources = useQuery(
-    orpc.resources.list.queryOptions({ input: { search: search || undefined } }),
-  );
-
-  return (
-    <Page
-      icon={IconUsersGroup}
-      crumbs={[{ label: t('Resources') }]}
-      actions={
-        can('tms.resource.manage') && (
-          <Button onClick={() => openNew(RESOURCE)}>
-            <IconPlus />
-            {t('New resource')}
-          </Button>
-        )
-      }
-    >
-      <div className="flex flex-col gap-3 p-4">
-        <Input
-          type="search"
-          aria-label={t('Search resources')}
-          placeholder={t('Search by name')}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="max-w-sm"
-        />
-        <ErrorText error={resources.error} />
-        <DataList
-          rows={resources.data ?? []}
-          rowKey={(row) => row.id}
-          columns={COLUMNS}
-          empty={
-            resources.isPending
-              ? t('Loading…')
-              : search
-                ? t('Nothing matches your search')
-                : t('No resources yet')
-          }
-        />
-      </div>
-    </Page>
-  );
+const SPEC: ListSpec<Resource, FilterPaths['resources']> = {
+  name: 'resource',
+  recordType: RESOURCE,
+  icon: IconUsersGroup,
+  title: 'Resources',
+  allLabel: 'All resources',
+  newLabel: 'New resource',
+  permission: 'tms.resource.manage',
+  emptyTitle: 'No resources yet',
+  emptyText: 'Guides, drivers, vehicles and equipment that departures are staffed with.',
+  fields: FIELDS,
+  columns: COLUMNS,
+  status: (row) => row.status,
+  statuses: RESOURCE_STATUSES,
+  rowName: (row) => row.name,
+  summary: (row) => [label(row.type), row.languages.join(', ')].filter(Boolean).join(' · '),
 };
+
+export const ResourcesPage = () => (
+  <ListPage
+    spec={SPEC}
+    query={useInfiniteQuery(orpc.resources.list.infiniteOptions(useListInput()))}
+  />
+);
