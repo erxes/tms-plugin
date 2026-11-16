@@ -41,7 +41,7 @@ export const LIMITS = { calls: 600, changes: 120, lookups: 60 };
 
 const callers = new WeakMap<express.Request, Caller>();
 
-const FIND = /\/bookings\/find\/?$/i;
+const lookups = new WeakSet<express.Request>();
 
 const perKey = (perMinute: number, skip?: (req: express.Request) => boolean) =>
   rateLimit({
@@ -130,11 +130,15 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
     next();
   });
   app.use(PUBLIC_PREFIX, perKey(LIMITS.calls));
-  const changes = perKey(LIMITS.changes, (req) => FIND.test(req.path));
+  app.post(`${PUBLIC_PREFIX}/bookings/find`, perKey(LIMITS.lookups), (req, _res, next) => {
+    lookups.add(req);
+    next();
+  });
+
+  const changes = perKey(LIMITS.changes, (req) => lookups.has(req));
 
   app.post(`${PUBLIC_PREFIX}/*path`, changes);
   app.patch(`${PUBLIC_PREFIX}/*path`, changes);
-  app.post(`${PUBLIC_PREFIX}/bookings/find`, perKey(LIMITS.lookups));
   app.use(PUBLIC_PREFIX, async (req, res, next) => {
     const caller = callers.get(req);
 

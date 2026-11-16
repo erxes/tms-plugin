@@ -1,0 +1,1 @@
+ALTER TABLE "tms_bookings" ADD COLUMN "paying_since" timestamp with time zone;

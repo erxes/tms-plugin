@@ -14,20 +14,27 @@ import { quote } from '../pricing/quote.ts';
 import { depositShare } from '../settings/settings.ts';
 import { CancellationPolicy, Day, found, Short, Text } from '../shared.ts';
 
-const { orgId, idempotencyKey, typedName, typedEmail, typedPhone, ...columns } =
+const { orgId, idempotencyKey, typedName, typedEmail, typedPhone, payingSince, ...columns } =
   getTableColumns(bookings);
 
 export const bookingColumns = columns;
 
 export type BookingRow = Omit<
   typeof bookings.$inferSelect,
-  'orgId' | 'idempotencyKey' | 'typedName' | 'typedEmail' | 'typedPhone'
+  'orgId' | 'idempotencyKey' | 'typedName' | 'typedEmail' | 'typedPhone' | 'payingSince'
 >;
 
 export const Booking = createSelectSchema(bookings, {
   price: PriceSnapshot,
   cancellationPolicy: CancellationPolicy,
-}).omit({ orgId: true, idempotencyKey: true, typedName: true, typedEmail: true, typedPhone: true });
+}).omit({
+  orgId: true,
+  idempotencyKey: true,
+  typedName: true,
+  typedEmail: true,
+  typedPhone: true,
+  payingSince: true,
+});
 
 const text = (column: AnyPgColumn, typed: AnyPgColumn) =>
   sql<string>`coalesce(${column}, ${typed}, '')`;

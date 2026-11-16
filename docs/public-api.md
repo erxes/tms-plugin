@@ -64,9 +64,12 @@ Answers never show the office's notes, who in the office made a record, supplier
    erxes, and `expiresAt`. Open invoices of a booking, the office's included, never add up
    to more than is left to pay. Asking again for the same part returns its open invoice.
    With the deposit's invoice open, `balance` asks only for the rest; when the open invoices
-   already cover what is due, the answer is the newest of them. Each call first checks erxes
-   for invoices paid or lapsed since. 409 when nothing is left to pay or the booking is
-   cancelled.
+   already cover what is due, the answer is the newest of them. An open invoice comes back
+   as it is, even near `expiresAt`: show the time, and ask again once it lapses. Each call
+   first checks erxes for invoices paid or lapsed since. One payment call per booking runs at
+   a time; another at the same moment answers 409 with `busy: true`, so try again in a
+   second. 409 also when nothing is left to pay or the booking is cancelled. The office
+   can't take back an open website invoice; it lapses on its own.
 4. A traveller looks up a booking with `POST /bookings/find`, `number` (any case) and
    `email`. A wrong pair and a booking of another channel both answer 404. The answer shows
    passengers' names only, never their documents or birth dates. `POST /bookings/{id}/cancel`

@@ -13,6 +13,7 @@ import {
   pendingOf,
   shownWith,
 } from '#/modules/bookings/payments.ts';
+import { whilePaying } from '#/modules/bookings/claim.ts';
 import { conflict, Id } from '#/modules/shared.ts';
 import { ownBooking } from './bookings.ts';
 import { callsCore, fetches } from './orpc.ts';
@@ -87,32 +88,34 @@ const pay = callsCore('bookings:write')
   .handler(async ({ input, context: { member, channelId } }) => {
     await withOrg(member.orgId, (tx) => ownBooking(tx, channelId, input.id));
 
-    const open = await pendingOf(member.orgId, input.id);
-    const { booking, tour } = await withOrg(member.orgId, (tx) => loadToPay(tx, input.id));
-    const due = dueOf(booking);
-    const deposit = booking.depositAmount - booking.paidAmount + booking.refundedAmount;
-    const wanted = input.part === 'deposit' ? Math.min(deposit, due) : due;
-    const same = open.find(({ payment }) => payment.amount === wanted);
+    return whilePaying(member.orgId, input.id, async () => {
+      const open = await pendingOf(member.orgId, input.id);
+      const { booking, tour } = await withOrg(member.orgId, (tx) => loadToPay(tx, input.id));
+      const due = dueOf(booking);
+      const deposit = booking.depositAmount - booking.paidAmount + booking.refundedAmount;
+      const wanted = input.part === 'deposit' ? Math.min(deposit, due) : due;
+      const same = open.find(({ payment }) => payment.amount === wanted);
 
-    if (same) return shownWith(same.payment, same.invoice);
+      if (same) return shownWith(same.payment, same.invoice);
 
-    const openTotal = open.reduce((sum, { payment }) => sum + payment.amount, 0);
-    const amount = Math.min(wanted, due - openTotal);
+      const openTotal = open.reduce((sum, { payment }) => sum + payment.amount, 0);
+      const amount = Math.min(wanted, due - openTotal);
 
-    if (amount >= 1) {
-      const ended = await endedOf(member.orgId, booking.id);
+      if (amount >= 1) {
+        const ended = await endedOf(member.orgId, booking.id);
 
-      return invoiceFor(member, booking, tour, amount, {
-        dedupeKey: `${booking.id}:${booking.paidAmount}:${ended}:${open.length}`,
+        return invoiceFor(member, booking, tour, amount, {
+          dedupeKey: `${booking.id}:${booking.paidAmount}:${booking.refundedAmount}:${ended}:${open.length}:${amount}`,
+        });
+      }
+
+      const [latest] = open;
+
+      if (latest) return shownWith(latest.payment, latest.invoice);
+
+      throw conflict(input.part === 'deposit' ? 'The deposit is paid' : 'Nothing is left to pay', {
+        due: Math.max(due, 0),
       });
-    }
-
-    const [latest] = open;
-
-    if (latest) return shownWith(latest.payment, latest.invoice);
-
-    throw conflict(input.part === 'deposit' ? 'The deposit is paid' : 'Nothing is left to pay', {
-      due: Math.max(due, 0),
     });
   });
 

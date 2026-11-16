@@ -1,6 +1,6 @@
 import type { Invoice } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, desc, eq, getTableColumns, sum } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, sql, sum } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { core, PERMISSIONS } from '#/core.ts';
@@ -11,6 +11,7 @@ import { tours } from '#/db/schema/catalog.ts';
 import { callsCore } from '#/orpc.ts';
 import { conflict, found, Id, Money } from '../shared.ts';
 import { BuyerFields, checkBuyer, taxBuyerOf } from './buyer.ts';
+import { whilePaying } from './claim.ts';
 import { lockBooking } from './model.ts';
 
 // Core owns the money: invoices, gateways and refunds. TMS keeps which
@@ -110,7 +111,7 @@ const syncInvoiceIn = async (
       status: invoice.status,
       paidAmount:
         invoice.status === 'paid' || invoice.status === 'refunded' ? (invoice.paidAmount ?? 0) : 0,
-      refundedAmount: invoice.refundedAmount,
+      refundedAmount: sql`greatest(${payments.refundedAmount}, ${invoice.refundedAmount})`,
     })
     .where(
       and(
@@ -176,6 +177,12 @@ export const invoiceFor = async (
     return found(row, 'The payment was not saved');
   });
 
+  if (invoice.status !== 'pending') {
+    await syncInvoice(member.orgId, invoice);
+
+    throw conflict('That invoice is no longer open: ask again', { status: invoice.status });
+  }
+
   return shownWith(saved, invoice);
 };
 
@@ -226,24 +233,26 @@ const request = callsCore(PERMISSIONS.paymentManage)
     ),
   )
   .output(PaymentRequest)
-  .handler(async ({ input, context: { member } }) => {
-    const open = await pendingOf(member.orgId, input.bookingId);
-    const { booking, tour } = await withOrg(member.orgId, (tx) => loadToPay(tx, input.bookingId));
-    const due = dueOf(booking) - open.reduce((total, { payment }) => total + payment.amount, 0);
-    const amount = input.amount ?? due;
+  .handler(async ({ input, context: { member } }) =>
+    whilePaying(member.orgId, input.bookingId, async () => {
+      const open = await pendingOf(member.orgId, input.bookingId);
+      const { booking, tour } = await withOrg(member.orgId, (tx) => loadToPay(tx, input.bookingId));
+      const due = dueOf(booking) - open.reduce((total, { payment }) => total + payment.amount, 0);
+      const amount = input.amount ?? due;
 
-    if (amount < 1 || amount > due) {
-      throw conflict(`Up to ${Math.max(due, 0)} is left to pay, after the open invoices`, {
-        due: Math.max(due, 0),
+      if (amount < 1 || amount > due) {
+        throw conflict(`Up to ${Math.max(due, 0)} is left to pay, after the open invoices`, {
+          due: Math.max(due, 0),
+        });
+      }
+
+      return invoiceFor(member, booking, tour, amount, {
+        expiresInMinutes: input.expiresInMinutes,
+        taxBuyer: taxBuyerOf(input),
+        taxReceipt: input.taxReceipt,
       });
-    }
-
-    return invoiceFor(member, booking, tour, amount, {
-      expiresInMinutes: input.expiresInMinutes,
-      taxBuyer: taxBuyerOf(input),
-      taxReceipt: input.taxReceipt,
-    });
-  });
+    }),
+  );
 
 /** Gives money back through core: all that is left of the payment unless `amount`. */
 const refund = callsCore(PERMISSIONS.paymentManage)

@@ -27,11 +27,27 @@ describe('website payments', () => {
     const { pay, open } = await booked();
 
     const tries = await Promise.all(Array.from({ length: 4 }, () => pay('deposit')));
+    const made = tries.filter((answer) => answer.status === 200);
 
-    expect(new Set(tries.map((answer) => answer.body.id)).size).toBe(1);
-    expect(tries[0]?.body).toMatchObject({ amount: 300_000, status: 'pending' });
-    expect((await pay('deposit')).body.id).toBe(tries[0]?.body.id);
+    expect(tries.every((answer) => [200, 409].includes(answer.status))).toBe(true);
+    expect(new Set(made.map((answer) => answer.body.id)).size).toBe(1);
+    expect(made[0]?.body).toMatchObject({ amount: 300_000, status: 'pending' });
+    expect((await pay('deposit')).body.id).toBe(made[0]?.body.id);
     expect(open()).toHaveLength(1);
+  });
+
+  it('never opens more than is due when the website and the office ask at once', async () => {
+    const { client, id, pay, open, total } = await booked();
+
+    await Promise.allSettled([
+      pay('deposit'),
+      pay('balance'),
+      pay('balance'),
+      client.payments.request({ bookingId: id }),
+      client.payments.request({ bookingId: id }),
+    ]);
+
+    expect(open().reduce((sum, invoice) => sum + invoice.amount, 0)).toBeLessThanOrEqual(total);
   });
 
   it('never lets open invoices add up to more than the booking costs', async () => {
