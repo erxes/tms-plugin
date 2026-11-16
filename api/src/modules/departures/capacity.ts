@@ -1,7 +1,9 @@
-import { and, count, eq, getTableColumns, gt, inArray, ne, sql, sum } from 'drizzle-orm';
+import { and, count, eq, getTableColumns, gt, inArray, lte, ne, sql, sum } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
+import { publishEvent } from '#/db/outbox.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { bookings, holds, passengers, SEAT_TAKING } from '#/db/schema/bookings.ts';
+import { inOrder } from '#/lib/sequence.ts';
 import { conflict, found } from '../shared.ts';
 
 // Seats are never stored as counters. A departure's taken seats are its
@@ -12,12 +14,66 @@ const { orgId, ...columns } = getTableColumns(departures);
 
 export type DepartureRow = Omit<typeof departures.$inferSelect, 'orgId'>;
 
-/** The departure, locked until the transaction ends: every seat change starts here. */
-export const lockDeparture = async (tx: Tx, id: string) =>
-  found(
+const releaseLapsed = async (tx: Tx, departureId: string) => {
+  const lapsed = await tx
+    .update(holds)
+    .set({ status: 'released' })
+    .where(
+      and(
+        eq(holds.departureId, departureId),
+        eq(holds.status, 'active'),
+        lte(holds.expiresAt, sql`now()`),
+      ),
+    )
+    .returning({
+      id: holds.id,
+      orgId: holds.orgId,
+      channelId: holds.channelId,
+      seats: holds.seats,
+    });
+
+  if (!lapsed.length) return;
+
+  await tx
+    .update(bookings)
+    .set({ status: 'pending' })
+    .where(
+      and(
+        inArray(
+          bookings.holdId,
+          lapsed.map((hold) => hold.id),
+        ),
+        eq(bookings.status, 'on_hold'),
+      ),
+    );
+  await inOrder(lapsed, (hold) =>
+    publishEvent(tx, {
+      orgId: hold.orgId,
+      type: 'tms.hold.released',
+      entityType: 'departure',
+      entityId: departureId,
+      payload: {
+        holdId: hold.id,
+        departureId,
+        channelId: hold.channelId,
+        seats: hold.seats,
+        lapsed: true,
+      },
+      summary: `${hold.seats} held ${hold.seats === 1 ? 'seat' : 'seats'} lapsed`,
+    }),
+  );
+};
+
+export const lockDeparture = async (tx: Tx, id: string) => {
+  const departure = found(
     (await tx.select(columns).from(departures).where(eq(departures.id, id)).for('update'))[0],
     'No such departure',
   );
+
+  await releaseLapsed(tx, id);
+
+  return departure;
+};
 
 export interface Except {
   holdId?: string | null;

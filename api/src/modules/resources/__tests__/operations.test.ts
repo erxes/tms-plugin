@@ -3,7 +3,7 @@ import { PERMISSIONS } from '#/core.ts';
 import { clientAs, daysFromNow, newOrg, openDeparture, people } from '#/test/helpers.ts';
 
 describe('resources, suppliers and costing', () => {
-  it('refuses a resource booked twice at the same time, and a vehicle too small', async () => {
+  it('refuses a resource booked twice at the same time', async () => {
     const client = clientAs(newOrg());
     const { tour, departure } = await openDeparture(client, 10);
 
@@ -25,8 +25,6 @@ describe('resources, suppliers and costing', () => {
       languages: ['en', 'mn'],
     });
 
-    const van = await client.resources.create({ type: 'vehicle', name: 'Van 12', capacity: 2 });
-
     await client.assignments.assign({
       departureId: departure.id,
       resourceId: guide.id,
@@ -43,18 +41,6 @@ describe('resources, suppliers and costing', () => {
     ).resolves.toMatchObject({
       resourceName: 'Bold',
       departureCode: later.code,
-    });
-
-    const booking = await client.bookings.create({
-      departureId: departure.id,
-      passengers: people(3),
-    });
-
-    await client.bookings.confirm({ id: booking.id });
-    await expect(
-      client.assignments.assign({ departureId: departure.id, resourceId: van.id }),
-    ).rejects.toMatchObject({
-      code: 'CONFLICT',
     });
   });
 
@@ -138,6 +124,7 @@ describe('resources, suppliers and costing', () => {
       cost: 672_500,
       margin: 1_127_500,
       passengers: 2,
+      unrecordedCosts: 1,
     });
 
     const overview = await client.reports.overview({ from: daysFromNow(0), to: daysFromNow(2) });

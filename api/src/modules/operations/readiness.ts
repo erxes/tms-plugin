@@ -35,9 +35,8 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
     .innerJoin(resources, eq(resources.id, assignments.resourceId))
     .where(eq(assignments.departureId, departureId));
 
-  const seats = assigned
-    .filter((row) => row.type === 'vehicle')
-    .reduce((total, row) => total + (row.capacity ?? 0), 0);
+  const vehicles = assigned.filter((row) => row.type === 'vehicle');
+  const seats = vehicles.reduce((total, row) => total + (row.capacity ?? 0), 0);
 
   const total = checklist?.total ?? 0;
   const done = checklist?.done ?? 0;
@@ -47,6 +46,9 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
 
   const blocking = [
     open > 0 ? `${open} of ${total} checklist tasks ${open === 1 ? 'is' : 'are'} open` : null,
+    vehicles.length > 0 && seats < departure.confirmedSeats
+      ? `Vehicles seat ${seats} for ${departure.confirmedSeats} ${travellers}`
+      : null,
   ].filter((item) => item !== null);
 
   const warnings = [
@@ -54,9 +56,6 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
       ? `${departure.confirmedSeats} confirmed ${travellers}, below the minimum of ${departure.minParticipants}`
       : null,
     assigned.some((row) => row.type === 'guide') ? null : 'No guide assigned',
-    assigned.some((row) => row.type === 'vehicle') && seats < departure.confirmedSeats
-      ? `Vehicles seat ${seats} for ${departure.confirmedSeats} ${travellers}`
-      : null,
   ].filter((item) => item !== null);
 
   return {
