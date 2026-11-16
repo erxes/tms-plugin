@@ -1,45 +1,75 @@
+import {
+  IconCalendarEvent,
+  IconCalendarX,
+  IconFlag,
+  IconHash,
+  IconId,
+  IconPhone,
+  IconToolsKitchen2,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Spinner, type TRecordSectionProps } from 'erxes-ui';
-import { useTranslation } from 'react-i18next';
-import { personalOf, PersonalFields } from '../bookings/Passengers.tsx';
-import { FormInput, SaveForm } from '../components/Forms.tsx';
+import { EditDay, EditText } from '../components/EditFields.tsx';
 import { ErrorText } from '../components/Page.tsx';
 import { useAccess } from '../lib/access.tsx';
-import type { Outputs } from '../lib/api.ts';
-import { text } from '../lib/form.ts';
+import type { Inputs, Outputs } from '../lib/api.ts';
 import { useAfterChange } from '../lib/mutate.ts';
 import { orpc } from '../orpc.ts';
 
 type Travel = Outputs['customers']['travel'];
 
-const TravelForm = ({ travel }: { travel: Travel }) => {
-  const { t } = useTranslation('tms');
+type TextField =
+  | 'nationality'
+  | 'emergencyContact'
+  | 'documentType'
+  | 'documentNumber'
+  | 'dietaryRequirements';
 
-  const save = useMutation(
+const TEXTS: { field: TextField; label: string; icon: typeof IconFlag }[] = [
+  { field: 'nationality', label: 'Nationality', icon: IconFlag },
+  { field: 'emergencyContact', label: 'Emergency contact', icon: IconPhone },
+  { field: 'documentType', label: 'Document type', icon: IconId },
+  { field: 'documentNumber', label: 'Document number', icon: IconHash },
+  { field: 'dietaryRequirements', label: 'Diet', icon: IconToolsKitchen2 },
+];
+
+const TravelFields = ({ travel }: { travel: Travel }) => {
+  const scope = `tms.travel.${travel.customerId}`;
+
+  const update = useMutation(
     orpc.customers.saveTravel.mutationOptions(useAfterChange([orpc.customers.key()])),
   );
 
+  const save = (fields: Omit<Inputs['customers']['saveTravel'], 'customerId'>) =>
+    update.mutate({ customerId: travel.customerId, ...fields });
+
   return (
-    <SaveForm
-      save={(form) =>
-        save.mutate({
-          customerId: travel.customerId,
-          nationality: text(form, 'nationality'),
-          dietaryRequirements: text(form, 'dietaryRequirements'),
-          ...personalOf(form),
-        })
-      }
-      error={save.error}
-      pending={save.isPending}
-    >
-      <FormInput label={t('Nationality')} name="nationality" defaultValue={travel.nationality} />
-      <PersonalFields passenger={travel} />
-      <FormInput
-        label={t('Diet')}
-        name="dietaryRequirements"
-        defaultValue={travel.dietaryRequirements}
+    <>
+      {TEXTS.map(({ field, label, icon }) => (
+        <EditText
+          key={field}
+          label={label}
+          icon={icon}
+          scope={`${scope}.${field}`}
+          value={travel[field]}
+          onSave={(value) => save({ [field]: value })}
+        />
+      ))}
+      <EditDay
+        label="Birth date"
+        icon={IconCalendarEvent}
+        scope={`${scope}.birthDate`}
+        value={travel.birthDate}
+        onSave={(birthDate) => save({ birthDate })}
       />
-    </SaveForm>
+      <EditDay
+        label="Document expires"
+        icon={IconCalendarX}
+        scope={`${scope}.documentExpiry`}
+        value={travel.documentExpiry}
+        onSave={(documentExpiry) => save({ documentExpiry })}
+      />
+    </>
   );
 };
 
@@ -50,7 +80,7 @@ const Travel = ({ customerId }: { customerId: string }) => {
 
   if (travel.isError) return <ErrorText error={travel.error} />;
 
-  return <TravelForm key={JSON.stringify(travel.data)} travel={travel.data} />;
+  return <TravelFields travel={travel.data} />;
 };
 
 export const TravelSection = ({ contentId }: TRecordSectionProps) => {

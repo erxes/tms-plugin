@@ -22,7 +22,7 @@ export const policyOf = (value: string) =>
 export const policyText = (policy: { daysBefore: number; refundPercent: number }[]) =>
   policy.map((tier) => `${tier.daysBefore}:${tier.refundPercent}`).join(', ');
 
-const TIERS = /^\d+\s*:\s*\d+(\s*,\s*\d+\s*:\s*\d+)*$/;
+export const TIERS = /^\d+\s*:\s*\d+(\s*,\s*\d+\s*:\s*\d+)*$/;
 
 export const PolicyInput = (props: ComponentProps<typeof FormInput>) => {
   const { t } = useTranslation('tms');
@@ -124,21 +124,6 @@ const TourFields = ({ tour, currency }: { tour?: Tour; currency?: string }) => {
         defaultValue={policyText(tour?.cancellationPolicy ?? [])}
       />
     </>
-  );
-};
-
-/** The tour's own fields, changed in the Detail tab and saved with Save. */
-export const TourEdit = ({ tour }: { tour: Tour }) => {
-  const update = useMutation(orpc.tours.update.mutationOptions(useAfterChange([orpc.tours.key()])));
-
-  return (
-    <SaveForm
-      save={(form) => update.mutate({ id: tour.id, ...fieldsOf(form) })}
-      error={update.error}
-      pending={update.isPending}
-    >
-      <TourFields tour={tour} />
-    </SaveForm>
   );
 };
 

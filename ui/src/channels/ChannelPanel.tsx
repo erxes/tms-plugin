@@ -1,18 +1,25 @@
-import { IconCategory, IconCircleCheck, IconNotes, IconPercentage } from '@tabler/icons-react';
+import {
+  IconCategory,
+  IconCircleCheck,
+  IconLetterCase,
+  IconNotes,
+  IconPercentage,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MoreMenu } from '../components/MoreMenu.tsx';
-import { Field, Loaded, PanelTitle, TabBody } from '../components/Panel.tsx';
+import { Editable, EditChoice, EditNumber, EditText } from '../components/EditFields.tsx';
+import { Field, Loaded, MemberRow, PanelTitle, TabBody } from '../components/Panel.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { useAccess } from '../lib/access.tsx';
-import type { Channel } from '../lib/api.ts';
-import { label } from '../lib/format.ts';
+import type { Channel, Inputs } from '../lib/api.ts';
+import { BOOKING_CHANNELS } from '../lib/options.ts';
+import { CHANNEL } from '../lib/records.ts';
 import { useAfterChange } from '../lib/mutate.ts';
 import { orpc } from '../orpc.ts';
 import { ApiKeys } from './ApiKeys.tsx';
-import { ChannelForm } from './ChannelForm.tsx';
 import { Listings } from './Listings.tsx';
 
 const useChannel = (id: string) => useQuery(orpc.channels.get.queryOptions({ input: { id } }));
@@ -21,23 +28,17 @@ export const ChannelTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useChannel(contentId)} title={(channel) => channel.name} />
 );
 
-const Facts = ({ channel }: { channel: Channel }) => (
-  <>
-    <Field label="Kind" icon={IconCategory}>
-      {label(channel.kind)}
-    </Field>
-    <Field label="Commission" icon={IconPercentage}>
-      {`${channel.commissionPercent}%`}
-    </Field>
-    <Field label="Notes" icon={IconNotes}>
-      {channel.notes}
-    </Field>
-  </>
-);
-
 const ChannelBody = ({ channel }: { channel: Channel }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
+  const scope = `${CHANNEL}.${channel.id}`;
+
+  const update = useMutation(
+    orpc.channels.update.mutationOptions(useAfterChange([orpc.channels.key()])),
+  );
+
+  const save = (fields: Omit<Inputs['channels']['update'], 'id'>) =>
+    update.mutate({ id: channel.id, ...fields });
 
   return (
     <PanelSection title={t('Channel')}>
@@ -50,11 +51,39 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
           )}
         </span>
       </Field>
-      {can('tms.channel.manage') ? (
-        <ChannelForm key={new Date(channel.updatedAt).getTime()} channel={channel} />
-      ) : (
-        <Facts channel={channel} />
-      )}
+      <Editable editable={can('tms.channel.manage')}>
+        <EditText
+          label="Name"
+          icon={IconLetterCase}
+          scope={`${scope}.name`}
+          value={channel.name}
+          onSave={(name) => save({ name })}
+        />
+        <EditChoice
+          label="Kind"
+          icon={IconCategory}
+          scope={`${scope}.kind`}
+          value={channel.kind}
+          options={BOOKING_CHANNELS}
+          onSave={(kind) => save({ kind })}
+        />
+        <EditNumber
+          label="Commission %"
+          icon={IconPercentage}
+          scope={`${scope}.commissionPercent`}
+          value={channel.commissionPercent}
+          format={(percent) => `${percent}%`}
+          onSave={(percent) => save({ commissionPercent: percent ?? 0 })}
+        />
+        <EditText
+          label="Notes"
+          icon={IconNotes}
+          scope={`${scope}.notes`}
+          value={channel.notes}
+          onSave={(notes) => save({ notes })}
+        />
+      </Editable>
+      <MemberRow label="Created by" memberId={channel.createdBy} />
     </PanelSection>
   );
 };

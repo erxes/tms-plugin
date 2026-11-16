@@ -1,6 +1,3 @@
-// Forms are native (`SaveForm` hands `save` the FormData): react-hook-form is not shared
-// with web, and FormData covers these forms.
-
 export const text = (form: FormData, name: string) => {
   const value = form.get(name);
 

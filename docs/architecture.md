@@ -57,6 +57,27 @@ On core's customers and companies, TMS adds a "Travel details" section for
 members with `tms.passenger.personal`, a Bookings tab (as booker or passenger)
 and a Supplier tab.
 
+A record's Detail fields save as soon as you change one, like core's own
+panels. A form stays only where fields must be saved together, such as a
+departure's schedule. Settings is one page with a Save bar.
+
+## Lists
+
+The six lists use core's view bar, filter and display menu. Core keeps saved
+views under `tms:<record>`. A list's `filter` is core's condition group as
+JSON. `api/src/modules/listFilter.ts` turns it into parameterised SQL over the
+list's allow-list (`*_FILTER`); any other path or operator is refused with
+`INVALID_FILTER`. Lists page by cursor. Departures list upcoming first.
+
+## Team members
+
+Who created a record, who a task is assigned to and who marked a departure
+ready are core member ids, picked and shown with core's member picker. A
+guide, driver or staff resource may link one member (`resources.user_id`,
+one resource per member). A freelancer stays a named resource. A booking's
+"Agent" is the outside agency person's name; the member who sold it is
+`created_by`.
+
 ## Products
 
 Each tour is one core product of kind `service` (`tms_tours.product_id`).

@@ -2,7 +2,6 @@ import { useMutation } from '@tanstack/react-query';
 import type { TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormInput, FormSelect, FormTextarea, SaveForm } from '../components/Forms.tsx';
-import type { Channel } from '../lib/api.ts';
 import { text } from '../lib/form.ts';
 import { useAfterChange } from '../lib/mutate.ts';
 import { BOOKING_CHANNELS, oneOf } from '../lib/options.ts';
@@ -15,18 +14,13 @@ const fieldsOf = (form: FormData) => ({
   notes: text(form, 'notes'),
 });
 
-const ChannelFields = ({ channel }: { channel?: Channel }) => {
+const ChannelFields = () => {
   const { t } = useTranslation('tms');
 
   return (
     <>
-      <FormInput label={t('Name')} name="name" required defaultValue={channel?.name} />
-      <FormSelect
-        label={t('Kind')}
-        name="kind"
-        options={BOOKING_CHANNELS}
-        defaultValue={channel?.kind ?? 'api'}
-      />
+      <FormInput label={t('Name')} name="name" required />
+      <FormSelect label={t('Kind')} name="kind" options={BOOKING_CHANNELS} defaultValue="api" />
       <FormInput
         label={t('Commission %')}
         name="commissionPercent"
@@ -34,9 +28,9 @@ const ChannelFields = ({ channel }: { channel?: Channel }) => {
         step="0.01"
         min={0}
         max={100}
-        defaultValue={channel?.commissionPercent ?? 0}
+        defaultValue={0}
       />
-      <FormTextarea label={t('Notes')} name="notes" rows={2} defaultValue={channel?.notes} />
+      <FormTextarea label={t('Notes')} name="notes" rows={2} />
     </>
   );
 };
@@ -59,22 +53,6 @@ export const ChannelNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       onCancel={onCancel}
     >
       <ChannelFields />
-    </SaveForm>
-  );
-};
-
-export const ChannelForm = ({ channel }: { channel: Channel }) => {
-  const update = useMutation(
-    orpc.channels.update.mutationOptions(useAfterChange([orpc.channels.key()])),
-  );
-
-  return (
-    <SaveForm
-      save={(form) => update.mutate({ id: channel.id, ...fieldsOf(form) })}
-      error={update.error}
-      pending={update.isPending}
-    >
-      <ChannelFields channel={channel} />
     </SaveForm>
   );
 };

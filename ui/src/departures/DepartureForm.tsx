@@ -78,9 +78,15 @@ const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: To
   );
 };
 
-export const DepartureEdit = ({ departure }: { departure: Departure }) => {
+export const DepartureEdit = ({
+  departure,
+  onDone,
+}: {
+  departure: Departure;
+  onDone: () => void;
+}) => {
   const update = useMutation(
-    orpc.departures.update.mutationOptions(useAfterChange([orpc.departures.key()])),
+    orpc.departures.update.mutationOptions(useAfterChange([orpc.departures.key()], onDone)),
   );
 
   return (
@@ -88,6 +94,7 @@ export const DepartureEdit = ({ departure }: { departure: Departure }) => {
       save={(form) => update.mutate({ id: departure.id, ...fieldsOf(form) })}
       error={update.error}
       pending={update.isPending}
+      onCancel={onDone}
     >
       <DepartureFields departure={departure} />
     </SaveForm>

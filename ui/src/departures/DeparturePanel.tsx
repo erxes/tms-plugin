@@ -8,22 +8,23 @@ import {
   IconUsers,
   IconUsersGroup,
 } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Field, Loaded, PanelTitle, RecordLink, TabBody } from '../components/Panel.tsx';
+import { Editable, EditNumber, EditText } from '../components/EditFields.tsx';
+import { Field, Loaded, MemberRow, PanelTitle, RecordLink, TabBody } from '../components/Panel.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { useAccess } from '../lib/access.tsx';
-import type { Departure } from '../lib/api.ts';
+import type { Departure, Inputs } from '../lib/api.ts';
+import { useAfterChange } from '../lib/mutate.ts';
 import { dateTime, day } from '../lib/format.ts';
 import { usePanelForm } from '../lib/panelForm.ts';
 import { DEPARTURE, TOUR } from '../lib/records.ts';
 import { orpc } from '../orpc.ts';
 import { Assignments } from './Assignments.tsx';
-import { DepartureForm, isAction } from './DepartureActions.tsx';
+import { CHANGEABLE, DepartureForm, isAction } from './DepartureActions.tsx';
 import { DepartureBookings } from './DepartureBookings.tsx';
-import { DepartureEdit } from './DepartureForm.tsx';
 import { Costs } from './Costs.tsx';
 import { Manifest } from './Manifest.tsx';
 import { Readiness } from './Readiness.tsx';
@@ -46,6 +47,15 @@ const TourName = ({ tourId }: { tourId: string }) => {
 
 const Summary = ({ departure }: { departure: Departure }) => {
   const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const scope = `${DEPARTURE}.${departure.id}`;
+
+  const update = useMutation(
+    orpc.departures.update.mutationOptions(useAfterChange([orpc.departures.key()])),
+  );
+
+  const save = (fields: Omit<Inputs['departures']['update'], 'id'>) =>
+    update.mutate({ id: departure.id, ...fields });
 
   const dates =
     departure.startDate === departure.endDate
@@ -75,40 +85,37 @@ const Summary = ({ departure }: { departure: Departure }) => {
           held: departure.heldSeats,
         })}
       </Field>
-      <Field label="Fewest participants" icon={IconUsersGroup}>
-        {departure.minParticipants}
-      </Field>
       <Field label="Ready" icon={IconChecklist}>
         {departure.readyAt ? dateTime(departure.readyAt) : t('No')}
       </Field>
-      {departure.notes && (
-        <Field label="Notes" icon={IconNotes}>
-          {departure.notes}
-        </Field>
-      )}
+      {departure.readyBy && <MemberRow label="Signed off by" memberId={departure.readyBy} />}
+      <Editable editable={can('tms.departure.manage') && CHANGEABLE.has(departure.status)}>
+        <EditNumber
+          label="Fewest participants"
+          icon={IconUsersGroup}
+          scope={`${scope}.minParticipants`}
+          value={departure.minParticipants}
+          onSave={(minParticipants) => save({ minParticipants: minParticipants ?? 1 })}
+        />
+        <EditText
+          label="Notes"
+          icon={IconNotes}
+          scope={`${scope}.notes`}
+          value={departure.notes}
+          onSave={(notes) => save({ notes })}
+        />
+      </Editable>
+      <MemberRow label="Created by" memberId={departure.createdBy} />
     </PanelSection>
   );
 };
 
-const CHANGEABLE = new Set(['draft', 'open', 'closed']);
-
 const DepartureBody = ({ departure }: { departure: Departure }) => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
   const { form, close } = usePanelForm(DEPARTURE, departure.id);
 
   if (isAction(form)) return <DepartureForm departure={departure} action={form} onDone={close} />;
 
-  return (
-    <>
-      <Summary departure={departure} />
-      {can('tms.departure.manage') && CHANGEABLE.has(departure.status) && (
-        <PanelSection title={t('Schedule')}>
-          <DepartureEdit key={new Date(departure.updatedAt).getTime()} departure={departure} />
-        </PanelSection>
-      )}
-    </>
-  );
+  return <Summary departure={departure} />;
 };
 
 export const DepartureDetail = ({ contentId }: TRecordSlotProps) => (

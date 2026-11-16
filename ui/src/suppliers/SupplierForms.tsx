@@ -117,22 +117,6 @@ export const SupplierNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   );
 };
 
-export const SupplierForm = ({ supplier }: { supplier: Supplier }) => {
-  const update = useMutation(
-    orpc.suppliers.update.mutationOptions(useAfterChange([orpc.suppliers.key()])),
-  );
-
-  return (
-    <SaveForm
-      save={(form) => update.mutate({ id: supplier.id, ...fieldsOf(form) })}
-      error={update.error}
-      pending={update.isPending}
-    >
-      <SupplierFields supplier={supplier} />
-    </SaveForm>
-  );
-};
-
 const ToggleService = ({ service }: { service: Service }) => {
   const { t } = useTranslation('tms');
 

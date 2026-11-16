@@ -2,17 +2,19 @@ import { IconHash, IconNotes, IconPercentage, IconUserStar, IconWallet } from '@
 import { useMutation } from '@tanstack/react-query';
 import { PanelSection } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormTextarea, SaveForm } from '../components/Forms.tsx';
-import { Field } from '../components/Panel.tsx';
+import { Editable, EditMoney, EditText } from '../components/EditFields.tsx';
 import { useAccess } from '../lib/access.tsx';
-import type { BookingDetail } from '../lib/api.ts';
-import { text } from '../lib/form.ts';
-import { toMajor, toMinor } from '../lib/format.ts';
+import type { BookingDetail, Inputs } from '../lib/api.ts';
 import { useAfterChange } from '../lib/mutate.ts';
+import { BOOKING } from '../lib/records.ts';
 import { orpc } from '../orpc.ts';
 
-const EditDetails = ({ booking }: { booking: BookingDetail }) => {
+export const BookingDetails = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const live = ['pending', 'on_hold', 'confirmed'].includes(booking.status);
+  const open = ['pending', 'on_hold'].includes(booking.status);
+  const scope = `${BOOKING}.${booking.id}`;
 
   const update = useMutation(
     orpc.bookings.update.mutationOptions(
@@ -20,83 +22,52 @@ const EditDetails = ({ booking }: { booking: BookingDetail }) => {
     ),
   );
 
-  const minor = (form: FormData, name: string) => toMinor(text(form, name), booking.currency);
-
-  const save = (form: FormData) =>
-    update.mutate({
-      id: booking.id,
-      agentName: text(form, 'agentName'),
-      externalReference: text(form, 'externalReference') || null,
-      discount: minor(form, 'discount'),
-      depositAmount: minor(form, 'depositAmount'),
-      notes: text(form, 'notes'),
-    });
-
-  return (
-    <SaveForm save={save} error={update.error} pending={update.isPending}>
-      <FormInput
-        label={t('Agent')}
-        icon={IconUserStar}
-        name="agentName"
-        defaultValue={booking.agentName}
-      />
-      <FormInput
-        label={t('External reference')}
-        icon={IconHash}
-        name="externalReference"
-        defaultValue={booking.externalReference ?? ''}
-      />
-      <FormInput
-        label={t('Discount ({{currency}})', { currency: booking.currency })}
-        icon={IconPercentage}
-        name="discount"
-        type="number"
-        step="any"
-        min={0}
-        defaultValue={toMajor(booking.price.discount, booking.currency)}
-      />
-      <FormInput
-        label={t('Deposit ({{currency}})', { currency: booking.currency })}
-        icon={IconWallet}
-        name="depositAmount"
-        type="number"
-        step="any"
-        min={0}
-        defaultValue={toMajor(booking.depositAmount, booking.currency)}
-      />
-      <FormTextarea
-        label={t('Notes')}
-        icon={IconNotes}
-        name="notes"
-        rows={3}
-        defaultValue={booking.notes}
-      />
-    </SaveForm>
-  );
-};
-
-export const BookingDetails = ({ booking }: { booking: BookingDetail }) => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const live = ['pending', 'on_hold', 'confirmed'].includes(booking.status);
+  const save = (fields: Omit<Inputs['bookings']['update'], 'id'>) =>
+    update.mutate({ id: booking.id, ...fields });
 
   return (
     <PanelSection title={t('Details')}>
-      {can('tms.booking.manage') && live ? (
-        <EditDetails booking={booking} />
-      ) : (
-        <>
-          <Field label="Agent" icon={IconUserStar}>
-            {booking.agentName}
-          </Field>
-          <Field label="External reference" icon={IconHash}>
-            {booking.externalReference}
-          </Field>
-          <Field label="Notes" icon={IconNotes}>
-            {booking.notes}
-          </Field>
-        </>
-      )}
+      <Editable editable={can('tms.booking.manage') && live}>
+        <EditText
+          label="Agent"
+          icon={IconUserStar}
+          scope={`${scope}.agentName`}
+          value={booking.agentName}
+          onSave={(agentName) => save({ agentName })}
+        />
+        <EditText
+          label="External reference"
+          icon={IconHash}
+          scope={`${scope}.externalReference`}
+          value={booking.externalReference ?? ''}
+          onSave={(externalReference) => save({ externalReference: externalReference || null })}
+        />
+        <Editable editable={open && can('tms.booking.price_override')}>
+          <EditMoney
+            label="Discount"
+            icon={IconPercentage}
+            scope={`${scope}.discount`}
+            currency={booking.currency}
+            value={booking.price.discount}
+            onSave={(discount) => save({ discount })}
+          />
+        </Editable>
+        <EditMoney
+          label="Deposit"
+          icon={IconWallet}
+          scope={`${scope}.depositAmount`}
+          currency={booking.currency}
+          value={booking.depositAmount}
+          onSave={(depositAmount) => save({ depositAmount })}
+        />
+        <EditText
+          label="Notes"
+          icon={IconNotes}
+          scope={`${scope}.notes`}
+          value={booking.notes}
+          onSave={(notes) => save({ notes })}
+        />
+      </Editable>
     </PanelSection>
   );
 };

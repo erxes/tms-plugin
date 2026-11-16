@@ -1,0 +1,159 @@
+import { memberQueries } from '@erxes/core-contract/client';
+import {
+  IconCategory,
+  IconCircleCheck,
+  IconCoins,
+  IconId,
+  IconLanguage,
+  IconLetterCase,
+  IconNotes,
+  IconSparkles,
+  IconUsers,
+} from '@tabler/icons-react';
+import { useMutation } from '@tanstack/react-query';
+import { PanelSection, useMemberOptions } from 'erxes-ui';
+import { useTranslation } from 'react-i18next';
+import {
+  Editable,
+  EditChoice,
+  EditList,
+  EditMember,
+  EditNumber,
+  EditText,
+} from '../components/EditFields.tsx';
+import { useAccess } from '../lib/access.tsx';
+import type { Inputs, Resource } from '../lib/api.ts';
+import { money, toMajor, toMinor } from '../lib/format.ts';
+import { useAfterChange } from '../lib/mutate.ts';
+import { PERSON_TYPES, RESOURCE_STATUSES, RESOURCE_TYPES } from '../lib/options.ts';
+import { RESOURCE } from '../lib/records.ts';
+import { orpc } from '../orpc.ts';
+
+export const useMemberName = () => {
+  const { options } = useMemberOptions(memberQueries, true);
+
+  return (id: string) => options.find((option) => option.value === id)?.label;
+};
+
+const isPerson = (type: string) => PERSON_TYPES.some((person) => person === type);
+
+const useResourceEdit = (resource: Resource) => {
+  const update = useMutation(
+    orpc.resources.update.mutationOptions(useAfterChange([orpc.resources.key()])),
+  );
+
+  return {
+    scope: `${RESOURCE}.${resource.id}`,
+    save: (fields: Omit<Inputs['resources']['update'], 'id'>) =>
+      update.mutate({ id: resource.id, ...fields }),
+  };
+};
+
+export const ResourceFacts = ({ resource }: { resource: Resource }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const nameOf = useMemberName();
+  const { scope, save } = useResourceEdit(resource);
+
+  return (
+    <PanelSection title={t('Resource')}>
+      <Editable editable={can('tms.resource.manage')}>
+        <EditText
+          label="Name"
+          icon={IconLetterCase}
+          scope={`${scope}.name`}
+          value={resource.name}
+          onSave={(name) => save({ name })}
+        />
+        <EditChoice
+          label="Type"
+          icon={IconCategory}
+          scope={`${scope}.type`}
+          value={resource.type}
+          options={RESOURCE_TYPES}
+          onSave={(type) => save({ type })}
+        />
+        {isPerson(resource.type) && (
+          <EditMember
+            label="Team member"
+            scope={`${scope}.userId`}
+            value={resource.userId}
+            onSave={(userId) => save({ userId, ...(userId && { name: nameOf(userId) }) })}
+          />
+        )}
+        <EditChoice
+          label="Status"
+          icon={IconCircleCheck}
+          scope={`${scope}.status`}
+          value={resource.status}
+          options={RESOURCE_STATUSES}
+          onSave={(status) => save({ status })}
+        />
+      </Editable>
+    </PanelSection>
+  );
+};
+
+export const ResourceDetails = ({ resource }: { resource: Resource }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const { scope, save } = useResourceEdit(resource);
+  const unit = resource.currency ?? '';
+
+  return (
+    <PanelSection title={t('Details')}>
+      <Editable editable={can('tms.resource.manage')}>
+        <EditNumber
+          label="Seats (vehicles)"
+          icon={IconUsers}
+          scope={`${scope}.capacity`}
+          value={resource.capacity}
+          onSave={(capacity) => save({ capacity })}
+        />
+        <EditText
+          label="License"
+          icon={IconId}
+          scope={`${scope}.license`}
+          value={resource.license}
+          onSave={(license) => save({ license })}
+        />
+        <EditList
+          label="Skills"
+          icon={IconSparkles}
+          scope={`${scope}.skills`}
+          value={resource.skills}
+          onSave={(skills) => save({ skills })}
+        />
+        <EditList
+          label="Languages"
+          icon={IconLanguage}
+          scope={`${scope}.languages`}
+          value={resource.languages}
+          onSave={(languages) => save({ languages })}
+        />
+        <EditNumber
+          label="Day rate"
+          icon={IconCoins}
+          scope={`${scope}.costRate`}
+          value={resource.costRate === null ? null : toMajor(resource.costRate, unit)}
+          format={(rate) => money(toMinor(String(rate), unit), unit)}
+          onSave={(rate) => save({ costRate: rate === null ? null : toMinor(String(rate), unit) })}
+        />
+        <EditText
+          label="Currency"
+          icon={IconCoins}
+          scope={`${scope}.currency`}
+          value={resource.currency ?? ''}
+          onSave={(currency) => save({ currency: currency.toUpperCase() || null })}
+        />
+        <EditText
+          label="Notes"
+          icon={IconNotes}
+          scope={`${scope}.notes`}
+          value={resource.notes}
+          onSave={(notes) => save({ notes })}
+        />
+      </Editable>
+    </PanelSection>
+  );
+};
