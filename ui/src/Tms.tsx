@@ -4,6 +4,7 @@ import {
   IconChartBar,
   IconLayoutDashboard,
   IconMap2,
+  IconSettings,
   IconShare,
   IconTicket,
   IconUsersGroup,
@@ -11,6 +12,7 @@ import {
 import {
   addPluginStyles,
   AppLayout,
+  AppLayoutFooterLink,
   NavigationMenuLinkItem,
   RecordPage,
   Sidebar,
@@ -159,7 +161,20 @@ export const Tms = () => {
   const wayOut = first && { to: `/tms/${first.path}`, name: t(first.name) };
 
   return (
-    <AppLayout id="tms" title={t('Tours')} sidebar={<TmsSidebar />}>
+    <AppLayout
+      id="tms"
+      title={t('Tours')}
+      sidebar={<TmsSidebar />}
+      footer={
+        can(SETTINGS.action) && (
+          <AppLayoutFooterLink
+            to={`/tms/${SETTINGS.path}`}
+            name={t(SETTINGS.name)}
+            icon={IconSettings}
+          />
+        )
+      }
+    >
       {loading ? (
         <Loading />
       ) : failed ? (
