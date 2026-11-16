@@ -97,5 +97,10 @@ describe('tours', () => {
       ],
     });
     await expect(client.itineraries.list({ tourId: tour.id })).resolves.toHaveLength(2);
+    await expect(
+      client.tours.duplicate({ id: tour.id, name: 'Lake again' }),
+    ).resolves.toMatchObject({
+      code: 'LAKE2',
+    });
   });
 });

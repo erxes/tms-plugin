@@ -25,7 +25,7 @@ import { useAccess } from '~/lib/access.tsx';
 import type { Inputs, Resource } from '~/lib/api.ts';
 import { money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { PERSON_TYPES, RESOURCE_STATUSES, RESOURCE_TYPES } from '~/lib/options.ts';
+import { isPerson, RESOURCE_STATUSES, RESOURCE_TYPES } from '~/lib/options.ts';
 import { RESOURCE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
@@ -34,8 +34,6 @@ export const useMemberName = () => {
 
   return (id: string) => options.find((option) => option.value === id)?.label;
 };
-
-const isPerson = (type: string) => PERSON_TYPES.some((person) => person === type);
 
 const useResourceEdit = (resource: Resource) => {
   const update = useMutation(

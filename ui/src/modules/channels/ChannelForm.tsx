@@ -1,4 +1,4 @@
-import { IconCategory, IconNotes, IconPercentage, IconUser } from '@tabler/icons-react';
+import { IconCategory, IconNotes, IconPercentage, IconShare } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import type { TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
@@ -20,16 +20,24 @@ const ChannelFields = () => {
 
   return (
     <>
-      <FormInput icon={IconUser} label={t('Name')} name="name" required />
-      <FormSelect icon={IconCategory} label={t('Kind')} name="kind" options={BOOKING_CHANNELS} defaultValue="api" />
-      <FormInput icon={IconPercentage}
-        label={t('Commission %')}
+      <FormInput icon={IconShare} label={t('Name')} name="name" required />
+      <FormSelect
+        icon={IconCategory}
+        label={t('Kind')}
+        name="kind"
+        options={BOOKING_CHANNELS}
+        defaultValue="api"
+        required
+      />
+      <FormInput
+        icon={IconPercentage}
+        label={t('Commission')}
+        placeholder="%"
         name="commissionPercent"
         type="number"
         step="0.01"
         min={0}
         max={100}
-        defaultValue={0}
       />
       <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={2} />
     </>

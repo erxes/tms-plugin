@@ -73,8 +73,9 @@ const Assign = ({ departure, onDone }: { departure: Departure; onDone: () => voi
         pending={assign.isPending}
         submit={t('Assign')}
       >
-        <FormSelect icon={IconUser}
-          label={t('Guide, driver or vehicle')}
+        <FormSelect
+          icon={IconUser}
+          label={t('Resource')}
           name="resourceId"
           required
           options={options.map((resource) => resource.id)}
@@ -82,7 +83,12 @@ const Assign = ({ departure, onDone }: { departure: Departure; onDone: () => voi
             options.map((resource) => [resource.id, `${resource.name} (${label(resource.type)})`]),
           )}
         />
-        <FormInput icon={IconBriefcase} label={t('Role')} name="role" placeholder={t('Lead guide')} />
+        <FormInput
+          icon={IconBriefcase}
+          label={t('Role')}
+          name="role"
+          placeholder={t('Lead guide')}
+        />
       </SaveForm>
     </PanelSection>
   );

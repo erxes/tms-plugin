@@ -1,4 +1,4 @@
-import { IconHash, IconUser } from '@tabler/icons-react';
+import { IconUser } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
 import type { ReactNode } from 'react';
@@ -40,16 +40,19 @@ const DuplicateForm = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => 
   return (
     <PanelSection title={t('Duplicate {{name}}', { name: tour.name })}>
       <SaveForm
-        save={(form) =>
-          duplicate.mutate({ id: tour.id, code: text(form, 'code'), name: text(form, 'name') })
-        }
+        save={(form) => duplicate.mutate({ id: tour.id, name: text(form, 'name') })}
         error={duplicate.error}
         pending={duplicate.isPending}
         submit={t('Duplicate')}
         onCancel={onDone}
       >
-        <FormInput icon={IconHash} label={t('Code')} name="code" required defaultValue={`${tour.code}-COPY`} />
-        <FormInput icon={IconUser} label={t('Name')} name="name" required defaultValue={tour.name} />
+        <FormInput
+          icon={IconUser}
+          label={t('Name')}
+          name="name"
+          required
+          defaultValue={tour.name}
+        />
       </SaveForm>
     </PanelSection>
   );

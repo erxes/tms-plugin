@@ -7,6 +7,7 @@ import { publishEvent } from '#/db/outbox.ts';
 import { itineraries, priceRules, TOUR_STATUSES, tours } from '#/db/schema/catalog.ts';
 import { callsCore } from '#/orpc.ts';
 import { conflict, found, Id, Name } from '../shared.ts';
+import { freeTourCode } from './code.ts';
 import { createProduct, productCopy, setProductArchived } from './product.ts';
 import {
   announce,
@@ -56,7 +57,7 @@ const copyPrices = async (tx: Tx, from: string, to: string) => {
 
 /** A copy as a draft, with its latest itinerary and its tour-level prices. */
 const duplicate = callsCore(PERMISSIONS.tourManage)
-  .input(z.object({ id: Id, code: TourCode, name: Name }))
+  .input(z.object({ id: Id, code: TourCode.optional(), name: Name }))
   .output(Tour)
   .handler(async ({ input, context: { member } }) => {
     const {
@@ -67,11 +68,13 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
       ...source
     } = await withOrg(member.orgId, (tx) => loadTour(tx, input.id));
 
-    await assertCodeFree(member.orgId, input.code);
+    const code = input.code ?? (await freeTourCode(member.orgId, input.name, source.durationDays));
+
+    await assertCodeFree(member.orgId, code);
 
     const product = await createProduct(member.orgId, {
       name: input.name,
-      code: input.code,
+      code,
       description: source.description,
       currency: source.currency,
     });
@@ -82,14 +85,14 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
         .values({
           ...source,
           ...productCopy(product),
-          code: input.code,
+          code,
           name: input.name,
           status: 'draft',
           orgId: member.orgId,
           createdBy: member.userId,
         })
         .returning(tourColumns)
-        .catch(savedTaken(input.code));
+        .catch(savedTaken(code));
 
       const tour = found(copy, 'The tour was not saved');
 

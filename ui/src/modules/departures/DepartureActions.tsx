@@ -37,16 +37,15 @@ const CapacityForm = ({ departure, onDone }: { departure: Departure; onDone: () 
         pending={setCapacity.isPending}
         onCancel={onDone}
       >
-        <FormInput icon={IconUsers}
+        <FormInput
+          icon={IconUsers}
           label={t('Seats')}
           name="capacity"
           type="number"
-          min={0}
+          min={departure.confirmedSeats + departure.heldSeats}
           required
           defaultValue={departure.capacity}
-          hint={t('{{taken}} seats are taken; fewer seats than that are refused.', {
-            taken: departure.confirmedSeats + departure.heldSeats,
-          })}
+          hint={t('{{taken}} taken.', { taken: departure.confirmedSeats + departure.heldSeats })}
         />
       </SaveForm>
     </PanelSection>

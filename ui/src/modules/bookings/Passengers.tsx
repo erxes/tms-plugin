@@ -1,10 +1,24 @@
-import { IconBed, IconCake, IconCategory, IconFirstAidKit, IconFlag, IconHeartHandshake, IconId, IconMail, IconPhone, IconPlus, IconToolsKitchen2, IconUser } from '@tabler/icons-react';
+import {
+  IconBed,
+  IconCake,
+  IconCategory,
+  IconFirstAidKit,
+  IconFlag,
+  IconHeartHandshake,
+  IconId,
+  IconMail,
+  IconPhone,
+  IconPlus,
+  IconToolsKitchen2,
+  IconUser,
+} from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormCheck, FormDate, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormCheck, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormDate } from '~/components/DateFields.tsx';
 import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -59,28 +73,33 @@ const PersonalFields = ({ passenger }: { passenger?: Personal }) => {
 
   return (
     <>
-      <FormDate icon={IconCake}
+      <FormDate
+        icon={IconCake}
         label={t('Birth date')}
         name="birthDate"
         defaultValue={passenger?.birthDate ?? ''}
       />
-      <FormInput icon={IconFirstAidKit}
+      <FormInput
+        icon={IconFirstAidKit}
         label={t('Emergency contact')}
         name="emergencyContact"
         defaultValue={passenger?.emergencyContact}
       />
-      <FormInput icon={IconId}
+      <FormInput
+        icon={IconId}
         label={t('Document type')}
         name="documentType"
         placeholder={t('Passport')}
         defaultValue={passenger?.documentType}
       />
-      <FormInput icon={IconId}
+      <FormInput
+        icon={IconId}
         label={t('Document number')}
         name="documentNumber"
         defaultValue={passenger?.documentNumber}
       />
-      <FormDate icon={IconId}
+      <FormDate
+        icon={IconId}
         label={t('Document expires')}
         name="documentExpiry"
         defaultValue={passenger?.documentExpiry ?? ''}
@@ -103,28 +122,33 @@ const PassengerFields = ({ passenger }: { passenger?: Passenger }) => {
           <FormInput icon={IconMail} label={t('Email')} name="email" type="email" />
         </>
       )}
-      <FormSelect icon={IconCategory}
+      <FormSelect
+        icon={IconCategory}
         label={t('Type')}
         name="passengerType"
         options={PASSENGER_TYPES}
         defaultValue={passenger?.passengerType ?? 'adult'}
       />
-      <FormCheck icon={IconBed}
+      <FormCheck
+        icon={IconBed}
         label={t('Single room')}
         name="singleRoom"
         defaultChecked={passenger?.singleRoom}
       />
-      <FormInput icon={IconFlag}
+      <FormInput
+        icon={IconFlag}
         label={t('Nationality')}
         name="nationality"
         defaultValue={passenger?.nationality}
       />
-      <FormInput icon={IconToolsKitchen2}
+      <FormInput
+        icon={IconToolsKitchen2}
         label={t('Diet')}
         name="dietaryRequirements"
         defaultValue={passenger?.dietaryRequirements}
       />
-      <FormInput icon={IconHeartHandshake}
+      <FormInput
+        icon={IconHeartHandshake}
         label={t('Other needs')}
         name="specialRequirements"
         defaultValue={passenger?.specialRequirements}

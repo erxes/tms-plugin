@@ -88,9 +88,12 @@ const RequestForm = ({
           submit={t('Make payment link')}
           onCancel={onClose}
         >
-          <FormInput icon={IconCoins}
-            label={t('Amount ({{currency}})', { currency: booking.currency })}
+          <FormInput
+            icon={IconCoins}
+            label={t('Amount')}
             name="amount"
+            placeholder={booking.currency}
+            required
             type="number"
             step="any"
             min={0}

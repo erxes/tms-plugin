@@ -3,7 +3,6 @@ import {
   Checkbox,
   Combobox,
   Command,
-  DatePicker,
   Input,
   PanelFormLayout,
   PanelFormRow,
@@ -11,8 +10,6 @@ import {
   Popover,
   Select,
   Textarea,
-  TimeField,
-  toIsoDay,
 } from 'erxes-ui';
 import {
   type ComponentProps,
@@ -28,13 +25,13 @@ import { text } from '~/lib/form.ts';
 import { label as labelOf } from '~/lib/format.ts';
 import { ErrorText } from './Page.tsx';
 
-type Named = { label: string; name: string; icon: Icon; hint?: string };
+export type Named = { label: string; name: string; icon: Icon; hint?: string };
 
 const FormErrors = createContext<Record<string, string>>({});
 
 export const useError = (name: string) => use(FormErrors)[name];
 
-const PICKED = 'data-required-pick';
+export const PICKED = 'data-required-pick';
 
 export const PickedInput = ({ name, value }: { name: string; value: string }) => (
   <input type="hidden" name={name} value={value} {...{ [PICKED]: '' }} />
@@ -172,7 +169,8 @@ const SearchPicker = ({
 export const FormSelect = ({ label, icon, hint, name, ...choice }: Named & Choice) => {
   const id = useId();
   const { options, names, required, onChange } = choice;
-  const [value, setValue] = useState(() => startOf(choice));
+  const [picked, setValue] = useState<string | null>(null);
+  const value = picked ?? startOf(choice);
   const nameOf = (option: string) => names?.[option] ?? labelOf(option);
 
   const pick = (next: string) => {
@@ -207,7 +205,11 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: Named & Choic
           onValueChange={(next) => pick(typeof next === 'string' ? next : '')}
         >
           <Select.Trigger id={id} variant="bordered">
-            <Select.Value>{(current: unknown) => (current ? nameOf(String(current)) : '')}</Select.Value>
+            <Select.Value>
+              {(current: unknown) =>
+                typeof current === 'string' && current ? nameOf(current) : ''
+              }
+            </Select.Value>
           </Select.Trigger>
           <Select.Content align="start">
             {options.map((option) => (
@@ -218,97 +220,6 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: Named & Choic
           </Select.Content>
         </Select>
       )}
-    </PanelFormRow>
-  );
-};
-
-const dayOf = (value: string) => (value ? new Date(`${value}T00:00:00`) : undefined);
-
-const DayPicker = ({
-  name,
-  value,
-  required,
-  onChange,
-}: {
-  name: string;
-  value: string;
-  required?: boolean;
-  onChange: (value: string) => void;
-}) => (
-  <>
-    <input type="hidden" name={name} value={value} {...{ [PICKED]: required ? '' : undefined }} />
-    <DatePicker
-      placeholder="YYYY/MM/DD"
-      value={dayOf(value)}
-      defaultMonth={dayOf(value)}
-      onChange={(date) => onChange(date instanceof Date ? toIsoDay(date) : '')}
-    />
-  </>
-);
-
-export const FormDate = ({
-  label,
-  icon,
-  hint,
-  name,
-  defaultValue = '',
-  required,
-  onChange,
-}: Named & { defaultValue?: string; required?: boolean; onChange?: (day: string) => void }) => {
-  const [value, setValue] = useState(defaultValue);
-
-  return (
-    <PanelFormRow label={label} icon={icon} hint={hint} required={required} error={useError(name)}>
-      <DayPicker
-        name={name}
-        value={value}
-        required={required}
-        onChange={(day) => {
-          setValue(day);
-          onChange?.(day);
-        }}
-      />
-    </PanelFormRow>
-  );
-};
-
-export const FormTime = ({
-  label,
-  icon,
-  hint,
-  name,
-  defaultValue = '',
-}: Named & { defaultValue?: string }) => {
-  const id = useId();
-
-  return (
-    <PanelFormRow label={label} icon={icon} hint={hint} htmlFor={id} error={useError(name)}>
-      <TimeField id={id} name={name} defaultValue={defaultValue} />
-    </PanelFormRow>
-  );
-};
-
-export const FormDateTime = ({
-  label,
-  icon,
-  hint,
-  name,
-  defaultValue = '',
-}: Named & { defaultValue?: string }) => {
-  const [day, setDay] = useState(defaultValue.slice(0, 10));
-  const [time, setTime] = useState(defaultValue.slice(11, 16));
-
-  return (
-    <PanelFormRow label={label} icon={icon} hint={hint} error={useError(name)}>
-      <input type="hidden" name={name} value={day ? `${day}T${time || '00:00'}` : ''} />
-      <div className="grid grid-cols-[1fr_6rem] gap-1">
-        <DayPicker name={`${name}.day`} value={day} onChange={setDay} />
-        <TimeField
-          aria-label={label}
-          value={time}
-          onValueChange={(next) => setTime(String(next))}
-        />
-      </div>
     </PanelFormRow>
   );
 };

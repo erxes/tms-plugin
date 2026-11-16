@@ -482,7 +482,6 @@
                   }
                 },
                 "required": [
-                  "code",
                   "name",
                   "durationDays",
                   "currency"
@@ -899,7 +898,6 @@
                 },
                 "required": [
                   "id",
-                  "code",
                   "name"
                 ]
               }

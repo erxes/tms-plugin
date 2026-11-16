@@ -1,5 +1,16 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { IconCategory, IconCoins, IconMail, IconMapPin, IconNotes, IconPhone, IconPlus, IconReceipt, IconTool, IconUser } from '@tabler/icons-react';
+import {
+  IconCategory,
+  IconCoins,
+  IconMail,
+  IconMapPin,
+  IconNotes,
+  IconPhone,
+  IconPlus,
+  IconReceipt,
+  IconTool,
+  IconUser,
+} from '@tabler/icons-react';
 import { Button, PanelSection, type TRecordDraftProps, fromAmountInput } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -159,7 +170,8 @@ const NewService = ({ supplier, onDone }: { supplier: Supplier; onDone: () => vo
         onCancel={onDone}
       >
         <FormInput icon={IconTool} label={t('Service')} name="name" required />
-        <FormSelect icon={IconCategory}
+        <FormSelect
+          icon={IconCategory}
           label={t('Category')}
           name="category"
           options={COST_CATEGORIES}
@@ -172,7 +184,15 @@ const NewService = ({ supplier, onDone }: { supplier: Supplier; onDone: () => vo
           options={SERVICE_UNITS}
           defaultValue="per_person"
         />
-        <FormInput icon={IconCoins} label={t('Rate')} name="unitCost" type="number" step="any" min={0} required />
+        <FormInput
+          icon={IconCoins}
+          label={t('Rate')}
+          name="unitCost"
+          type="number"
+          step="any"
+          min={0}
+          required
+        />
         <CurrencyInput
           key={fallback ?? 'none'}
           icon={IconCoins}

@@ -68,7 +68,7 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
           onSave={(kind) => save({ kind })}
         />
         <EditNumber
-          label="Commission %"
+          label="Commission"
           icon={IconPercentage}
           scope={`${scope}.commissionPercent`}
           value={channel.commissionPercent}

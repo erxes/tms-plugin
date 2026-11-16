@@ -1,11 +1,19 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import { IconAlertCircle, IconCalendar, IconCategory, IconChecklist, IconPlus, IconUserCircle } from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconCalendar,
+  IconCategory,
+  IconChecklist,
+  IconPlus,
+  IconUserCircle,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, MemberLink, PanelFormRow, PanelSection, SelectMember } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormCheck, FormDateTime, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormCheck, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormDateTime } from '~/components/DateFields.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -155,7 +163,13 @@ const NewTask = ({ departure, onDone }: { departure: Departure; onDone: () => vo
         onCancel={onDone}
       >
         <FormInput icon={IconChecklist} label={t('Task')} name="title" required />
-        <FormSelect icon={IconCategory} label={t('Kind')} name="kind" options={TASK_KINDS} defaultValue="preparation" />
+        <FormSelect
+          icon={IconCategory}
+          label={t('Kind')}
+          name="kind"
+          options={TASK_KINDS}
+          defaultValue="preparation"
+        />
         <PanelFormRow label={t('Assignee')} icon={IconUserCircle}>
           <SelectMember.Field
             value={assignee}

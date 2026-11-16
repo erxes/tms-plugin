@@ -1,134 +1,21 @@
-import {
-  IconActivity,
-  IconBed,
-  IconBuildingStore,
-  IconBus,
-  IconClock,
-  IconMapPin,
-  IconNotes,
-  IconTag,
-  IconToolsKitchen2,
-} from '@tabler/icons-react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery } from '@tanstack/react-query';
+import { IconNotes } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  FormGroup,
-  FormInput,
-  FormSelect,
-  FormTextarea,
-  FormTime,
-  SaveForm,
-} from '~/components/Forms.tsx';
+import { FormTextarea, SaveForm } from '~/components/Forms.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import type { Outputs, Supplier, Tour } from '~/lib/api.ts';
+import type { Outputs, Tour } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { dateTime } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
+import { withSaved } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
+import { DayFields, dayOf } from './ItineraryDays.tsx';
 
 type Version = Outputs['itineraries']['get'];
-
-type Day = Version['days'][number];
-
-const listOf = (value: string) =>
-  value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-
-const dayOf = (form: FormData, dayNumber: number) => {
-  const field = (name: string) => text(form, `${name}-${dayNumber}`);
-
-  return {
-    dayNumber,
-    title: field('title'),
-    description: field('description'),
-    location: field('location'),
-    startTime: field('startTime') || null,
-    endTime: field('endTime') || null,
-    accommodation: field('accommodation'),
-    transport: field('transport'),
-    supplierId: field('supplierId') === NO_SUPPLIER ? null : field('supplierId') || null,
-    activities: listOf(field('activities')),
-    meals: listOf(field('meals')),
-    notes: field('notes'),
-  };
-};
-
-const NO_SUPPLIER = 'none';
-
-const DayFields = ({
-  dayNumber,
-  day,
-  disabled,
-  suppliers,
-}: {
-  dayNumber: number;
-  day?: Day;
-  disabled: boolean;
-  suppliers: Supplier[];
-}) => {
-  const { t } = useTranslation('tms');
-  const name = (field: string) => `${field}-${dayNumber}`;
-
-  return (
-    <FormGroup title={t('Day {{n}}', { n: dayNumber })}>
-      <fieldset disabled={disabled} className="contents">
-        <FormInput icon={IconTag} label={t('Title')} name={name('title')} required defaultValue={day?.title} />
-        <FormTextarea icon={IconNotes}
-          label={t('Description')}
-          name={name('description')}
-          rows={2}
-          defaultValue={day?.description}
-        />
-        <FormInput icon={IconMapPin} label={t('Location')} name={name('location')} defaultValue={day?.location} />
-        <FormTime icon={IconClock}
-          label={t('Starts')}
-          name={name('startTime')}
-          defaultValue={day?.startTime ?? ''}
-        />
-        <FormTime icon={IconClock}
-          label={t('Ends')}
-          name={name('endTime')}
-          defaultValue={day?.endTime ?? ''}
-        />
-        <FormInput icon={IconBed}
-          label={t('Accommodation')}
-          name={name('accommodation')}
-          defaultValue={day?.accommodation}
-        />
-        <FormInput icon={IconBus} label={t('Transport')} name={name('transport')} defaultValue={day?.transport} />
-        <FormInput icon={IconToolsKitchen2}
-          label={t('Meals')}
-          hint={t('Separate with commas.')}
-          name={name('meals')}
-          defaultValue={day?.meals.join(', ')}
-        />
-        <FormInput icon={IconActivity}
-          label={t('Activities')}
-          hint={t('Separate with commas.')}
-          name={name('activities')}
-          defaultValue={day?.activities.join(', ')}
-        />
-        <FormSelect icon={IconBuildingStore}
-          label={t('Supplier')}
-          name={name('supplierId')}
-          options={[NO_SUPPLIER, ...suppliers.map((row) => row.id)]}
-          names={{
-            [NO_SUPPLIER]: t('None'),
-            ...Object.fromEntries(suppliers.map((row) => [row.id, row.name])),
-          }}
-          defaultValue={day?.supplierId ?? NO_SUPPLIER}
-        />
-        <FormTextarea icon={IconNotes} label={t('Notes')} name={name('notes')} rows={2} defaultValue={day?.notes} />
-      </fieldset>
-    </FormGroup>
-  );
-};
 
 /** All days of one version; a draft saves, a published version only shows. */
 const VersionDays = ({ version, tour }: { version: Version; tour: Tour }) => {
@@ -138,6 +25,17 @@ const VersionDays = ({ version, tour }: { version: Version; tour: Tour }) => {
   const after = useAfterChange([orpc.itineraries.key()]);
   const save = useMutation(orpc.itineraries.saveDays.mutationOptions(after));
   const suppliers = useQuery(orpc.suppliers.list.queryOptions({ input: { limit: 200 } }));
+
+  const saved = useQueries({
+    queries: [
+      ...new Set(version.days.flatMap((day) => (day.supplierId ? [day.supplierId] : []))),
+    ].map((id) => orpc.suppliers.get.queryOptions({ input: { id } })),
+  });
+
+  const choices = withSaved(
+    suppliers.data?.items ?? [],
+    saved.map((query) => query.data),
+  );
 
   const numbers = Array.from(
     { length: Math.max(tour.durationDays, version.days.length) },
@@ -157,7 +55,8 @@ const VersionDays = ({ version, tour }: { version: Version; tour: Tour }) => {
       pending={save.isPending || !editable}
       submit={t('Save days')}
     >
-      <FormTextarea icon={IconNotes}
+      <FormTextarea
+        icon={IconNotes}
         label={t('Version notes')}
         name="notes"
         rows={2}
@@ -170,7 +69,7 @@ const VersionDays = ({ version, tour }: { version: Version; tour: Tour }) => {
           dayNumber={dayNumber}
           day={version.days.find((day) => day.dayNumber === dayNumber)}
           disabled={!editable}
-          suppliers={suppliers.data?.items ?? []}
+          suppliers={choices}
         />
       ))}
     </SaveForm>

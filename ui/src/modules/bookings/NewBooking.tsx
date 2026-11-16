@@ -123,7 +123,8 @@ const ContactFields = () => {
         <>
           <FormInput label={t('Agent')} icon={IconUserStar} name="agentName" />
           <FormInput
-            label={t('Commission %')}
+            label={t('Commission')}
+            placeholder="%"
             icon={IconPercentage}
             name="commissionPercent"
             type="number"

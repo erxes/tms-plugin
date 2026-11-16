@@ -152,7 +152,8 @@ const BookingsSection = () => {
         <SettingInput
           name="holdMinutes"
           type="number"
-          label={t('Minutes a hold keeps seats')}
+          label={t('Hold minutes')}
+          hint={t('How long a hold keeps seats.')}
           rules={{
             required: t('Enter the minutes'),
             validate: (value) => {

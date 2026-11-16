@@ -10,15 +10,8 @@ import {
 import type { TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  FormDate,
-  FormDateTime,
-  FormInput,
-  FormSelect,
-  FormTextarea,
-  FormTime,
-  SaveForm,
-} from '~/components/Forms.tsx';
+import { FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
+import { FormDate, FormDateTime, FormTime } from '~/components/DateFields.tsx';
 import type { Departure, Tour } from '~/lib/api.ts';
 import { int, optional, optionalInstant, text } from '~/lib/form.ts';
 import { localInput } from '~/lib/format.ts';
@@ -200,9 +193,7 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
       submit={t('Create departure')}
       onCancel={onCancel}
     >
-      {!given && tours.loaded && (
-        <TourPicker rows={tours.rows} value={tourId} onPick={setPicked} />
-      )}
+      {!given && tours.loaded && <TourPicker rows={tours.rows} value={tourId} onPick={setPicked} />}
       <DepartureFields key={tour.data?.id ?? 'none'} tour={tour.data} />
     </SaveForm>
   );

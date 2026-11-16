@@ -5,7 +5,13 @@ type Range = { from: string; to: string };
 
 const dayOf = (value: string) => (value ? new Date(`${value}T00:00:00`) : undefined);
 
-export const DayRange = ({ value, onChange }: { value: Range; onChange: (next: Range) => void }) => {
+export const DayRange = ({
+  value,
+  onChange,
+}: {
+  value: Range;
+  onChange: (next: Range) => void;
+}) => {
   const { t } = useTranslation('tms');
 
   return (

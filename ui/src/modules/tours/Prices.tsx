@@ -1,11 +1,20 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { IconBed, IconCalendar, IconCalendarEvent, IconCoins, IconPlus, IconTag, IconUsers } from '@tabler/icons-react';
+import {
+  IconBed,
+  IconCalendar,
+  IconCalendarEvent,
+  IconCoins,
+  IconPlus,
+  IconTag,
+  IconUsers,
+} from '@tabler/icons-react';
 import { Button, PanelSection, fromAmountInput, toAmountInput } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RowButton } from '~/components/Cells.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormDate, FormGroup, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormDate } from '~/components/DateFields.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { channelOf, ChannelSelect, useChannelNames } from '@/channels/ChannelSelect.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -13,7 +22,7 @@ import type { Departure, Outputs, Tour } from '~/lib/api.ts';
 import { int, optional, text } from '~/lib/form.ts';
 import { day, label, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { oneOf, PASSENGER_TYPES } from '~/lib/options.ts';
+import { oneOf, PASSENGER_TYPES, withSaved } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 
 type Rule = Outputs['prices']['list'][number];
@@ -97,15 +106,22 @@ const fieldsOf = (form: FormData, currency: string) => {
 const limitedBy = (rule?: Rule) =>
   Boolean(
     rule &&
-      (rule.departureId ||
-        rule.channelId ||
-        rule.validFrom ||
-        rule.validUntil ||
-        rule.minPassengers > 1),
+    (rule.departureId ||
+      rule.channelId ||
+      rule.validFrom ||
+      rule.validUntil ||
+      rule.minPassengers > 1),
   );
 
-const RuleLimits = ({ departures, rule }: { departures: Departure[]; rule?: Rule }) => {
+const RuleLimits = ({ departures: listed, rule }: { departures: Departure[]; rule?: Rule }) => {
   const { t } = useTranslation('tms');
+
+  const saved = useQuery({
+    ...orpc.departures.get.queryOptions({ input: { id: rule?.departureId ?? '' } }),
+    enabled: Boolean(rule?.departureId),
+  });
+
+  const departures = withSaved(listed, [saved.data]);
 
   return (
     <FormGroup title={t('Only for')}>
@@ -146,7 +162,11 @@ const RuleLimits = ({ departures, rule }: { departures: Departure[]; rule?: Rule
         hint={t('Applies from this many passengers.')}
         defaultValue={rule && rule.minPassengers > 1 ? rule.minPassengers : ''}
       />
-      <ChannelSelect label={t('Channel')} none={t('Every channel')} defaultValue={rule?.channelId} />
+      <ChannelSelect
+        label={t('Channel')}
+        none={t('Every channel')}
+        defaultValue={rule?.channelId}
+      />
     </FormGroup>
   );
 };

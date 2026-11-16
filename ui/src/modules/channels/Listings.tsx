@@ -1,4 +1,12 @@
-import { IconCalendar, IconCalendarEvent, IconMap2, IconPercentage, IconHash, IconPlus, IconUsers } from '@tabler/icons-react';
+import {
+  IconCalendar,
+  IconCalendarEvent,
+  IconMap2,
+  IconPercentage,
+  IconHash,
+  IconPlus,
+  IconUsers,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
@@ -76,7 +84,8 @@ const DepartureChoice = ({ tourId }: { tourId: string }) => {
   const rows = departures.data?.items ?? [];
 
   return (
-    <FormSelect icon={IconCalendarEvent}
+    <FormSelect
+      icon={IconCalendarEvent}
       key={tourId}
       label={t('Departure')}
       name="departureId"
@@ -123,7 +132,8 @@ const NewListing = ({ channel, onDone }: { channel: Channel; onDone: () => void 
         submit={t('List it')}
         onCancel={onDone}
       >
-        <FormSelect icon={IconMap2}
+        <FormSelect
+          icon={IconMap2}
           label={t('Tour')}
           name="tourId"
           required
@@ -132,27 +142,31 @@ const NewListing = ({ channel, onDone }: { channel: Channel; onDone: () => void 
           names={Object.fromEntries(rows.map((row) => [row.id, `${row.code} · ${row.name}`]))}
         />
         <DepartureChoice tourId={tourId} />
-        <FormInput icon={IconUsers}
-          label={t('Seats it may sell')}
+        <FormInput
+          icon={IconUsers}
+          label={t('Seats')}
           name="allocation"
           type="number"
           min={0}
           placeholder={t('No limit')}
         />
-        <FormInput icon={IconCalendar}
-          label={t('Stops selling (days before)')}
+        <FormInput
+          icon={IconCalendar}
+          label={t('Stops selling')}
           name="cutoffDays"
+          placeholder={t('Days before')}
           type="number"
           min={0}
         />
-        <FormInput icon={IconPercentage}
-          label={t('Commission %')}
+        <FormInput
+          icon={IconPercentage}
+          label={t('Commission')}
           name="commissionPercent"
           type="number"
           step="0.01"
           min={0}
           max={100}
-          placeholder={`${channel.commissionPercent}`}
+          placeholder={`${channel.commissionPercent}%`}
         />
         <FormInput icon={IconHash} label={t('Channel id')} name="externalProductId" />
       </SaveForm>

@@ -46,7 +46,8 @@ const MoveForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () => v
         submit={t('Move')}
         onCancel={onDone}
       >
-        <FormSelect icon={IconCalendarEvent}
+        <FormSelect
+          icon={IconCalendarEvent}
           label={t('Departure')}
           name="departureId"
           required

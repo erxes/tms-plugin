@@ -1,7 +1,15 @@
-import { IconBuildingStore, IconCategory, IconCoins, IconNotes, IconTool, IconUsers } from '@tabler/icons-react';
+import {
+  IconArrowsExchange,
+  IconBuildingStore,
+  IconCategory,
+  IconCoins,
+  IconNotes,
+  IconTool,
+  IconUsers,
+} from '@tabler/icons-react';
 import { fromAmountInput, toAmountInput } from 'erxes-ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencyInput } from '~/components/CurrencyInput.tsx';
 import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
@@ -34,14 +42,17 @@ const ServicePicker = ({
 
   return (
     <>
-      <FormSelect icon={IconBuildingStore}
-        label={t('Supplier (approved only)')}
+      <FormSelect
+        icon={IconBuildingStore}
+        label={t('Supplier')}
+        hint={t('Approved suppliers only.')}
         name="supplierId"
         options={(suppliers.data?.items ?? []).map((row) => row.id)}
         names={Object.fromEntries((suppliers.data?.items ?? []).map((row) => [row.id, row.name]))}
         onChange={setSupplierId}
       />
-      <FormSelect icon={IconTool}
+      <FormSelect
+        icon={IconTool}
         key={supplierId}
         label={t('Service')}
         name="serviceId"
@@ -82,6 +93,74 @@ const plannedOf = (form: FormData, departureId: string, fallback: string) => {
   };
 };
 
+type SupplierService = Outputs['suppliers']['get']['services'][number];
+
+const PlannedFields = ({ service, currency }: { service?: SupplierService; currency: string }) => {
+  const { t } = useTranslation('tms');
+  const fallback = service?.currency ?? currency;
+  const [lineCurrency, setLineCurrency] = useState(fallback);
+
+  return (
+    <>
+      <FormInput
+        icon={IconNotes}
+        label={t('Description')}
+        name="description"
+        defaultValue={service?.name}
+      />
+      <FormSelect
+        icon={IconCategory}
+        label={t('Category')}
+        name="category"
+        options={COST_CATEGORIES}
+        defaultValue={service?.category ?? 'other'}
+      />
+      <FormInput
+        icon={IconUsers}
+        label={t('Quantity')}
+        name="quantity"
+        type="number"
+        step="any"
+        min={0}
+        required
+        defaultValue={1}
+      />
+      <FormInput
+        icon={IconCoins}
+        label={t('Unit cost')}
+        name="unitCost"
+        type="number"
+        step="any"
+        min={0}
+        placeholder={service && service.unitCost === null ? t('Supplier rate') : lineCurrency}
+        defaultValue={
+          service && service.unitCost !== null
+            ? toAmountInput(service.unitCost, service.currency)
+            : ''
+        }
+      />
+      <CurrencyInput
+        icon={IconCoins}
+        label={t('Currency')}
+        name="currency"
+        defaultValue={fallback}
+        onChange={(event) => setLineCurrency(event.currentTarget.value.trim().toUpperCase())}
+      />
+      {lineCurrency && lineCurrency !== currency && (
+        <FormInput
+          icon={IconArrowsExchange}
+          label={t('Rate to {{currency}}', { currency })}
+          name="exchangeRate"
+          type="number"
+          step="any"
+          min={0}
+          required
+        />
+      )}
+    </>
+  );
+};
+
 /** A planned line: from a supplier's service (its rate and currency), or typed in. */
 export const PlanCost = ({
   departure,
@@ -93,7 +172,7 @@ export const PlanCost = ({
   onDone: () => void;
 }) => {
   const { t } = useTranslation('tms');
-  const [service, setService] = useState<Outputs['suppliers']['get']['services'][number]>();
+  const [service, setService] = useState<SupplierService>();
 
   const add = useMutation(
     orpc.costs.addPlanned.mutationOptions(useAfterChange([orpc.costs.key()], onDone)),
@@ -110,46 +189,7 @@ export const PlanCost = ({
       onCancel={onDone}
     >
       <ServicePicker onPick={setService} />
-      <Fragment key={service?.id ?? 'typed'}>
-        <FormSelect icon={IconCategory}
-          label={t('Category')}
-          name="category"
-          options={COST_CATEGORIES}
-          defaultValue={service?.category ?? 'other'}
-        />
-        <FormInput icon={IconNotes} label={t('Description')} name="description" defaultValue={service?.name} />
-        <FormInput icon={IconUsers}
-          label={t('Quantity')}
-          name="quantity"
-          type="number"
-          step="any"
-          min={0}
-          required
-          defaultValue={1}
-        />
-        <FormInput icon={IconCoins}
-          label={t('Unit cost')}
-          name="unitCost"
-          type="number"
-          step="any"
-          min={0}
-          placeholder={service && service.unitCost === null ? t('Supplier rate') : undefined}
-          defaultValue={
-            service && service.unitCost !== null
-              ? toAmountInput(service.unitCost, service.currency)
-              : ''
-          }
-        />
-        <CurrencyInput icon={IconCoins} label={t('Currency')} name="currency" placeholder={fallback} />
-        <FormInput icon={IconCoins}
-          label={t('Rate to {{currency}}', { currency })}
-          name="exchangeRate"
-          type="number"
-          step="any"
-          min={0}
-          placeholder="1"
-        />
-      </Fragment>
+      <PlannedFields key={service?.id ?? 'typed'} service={service} currency={currency} />
     </SaveForm>
   );
 };
@@ -177,7 +217,8 @@ export const RecordActual = ({ cost, onDone }: { cost: Cost; onDone: () => void 
       submit={t('Record actual cost')}
       onCancel={onDone}
     >
-      <FormInput icon={IconUsers}
+      <FormInput
+        icon={IconUsers}
         label={t('Quantity')}
         name="actualQuantity"
         type="number"
@@ -186,8 +227,10 @@ export const RecordActual = ({ cost, onDone }: { cost: Cost; onDone: () => void 
         required
         defaultValue={cost.actualQuantity ?? cost.plannedQuantity}
       />
-      <FormInput icon={IconCoins}
-        label={t('Unit cost ({{currency}})', { currency: cost.currency })}
+      <FormInput
+        icon={IconCoins}
+        label={t('Unit cost')}
+        placeholder={cost.currency}
         name="actualUnitCost"
         type="number"
         step="any"
@@ -195,14 +238,17 @@ export const RecordActual = ({ cost, onDone }: { cost: Cost; onDone: () => void 
         required
         defaultValue={toAmountInput(cost.actualUnitCost ?? cost.plannedUnitCost, cost.currency)}
       />
-      <FormInput icon={IconCoins}
-        label={t('Exchange rate')}
-        name="exchangeRate"
-        type="number"
-        step="any"
-        min={0}
-        defaultValue={cost.exchangeRate}
-      />
+      {cost.exchangeRate !== 1 && (
+        <FormInput
+          icon={IconArrowsExchange}
+          label={t('Exchange rate')}
+          name="exchangeRate"
+          type="number"
+          step="any"
+          min={0}
+          defaultValue={cost.exchangeRate}
+        />
+      )}
     </SaveForm>
   );
 };

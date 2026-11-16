@@ -4,7 +4,8 @@ import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormCheck, FormDateTime, FormInput, SaveForm } from '~/components/Forms.tsx';
+import { FormCheck, FormInput, SaveForm } from '~/components/Forms.tsx';
+import { FormDateTime } from '~/components/DateFields.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { ApiKey, Channel } from '~/lib/api.ts';
@@ -142,10 +143,17 @@ const NewKey = ({
         submit={t('Make a key')}
         onCancel={onCancel}
       >
-        <FormInput icon={IconUser} label={t('Name')} name="name" required placeholder={t('Website checkout')} />
+        <FormInput
+          icon={IconUser}
+          label={t('Name')}
+          name="name"
+          required
+          placeholder={t('Website checkout')}
+        />
         <FormDateTime icon={IconCalendarX} label={t('Expires')} name="expiresAt" />
         {API_SCOPES.map((scope) => (
-          <FormCheck icon={IconLock}
+          <FormCheck
+            icon={IconLock}
             key={scope}
             label={t(SCOPE_NAMES[scope])}
             name={`scope-${scope}`}

@@ -3,6 +3,7 @@ import { IconShare } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { FormSelect } from '~/components/Forms.tsx';
 import { text } from '~/lib/form.ts';
+import { withSaved } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 
 const OFFICE = 'office';
@@ -30,7 +31,16 @@ export const ChannelSelect = ({
 }) => {
   const { t } = useTranslation('tms');
   const channels = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
-  const rows = (channels.data?.items ?? []).filter((channel) => channel.active);
+
+  const saved = useQuery({
+    ...orpc.channels.get.queryOptions({ input: { id: defaultValue ?? '' } }),
+    enabled: Boolean(defaultValue),
+  });
+
+  const rows = withSaved(
+    (channels.data?.items ?? []).filter((channel) => channel.active),
+    [saved.data],
+  );
 
   return (
     <FormSelect
