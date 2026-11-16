@@ -3,6 +3,7 @@ import {
   IconCash,
   IconCircleX,
   IconListCheck,
+  IconBell,
   IconClockPause,
   IconHash,
   IconReceiptRefund,
@@ -23,6 +24,7 @@ import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { GeneralSection } from './GeneralSection.tsx';
 import { ChecklistSection, DetailsSection, ReasonsSection } from './OperationsSections.tsx';
+import { NotificationsSection } from './NotificationsSection.tsx';
 import { SalesSection } from './SalesSection.tsx';
 import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSections.tsx';
 import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
@@ -36,6 +38,7 @@ const SECTIONS: { id: string; label: string; icon: ElementType }[] = [
   { id: 'refunds', label: 'Refunds', icon: IconReceiptRefund },
   { id: 'reasons', label: 'Cancel reasons', icon: IconCircleX },
   { id: 'checklist', label: 'Readiness checklist', icon: IconListCheck },
+  { id: 'notifications', label: 'Notifications', icon: IconBell },
 ];
 
 const scrollerOf = (element: HTMLElement | null) => {
@@ -181,6 +184,7 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
         <RefundsSection />
         <ReasonsSection />
         <ChecklistSection />
+        <NotificationsSection />
         {!readOnly && <Form.SaveBar saving={update.isPending} saveLabel={t('Save settings')} />}
         <Guard />
       </form>

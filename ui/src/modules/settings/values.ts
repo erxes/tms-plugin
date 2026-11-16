@@ -6,6 +6,10 @@ export type Settings = Outputs['settings']['get'];
 
 export type Detail = Settings['confirmNeedsDetails'][number];
 
+export type NoticeRule = Settings['notifications'][number];
+
+export type NoticeKey = NoticeRule['notice'];
+
 const HOLD_UNITS = { minutes: 1, hours: 60, days: 60 * 24 } as const;
 
 export type HoldUnit = keyof typeof HOLD_UNITS;
@@ -27,6 +31,7 @@ export interface Values {
   timezone: string;
   defaultCurrency: string;
   refunds: RefundRow[];
+  notifications: NoticeRule[];
 }
 
 const holdOf = (minutes: number): { holdAmount: string; holdUnit: HoldUnit } => {
@@ -58,6 +63,7 @@ export const valuesOf = (settings: Settings): Values => ({
   timezone: settings.timezone,
   defaultCurrency: settings.defaultCurrency ?? '',
   refunds: rowsOf(settings.defaultCancellationPolicy),
+  notifications: settings.notifications,
 });
 
 export const changesOf = (values: Values, numberChanged: boolean) => ({
@@ -74,6 +80,7 @@ export const changesOf = (values: Values, numberChanged: boolean) => ({
   timezone: values.timezone,
   defaultCurrency: values.defaultCurrency || null,
   defaultCancellationPolicy: tiersOf(values.refunds),
+  notifications: values.notifications,
 });
 
 export const bookingNumber = (prefix: string, next: string) =>
