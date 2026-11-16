@@ -63,7 +63,7 @@ const TourFields = ({ currency }: { currency?: string }) => {
       />
       <FormInput label={t('Destination')} icon={IconMapPin} name="destination" />
       <FormInput
-        label={t('Largest group')}
+        label={t('Max group')}
         icon={IconUsers}
         name="maxGroupSize"
         type="number"

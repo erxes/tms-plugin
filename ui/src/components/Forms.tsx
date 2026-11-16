@@ -1,6 +1,5 @@
 import { type Icon, IconMessage } from '@tabler/icons-react';
 import {
-  Checkbox,
   Combobox,
   Command,
   Input,
@@ -77,22 +76,6 @@ export const FormTextarea = ({
       error={useError(props.name)}
     >
       <Textarea id={id} {...props} />
-    </PanelFormRow>
-  );
-};
-
-export const FormCheck = ({
-  label,
-  icon,
-  hint,
-  name,
-  defaultChecked,
-}: Named & { defaultChecked?: boolean }) => {
-  const id = useId();
-
-  return (
-    <PanelFormRow label={label} icon={icon} hint={hint} htmlFor={id}>
-      <Checkbox id={id} name={name} defaultChecked={defaultChecked} />
     </PanelFormRow>
   );
 };

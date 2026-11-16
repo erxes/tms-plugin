@@ -36,7 +36,7 @@ export const BookingDetails = ({ booking }: { booking: BookingDetail }) => {
           onSave={(agentName) => save({ agentName })}
         />
         <EditText
-          label="External reference"
+          label="Reference"
           icon={IconHash}
           scope={`${scope}.externalReference`}
           value={booking.externalReference ?? ''}

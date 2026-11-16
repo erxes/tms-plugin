@@ -168,7 +168,12 @@ const NewListing = ({ channel, onDone }: { channel: Channel; onDone: () => void 
           max={100}
           placeholder={`${channel.commissionPercent}%`}
         />
-        <FormInput icon={IconHash} label={t('Channel id')} name="externalProductId" />
+        <FormInput
+          icon={IconHash}
+          label={t('External id')}
+          hint={t('The channel’s own id for this tour.')}
+          name="externalProductId"
+        />
       </SaveForm>
     </PanelSection>
   );

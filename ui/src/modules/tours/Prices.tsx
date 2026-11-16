@@ -224,7 +224,7 @@ const RuleFields = ({
         <div>
           <Button type="button" size="sm" variant="ghost" onClick={() => setLimited(true)}>
             <IconPlus />
-            {t('Limit to dates, a departure, a group size or a channel')}
+            {t('Limit by date, departure, group or channel')}
           </Button>
         </div>
       )}

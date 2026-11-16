@@ -16,14 +16,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  FormCheck,
-  FormGroup,
-  FormInput,
-  FormSelect,
-  FormTextarea,
-  SaveForm,
-} from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
+import { FormCheck } from '~/components/CheckFields.tsx';
 import { channelOf, ChannelSelect } from '@/channels/ChannelSelect.tsx';
 import { checked, optionalNumber, text } from '~/lib/form.ts';
 import { day, isoDay } from '~/lib/format.ts';

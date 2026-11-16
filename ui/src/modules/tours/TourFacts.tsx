@@ -67,14 +67,14 @@ export const TourFacts = ({ tour }: { tour: Tour }) => {
           onSave={(days) => save({ durationDays: days || 1 })}
         />
         <EditNumber
-          label="Smallest group"
+          label="Min group"
           icon={IconUsersGroup}
           scope={`${scope}.minGroupSize`}
           value={tour.minGroupSize}
           onSave={(size) => save({ minGroupSize: size || 1 })}
         />
         <EditNumber
-          label="Largest group"
+          label="Max group"
           icon={IconUsersGroup}
           scope={`${scope}.maxGroupSize`}
           value={tour.maxGroupSize}
@@ -106,7 +106,7 @@ export const TourDetails = ({ tour }: { tour: Tour }) => {
         <EditText label="Type" icon={IconCategory} {...text('tourType')} />
         <EditText label="Difficulty" icon={IconMountain} {...text('difficulty')} />
         <EditText
-          label="Refunds (days:percent)"
+          label="Refunds"
           icon={IconReceiptRefund}
           scope={`${scope}.cancellationPolicy`}
           value={policyText(tour.cancellationPolicy)}

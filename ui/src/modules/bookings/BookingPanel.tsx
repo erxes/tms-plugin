@@ -42,7 +42,7 @@ const Summary = ({ booking }: { booking: Booking }) => {
         {booking.cancelReason}
       </Field>
       {booking.holdExpiresAt && (
-        <Field label="Seats held until" icon={IconClock}>
+        <Field label="Held until" icon={IconClock}>
           {dateTime(booking.holdExpiresAt)}
         </Field>
       )}

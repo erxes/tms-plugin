@@ -45,32 +45,33 @@ const ServicePicker = ({
       <FormSelect
         icon={IconBuildingStore}
         label={t('Supplier')}
-        hint={t('Approved suppliers only.')}
         name="supplierId"
         options={(suppliers.data?.items ?? []).map((row) => row.id)}
         names={Object.fromEntries((suppliers.data?.items ?? []).map((row) => [row.id, row.name]))}
         onChange={setSupplierId}
       />
-      <FormSelect
-        icon={IconTool}
-        key={supplierId}
-        label={t('Service')}
-        name="serviceId"
-        options={services.map((service) => service.id)}
-        names={Object.fromEntries(
-          services.map((service) => [
-            service.id,
-            [
-              service.name,
-              service.unitCost === null ? null : money(service.unitCost, service.currency),
-              label(service.unit),
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          ]),
-        )}
-        onChange={(id) => onPick(services.find((service) => service.id === id))}
-      />
+      {services.length > 0 && (
+        <FormSelect
+          icon={IconTool}
+          key={supplierId}
+          label={t('Service')}
+          name="serviceId"
+          options={services.map((service) => service.id)}
+          names={Object.fromEntries(
+            services.map((service) => [
+              service.id,
+              [
+                service.name,
+                service.unitCost === null ? null : money(service.unitCost, service.currency),
+                label(service.unit),
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            ]),
+          )}
+          onChange={(id) => onPick(services.find((service) => service.id === id))}
+        />
+      )}
     </>
   );
 };

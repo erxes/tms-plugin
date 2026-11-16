@@ -12,7 +12,8 @@ import { Button, MemberLink, PanelFormRow, PanelSection, SelectMember } from 'er
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormCheck, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormCheck } from '~/components/CheckFields.tsx';
 import { FormDateTime } from '~/components/DateFields.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -183,7 +184,7 @@ const NewTask = ({ departure, onDone }: { departure: Departure; onDone: () => vo
           icon={IconAlertCircle}
           label={t('Required')}
           name="required"
-          hint={t('The departure is not ready until this is done.')}
+          hint={t('Blocks the departure until done.')}
         />
       </SaveForm>
     </PanelSection>

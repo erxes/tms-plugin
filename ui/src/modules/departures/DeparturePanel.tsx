@@ -91,7 +91,7 @@ const Summary = ({ departure }: { departure: Departure }) => {
       {departure.readyBy && <MemberRow label="Signed off by" memberId={departure.readyBy} />}
       <Editable editable={can('tms.departure.manage') && CHANGEABLE.has(departure.status)}>
         <EditNumber
-          label="Fewest participants"
+          label="Min guests"
           icon={IconUsersGroup}
           scope={`${scope}.minParticipants`}
           value={departure.minParticipants}

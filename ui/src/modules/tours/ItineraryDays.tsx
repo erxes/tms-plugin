@@ -137,7 +137,7 @@ export const DayFields = ({
         />
         <FormInput
           icon={IconBed}
-          label={t('Accommodation')}
+          label={t('Stay')}
           name={name('accommodation')}
           defaultValue={day?.accommodation}
         />

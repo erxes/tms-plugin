@@ -82,10 +82,15 @@ export const FormDateTime = ({
     <PanelFormRow label={label} icon={icon} hint={hint} error={useError(name)}>
       <input type="hidden" name={name} value={day ? `${day}T${time || '00:00'}` : ''} />
       <div className="flex gap-1">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <DayPicker name={`${name}.day`} value={day} onChange={setDay} />
         </div>
-        <TimeField className="w-24" aria-label={label} value={time} onValueChange={setTime} />
+        <TimeField
+          className="w-20 shrink-0"
+          aria-label={label}
+          value={time}
+          onValueChange={setTime}
+        />
       </div>
     </PanelFormRow>
   );

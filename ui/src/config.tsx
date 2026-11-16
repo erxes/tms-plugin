@@ -126,7 +126,7 @@ export const CONFIG: IUIConfig = {
         },
         {
           value: 'team',
-          label: 'Team and vehicles',
+          label: 'Team',
           icon: IconUsersGroup,
           component: later(async () => (await departure()).DepartureTeamTab),
         },

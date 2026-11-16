@@ -101,34 +101,42 @@ export const ResourceDetails = ({ resource }: { resource: Resource }) => {
   return (
     <PanelSection title={t('Details')}>
       <Editable editable={can('tms.resource.manage')}>
-        <EditNumber
-          label="Seats (vehicles)"
-          icon={IconUsers}
-          scope={`${scope}.capacity`}
-          value={resource.capacity}
-          onSave={(capacity) => save({ capacity: capacity || null })}
-        />
-        <EditText
-          label="License"
-          icon={IconId}
-          scope={`${scope}.license`}
-          value={resource.license}
-          onSave={(license) => save({ license })}
-        />
-        <EditList
-          label="Skills"
-          icon={IconSparkles}
-          scope={`${scope}.skills`}
-          value={resource.skills}
-          onSave={(skills) => save({ skills })}
-        />
-        <EditList
-          label="Languages"
-          icon={IconLanguage}
-          scope={`${scope}.languages`}
-          value={resource.languages}
-          onSave={(languages) => save({ languages })}
-        />
+        {resource.type === 'vehicle' && (
+          <EditNumber
+            label="Seats"
+            icon={IconUsers}
+            scope={`${scope}.capacity`}
+            value={resource.capacity}
+            onSave={(capacity) => save({ capacity: capacity || null })}
+          />
+        )}
+        {(resource.type === 'vehicle' || resource.type === 'driver') && (
+          <EditText
+            label="License"
+            icon={IconId}
+            scope={`${scope}.license`}
+            value={resource.license}
+            onSave={(license) => save({ license })}
+          />
+        )}
+        {isPerson(resource.type) && (
+          <>
+            <EditList
+              label="Skills"
+              icon={IconSparkles}
+              scope={`${scope}.skills`}
+              value={resource.skills}
+              onSave={(skills) => save({ skills })}
+            />
+            <EditList
+              label="Languages"
+              icon={IconLanguage}
+              scope={`${scope}.languages`}
+              value={resource.languages}
+              onSave={(languages) => save({ languages })}
+            />
+          </>
+        )}
         {can('tms.cost.view') && (
           <EditNumber
             label="Day rate"

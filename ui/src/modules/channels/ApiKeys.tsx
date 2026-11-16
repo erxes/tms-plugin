@@ -1,24 +1,25 @@
-import { IconCalendarX, IconLock, IconPlus, IconUser } from '@tabler/icons-react';
+import { IconCalendarX, IconKey, IconLock, IconPlus } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormCheck, FormInput, SaveForm } from '~/components/Forms.tsx';
+import { FormInput, SaveForm } from '~/components/Forms.tsx';
+import { FormChecks } from '~/components/CheckFields.tsx';
 import { FormDateTime } from '~/components/DateFields.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { ApiKey, Channel } from '~/lib/api.ts';
-import { checked, optionalInstant, text } from '~/lib/form.ts';
+import { optionalInstant, text } from '~/lib/form.ts';
 import { dateTime } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { API_SCOPES } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 
 const SCOPE_NAMES: Record<(typeof API_SCOPES)[number], string> = {
-  'catalog:read': 'See tours, departures, seats and prices',
-  'bookings:read': 'See its bookings and holds',
-  'bookings:write': 'Hold seats, book, change and cancel',
+  'catalog:read': 'Read tours and seats',
+  'bookings:read': 'Read its bookings',
+  'bookings:write': 'Hold, book and cancel',
   'bookings:confirm': 'Confirm bookings',
 };
 
@@ -130,7 +131,7 @@ const NewKey = ({
     create.mutate({
       channelId: channel.id,
       name: text(form, 'name'),
-      scopes: API_SCOPES.filter((scope) => checked(form, `scope-${scope}`)),
+      scopes: API_SCOPES.filter((scope) => form.getAll('scopes').includes(scope)),
       expiresAt: optionalInstant(form, 'expiresAt'),
     });
 
@@ -144,22 +145,20 @@ const NewKey = ({
         onCancel={onCancel}
       >
         <FormInput
-          icon={IconUser}
+          icon={IconKey}
           label={t('Name')}
           name="name"
           required
           placeholder={t('Website checkout')}
         />
+        <FormChecks
+          icon={IconLock}
+          label={t('Access')}
+          name="scopes"
+          options={API_SCOPES.map((scope) => ({ value: scope, label: t(SCOPE_NAMES[scope]) }))}
+          checked={['catalog:read']}
+        />
         <FormDateTime icon={IconCalendarX} label={t('Expires')} name="expiresAt" />
-        {API_SCOPES.map((scope) => (
-          <FormCheck
-            icon={IconLock}
-            key={scope}
-            label={t(SCOPE_NAMES[scope])}
-            name={`scope-${scope}`}
-            defaultChecked={scope === 'catalog:read'}
-          />
-        ))}
       </SaveForm>
     </PanelSection>
   );

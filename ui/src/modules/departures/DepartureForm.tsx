@@ -71,7 +71,7 @@ const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: To
       />
       {departure && (
         <FormInput
-          label={t('Fewest guests')}
+          label={t('Min guests')}
           icon={IconUsers}
           name="minParticipants"
           type="number"

@@ -63,7 +63,7 @@ const TravelFields = ({ travel }: { travel: Travel }) => {
         onSave={(birthDate) => save({ birthDate })}
       />
       <EditDay
-        label="Document expires"
+        label="Expires"
         icon={IconCalendarX}
         scope={`${scope}.documentExpiry`}
         value={travel.documentExpiry}

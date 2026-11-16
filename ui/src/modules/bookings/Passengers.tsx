@@ -1,6 +1,7 @@
 import {
   IconBed,
   IconCake,
+  IconCalendarX,
   IconCategory,
   IconFirstAidKit,
   IconFlag,
@@ -17,7 +18,8 @@ import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormCheck, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormCheck } from '~/components/CheckFields.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
 import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -81,29 +83,31 @@ const PersonalFields = ({ passenger }: { passenger?: Personal }) => {
       />
       <FormInput
         icon={IconFirstAidKit}
-        label={t('Emergency contact')}
+        label={t('Emergency')}
         name="emergencyContact"
         defaultValue={passenger?.emergencyContact}
       />
-      <FormInput
-        icon={IconId}
-        label={t('Document type')}
-        name="documentType"
-        placeholder={t('Passport')}
-        defaultValue={passenger?.documentType}
-      />
-      <FormInput
-        icon={IconId}
-        label={t('Document number')}
-        name="documentNumber"
-        defaultValue={passenger?.documentNumber}
-      />
-      <FormDate
-        icon={IconId}
-        label={t('Document expires')}
-        name="documentExpiry"
-        defaultValue={passenger?.documentExpiry ?? ''}
-      />
+      <FormGroup title={t('Travel document')}>
+        <FormInput
+          icon={IconId}
+          label={t('Type')}
+          name="documentType"
+          placeholder={t('Passport')}
+          defaultValue={passenger?.documentType}
+        />
+        <FormInput
+          icon={IconId}
+          label={t('Number')}
+          name="documentNumber"
+          defaultValue={passenger?.documentNumber}
+        />
+        <FormDate
+          icon={IconCalendarX}
+          label={t('Expires')}
+          name="documentExpiry"
+          defaultValue={passenger?.documentExpiry ?? ''}
+        />
+      </FormGroup>
     </>
   );
 };
@@ -180,7 +184,13 @@ const PassengerForm = ({
 
   return (
     <PanelSection title={passenger ? fullName(passenger) : t('New passenger')}>
-      <SaveForm save={save} error={error} pending={isPending} onCancel={onClose}>
+      <SaveForm
+        save={save}
+        error={error}
+        pending={isPending}
+        submit={passenger ? t('Save') : t('Add passenger')}
+        onCancel={onClose}
+      >
         <PassengerFields passenger={passenger} />
       </SaveForm>
     </PanelSection>

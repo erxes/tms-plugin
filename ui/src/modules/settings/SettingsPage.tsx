@@ -119,7 +119,7 @@ const ZoneSelect = () => {
             </Select.Content>
           </Select>
           <Form.Description>
-            {t('Refund days, channel cutoffs and assignment days follow it.')}
+            {t('Refunds, cutoffs and assignments count days in it.')}
           </Form.Description>
           <Form.Message />
         </Form.Item>
@@ -136,10 +136,10 @@ const BookingsSection = () => {
       title={t('Bookings')}
       description={t('How new bookings are numbered and how long a hold keeps seats.')}
     >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="flex max-w-md flex-col gap-4">
         <SettingInput
           name="bookingPrefix"
-          label={t('Booking number prefix')}
+          label={t('Booking prefix')}
           placeholder="TMS"
           rules={{
             required: t('Enter a prefix'),
@@ -177,7 +177,7 @@ const ToursSection = () => {
 
   return (
     <Form.Section title={t('New tours')} description={t('What a new tour starts with.')}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="flex max-w-md flex-col gap-4">
         <SettingInput
           name="defaultCurrency"
           label={t('Default currency')}

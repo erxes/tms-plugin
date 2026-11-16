@@ -92,7 +92,7 @@ const RequestForm = ({
             icon={IconCoins}
             label={t('Amount')}
             name="amount"
-            placeholder={booking.currency}
+            hint={t('In {{currency}}.', { currency: booking.currency })}
             required
             type="number"
             step="any"
