@@ -77,7 +77,6 @@ const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
   );
 };
 
-/** The supplier's company: its name, phone and email are edited in erxes. */
 export const SupplierCompany = ({ supplier }: { supplier: Supplier }) => {
   const { t } = useTranslation('tms');
 
@@ -91,7 +90,6 @@ export const SupplierCompany = ({ supplier }: { supplier: Supplier }) => {
   );
 };
 
-/** A new supplier: an erxes company, picked or added here. New suppliers wait for approval. */
 export const NewSupplierForm = ({ onDone }: { onDone: () => void }) => {
   const { t } = useTranslation('tms');
   const [company, setCompany] = useState<CompanyChoice | null>(null);
@@ -126,7 +124,6 @@ export const NewSupplierForm = ({ onDone }: { onDone: () => void }) => {
   );
 };
 
-/** A change to what TMS keeps about a supplier. */
 export const SupplierForm = ({ supplier }: { supplier: Supplier }) => {
   const update = useMutation(
     orpc.suppliers.update.mutationOptions(useAfterChange([orpc.suppliers.key()])),
