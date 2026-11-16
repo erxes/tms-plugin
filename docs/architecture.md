@@ -122,9 +122,15 @@ The quote is kept on the booking. Before confirmation, passenger changes price
 the booking again; a confirmed booking keeps its price. A discount needs
 `tms.booking.price_override`; agent commission is a percent of the total.
 
-Cancelling works out the refund due from the booking's copy of the
+Cancelling works out the refund share from the booking's copy of the
 cancellation policy: the first tier whose `daysBefore` the cancellation
-reaches.
+reaches. The share is kept on the booking (`refund_percent`). When the
+operator cancels a departure, or starts it with bookings still unconfirmed,
+the share is 100.
+
+Days are counted in the organisation's time zone (`tms_settings.timezone`,
+`UTC` until set): refund tiers, channel cutoffs and the window a resource is
+assigned for.
 
 ## Sales channels
 
@@ -161,16 +167,20 @@ capacity holds and bookings. A request carries an API key as a Bearer token.
 ## Operations
 
 Confirmed is not ready. A departure is marked ready by operations once every
-required checklist task is done; warnings (no guide, vehicles too small,
-under the minimum group) show but don't block. Starting needs ready; it
+required checklist task is done and its vehicles together seat the confirmed
+passengers; warnings (no guide, under the minimum group) show but don't
+block. Starting needs ready; it
 cancels bookings still unconfirmed and moves confirmed ones to in progress.
 Check-in and no-show are per passenger and open once the departure has
 started; a booking whose every passenger missed it is a no-show. Adding the
 standard checklist again adds only the tasks the departure lacks.
 
 A resource can't be in two overlapping windows: assigning locks the resource
-row and refuses an overlap with `RESOURCE_CONFLICT`. A vehicle must seat the
-confirmed passengers.
+row and refuses an overlap with `RESOURCE_CONFLICT`. Moving a departure's
+start moves its assignments by the same days, and is refused when a guide or
+vehicle is busy then. A lapsed hold is marked released at the next change to
+its departure; its booking goes back to `pending` and `tms.hold.released`
+says so.
 
 ## Costing
 
@@ -179,6 +189,10 @@ by hand. Actuals are recorded once the departure has started, then approved,
 after which the line is final. A departure's cost is each line's actual where
 recorded and its plan otherwise; margin is revenue less commission and cost.
 Reports are operational. The ledger belongs to accounting.
+
+A supplier's contract, payment terms and service rates show and change only
+with `tms.supplier.contract`; a resource's day rate only with
+`tms.cost.view`.
 
 ## Out of scope
 

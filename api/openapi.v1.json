@@ -1667,6 +1667,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -1696,6 +1708,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy"
                   ]
                 }
@@ -2146,6 +2159,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -2175,6 +2200,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy"
                   ]
                 }
@@ -2442,6 +2468,18 @@
                       "anyOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
                         },
                         {
                           "type": "null"
@@ -2741,6 +2779,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy",
                     "customerName",
                     "customerPhone",
@@ -3075,6 +3114,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -3104,6 +3155,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy"
                   ]
                 }
@@ -3377,6 +3429,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -3406,6 +3470,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy"
                   ]
                 }
@@ -3699,6 +3764,18 @@
                         }
                       ]
                     },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     },
@@ -3733,6 +3810,7 @@
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
+                    "refundPercent",
                     "createdBy",
                     "refundDue"
                   ]
