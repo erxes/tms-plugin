@@ -28,9 +28,11 @@ const Departures = () => {
 
 export const NextDepartures = () => {
   const { t } = useTranslation('tms');
-  const { can, loading } = useAccess();
+  const { can, failed, loading } = useAccess();
 
   if (loading) return null;
+
+  if (failed) return <ErrorText error={failed} />;
 
   if (!can('tms.tour.view')) {
     return <p className="text-xs text-muted-foreground">{t('You need the tours permission.')}</p>;
