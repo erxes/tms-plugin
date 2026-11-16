@@ -136,6 +136,16 @@
                           },
                           "createdBy": {
                             "type": "string"
+                          },
+                          "productId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -156,7 +166,8 @@
                           "excluded",
                           "currency",
                           "status",
-                          "createdBy"
+                          "createdBy",
+                          "productId"
                         ]
                       }
                     },
@@ -295,6 +306,16 @@
                     },
                     "createdBy": {
                       "type": "string"
+                    },
+                    "productId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -315,7 +336,8 @@
                     "excluded",
                     "currency",
                     "status",
-                    "createdBy"
+                    "createdBy",
+                    "productId"
                   ]
                 }
               }
@@ -532,6 +554,16 @@
                     },
                     "createdBy": {
                       "type": "string"
+                    },
+                    "productId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -552,7 +584,8 @@
                     "excluded",
                     "currency",
                     "status",
-                    "createdBy"
+                    "createdBy",
+                    "productId"
                   ]
                 }
               }
@@ -771,6 +804,16 @@
                     },
                     "createdBy": {
                       "type": "string"
+                    },
+                    "productId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -791,7 +834,8 @@
                     "excluded",
                     "currency",
                     "status",
-                    "createdBy"
+                    "createdBy",
+                    "productId"
                   ]
                 }
               }
@@ -925,6 +969,16 @@
                     },
                     "createdBy": {
                       "type": "string"
+                    },
+                    "productId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -945,7 +999,8 @@
                     "excluded",
                     "currency",
                     "status",
-                    "createdBy"
+                    "createdBy",
+                    "productId"
                   ]
                 }
               }
@@ -1076,6 +1131,16 @@
                     },
                     "createdBy": {
                       "type": "string"
+                    },
+                    "productId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -1096,7 +1161,8 @@
                     "excluded",
                     "currency",
                     "status",
-                    "createdBy"
+                    "createdBy",
+                    "productId"
                   ]
                 }
               }
@@ -12382,43 +12448,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
-                  },
                   "type": {
                     "type": "string",
                     "maxLength": 200
                   },
-                  "companyId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
                   "contactName": {
-                    "type": "string",
-                    "maxLength": 200
-                  },
-                  "email": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "format": "email"
-                      },
-                      {
-                        "const": ""
-                      }
-                    ]
-                  },
-                  "phone": {
                     "type": "string",
                     "maxLength": 200
                   },
@@ -12460,11 +12494,33 @@
                   "notes": {
                     "type": "string",
                     "maxLength": 5000
+                  },
+                  "companyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "email"
+                      },
+                      {
+                        "const": ""
+                      }
+                    ]
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 200
                   }
-                },
-                "required": [
-                  "name"
-                ]
+                }
               }
             }
           }
@@ -12593,43 +12649,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
-                  },
                   "type": {
                     "type": "string",
                     "maxLength": 200
                   },
-                  "companyId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
                   "contactName": {
-                    "type": "string",
-                    "maxLength": 200
-                  },
-                  "email": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "format": "email"
-                      },
-                      {
-                        "const": ""
-                      }
-                    ]
-                  },
-                  "phone": {
                     "type": "string",
                     "maxLength": 200
                   },

@@ -13,7 +13,7 @@ export const core = createCoreClient({
   clientSecret: config.pluginSecret,
 });
 
-export const LINK_JOB = 'customers.link';
+export const LINK_JOB = 'core.link';
 
 /** The actions members can be granted in core's roles. */
 export const PERMISSIONS = {
@@ -93,8 +93,22 @@ export const manifest = {
   version: config.version,
   ui: { remote: 'tms_ui', entry: config.uiEntryUrl },
   api: { url: `${config.publicUrl}/api` },
-  scopes: ['customers:read', 'customers:write', 'payments:read', 'payments:write'],
-  subscriptions: ['core.payment.*', 'core.customer.updated', 'core.customer.merged'],
+  scopes: [
+    'customers:read',
+    'customers:write',
+    'payments:read',
+    'payments:write',
+    'products:read',
+    'products:write',
+  ],
+  subscriptions: [
+    'core.payment.*',
+    'core.customer.updated',
+    'core.customer.merged',
+    'core.company.updated',
+    'core.company.merged',
+    'core.product.updated',
+  ],
   jobs: [{ name: LINK_JOB, cron: '17 * * * *' }],
   events: EVENTS.map(([type, label]) => ({
     type,

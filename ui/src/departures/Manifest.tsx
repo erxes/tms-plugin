@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { CustomerLink } from '../components/CustomerLink.tsx';
+import { ContactName } from '../components/ContactName.tsx';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { ErrorText } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
@@ -66,7 +66,11 @@ const COLUMNS: Column<Row>[] = [
   {
     header: 'Passenger',
     cell: (row) => (
-      <CustomerLink id={row.customerId} name={`${row.firstName} ${row.lastName}`.trim()} />
+      <ContactName
+        kind="customer"
+        id={row.customerId}
+        name={`${row.firstName} ${row.lastName}`.trim()}
+      />
     ),
   },
   { header: 'Type', cell: (row) => label(row.passengerType) },

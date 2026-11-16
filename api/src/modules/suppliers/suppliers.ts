@@ -1,33 +1,30 @@
-import { and, asc, eq, getTableColumns, ilike } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import { uniqueViolation } from '#/db/client.ts';
+import { uniqueViolation, withOrg } from '#/db/client.ts';
 import { recordAudit } from '#/db/outbox.ts';
 import {
   COST_CATEGORIES,
   SERVICE_UNITS,
+  SUPPLIER_COMPANY_INDEX,
   SUPPLIER_STATUSES,
   supplierServices,
   suppliers,
 } from '#/db/schema/operations.ts';
-import { reads, writes } from '#/orpc.ts';
+import { callsCore, reads, writes } from '#/orpc.ts';
 import { conflict, Currency, escapeLike, found, Id, Money, Name, Short, Text } from '../shared.ts';
+import { type CompanyChoice, companyCopy, resolveCompany } from './company.ts';
 
-const { orgId, ...columns } = getTableColumns(suppliers);
+const { orgId, syncedAt, ...columns } = getTableColumns(suppliers);
 const { orgId: _serviceOrg, ...serviceColumns } = getTableColumns(supplierServices);
 
-const Supplier = createSelectSchema(suppliers).omit({ orgId: true });
+const Supplier = createSelectSchema(suppliers).omit({ orgId: true, syncedAt: true });
 const Service = createSelectSchema(supplierServices).omit({ orgId: true });
 
 const Fields = z.object({
-  name: Name,
   type: Short.optional(),
-  /** The core company this supplier is, if any. */
-  companyId: Id.nullable().optional(),
   contactName: Short.optional(),
-  email: z.union([z.email(), z.literal('')]).optional(),
-  phone: Short.optional(),
   serviceArea: Short.optional(),
   contractReference: Short.optional(),
   paymentTerms: Short.optional(),
@@ -47,12 +44,36 @@ const ServiceFields = z.object({
   notes: Text.optional(),
 });
 
-const nameTaken = (name: string) => (error: unknown) => {
-  if (uniqueViolation(error) === 'tms_suppliers_org_name_key')
-    throw conflict('Another supplier has this name', { name });
+const NewSupplier = Fields.extend({
+  companyId: Id.optional(),
+  name: Name.optional(),
+  email: z.union([z.email(), z.literal('')]).optional(),
+  phone: Short.optional(),
+}).refine((input) => input.companyId || input.name, 'Pick a company or type its name');
+
+const ALREADY = 'This company is already a supplier';
+
+const alreadySupplier = (error: unknown) => {
+  if (uniqueViolation(error) === SUPPLIER_COMPANY_INDEX) throw conflict(ALREADY);
 
   throw error;
 };
+
+const assertNotSupplier = (orgOf: string, choice: CompanyChoice) =>
+  withOrg(orgOf, async (tx) => {
+    const [known] = await tx
+      .select({ id: suppliers.id })
+      .from(suppliers)
+      .where(
+        or(
+          choice.companyId ? eq(suppliers.companyId, choice.companyId) : undefined,
+          choice.name ? sql`lower(${suppliers.name}) = lower(${choice.name.trim()})` : undefined,
+        ),
+      )
+      .limit(1);
+
+    if (known) throw conflict(ALREADY, { supplierId: known.id });
+  });
 
 const list = reads(PERMISSIONS.view)
   .input(z.object({ status: z.enum(SUPPLIER_STATUSES).optional(), search: Short.optional() }))
@@ -87,17 +108,25 @@ const get = reads(PERMISSIONS.view)
   }));
 
 /** New suppliers wait for approval. */
-const create = writes(PERMISSIONS.supplierManage)
-  .input(Fields)
+const create = callsCore(PERMISSIONS.supplierManage)
+  .input(NewSupplier)
   .output(Supplier)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const [supplier] = await tx
-      .insert(suppliers)
-      .values({ ...input, orgId: member.orgId })
-      .returning(columns)
-      .catch(nameTaken(input.name));
+  .handler(async ({ input: { companyId, name, email, phone, ...own }, context: { member } }) => {
+    const choice = { companyId, name, email, phone };
 
-    return found(supplier, 'The supplier was not saved');
+    await assertNotSupplier(member.orgId, choice);
+
+    const company = await resolveCompany(member.orgId, choice);
+
+    return withOrg(member.orgId, async (tx) => {
+      const [supplier] = await tx
+        .insert(suppliers)
+        .values({ ...own, ...companyCopy(company), orgId: member.orgId })
+        .returning(columns)
+        .catch(alreadySupplier);
+
+      return found(supplier, 'The supplier was not saved');
+    });
   });
 
 const update = writes(PERMISSIONS.supplierManage)
@@ -108,8 +137,7 @@ const update = writes(PERMISSIONS.supplierManage)
       .update(suppliers)
       .set(fields)
       .where(eq(suppliers.id, id))
-      .returning(columns)
-      .catch(nameTaken(fields.name ?? ''));
+      .returning(columns);
 
     return found(supplier, 'No such supplier');
   });

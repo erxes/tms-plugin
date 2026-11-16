@@ -24,6 +24,8 @@ export const RESOURCE_TYPES = [
 export const RESOURCE_STATUSES = ['active', 'blocked', 'inactive'] as const;
 export const SUPPLIER_STATUSES = ['pending', 'approved', 'inactive'] as const;
 
+export const SUPPLIER_COMPANY_INDEX = 'tms_suppliers_org_company_key';
+
 export const SERVICE_UNITS = [
   'per_person',
   'per_group',
@@ -128,9 +130,13 @@ export const suppliers = table(
     rating: integer(),
     status: text({ enum: SUPPLIER_STATUSES }).notNull().default('pending'),
     notes: text().notNull().default(''),
+    syncedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
-    uniqueIndex('tms_suppliers_org_name_key').on(t.orgId, sql`lower(${t.name})`),
+    uniqueIndex(SUPPLIER_COMPANY_INDEX)
+      .on(t.orgId, t.companyId)
+      .where(sql`${t.companyId} is not null`),
+    index('tms_suppliers_org_name_idx').on(t.orgId, t.name),
     unique('tms_suppliers_org_id_key').on(t.orgId, t.id),
   ],
 );

@@ -6,6 +6,7 @@ import { core, PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { bookings, payments } from '#/db/schema/bookings.ts';
+import { tours } from '#/db/schema/catalog.ts';
 import { callsCore } from '#/orpc.ts';
 import { conflict, found, Id, Money } from '../shared.ts';
 import { lockBooking } from './model.ts';
@@ -33,8 +34,31 @@ const bookingToPay = async (orgOf: string, bookingId: string) =>
 
     if (booking.status === 'cancelled') throw conflict('This booking is cancelled');
 
-    return booking;
+    const [tour] = await tx
+      .select({ name: tours.name, productId: tours.productId })
+      .from(tours)
+      .where(eq(tours.id, booking.tourId));
+
+    return { booking, tour };
   });
+
+const LINE_NAME_MAX = 200;
+
+const linesOf = (
+  tour: { name: string; productId: string | null } | undefined,
+  number: string,
+  amount: number,
+) =>
+  tour?.productId
+    ? [
+        {
+          productId: tour.productId,
+          name: `${tour.name.slice(0, LINE_NAME_MAX - number.length - 3)} · ${number}`,
+          quantity: 1,
+          unitPrice: amount,
+        },
+      ]
+    : undefined;
 
 /** Sets the booking's totals from its invoices; publishes `tms.booking.paid` when it becomes paid in full. */
 const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: string | null) => {
@@ -111,7 +135,7 @@ const request = callsCore(PERMISSIONS.paymentManage)
   )
   .output(PaymentRequest)
   .handler(async ({ input, context: { member } }) => {
-    const booking = await bookingToPay(member.orgId, input.bookingId);
+    const { booking, tour } = await bookingToPay(member.orgId, input.bookingId);
     const due = booking.totalAmount - booking.paidAmount + booking.refundedAmount;
     const amount = input.amount ?? due;
 
@@ -126,6 +150,7 @@ const request = callsCore(PERMISSIONS.paymentManage)
       referenceId: booking.id,
       metadata: { bookingId: booking.id, number: booking.number },
       expiresInMinutes: input.expiresInMinutes,
+      lines: linesOf(tour, booking.number, amount),
     });
 
     const payment = await withOrg(member.orgId, async (tx) => {

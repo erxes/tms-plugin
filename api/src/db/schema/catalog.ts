@@ -38,6 +38,8 @@ export interface CancellationTier {
 /** Codes are unique per organisation, ignoring case. */
 export const TOUR_CODE_INDEX = 'tms_tours_org_code_key';
 
+export const TOUR_PRODUCT_INDEX = 'tms_tours_org_product_key';
+
 /** A tour product: what is sold. Departures are its dated runs. */
 export const tours = table(
   'tours',
@@ -66,9 +68,14 @@ export const tours = table(
     cancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
     status: text({ enum: TOUR_STATUSES }).notNull().default('draft'),
     createdBy: text().notNull(),
+    productId: text(),
+    productSyncedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     uniqueIndex(TOUR_CODE_INDEX).on(t.orgId, sql`lower(${t.code})`),
+    uniqueIndex(TOUR_PRODUCT_INDEX)
+      .on(t.orgId, t.productId)
+      .where(sql`${t.productId} is not null`),
     index('tms_tours_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id.desc()),
     unique('tms_tours_org_id_key').on(t.orgId, t.id),
   ],

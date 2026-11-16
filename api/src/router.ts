@@ -21,11 +21,12 @@ import { resourceProcedures } from '#/modules/resources/resources.ts';
 import { settingsProcedures } from '#/modules/settings/settings.ts';
 import { supplierProcedures } from '#/modules/suppliers/suppliers.ts';
 import { itineraryProcedures } from '#/modules/tours/itineraries.ts';
+import { tourLifecycle } from '#/modules/tours/lifecycle.ts';
 import { tourProcedures } from '#/modules/tours/tours.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
-  tours: tourProcedures,
+  tours: { ...tourProcedures, ...tourLifecycle },
   itineraries: itineraryProcedures,
   departures: { ...departureProcedures, ...departureLifecycle },
   prices: priceProcedures,
