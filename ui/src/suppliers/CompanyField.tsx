@@ -1,9 +1,9 @@
 import { orpc as core } from '@erxes/core-contract/client';
 import { useQuery } from '@tanstack/react-query';
-import { Combobox, Command, EntityPicker, Popover } from 'erxes-ui';
+import { IconBuilding } from '@tabler/icons-react';
+import { Combobox, Command, EntityPicker, PanelFormRow, Popover } from 'erxes-ui';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Field } from '../components/Page.tsx';
 
 export type CompanyChoice = { companyId: string; name: string } | { companyId: null; name: string };
 
@@ -34,7 +34,13 @@ export const CompanyField = ({
   };
 
   return (
-    <Field label={t('Company')} htmlFor={id}>
+    <PanelFormRow
+      label={t('Company')}
+      icon={IconBuilding}
+      htmlFor={id}
+      required
+      hint={t('Name, phone and email are edited in erxes.')}
+    >
       <Popover open={open} onOpenChange={setOpen}>
         <Combobox.Trigger id={id} className="w-full">
           <Combobox.Value value={value?.name} placeholder={t('Pick or add a company')} />
@@ -70,6 +76,6 @@ export const CompanyField = ({
           />
         </Combobox.Content>
       </Popover>
-    </Field>
+    </PanelFormRow>
   );
 };

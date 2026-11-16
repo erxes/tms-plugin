@@ -162,6 +162,7 @@ const update = writes(PERMISSIONS.operationManage)
           title: current.title,
           kind: current.kind,
         },
+        summary: `Done: ${current.title}`,
         actorUserId: member.userId,
       });
     }

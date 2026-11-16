@@ -89,6 +89,7 @@ export const placeHold = async (tx: Tx, member: PluginMember, request: HoldReque
       seats: hold.seats,
       expiresAt: hold.expiresAt.toISOString(),
     },
+    summary: `Held ${hold.seats} ${hold.seats === 1 ? 'seat' : 'seats'} on ${departure.code}`,
     actorUserId: member.userId,
   });
 
@@ -115,6 +116,7 @@ export const releaseHold = async (tx: Tx, member: PluginMember, id: string) => {
         channelId: released.channelId,
         seats: released.seats,
       },
+      summary: `Released ${released.seats} held ${released.seats === 1 ? 'seat' : 'seats'}`,
       actorUserId: member.userId,
     });
   }

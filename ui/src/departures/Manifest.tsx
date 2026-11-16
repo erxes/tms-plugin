@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { ContactName } from '../components/ContactName.tsx';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { ErrorText } from '../components/Page.tsx';
+import { RecordLink } from '../components/Panel.tsx';
+import { BOOKING } from '../lib/records.ts';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { useAccess } from '../lib/access.tsx';
 import type { Departure, Outputs } from '../lib/api.ts';
@@ -74,7 +76,14 @@ const COLUMNS: Column<Row>[] = [
     ),
   },
   { header: 'Type', cell: (row) => label(row.passengerType) },
-  { header: 'Booking', cell: (row) => row.bookingNumber },
+  {
+    header: 'Booking',
+    cell: (row) => (
+      <RecordLink contentType={BOOKING} contentId={row.bookingId}>
+        {row.bookingNumber}
+      </RecordLink>
+    ),
+  },
   { header: 'Document and phone', cell: details },
   { header: 'Needs', cell: needs },
   { header: 'Attendance', cell: (row) => <StatusBadge status={row.attendance} /> },
@@ -99,7 +108,7 @@ export const Manifest = ({ departure }: { departure: Departure }) => {
   return (
     <div className="flex flex-col gap-3">
       <ErrorText error={manifest.error} />
-      <p className="text-sm text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         {t('{{checkedIn}} of {{total}} checked in', { checkedIn, total: rows.length })}
       </p>
       <DataList

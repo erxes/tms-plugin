@@ -1,8 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { IconPlus } from '@tabler/icons-react';
+import { Button, PanelSection, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ContactName } from '../components/ContactName.tsx';
 import { CurrencyInput } from '../components/CurrencyInput.tsx';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { FormInput, FormSelect, FormTextarea, SaveForm } from '../components/Forms.tsx';
@@ -34,7 +34,7 @@ const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <>
       <FormInput
         label={t('Type')}
         name="type"
@@ -70,32 +70,19 @@ const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
         max={5}
         defaultValue={supplier?.rating ?? ''}
       />
-      <div className="col-span-2">
-        <FormTextarea label={t('Notes')} name="notes" rows={3} defaultValue={supplier?.notes} />
-      </div>
-    </div>
+      <FormTextarea label={t('Notes')} name="notes" rows={3} defaultValue={supplier?.notes} />
+    </>
   );
 };
 
-export const SupplierCompany = ({ supplier }: { supplier: Supplier }) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <div className="flex flex-col gap-1 text-sm">
-      <div>
-        <ContactName kind="company" id={supplier.companyId} name={supplier.name} />
-      </div>
-      <p className="text-muted-foreground">{t('Name, phone and email are edited in erxes.')}</p>
-    </div>
-  );
-};
-
-export const NewSupplierForm = ({ onDone }: { onDone: () => void }) => {
+export const SupplierNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const [company, setCompany] = useState<CompanyChoice | null>(null);
 
   const create = useMutation(
-    orpc.suppliers.create.mutationOptions(useAfterChange([orpc.suppliers.key()], onDone)),
+    orpc.suppliers.create.mutationOptions(
+      useAfterChange([orpc.suppliers.key()], (saved: { id: string }) => onCreated(saved.id)),
+    ),
   );
 
   const save = (form: FormData) =>
@@ -111,13 +98,19 @@ export const NewSupplierForm = ({ onDone }: { onDone: () => void }) => {
     });
 
   return (
-    <SaveForm save={save} error={create.error} pending={create.isPending}>
+    <SaveForm
+      save={save}
+      error={create.error}
+      pending={create.isPending}
+      submit={t('Create supplier')}
+      onCancel={onCancel}
+    >
       <CompanyField value={company} onChange={setCompany} />
       {company && !company.companyId && (
-        <div className="grid grid-cols-2 gap-3">
+        <>
           <FormInput label={t('Phone')} name="phone" type="tel" />
           <FormInput label={t('Email')} name="email" type="email" />
-        </div>
+        </>
       )}
       <SupplierFields />
     </SaveForm>
@@ -174,11 +167,11 @@ const TOGGLE: Column<Service> = {
   cell: (row) => <ToggleService service={row} />,
 };
 
-const NewService = ({ supplier }: { supplier: Supplier }) => {
+const NewService = ({ supplier, onDone }: { supplier: Supplier; onDone: () => void }) => {
   const { t } = useTranslation('tms');
 
   const add = useMutation(
-    orpc.suppliers.addService.mutationOptions(useAfterChange([orpc.suppliers.key()])),
+    orpc.suppliers.addService.mutationOptions(useAfterChange([orpc.suppliers.key()], onDone)),
   );
 
   const save = (form: FormData) => {
@@ -195,8 +188,14 @@ const NewService = ({ supplier }: { supplier: Supplier }) => {
   };
 
   return (
-    <SaveForm save={save} error={add.error} pending={add.isPending} submit={t('Add service')}>
-      <div className="grid grid-cols-2 gap-3">
+    <PanelSection title={t('New service')}>
+      <SaveForm
+        save={save}
+        error={add.error}
+        pending={add.isPending}
+        submit={t('Add service')}
+        onCancel={onDone}
+      >
         <FormInput label={t('Service')} name="name" required />
         <FormSelect
           label={t('Category')}
@@ -217,8 +216,8 @@ const NewService = ({ supplier }: { supplier: Supplier }) => {
           required
           defaultValue={supplier.currency ?? ''}
         />
-      </div>
-    </SaveForm>
+      </SaveForm>
+    </PanelSection>
   );
 };
 
@@ -228,9 +227,22 @@ export const Services = ({ supplier }: { supplier: Supplier }) => {
   const { can } = useAccess();
   const manage = can('tms.supplier.manage');
   const detail = useQuery(orpc.suppliers.get.queryOptions({ input: { id: supplier.id } }));
+  const [adding, setAdding] = useState(false);
+
+  if (adding) return <NewService supplier={supplier} onDone={() => setAdding(false)} />;
 
   return (
-    <Section title={t('Services')}>
+    <Section
+      title={t('Services')}
+      actions={
+        manage && (
+          <Button variant="outline" onClick={() => setAdding(true)}>
+            <IconPlus />
+            {t('Add service')}
+          </Button>
+        )
+      }
+    >
       <ErrorText error={detail.error} />
       <DataList
         rows={detail.data?.services ?? []}
@@ -238,7 +250,6 @@ export const Services = ({ supplier }: { supplier: Supplier }) => {
         columns={manage ? [...SERVICE_COLUMNS, TOGGLE] : SERVICE_COLUMNS}
         empty={t('No services yet')}
       />
-      {manage && <NewService supplier={supplier} />}
     </Section>
   );
 };

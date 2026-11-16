@@ -3,7 +3,9 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { uniqueViolation } from '#/db/client.ts';
-import { recordAudit } from '#/db/outbox.ts';
+import type { PluginMember } from '@erxes/plugin-sdk';
+import type { Tx } from '#/db/client.ts';
+import { changedFields, changedSummary, publishEvent, recordAudit } from '#/db/outbox.ts';
 import { BOOKING_CHANNELS, channels } from '#/db/schema/catalog.ts';
 import { reads, writes } from '#/orpc.ts';
 import { conflict, found, Id, Name, Percent, Text } from '../shared.ts';
@@ -40,6 +42,27 @@ const get = reads(PERMISSIONS.view)
   .output(Channel)
   .handler(async ({ input, context: { tx } }) => loadChannel(tx, input.id));
 
+type ChannelRow = z.infer<typeof Channel>;
+
+const switchedSummary = (channel: ChannelRow, changed: string[]) => {
+  if (changed.length === 1 && changed[0] === 'active') {
+    return `${channel.active ? 'Switched on' : 'Switched off'} ${channel.name}`;
+  }
+
+  return changedSummary(changed, channel.name);
+};
+
+const announce = (tx: Tx, member: PluginMember, channel: ChannelRow, changed?: string[]) =>
+  publishEvent(tx, {
+    orgId: member.orgId,
+    type: changed ? 'tms.channel.updated' : 'tms.channel.created',
+    entityType: 'channel',
+    entityId: channel.id,
+    payload: { channelId: channel.id, name: channel.name, active: channel.active, changed },
+    summary: changed ? switchedSummary(channel, changed) : `Added sales channel ${channel.name}`,
+    actorUserId: member.userId,
+  });
+
 const create = writes(PERMISSIONS.channelManage)
   .input(Fields)
   .output(Channel)
@@ -50,7 +73,11 @@ const create = writes(PERMISSIONS.channelManage)
       .returning(channelColumns)
       .catch(nameTaken(input.name));
 
-    return found(channel, 'The channel was not saved');
+    const saved = found(channel, 'The channel was not saved');
+
+    await announce(tx, member, saved);
+
+    return saved;
   });
 
 const update = writes(PERMISSIONS.channelManage)
@@ -77,7 +104,12 @@ const update = writes(PERMISSIONS.channelManage)
       });
     }
 
-    return found(channel, 'No such channel');
+    const saved = found(channel, 'No such channel');
+    const changed = changedFields(before, fields);
+
+    if (changed.length) await announce(tx, member, saved, changed);
+
+    return saved;
   });
 
 export const channelProcedures = { list, get, create, update };

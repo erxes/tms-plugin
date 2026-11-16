@@ -1,5 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { IconPlus } from '@tabler/icons-react';
+import { Button, PanelSection } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { FormInput, FormSelect, SaveForm } from '../components/Forms.tsx';
@@ -61,11 +63,11 @@ const columnsOf = (
   ...(manage ? [{ header: 'Actions', cell: (row: Rule) => <RemoveRule rule={row} /> }] : []),
 ];
 
-const NewRule = ({ tour }: { tour: Tour }) => {
+const NewRule = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => {
   const { t } = useTranslation('tms');
 
   const create = useMutation(
-    orpc.prices.create.mutationOptions(useAfterChange([orpc.prices.key()])),
+    orpc.prices.create.mutationOptions(useAfterChange([orpc.prices.key()], onDone)),
   );
 
   const save = (form: FormData) =>
@@ -82,8 +84,14 @@ const NewRule = ({ tour }: { tour: Tour }) => {
     });
 
   return (
-    <SaveForm save={save} error={create.error} pending={create.isPending} submit={t('Add price')}>
-      <div className="grid gap-3 md:grid-cols-4">
+    <PanelSection title={t('New price')}>
+      <SaveForm
+        save={save}
+        error={create.error}
+        pending={create.isPending}
+        submit={t('Add price')}
+        onCancel={onDone}
+      >
         <FormSelect
           label={t('Passenger')}
           name="passengerType"
@@ -116,8 +124,8 @@ const NewRule = ({ tour }: { tour: Tour }) => {
         <FormInput label={t('Valid until')} name="validUntil" type="date" />
         <FormInput label={t('Label')} name="label" />
         <ChannelSelect label={t('For channel')} none={t('Everyone')} />
-      </div>
-    </SaveForm>
+      </SaveForm>
+    </PanelSection>
   );
 };
 
@@ -131,9 +139,22 @@ export const Prices = ({ tour }: { tour: Tour }) => {
   const manage = can('tms.price.manage');
   const rules = useQuery(orpc.prices.list.queryOptions({ input: { tourId: tour.id } }));
   const channels = useChannelNames();
+  const [adding, setAdding] = useState(false);
+
+  if (adding) return <NewRule tour={tour} onDone={() => setAdding(false)} />;
 
   return (
-    <div className="flex flex-col gap-6">
+    <Section
+      title={t('Prices')}
+      actions={
+        manage && (
+          <Button variant="outline" onClick={() => setAdding(true)}>
+            <IconPlus />
+            {t('New price')}
+          </Button>
+        )
+      }
+    >
       <ErrorText error={rules.error} />
       <DataList
         rows={rules.data ?? []}
@@ -141,11 +162,6 @@ export const Prices = ({ tour }: { tour: Tour }) => {
         columns={columnsOf(tour.currency, manage, channels)}
         empty={rules.isPending ? t('Loading…') : t('No prices yet')}
       />
-      {manage && (
-        <Section title={t('New price')}>
-          <NewRule tour={tour} />
-        </Section>
-      )}
-    </div>
+    </Section>
   );
 };

@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { RowLink } from '../components/Cells.tsx';
 import { ContactName } from '../components/ContactName.tsx';
 import type { Column } from '../components/DataList.tsx';
+import { RecordLink } from '../components/Panel.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import type { BookingListed } from '../lib/api.ts';
 import { day, label, money } from '../lib/format.ts';
+import { BOOKING } from '../lib/records.ts';
 
 const ToPay = ({ row }: { row: BookingListed }) => {
   const { t } = useTranslation('tms');
@@ -17,7 +18,11 @@ const ToPay = ({ row }: { row: BookingListed }) => {
 export const BOOKING_COLUMNS: Column<BookingListed>[] = [
   {
     header: 'Booking',
-    cell: (row) => <RowLink to={`/tms/bookings/${row.id}`}>{row.number}</RowLink>,
+    cell: (row) => (
+      <RecordLink contentType={BOOKING} contentId={row.id}>
+        {row.number}
+      </RecordLink>
+    ),
   },
   {
     header: 'Customer',

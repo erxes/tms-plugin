@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormInput, FormTextarea, SaveForm } from '../components/Forms.tsx';
@@ -50,16 +50,15 @@ const DayFields = ({
   const name = (field: string) => `${field}-${dayNumber}`;
 
   return (
-    <fieldset disabled={disabled} className="flex flex-col gap-3 rounded-lg border p-4">
-      <legend className="px-1 text-sm font-semibold">{t('Day {{n}}', { n: dayNumber })}</legend>
-      <FormInput label={t('Title')} name={name('title')} required defaultValue={day?.title} />
-      <FormTextarea
-        label={t('Description')}
-        name={name('description')}
-        rows={2}
-        defaultValue={day?.description}
-      />
-      <div className="grid gap-3 md:grid-cols-2">
+    <PanelSection title={t('Day {{n}}', { n: dayNumber })} nested>
+      <fieldset disabled={disabled} className="contents">
+        <FormInput label={t('Title')} name={name('title')} required defaultValue={day?.title} />
+        <FormTextarea
+          label={t('Description')}
+          name={name('description')}
+          rows={2}
+          defaultValue={day?.description}
+        />
         <FormInput label={t('Location')} name={name('location')} defaultValue={day?.location} />
         <FormInput
           label={t('Accommodation')}
@@ -72,13 +71,13 @@ const DayFields = ({
           name={name('meals')}
           defaultValue={day?.meals.join(', ')}
         />
-      </div>
-      <FormInput
-        label={t('Activities, separated by commas')}
-        name={name('activities')}
-        defaultValue={day?.activities.join(', ')}
-      />
-    </fieldset>
+        <FormInput
+          label={t('Activities, separated by commas')}
+          name={name('activities')}
+          defaultValue={day?.activities.join(', ')}
+        />
+      </fieldset>
+    </PanelSection>
   );
 };
 
@@ -183,24 +182,19 @@ export const Itinerary = ({ tour }: { tour: Tour }) => {
   const { can } = useAccess();
   const versions = useQuery(orpc.itineraries.list.queryOptions({ input: { tourId: tour.id } }));
   const [picked, setPicked] = useState<string | null>(null);
-  const after = useAfterChange([orpc.itineraries.key()]);
 
   const draft = useMutation(
-    orpc.itineraries.createDraft.mutationOptions({
-      ...after,
-      onSuccess: (created) => {
-        after.onSuccess();
-        setPicked(created.id);
-      },
-    }),
+    orpc.itineraries.createDraft.mutationOptions(
+      useAfterChange([orpc.itineraries.key()], (created: { id: string }) => setPicked(created.id)),
+    ),
   );
 
   const rows = versions.data ?? [];
   const shown = rows.find((row) => row.id === picked)?.id ?? rows[0]?.id;
 
   return (
-    <div className="grid gap-6 md:grid-cols-4">
-      <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
         {rows.map((row) => (
           <Button
             key={row.id}
@@ -229,13 +223,11 @@ export const Itinerary = ({ tour }: { tour: Tour }) => {
         )}
         <ErrorText error={versions.error ?? draft.error} />
       </div>
-      <div className="md:col-span-3">
-        {shown ? (
-          <VersionView id={shown} tour={tour} />
-        ) : (
-          <p className="text-sm text-muted-foreground">{t('No itinerary yet')}</p>
-        )}
-      </div>
+      {shown ? (
+        <VersionView id={shown} tour={tour} />
+      ) : (
+        <p className="text-xs text-muted-foreground">{t('No itinerary yet')}</p>
+      )}
     </div>
   );
 };

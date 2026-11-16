@@ -43,6 +43,20 @@ The hourly `core.link` job gives bookings and passengers typed before this
 their core customer, a batch at a time. Until then they show the name as typed.
 Their typed columns stay in the tables, unread once linked.
 
+## In core's side panel
+
+Bookings, departures, tours, suppliers, resources and channels open in core's
+side panel (`recordTypes` in `ui/src/config.tsx`). Each has a title, a "more"
+menu, a Detail tab, its own tabs, a New form and a full page at
+`/tms/<list>/<id>`. A menu action such as Cancel opens its form in the Detail
+tab. Each record's events carry `entity_type` `tms.<record>` and a summary, so
+core's Activity tab shows them. A booking's events also go to its customer's
+timeline, and a supplier's events to its company's timeline.
+
+On core's customers and companies, TMS adds a "Travel details" section for
+members with `tms.passenger.personal`, a Bookings tab (as booker or passenger)
+and a Supplier tab.
+
 ## Products
 
 Each tour is one core product of kind `service` (`tms_tours.product_id`).

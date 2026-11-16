@@ -1,20 +1,27 @@
 import { IconMap2, IconPlus } from '@tabler/icons-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Button, Input } from 'erxes-ui';
+import { Button, Input, useOpenRecord } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RowLink } from '../components/Cells.tsx';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { ErrorText, Page } from '../components/Page.tsx';
+import { RecordLink } from '../components/Panel.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import type { Tour } from '../lib/api.ts';
 import { useAccess } from '../lib/access.tsx';
+import { TOUR } from '../lib/records.ts';
 import { orpc } from '../orpc.ts';
-import { TourSheet } from './TourSheet.tsx';
 
 const COLUMNS: Column<Tour>[] = [
   { header: 'Code', cell: (row) => row.code },
-  { header: 'Name', cell: (row) => <RowLink to={`/tms/tours/${row.id}`}>{row.name}</RowLink> },
+  {
+    header: 'Name',
+    cell: (row) => (
+      <RecordLink contentType={TOUR} contentId={row.id}>
+        {row.name}
+      </RecordLink>
+    ),
+  },
   { header: 'Destination', cell: (row) => row.destination },
   { header: 'Days', cell: (row) => row.durationDays },
   { header: 'Currency', cell: (row) => row.currency },
@@ -26,7 +33,7 @@ export const ToursPage = () => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const [search, setSearch] = useState('');
-  const [creating, setCreating] = useState(false);
+  const { openNew } = useOpenRecord();
 
   const tours = useInfiniteQuery(
     orpc.tours.list.infiniteOptions({
@@ -44,7 +51,7 @@ export const ToursPage = () => {
       crumbs={[{ label: t('Tours') }]}
       actions={
         can('tms.tour.manage') && (
-          <Button onClick={() => setCreating(true)}>
+          <Button onClick={() => openNew(TOUR)}>
             <IconPlus />
             {t('New tour')}
           </Button>
@@ -79,7 +86,6 @@ export const ToursPage = () => {
           </Button>
         )}
       </div>
-      <TourSheet open={creating} onClose={() => setCreating(false)} />
     </Page>
   );
 };

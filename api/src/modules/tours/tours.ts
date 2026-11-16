@@ -4,7 +4,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
-import { publishEvent } from '#/db/outbox.ts';
+import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
 import {
   itineraryDays,
   TOUR_CODE_INDEX,
@@ -158,6 +158,10 @@ export const announce = (
     entityType: 'tour',
     entityId: tour.id,
     payload: { tourId: tour.id, code: tour.code, name: tour.name, status: tour.status, changed },
+    summary:
+      type === 'tms.tour.created'
+        ? `Created tour ${tour.name}`
+        : changedSummary(changed, tour.name),
     actorUserId: member.userId,
   });
 
@@ -234,7 +238,7 @@ const update = callsCore(PERMISSIONS.tourManage)
 
       const tour = found(saved, 'No such tour');
 
-      await announce(tx, member, 'tms.tour.updated', tour, Object.keys(fields));
+      await announce(tx, member, 'tms.tour.updated', tour, changedFields(current, fields));
 
       return tour;
     });

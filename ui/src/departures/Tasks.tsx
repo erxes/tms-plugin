@@ -1,8 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { IconPlus } from '@tabler/icons-react';
+import { Button, PanelSection } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
-import { FormInput, FormSelect, SaveForm } from '../components/Forms.tsx';
+import { FormCheck, FormInput, FormSelect, SaveForm } from '../components/Forms.tsx';
 import { ErrorText, Section } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { useAccess } from '../lib/access.tsx';
@@ -81,9 +83,9 @@ const COLUMNS: Column<Task>[] = [
 
 const ACTIONS: Column<Task> = { header: 'Actions', cell: (row) => <TaskButtons task={row} /> };
 
-const NewTask = ({ departure }: { departure: Departure }) => {
+const NewTask = ({ departure, onDone }: { departure: Departure; onDone: () => void }) => {
   const { t } = useTranslation('tms');
-  const create = useMutation(orpc.tasks.create.mutationOptions(useAfterChange(keys)));
+  const create = useMutation(orpc.tasks.create.mutationOptions(useAfterChange(keys, onDone)));
 
   const save = (form: FormData) => {
     create.mutate({
@@ -96,17 +98,24 @@ const NewTask = ({ departure }: { departure: Departure }) => {
   };
 
   return (
-    <SaveForm save={save} error={create.error} pending={create.isPending} submit={t('Add task')}>
-      <div className="grid gap-3 md:grid-cols-3">
+    <PanelSection title={t('New task')}>
+      <SaveForm
+        save={save}
+        error={create.error}
+        pending={create.isPending}
+        submit={t('Add task')}
+        onCancel={onDone}
+      >
         <FormInput label={t('Task')} name="title" required />
         <FormSelect label={t('Kind')} name="kind" options={TASK_KINDS} defaultValue="preparation" />
         <FormInput label={t('Due')} name="dueAt" type="datetime-local" />
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="required" />
-        {t('Required before the departure is ready')}
-      </label>
-    </SaveForm>
+        <FormCheck
+          label={t('Required')}
+          name="required"
+          hint={t('Required before the departure is ready')}
+        />
+      </SaveForm>
+    </PanelSection>
   );
 };
 
@@ -117,19 +126,28 @@ export const Tasks = ({ departure }: { departure: Departure }) => {
   const manage = can('tms.operation.manage');
   const tasks = useQuery(orpc.tasks.list.queryOptions({ input: { departureId: departure.id } }));
   const checklist = useMutation(orpc.tasks.addChecklist.mutationOptions(useAfterChange(keys)));
+  const [adding, setAdding] = useState(false);
+
+  if (adding) return <NewTask departure={departure} onDone={() => setAdding(false)} />;
 
   return (
     <Section
       title={t('Tasks')}
       actions={
         manage && (
-          <Button
-            variant="outline"
-            disabled={checklist.isPending}
-            onClick={() => checklist.mutate({ departureId: departure.id })}
-          >
-            {t('Add standard checklist')}
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              disabled={checklist.isPending}
+              onClick={() => checklist.mutate({ departureId: departure.id })}
+            >
+              {t('Add standard checklist')}
+            </Button>
+            <Button variant="outline" onClick={() => setAdding(true)}>
+              <IconPlus />
+              {t('Add task')}
+            </Button>
+          </>
         )
       }
     >
@@ -140,7 +158,6 @@ export const Tasks = ({ departure }: { departure: Departure }) => {
         columns={manage ? [...COLUMNS, ACTIONS] : COLUMNS}
         empty={tasks.isPending ? t('Loading…') : t('No tasks yet')}
       />
-      {manage && <NewTask departure={departure} />}
     </Section>
   );
 };

@@ -7,6 +7,7 @@ import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { reinstateProcedures } from '#/modules/bookings/reinstate.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
 import { costProcedures } from '#/modules/costing/costs.ts';
+import { travelProcedures } from '#/modules/customers/travel.ts';
 import { departureProcedures } from '#/modules/departures/departures.ts';
 import { channelProcedures } from '#/modules/distribution/channels.ts';
 import { apiKeyProcedures } from '#/modules/distribution/keys.ts';
@@ -38,6 +39,7 @@ export const router = {
     ...reinstateProcedures,
   },
   passengers: passengerProcedures,
+  customers: travelProcedures,
   payments: paymentProcedures,
   operations: operationProcedures,
   tasks: taskProcedures,

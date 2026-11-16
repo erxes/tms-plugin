@@ -261,6 +261,21 @@ const changeDeparture = writes(PERMISSIONS.bookingManage)
       targetLabel: booking.number,
       changes: { from: booking.departureId, to: target.id },
     });
+    await publishEvent(tx, {
+      orgId: member.orgId,
+      type: 'tms.booking.moved',
+      entityType: 'booking',
+      entityId: booking.id,
+      customerId: booking.customerId,
+      payload: {
+        bookingId: booking.id,
+        number: booking.number,
+        fromDepartureId: booking.departureId,
+        toDepartureId: target.id,
+      },
+      summary: `Moved booking ${booking.number} to ${target.code} (${target.startDate})`,
+      actorUserId: member.userId,
+    });
 
     return saved(tx, booking.id);
   });

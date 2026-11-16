@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { IconCoins, IconPlus } from '@tabler/icons-react';
+import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
-import { FormSheet } from '../components/Forms.tsx';
-import { ErrorText, Section, Stat } from '../components/Page.tsx';
+import { ErrorText, Section } from '../components/Page.tsx';
+import { Field } from '../components/Panel.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { useAccess } from '../lib/access.tsx';
 import type { Departure } from '../lib/api.ts';
@@ -87,6 +88,7 @@ export const Costs = ({ departure }: { departure: Departure }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const [recording, setRecording] = useState<Cost | null>(null);
+  const [planning, setPlanning] = useState(false);
   const tour = useQuery(orpc.tours.get.queryOptions({ input: { id: departure.tourId } }));
   const costs = useQuery(orpc.costs.list.queryOptions({ input: { departureId: departure.id } }));
   const currency = tour.data?.currency ?? 'MNT';
@@ -94,31 +96,58 @@ export const Costs = ({ departure }: { departure: Departure }) => {
   const manage = can('tms.cost.manage') && departure.status !== 'cancelled';
   const recordable = departure.status === 'in_progress' || departure.status === 'completed';
 
+  if (recording) {
+    return (
+      <PanelSection title={recording.description || t('Actual cost')}>
+        <RecordActual cost={recording} onDone={() => setRecording(null)} />
+      </PanelSection>
+    );
+  }
+
+  if (planning && tour.data) {
+    return (
+      <PanelSection title={t('Plan a cost')}>
+        <PlanCost
+          departure={departure}
+          currency={tour.data.currency}
+          onDone={() => setPlanning(false)}
+        />
+      </PanelSection>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <Stat
-          label={t('Planned')}
-          value={money(
+    <Section
+      title={t('Costs')}
+      actions={
+        manage &&
+        tour.data && (
+          <Button variant="outline" onClick={() => setPlanning(true)}>
+            <IconPlus />
+            {t('Plan a cost')}
+          </Button>
+        )
+      }
+    >
+      <div>
+        <Field label="Planned" icon={IconCoins}>
+          {money(
             sum(rows, (row) => row.plannedTotal),
             currency,
           )}
-        />
-        <Stat
-          label={t('Actual so far')}
-          value={money(
+        </Field>
+        <Field label="Actual so far" icon={IconCoins}>
+          {money(
             sum(rows, (row) => row.actualTotal ?? 0),
             currency,
           )}
-        />
-        <Stat
-          label={t('Expected')}
-          value={money(
+        </Field>
+        <Field label="Expected" icon={IconCoins}>
+          {money(
             sum(rows, (row) => row.actualTotal ?? row.plannedTotal),
             currency,
           )}
-          hint={t('Actual where recorded, else planned')}
-        />
+        </Field>
       </div>
       <ErrorText error={costs.error ?? tour.error} />
       <DataList
@@ -131,18 +160,6 @@ export const Costs = ({ departure }: { departure: Departure }) => {
         }
         empty={t('No costs yet')}
       />
-      {manage && tour.data && (
-        <Section title={t('Plan a cost')}>
-          <PlanCost departure={departure} currency={tour.data.currency} />
-        </Section>
-      )}
-      <FormSheet
-        open={recording !== null}
-        onClose={() => setRecording(null)}
-        title={recording?.description || t('Actual cost')}
-      >
-        {recording && <RecordActual cost={recording} onDone={() => setRecording(null)} />}
-      </FormSheet>
-    </div>
+    </Section>
   );
 };

@@ -1,123 +1,55 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, DropdownMenu, toast } from 'erxes-ui';
-import { useState } from 'react';
+import { PanelSection, type TRecordSlotProps, toast } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import {
-  FormInput,
-  FormSelect,
-  FormSheet,
-  FormTextarea,
-  ReasonSheet,
-  SaveForm,
-} from '../components/Forms.tsx';
+import { FormSelect, ReasonForm, SaveForm } from '../components/Forms.tsx';
+import { type MenuItem, MoreMenu } from '../components/MoreMenu.tsx';
 import { useAccess } from '../lib/access.tsx';
 import type { BookingDetail } from '../lib/api.ts';
 import { text } from '../lib/form.ts';
-import { day, isoDay, money, toMajor, toMinor } from '../lib/format.ts';
+import { day, isoDay, money } from '../lib/format.ts';
 import { useAfterChange } from '../lib/mutate.ts';
+import { usePanelForm } from '../lib/panelForm.ts';
+import { BOOKING } from '../lib/records.ts';
 import { orpc } from '../orpc.ts';
-
-type Sheet = 'edit' | 'move' | 'cancel' | null;
 
 const keys = [orpc.bookings.key(), orpc.departures.key()];
 
-const EditSheet = ({
-  booking,
-  open,
-  onClose,
-}: {
-  booking: BookingDetail;
-  open: boolean;
-  onClose: () => void;
-}) => {
-  const { t } = useTranslation('tms');
-  const update = useMutation(orpc.bookings.update.mutationOptions(useAfterChange(keys, onClose)));
-  const minor = (form: FormData, name: string) => toMinor(text(form, name), booking.currency);
+const ACTIONS = ['move', 'cancel'] as const;
 
-  const save = (form: FormData) =>
-    update.mutate({
-      id: booking.id,
-      agentName: text(form, 'agentName'),
-      externalReference: text(form, 'externalReference') || null,
-      discount: minor(form, 'discount'),
-      depositAmount: minor(form, 'depositAmount'),
-      notes: text(form, 'notes'),
-    });
+type Action = (typeof ACTIONS)[number];
 
-  return (
-    <FormSheet open={open} onClose={onClose} title={booking.number}>
-      <SaveForm save={save} error={update.error} pending={update.isPending}>
-        <FormInput label={t('Agent')} name="agentName" defaultValue={booking.agentName} />
-        <FormInput
-          label={t('External reference')}
-          name="externalReference"
-          defaultValue={booking.externalReference ?? ''}
-        />
-        <FormInput
-          label={t('Discount ({{currency}})', { currency: booking.currency })}
-          name="discount"
-          type="number"
-          step="any"
-          min={0}
-          defaultValue={toMajor(booking.price.discount, booking.currency)}
-        />
-        <FormInput
-          label={t('Deposit ({{currency}})', { currency: booking.currency })}
-          name="depositAmount"
-          type="number"
-          step="any"
-          min={0}
-          defaultValue={toMajor(booking.depositAmount, booking.currency)}
-        />
-        <FormTextarea label={t('Notes')} name="notes" rows={3} defaultValue={booking.notes} />
-      </SaveForm>
-    </FormSheet>
-  );
-};
+export const isAction = (form: string | null): form is Action =>
+  ACTIONS.some((action) => action === form);
 
-const MoveSheet = ({
-  booking,
-  open,
-  onClose,
-}: {
-  booking: BookingDetail;
-  open: boolean;
-  onClose: () => void;
-}) => {
+const MoveForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () => void }) => {
   const { t } = useTranslation('tms');
 
   const move = useMutation(
-    orpc.bookings.changeDeparture.mutationOptions(useAfterChange(keys, onClose)),
+    orpc.bookings.changeDeparture.mutationOptions(useAfterChange(keys, onDone)),
   );
 
-  const departures = useQuery({
-    ...orpc.departures.list.queryOptions({
+  const departures = useQuery(
+    orpc.departures.list.queryOptions({
       input: { tourId: booking.tourId, status: 'open', from: isoDay(0) },
     }),
-    enabled: open,
-  });
+  );
 
   const rows = (departures.data ?? []).filter((row) => row.id !== booking.departureId);
 
   return (
-    <FormSheet
-      open={open}
-      onClose={onClose}
-      title={t('Move {{number}}', { number: booking.number })}
-    >
+    <PanelSection title={t('Move {{number}}', { number: booking.number })}>
       <SaveForm
         save={(form) => move.mutate({ id: booking.id, departureId: text(form, 'departureId') })}
         error={move.error}
         pending={move.isPending}
         submit={t('Move')}
+        onCancel={onDone}
       >
-        <p className="text-sm text-muted-foreground">
-          {t('The price is quoted again for the new departure.')}
-        </p>
         <FormSelect
           label={t('Departure')}
           name="departureId"
           required
+          hint={t('The price is quoted again for the new departure.')}
           options={rows.map((row) => row.id)}
           names={Object.fromEntries(
             rows.map((row) => [
@@ -127,39 +59,17 @@ const MoveSheet = ({
           )}
         />
       </SaveForm>
-    </FormSheet>
+    </PanelSection>
   );
 };
 
-const Reinstate = ({ booking }: { booking: BookingDetail }) => {
+const CancelForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () => void }) => {
   const { t } = useTranslation('tms');
-
-  const reinstate = useMutation(orpc.bookings.reinstate.mutationOptions(useAfterChange(keys)));
-
-  return (
-    <Button
-      variant="outline"
-      disabled={reinstate.isPending}
-      onClick={() => reinstate.mutate({ id: booking.id })}
-    >
-      {t('Reinstate')}
-    </Button>
-  );
-};
-
-export const BookingActions = ({ booking }: { booking: BookingDetail }) => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const [sheet, setSheet] = useState<Sheet>(null);
-  const close = () => setSheet(null);
-  const after = useAfterChange(keys, close);
-  const confirm = useMutation(orpc.bookings.confirm.mutationOptions(after));
 
   const cancel = useMutation(
-    orpc.bookings.cancel.mutationOptions({
-      ...after,
-      onSuccess: (cancelled) => {
-        after.onSuccess();
+    orpc.bookings.cancel.mutationOptions(
+      useAfterChange(keys, (cancelled: { refundDue: number; currency: string }) => {
+        onDone();
 
         if (cancelled.refundDue > 0)
           toast({
@@ -167,61 +77,77 @@ export const BookingActions = ({ booking }: { booking: BookingDetail }) => {
               amount: money(cancelled.refundDue, cancelled.currency),
             }),
           });
-      },
-    }),
+      }),
+    ),
   );
-
-  const open =
-    booking.status === 'pending' || booking.status === 'on_hold' || booking.status === 'confirmed';
-
-  if (booking.status === 'cancelled' && can('tms.booking.cancel')) {
-    return <Reinstate booking={booking} />;
-  }
-
-  if (!open) return null;
-
-  const manage = can('tms.booking.manage');
-  const cancellable = can('tms.booking.cancel');
 
   return (
-    <>
-      {booking.status !== 'confirmed' && can('tms.booking.confirm') && (
-        <Button disabled={confirm.isPending} onClick={() => confirm.mutate({ id: booking.id })}>
-          {t('Confirm')}
-        </Button>
-      )}
-      {(manage || cancellable) && (
-        <DropdownMenu>
-          <DropdownMenu.Trigger render={<Button variant="outline" />}>
-            {t('More')}
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Content align="end">
-            {manage && (
-              <DropdownMenu.Item onClick={() => setSheet('edit')}>{t('Edit')}</DropdownMenu.Item>
-            )}
-            {manage && (
-              <DropdownMenu.Item onClick={() => setSheet('move')}>
-                {t('Move to another departure')}
-              </DropdownMenu.Item>
-            )}
-            {cancellable && (
-              <DropdownMenu.Item variant="destructive" onClick={() => setSheet('cancel')}>
-                {t('Cancel booking')}
-              </DropdownMenu.Item>
-            )}
-          </DropdownMenu.Content>
-        </DropdownMenu>
-      )}
-      <EditSheet booking={booking} open={sheet === 'edit'} onClose={close} />
-      <MoveSheet booking={booking} open={sheet === 'move'} onClose={close} />
-      <ReasonSheet
-        open={sheet === 'cancel'}
-        onClose={close}
-        title={t('Cancel {{number}}', { number: booking.number })}
-        submit={t('Cancel booking')}
-        mutation={cancel}
-        onSubmit={(reason) => cancel.mutate({ id: booking.id, reason })}
-      />
-    </>
+    <ReasonForm
+      title={t('Cancel {{number}}', { number: booking.number })}
+      submit={t('Cancel booking')}
+      mutation={cancel}
+      onSubmit={(reason) => cancel.mutate({ id: booking.id, reason })}
+      onCancel={onDone}
+    />
   );
+};
+
+export const BookingForm = ({
+  booking,
+  action,
+  onDone,
+}: {
+  booking: BookingDetail;
+  action: Action;
+  onDone: () => void;
+}) =>
+  action === 'move' ? (
+    <MoveForm booking={booking} onDone={onDone} />
+  ) : (
+    <CancelForm booking={booking} onDone={onDone} />
+  );
+
+const useBookingMenu = (booking: BookingDetail): MenuItem[] => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const form = usePanelForm(BOOKING, booking.id);
+  const after = useAfterChange(keys);
+  const confirm = useMutation(orpc.bookings.confirm.mutationOptions(after));
+  const reinstate = useMutation(orpc.bookings.reinstate.mutationOptions(after));
+  const live = ['pending', 'on_hold', 'confirmed'].includes(booking.status);
+  const input = { id: booking.id };
+
+  return [
+    {
+      label: t('Confirm'),
+      shown: live && booking.status !== 'confirmed' && can('tms.booking.confirm'),
+      run: () => confirm.mutate(input),
+    },
+    {
+      label: t('Move to another departure'),
+      shown: live && can('tms.booking.manage'),
+      run: () => form.open('move'),
+    },
+    {
+      label: t('Reinstate'),
+      shown: booking.status === 'cancelled' && can('tms.booking.cancel'),
+      run: () => reinstate.mutate(input),
+    },
+    {
+      label: t('Cancel booking'),
+      shown: live && can('tms.booking.cancel'),
+      run: () => form.open('cancel'),
+      destructive: true,
+    },
+  ];
+};
+
+const Menu = ({ booking }: { booking: BookingDetail }) => (
+  <MoreMenu items={useBookingMenu(booking)} />
+);
+
+export const BookingActions = ({ contentId }: TRecordSlotProps) => {
+  const booking = useQuery(orpc.bookings.get.queryOptions({ input: { id: contentId } }));
+
+  return booking.data ? <Menu booking={booking.data} /> : null;
 };

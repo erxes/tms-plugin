@@ -3,7 +3,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Input } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RowLink } from '../components/Cells.tsx';
+import { RecordLink } from '../components/Panel.tsx';
+import { DEPARTURE } from '../lib/records.ts';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { ErrorText, Field, Page, Section, Stat } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
@@ -26,7 +27,11 @@ const CHANNEL_COLUMNS: Column<ChannelRow>[] = [
 const COLUMNS: Column<Row>[] = [
   {
     header: 'Departure',
-    cell: (row) => <RowLink to={`/tms/departures/${row.departureId}`}>{row.code}</RowLink>,
+    cell: (row) => (
+      <RecordLink contentType={DEPARTURE} contentId={row.departureId}>
+        {row.code}
+      </RecordLink>
+    ),
   },
   { header: 'Tour', cell: (row) => row.tourName },
   { header: 'Starts', cell: (row) => day(row.startDate) },

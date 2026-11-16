@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
-import { FormInput, FormSheet, ReasonSheet, SaveForm } from '../components/Forms.tsx';
+import { FormInput, ReasonForm, SaveForm } from '../components/Forms.tsx';
 import { Section } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { useAccess } from '../lib/access.tsx';
@@ -51,7 +51,7 @@ const PayLink = ({ link }: { link: Link }) => {
   );
 };
 
-const RequestSheet = ({
+const RequestForm = ({
   booking,
   due,
   onClose,
@@ -64,9 +64,16 @@ const RequestSheet = ({
   const request = useMutation(orpc.payments.request.mutationOptions(useAfterChange(keys)));
 
   return (
-    <FormSheet open onClose={onClose} title={t('Ask to pay')}>
+    <PanelSection title={t('Ask to pay')}>
       {request.data ? (
-        <PayLink link={request.data} />
+        <div className="flex flex-col gap-3">
+          <PayLink link={request.data} />
+          <div>
+            <Button variant="outline" onClick={onClose}>
+              {t('Done')}
+            </Button>
+          </div>
+        </div>
       ) : (
         <SaveForm
           save={(form) =>
@@ -78,6 +85,7 @@ const RequestSheet = ({
           error={request.error}
           pending={request.isPending}
           submit={t('Make payment link')}
+          onCancel={onClose}
         >
           <FormInput
             label={t('Amount ({{currency}})', { currency: booking.currency })}
@@ -89,7 +97,7 @@ const RequestSheet = ({
           />
         </SaveForm>
       )}
-    </FormSheet>
+    </PanelSection>
   );
 };
 
@@ -145,6 +153,26 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
   const manage = can('tms.payment.manage');
   const due = booking.toPay;
 
+  if (requesting) {
+    return <RequestForm booking={booking} due={due} onClose={() => setRequesting(false)} />;
+  }
+
+  if (refunding) {
+    return (
+      <ReasonForm
+        title={t('Refund')}
+        submit={t('Refund')}
+        mutation={refund}
+        onSubmit={(reason) => refund.mutate({ paymentId: refunding.id, reason })}
+        onCancel={() => setRefunding(null)}
+      >
+        <p className="text-xs text-muted-foreground">
+          {t('Refunds the whole paid amount through the payment provider.')}
+        </p>
+      </ReasonForm>
+    );
+  }
+
   return (
     <Section
       title={t('Payments')}
@@ -162,21 +190,6 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
         }
         empty={t('No payments yet')}
       />
-      {requesting && (
-        <RequestSheet booking={booking} due={due} onClose={() => setRequesting(false)} />
-      )}
-      <ReasonSheet
-        open={refunding !== null}
-        onClose={() => setRefunding(null)}
-        title={t('Refund')}
-        submit={t('Refund')}
-        mutation={refund}
-        onSubmit={(reason) => refunding && refund.mutate({ paymentId: refunding.id, reason })}
-      >
-        <p className="text-sm text-muted-foreground">
-          {t('Refunds the whole paid amount through the payment provider.')}
-        </p>
-      </ReasonSheet>
     </Section>
   );
 };

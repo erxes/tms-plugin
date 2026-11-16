@@ -1,6 +1,7 @@
 import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
 import { config, PLUGIN } from '#/config.ts';
+import { TIMELINE_MANIFEST } from '#/timelines.ts';
 
 /**
  * Core, called as this plugin: `core.forOrg(orgId).payments.createInvoice(...)`.
@@ -53,35 +54,6 @@ const permission = (action: Permission, label: string, description?: string) => 
   group: GROUP,
 });
 
-/** What TMS publishes to core's event stream: automations and webhooks start from these. */
-const EVENTS = [
-  ['tms.tour.created', 'Tour created'],
-  ['tms.tour.updated', 'Tour changed'],
-  ['tms.tour.published', 'Tour published'],
-  ['tms.departure.created', 'Departure created'],
-  ['tms.departure.updated', 'Departure rescheduled or changed'],
-  ['tms.departure.capacity_changed', 'Departure capacity changed'],
-  ['tms.departure.cancelled', 'Departure cancelled'],
-  ['tms.departure.started', 'Departure started'],
-  ['tms.departure.completed', 'Departure completed'],
-  ['tms.booking.created', 'Tour booking created'],
-  ['tms.booking.confirmed', 'Tour booking confirmed'],
-  ['tms.booking.cancelled', 'Tour booking cancelled'],
-  ['tms.booking.reinstated', 'Tour booking reinstated'],
-  ['tms.booking.paid', 'Tour booking paid'],
-  ['tms.booking.passenger_added', 'Passenger added'],
-  ['tms.booking.passenger_removed', 'Passenger removed'],
-  ['tms.hold.created', 'Seats held'],
-  ['tms.hold.released', 'Held seats released'],
-  ['tms.resource.assigned', 'Resource assigned'],
-  ['tms.task.completed', 'Operation task completed'],
-  ['tms.cost.actual_recorded', 'Actual cost recorded'],
-  ['tms.listing.published', 'Tour listed on a sales channel'],
-  ['tms.listing.unpublished', 'Tour taken off a sales channel'],
-] as const;
-
-export type EventType = (typeof EVENTS)[number][0];
-
 /**
  * What the plugin adds to core, sent on every start. Everything it names
  * starts with `tms.`. A new scope waits for the owner's approval.
@@ -110,27 +82,7 @@ export const manifest = {
     'core.product.updated',
   ],
   jobs: [{ name: LINK_JOB, cron: '17 * * * *' }],
-  events: EVENTS.map(([type, label]) => ({
-    type,
-    label,
-    subject: type.startsWith('tms.booking.') ? ('customer' as const) : undefined,
-  })),
-  activityTypes: [
-    { type: 'tms.booking.created', label: 'Booked a tour', icon: 'IconTicket', color: '#2563eb' },
-    {
-      type: 'tms.booking.confirmed',
-      label: 'Tour booking confirmed',
-      icon: 'IconTicket',
-      color: '#16a34a',
-    },
-    {
-      type: 'tms.booking.cancelled',
-      label: 'Tour booking cancelled',
-      icon: 'IconTicket',
-      color: '#dc2626',
-    },
-    { type: 'tms.booking.paid', label: 'Paid for a tour', icon: 'IconCash', color: '#16a34a' },
-  ],
+  ...TIMELINE_MANIFEST,
   permissions: [
     permission(PERMISSIONS.view, 'View tours, itineraries and departures'),
     permission(PERMISSIONS.tourManage, 'Create and change tours and itineraries'),

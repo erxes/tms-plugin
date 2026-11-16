@@ -1,10 +1,10 @@
 import { IconPlus } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
-import { FormInput, FormSelect, FormSheet, SaveForm } from '../components/Forms.tsx';
+import { FormCheck, FormInput, FormSelect, SaveForm } from '../components/Forms.tsx';
 import { Section } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { useAccess } from '../lib/access.tsx';
@@ -22,7 +22,7 @@ type Passenger = BookingDetail['passengers'][number];
 const keys = [orpc.bookings.key(), orpc.departures.key(), orpc.operations.key()];
 
 /** Birth date, document and emergency contact: shown and sent only to members allowed them. */
-const personalOf = (form: FormData) =>
+export const personalOf = (form: FormData) =>
   form.has('documentNumber')
     ? {
         birthDate: optional(form, 'birthDate'),
@@ -49,7 +49,12 @@ const fieldsOf = (form: FormData) => ({
   ...personalOf(form),
 });
 
-const PersonalFields = ({ passenger }: { passenger?: Passenger }) => {
+type Personal = Pick<
+  Passenger,
+  'birthDate' | 'emergencyContact' | 'documentType' | 'documentNumber' | 'documentExpiry'
+>;
+
+export const PersonalFields = ({ passenger }: { passenger?: Personal }) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -91,7 +96,7 @@ const PassengerFields = ({ passenger }: { passenger?: Passenger }) => {
   const { can } = useAccess();
 
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <>
       {!passenger && (
         <>
           <FormInput label={t('First name')} name="firstName" required />
@@ -106,10 +111,11 @@ const PassengerFields = ({ passenger }: { passenger?: Passenger }) => {
         options={PASSENGER_TYPES}
         defaultValue={passenger?.passengerType ?? 'adult'}
       />
-      <label className="flex items-center gap-2 self-end text-sm">
-        <input type="checkbox" name="singleRoom" defaultChecked={passenger?.singleRoom} />
-        {t('Single room')}
-      </label>
+      <FormCheck
+        label={t('Single room')}
+        name="singleRoom"
+        defaultChecked={passenger?.singleRoom}
+      />
       <FormInput
         label={t('Nationality')}
         name="nationality"
@@ -126,11 +132,11 @@ const PassengerFields = ({ passenger }: { passenger?: Passenger }) => {
         defaultValue={passenger?.specialRequirements}
       />
       {can('tms.passenger.personal') && <PersonalFields passenger={passenger} />}
-    </div>
+    </>
   );
 };
 
-const PassengerSheet = ({
+const PassengerForm = ({
   booking,
   passenger,
   onClose,
@@ -151,11 +157,11 @@ const PassengerSheet = ({
   };
 
   return (
-    <FormSheet open onClose={onClose} title={passenger ? fullName(passenger) : t('New passenger')}>
-      <SaveForm save={save} error={error} pending={isPending}>
+    <PanelSection title={passenger ? fullName(passenger) : t('New passenger')}>
+      <SaveForm save={save} error={error} pending={isPending} onCancel={onClose}>
         <PassengerFields passenger={passenger} />
       </SaveForm>
-    </FormSheet>
+    </PanelSection>
   );
 };
 
@@ -220,6 +226,16 @@ export const Passengers = ({ booking }: { booking: BookingDetail }) => {
   const manage =
     can('tms.booking.manage') && ['pending', 'on_hold', 'confirmed'].includes(booking.status);
 
+  if (editing) {
+    return (
+      <PassengerForm
+        booking={booking}
+        passenger={editing === 'new' ? undefined : editing}
+        onClose={() => setEditing(null)}
+      />
+    );
+  }
+
   return (
     <Section
       title={t('Passengers ({{count}})', { count: booking.passengers.length })}
@@ -243,13 +259,6 @@ export const Passengers = ({ booking }: { booking: BookingDetail }) => {
         ]}
         empty={t('No passengers')}
       />
-      {editing && (
-        <PassengerSheet
-          booking={booking}
-          passenger={editing === 'new' ? undefined : editing}
-          onClose={() => setEditing(null)}
-        />
-      )}
     </Section>
   );
 };

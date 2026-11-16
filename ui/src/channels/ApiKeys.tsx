@@ -1,9 +1,10 @@
+import { IconPlus } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
-import { FormInput, FormSheet, SaveForm } from '../components/Forms.tsx';
+import { FormCheck, FormInput, SaveForm } from '../components/Forms.tsx';
 import { ErrorText, Section } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import type { ApiKey, Channel } from '../lib/api.ts';
@@ -26,43 +27,48 @@ const statusOf = (key: ApiKey) => {
   return key.expiresAt && new Date(key.expiresAt).getTime() <= Date.now() ? 'expired' : 'active';
 };
 
-const Revoke = ({ apiKey }: { apiKey: ApiKey }) => {
+const RevokeForm = ({ apiKey, onDone }: { apiKey: ApiKey; onDone: () => void }) => {
   const { t } = useTranslation('tms');
-  const [asking, setAsking] = useState(false);
 
   const revoke = useMutation(
-    orpc.apiKeys.revoke.mutationOptions(
-      useAfterChange([orpc.apiKeys.key()], () => setAsking(false)),
-    ),
+    orpc.apiKeys.revoke.mutationOptions(useAfterChange([orpc.apiKeys.key()], onDone)),
   );
 
-  if (apiKey.revokedAt) return null;
+  return (
+    <PanelSection title={t('Revoke {{name}}', { name: apiKey.name })}>
+      <SaveForm
+        save={() => revoke.mutate({ id: apiKey.id })}
+        error={revoke.error}
+        pending={revoke.isPending}
+        submit={t('Revoke key')}
+        onCancel={onDone}
+      >
+        <p className="text-sm text-muted-foreground">
+          {t(
+            'revoke-key',
+            "The channel's system can't use this key from now on. This can't be undone.",
+          )}
+        </p>
+      </SaveForm>
+    </PanelSection>
+  );
+};
+
+const columnsOf = (revoke: (key: ApiKey) => void): Column<ApiKey>[] => [
+  ...COLUMNS,
+  {
+    header: 'Actions',
+    cell: (row) => (row.revokedAt ? null : <RevokeButton onClick={() => revoke(row)} />),
+  },
+];
+
+const RevokeButton = ({ onClick }: { onClick: () => void }) => {
+  const { t } = useTranslation('tms');
 
   return (
-    <>
-      <Button size="sm" variant="ghost" onClick={() => setAsking(true)}>
-        {t('Revoke')}
-      </Button>
-      <FormSheet
-        open={asking}
-        onClose={() => setAsking(false)}
-        title={t('Revoke {{name}}', { name: apiKey.name })}
-      >
-        <SaveForm
-          save={() => revoke.mutate({ id: apiKey.id })}
-          error={revoke.error}
-          pending={revoke.isPending}
-          submit={t('Revoke key')}
-        >
-          <p className="text-sm text-muted-foreground">
-            {t(
-              'revoke-key',
-              "The channel's system can't use this key from now on. This can't be undone.",
-            )}
-          </p>
-        </SaveForm>
-      </FormSheet>
-    </>
+    <Button size="sm" variant="ghost" onClick={onClick}>
+      {t('Revoke')}
+    </Button>
   );
 };
 
@@ -73,7 +79,6 @@ const COLUMNS: Column<ApiKey>[] = [
   { header: 'Expires', cell: (row) => (row.expiresAt ? dateTime(row.expiresAt) : '') },
   { header: 'Last used', cell: (row) => (row.lastUsedAt ? dateTime(row.lastUsedAt) : '') },
   { header: 'Status', cell: (row) => <StatusBadge status={statusOf(row)} /> },
-  { header: 'Actions', cell: (row) => <Revoke apiKey={row} /> },
 ];
 
 const NewKeyShown = ({ secret, onDone }: { secret: string; onDone: () => void }) => {
@@ -103,18 +108,21 @@ const NewKeyShown = ({ secret, onDone }: { secret: string; onDone: () => void })
   );
 };
 
-const NewKey = ({ channel, onMade }: { channel: Channel; onMade: (secret: string) => void }) => {
+const NewKey = ({
+  channel,
+  onMade,
+  onCancel,
+}: {
+  channel: Channel;
+  onMade: (secret: string) => void;
+  onCancel: () => void;
+}) => {
   const { t } = useTranslation('tms');
-  const after = useAfterChange([orpc.apiKeys.key()]);
 
   const create = useMutation(
-    orpc.apiKeys.create.mutationOptions({
-      ...after,
-      onSuccess: (made) => {
-        after.onSuccess();
-        onMade(made.key);
-      },
-    }),
+    orpc.apiKeys.create.mutationOptions(
+      useAfterChange([orpc.apiKeys.key()], (made: { key: string }) => onMade(made.key)),
+    ),
   );
 
   const save = (form: FormData) =>
@@ -126,35 +134,63 @@ const NewKey = ({ channel, onMade }: { channel: Channel; onMade: (secret: string
     });
 
   return (
-    <SaveForm save={save} error={create.error} pending={create.isPending} submit={t('Make a key')}>
-      <div className="grid grid-cols-2 gap-3">
+    <PanelSection title={t('New key')}>
+      <SaveForm
+        save={save}
+        error={create.error}
+        pending={create.isPending}
+        submit={t('Make a key')}
+        onCancel={onCancel}
+      >
         <FormInput label={t('Name')} name="name" required placeholder={t('Website checkout')} />
         <FormInput label={t('Expires')} name="expiresAt" type="datetime-local" />
-      </div>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">{t('The key may')}</legend>
         {API_SCOPES.map((scope) => (
-          <label key={scope} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name={`scope-${scope}`}
-              defaultChecked={scope === 'catalog:read'}
-            />
-            {t(SCOPE_NAMES[scope])}
-          </label>
+          <FormCheck
+            key={scope}
+            label={t(SCOPE_NAMES[scope])}
+            name={`scope-${scope}`}
+            defaultChecked={scope === 'catalog:read'}
+          />
         ))}
-      </fieldset>
-    </SaveForm>
+      </SaveForm>
+    </PanelSection>
   );
 };
 
 export const ApiKeys = ({ channel }: { channel: Channel }) => {
   const { t } = useTranslation('tms');
   const [secret, setSecret] = useState<string | null>(null);
+  const [form, setForm] = useState<ApiKey | 'new' | null>(null);
   const keys = useQuery(orpc.apiKeys.list.queryOptions({ input: { channelId: channel.id } }));
+  const done = () => setForm(null);
+
+  if (secret) return <NewKeyShown secret={secret} onDone={() => setSecret(null)} />;
+
+  if (form === 'new') {
+    return (
+      <NewKey
+        channel={channel}
+        onCancel={done}
+        onMade={(made) => {
+          done();
+          setSecret(made);
+        }}
+      />
+    );
+  }
+
+  if (form) return <RevokeForm apiKey={form} onDone={done} />;
 
   return (
-    <Section title={t('API keys')}>
+    <Section
+      title={t('API keys')}
+      actions={
+        <Button variant="outline" onClick={() => setForm('new')}>
+          <IconPlus />
+          {t('New key')}
+        </Button>
+      }
+    >
       <p className="text-sm text-muted-foreground">
         {t('keys-intro', "The channel's system sends its key to the public API as a Bearer token.")}
       </p>
@@ -162,14 +198,9 @@ export const ApiKeys = ({ channel }: { channel: Channel }) => {
       <DataList
         rows={keys.data ?? []}
         rowKey={(row) => row.id}
-        columns={COLUMNS}
+        columns={columnsOf(setForm)}
         empty={keys.isPending ? t('Loading…') : t('No keys yet')}
       />
-      {secret ? (
-        <NewKeyShown secret={secret} onDone={() => setSecret(null)} />
-      ) : (
-        <NewKey channel={channel} onMade={setSecret} />
-      )}
     </Section>
   );
 };
