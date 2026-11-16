@@ -5,13 +5,15 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { departures, tours } from '#/db/schema/catalog.ts';
+import { channels, departures, tours } from '#/db/schema/catalog.ts';
 import { BOOKING_STATUSES, bookings, payments } from '#/db/schema/bookings.ts';
 import { reads, writes } from '#/orpc.ts';
 import { conflict, escapeLike, found, Id, Money, Page, pageOf, Short, Text } from '../shared.ts';
 import { isLive, loadHold } from './holds.ts';
+import { refundDue } from './lifecycle.ts';
 import {
   Booking,
+  type BookingRow,
   bookingColumns,
   isOpen,
   lockBooking,
@@ -29,6 +31,26 @@ const Listed = Booking.extend({
   tourName: z.string(),
   departureCode: z.string(),
   startDate: z.string(),
+  channelName: z.string().nullable(),
+  toPay: z.int(),
+  refundDue: z.int(),
+});
+
+const listedColumns = {
+  ...bookingColumns,
+  tourName: tours.name,
+  departureCode: departures.code,
+  startDate: departures.startDate,
+  channelName: channels.name,
+};
+
+const withAmounts = <T extends BookingRow & { startDate: string }>(row: T) => ({
+  ...row,
+  toPay:
+    row.status === 'cancelled'
+      ? 0
+      : Math.max(row.totalAmount - row.paidAmount + row.refundedAmount, 0),
+  refundDue: refundDue(row, row.startDate),
 });
 
 const list = reads(PERMISSIONS.bookingView)
@@ -45,15 +67,11 @@ const list = reads(PERMISSIONS.bookingView)
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
 
     const rows = await tx
-      .select({
-        ...bookingColumns,
-        tourName: tours.name,
-        departureCode: departures.code,
-        startDate: departures.startDate,
-      })
+      .select(listedColumns)
       .from(bookings)
       .innerJoin(tours, eq(tours.id, bookings.tourId))
       .innerJoin(departures, eq(departures.id, bookings.departureId))
+      .leftJoin(channels, eq(channels.id, bookings.channelId))
       .where(
         and(
           pattern
@@ -74,7 +92,7 @@ const list = reads(PERMISSIONS.bookingView)
       .orderBy(desc(bookings.createdAt), desc(bookings.id))
       .limit(input.limit + 1);
 
-    return pageOf(rows, input.limit);
+    return pageOf(rows.map(withAmounts), input.limit);
   });
 
 export const Detail = Listed.extend({
@@ -85,18 +103,14 @@ export const Detail = Listed.extend({
 
 export const bookingDetail = async (tx: Tx, member: PluginMember, id: string) => {
   const [row] = await tx
-    .select({
-      ...bookingColumns,
-      tourName: tours.name,
-      departureCode: departures.code,
-      startDate: departures.startDate,
-    })
+    .select(listedColumns)
     .from(bookings)
     .innerJoin(tours, eq(tours.id, bookings.tourId))
     .innerJoin(departures, eq(departures.id, bookings.departureId))
+    .leftJoin(channels, eq(channels.id, bookings.channelId))
     .where(eq(bookings.id, id));
 
-  const booking = found(row, 'No such booking');
+  const booking = withAmounts(found(row, 'No such booking'));
   const hold = booking.holdId ? await loadHold(tx, booking.holdId) : null;
 
   return {

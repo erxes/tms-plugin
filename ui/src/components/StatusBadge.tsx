@@ -23,6 +23,7 @@ const VARIANTS: Record<string, Variant> = {
   cancelled: 'destructive',
   no_show: 'destructive',
   expired: 'destructive',
+  revoked: 'destructive',
   failed: 'destructive',
   archived: 'muted',
   inactive: 'muted',

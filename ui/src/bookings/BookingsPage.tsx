@@ -70,7 +70,13 @@ export const BookingsPage = () => {
           rows={bookings.data?.pages.flatMap((page) => page.items) ?? []}
           rowKey={(row) => row.id}
           columns={BOOKING_COLUMNS}
-          empty={bookings.isPending ? t('Loading…') : t('No bookings yet')}
+          empty={
+            bookings.isPending
+              ? t('Loading…')
+              : search || status
+                ? t('No bookings match')
+                : t('No bookings yet')
+          }
         />
         {bookings.hasNextPage && (
           <Button variant="outline" onClick={() => void bookings.fetchNextPage()}>

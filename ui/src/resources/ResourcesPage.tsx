@@ -176,7 +176,13 @@ export const ResourcesPage = () => {
           rows={resources.data ?? []}
           rowKey={(row) => row.id}
           columns={[nameColumn(manage ? setEditing : undefined), ...COLUMNS]}
-          empty={resources.isPending ? t('Loading…') : t('No resources yet')}
+          empty={
+            resources.isPending
+              ? t('Loading…')
+              : search
+                ? t('Nothing matches your search')
+                : t('No resources yet')
+          }
         />
       </div>
       {editing && (

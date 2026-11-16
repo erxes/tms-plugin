@@ -10,7 +10,7 @@ import { inOrder } from '#/lib/sequence.ts';
 import { writes } from '#/orpc.ts';
 import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
-import { conflict, daysUntil, found, Id } from '../shared.ts';
+import { conflict, found, Id } from '../shared.ts';
 import { isLive, loadHold, placeHold, releaseHold } from './holds.ts';
 import {
   Booking,
@@ -34,14 +34,20 @@ export const refundPercent = (policy: CancellationTier[], daysBefore: number) =>
     .toSorted((a, b) => b.daysBefore - a.daysBefore)
     .find((tier) => daysBefore >= tier.daysBefore)?.refundPercent ?? 0;
 
-/** What the policy says to give back of what was paid, less what was already refunded. */
-export const refundDue = (booking: BookingRow, startDate: string) =>
-  Math.max(
-    Math.round(
-      (booking.paidAmount * refundPercent(booking.cancellationPolicy, daysUntil(startDate))) / 100,
-    ) - booking.refundedAmount,
+/** What the policy gives back of what was paid, on the day it was cancelled, less what was already refunded. */
+export const refundDue = (booking: BookingRow, startDate: string) => {
+  if (!booking.cancelledAt) return 0;
+
+  const daysBefore = Math.floor(
+    (Date.parse(`${startDate}T00:00:00Z`) - booking.cancelledAt.getTime()) / 86_400_000,
+  );
+
+  return Math.max(
+    Math.round((booking.paidAmount * refundPercent(booking.cancellationPolicy, daysBefore)) / 100) -
+      booking.refundedAmount,
     0,
   );
+};
 
 export const confirmBooking = async (tx: Tx, member: PluginMember, id: string) => {
   const booking = await lockBooking(tx, id);

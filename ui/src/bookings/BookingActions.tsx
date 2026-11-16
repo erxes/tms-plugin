@@ -201,6 +201,9 @@ export const BookingActions = ({ booking }: { booking: BookingDetail }) => {
 
   if (!open) return null;
 
+  const manage = can('tms.booking.manage');
+  const cancellable = can('tms.booking.cancel');
+
   return (
     <>
       {booking.status !== 'confirmed' && can('tms.booking.confirm') && (
@@ -208,26 +211,28 @@ export const BookingActions = ({ booking }: { booking: BookingDetail }) => {
           {t('Confirm')}
         </Button>
       )}
-      <DropdownMenu>
-        <DropdownMenu.Trigger render={<Button variant="outline" />}>
-          {t('More')}
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Content align="end">
-          {can('tms.booking.manage') && (
-            <DropdownMenu.Item onClick={() => setSheet('edit')}>{t('Edit')}</DropdownMenu.Item>
-          )}
-          {can('tms.booking.manage') && (
-            <DropdownMenu.Item onClick={() => setSheet('move')}>
-              {t('Move to another departure')}
-            </DropdownMenu.Item>
-          )}
-          {can('tms.booking.cancel') && (
-            <DropdownMenu.Item variant="destructive" onClick={() => setSheet('cancel')}>
-              {t('Cancel booking')}
-            </DropdownMenu.Item>
-          )}
-        </DropdownMenu.Content>
-      </DropdownMenu>
+      {(manage || cancellable) && (
+        <DropdownMenu>
+          <DropdownMenu.Trigger render={<Button variant="outline" />}>
+            {t('More')}
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content align="end">
+            {manage && (
+              <DropdownMenu.Item onClick={() => setSheet('edit')}>{t('Edit')}</DropdownMenu.Item>
+            )}
+            {manage && (
+              <DropdownMenu.Item onClick={() => setSheet('move')}>
+                {t('Move to another departure')}
+              </DropdownMenu.Item>
+            )}
+            {cancellable && (
+              <DropdownMenu.Item variant="destructive" onClick={() => setSheet('cancel')}>
+                {t('Cancel booking')}
+              </DropdownMenu.Item>
+            )}
+          </DropdownMenu.Content>
+        </DropdownMenu>
+      )}
       <EditSheet booking={booking} open={sheet === 'edit'} onClose={close} />
       <MoveSheet booking={booking} open={sheet === 'move'} onClose={close} />
       <ReasonSheet

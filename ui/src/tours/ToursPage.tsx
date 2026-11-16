@@ -65,7 +65,13 @@ export const ToursPage = () => {
           rows={rows}
           rowKey={(row) => row.id}
           columns={COLUMNS}
-          empty={tours.isPending ? t('Loading…') : t('No tours yet')}
+          empty={
+            tours.isPending
+              ? t('Loading…')
+              : search
+                ? t('Nothing matches your search')
+                : t('No tours yet')
+          }
         />
         {tours.hasNextPage && (
           <Button variant="outline" onClick={() => void tours.fetchNextPage()}>

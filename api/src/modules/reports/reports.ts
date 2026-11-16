@@ -131,7 +131,7 @@ const moneyByCurrency = (rows: ReportRow[]) =>
 
     return {
       currency,
-      revenue: sumOf(mine, (row) => row.revenue - row.commission),
+      revenue: sumOf(mine, (row) => row.revenue),
       plannedCost: sumOf(mine, (row) => row.plannedCost),
       actualCost: sumOf(mine, (row) => row.actualCost ?? 0),
       margin: sumOf(mine, (row) => row.margin),

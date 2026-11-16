@@ -38,7 +38,7 @@ export const DepartureBookings = ({ departure }: { departure: Departure }) => {
         rows={bookings.data?.items ?? []}
         rowKey={(row) => row.id}
         columns={BOOKING_COLUMNS}
-        empty={t('No bookings yet')}
+        empty={bookings.isPending ? t('Loading…') : t('No bookings yet')}
       />
       <NewBookingSheet
         departureId={departure.id}

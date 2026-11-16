@@ -124,7 +124,7 @@ export const assertSeats = async (
   if (seats > available) {
     throw conflict(
       available > 0
-        ? `Only ${available} seats are left on ${departure.code}`
+        ? `Only ${available === 1 ? '1 seat is' : `${available} seats are`} left on ${departure.code}`
         : `Departure ${departure.code} is sold out`,
       { code: 'SOLD_OUT', available: Math.max(available, 0), requested: seats },
     );

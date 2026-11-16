@@ -35,7 +35,7 @@ export const TourDepartures = ({ tour }: { tour: Tour }) => {
         rows={departures.data ?? []}
         rowKey={(row) => row.id}
         columns={DEPARTURE_COLUMNS}
-        empty={t('No departures yet')}
+        empty={departures.isPending ? t('Loading…') : t('No departures yet')}
       />
       <DepartureSheet tour={tour} open={creating} onClose={() => setCreating(false)} />
     </Section>

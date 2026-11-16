@@ -143,17 +143,13 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
   );
 
   const manage = can('tms.payment.manage');
-  const due = booking.totalAmount - booking.paidAmount + booking.refundedAmount;
+  const due = booking.toPay;
 
   return (
     <Section
       title={t('Payments')}
       actions={
-        manage &&
-        due > 0 &&
-        booking.status !== 'cancelled' && (
-          <Button onClick={() => setRequesting(true)}>{t('Ask to pay')}</Button>
-        )
+        manage && due > 0 && <Button onClick={() => setRequesting(true)}>{t('Ask to pay')}</Button>
       }
     >
       <DataList

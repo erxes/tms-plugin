@@ -138,7 +138,7 @@ export const Tasks = ({ departure }: { departure: Departure }) => {
         rows={tasks.data ?? []}
         rowKey={(row) => row.id}
         columns={manage ? [...COLUMNS, ACTIONS] : COLUMNS}
-        empty={t('No tasks yet')}
+        empty={tasks.isPending ? t('Loading…') : t('No tasks yet')}
       />
       {manage && <NewTask departure={departure} />}
     </Section>

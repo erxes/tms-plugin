@@ -74,7 +74,7 @@ export const assertAllocation = async (
   if (left !== null && seats > left) {
     throw conflict(
       left > 0
-        ? `Only ${left} seats are left for this channel on ${departure.code}`
+        ? `Only ${left === 1 ? '1 seat is' : `${left} seats are`} left for this channel on ${departure.code}`
         : `This channel has no seats left on ${departure.code}`,
       { code: 'SOLD_OUT', available: left, requested: seats },
     );

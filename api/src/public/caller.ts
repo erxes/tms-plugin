@@ -1,6 +1,6 @@
 import type { PluginPlan } from '@erxes/core-contract';
 import { bearerOf, type PluginMember } from '@erxes/plugin-sdk';
-import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { core, type Permission, PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { CHANNEL_ACTOR } from '#/db/outbox.ts';
@@ -20,27 +20,44 @@ export type Plan = Pick<PluginPlan, 'tier' | 'access'>;
 
 export type PlanOf = (orgId: string) => Promise<Plan>;
 
-export const callerOf = async (authorization: string | undefined): Promise<Caller | null> => {
-  const key = bearerOf(authorization);
-  const orgId = key ? orgOfKey(key) : null;
+interface Refused {
+  refused: string;
+}
 
-  if (!key || !orgId) return null;
+const NOT_VALID: Refused = { refused: 'This API key is not valid' };
+
+export const callerOf = async (authorization: string | undefined): Promise<Caller | Refused> => {
+  const key = bearerOf(authorization);
+
+  if (!key) return { refused: 'Send an API key as a Bearer token' };
+
+  const orgId = orgOfKey(key);
+
+  if (!orgId) return NOT_VALID;
 
   return withOrg(orgId, async (tx) => {
-    const [row] = await tx
-      .select({ keyId: apiKeys.id, channelId: apiKeys.channelId, scopes: apiKeys.scopes })
+    const [found] = await tx
+      .select({
+        keyId: apiKeys.id,
+        channelId: apiKeys.channelId,
+        scopes: apiKeys.scopes,
+        revoked: isNotNull(apiKeys.revokedAt).mapWith(Boolean),
+        expired: sql<boolean>`coalesce(${apiKeys.expiresAt} <= now(), false)`.mapWith(Boolean),
+        channelOn: channels.active,
+      })
       .from(apiKeys)
       .innerJoin(channels, eq(channels.id, apiKeys.channelId))
-      .where(
-        and(
-          eq(apiKeys.keyHash, hashKey(key)),
-          isNull(apiKeys.revokedAt),
-          or(isNull(apiKeys.expiresAt), gt(apiKeys.expiresAt, sql`now()`)),
-          eq(channels.active, true),
-        ),
-      );
+      .where(eq(apiKeys.keyHash, hashKey(key)));
 
-    if (!row) return null;
+    if (!found) return NOT_VALID;
+
+    const { revoked, expired, channelOn, ...row } = found;
+
+    if (revoked) return { refused: 'This API key is revoked' };
+
+    if (expired) return { refused: 'This API key has expired' };
+
+    if (!channelOn) return { refused: 'This channel is switched off' };
 
     await tx
       .update(apiKeys)

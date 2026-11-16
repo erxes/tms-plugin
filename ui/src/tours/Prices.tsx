@@ -139,7 +139,7 @@ export const Prices = ({ tour }: { tour: Tour }) => {
         rows={rules.data ?? []}
         rowKey={(row) => row.id}
         columns={columnsOf(tour.currency, manage, channels)}
-        empty={t('No prices yet')}
+        empty={rules.isPending ? t('Loading…') : t('No prices yet')}
       />
       {manage && (
         <Section title={t('New price')}>
