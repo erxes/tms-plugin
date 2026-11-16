@@ -73,7 +73,7 @@ const DepartureChoice = ({ tourId }: { tourId: string }) => {
     orpc.departures.list.queryOptions({ input: { tourId, limit: 200 }, enabled: Boolean(tourId) }),
   );
 
-  const rows = departures.data ?? [];
+  const rows = departures.data?.items ?? [];
 
   return (
     <FormSelect

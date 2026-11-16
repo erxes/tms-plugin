@@ -68,7 +68,7 @@ const CompanySuppliers = ({ companyId }: { companyId: string }) => {
   return (
     <>
       <ErrorText error={suppliers.error} />
-      {(suppliers.data ?? []).map((supplier) => (
+      {(suppliers.data?.items ?? []).map((supplier) => (
         <SupplierCard key={supplier.id} supplier={supplier} />
       ))}
     </>

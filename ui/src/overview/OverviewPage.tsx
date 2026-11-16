@@ -89,7 +89,7 @@ export const OverviewPage = () => {
         {overview.data && <Figures data={overview.data} />}
         <Section title={t('Departures in this period')}>
           <DataList
-            rows={departures.data ?? []}
+            rows={departures.data?.items ?? []}
             rowKey={(row) => row.id}
             columns={DEPARTURE_COLUMNS}
             empty={t('No departures in this period')}

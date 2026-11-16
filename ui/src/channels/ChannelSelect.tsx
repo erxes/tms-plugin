@@ -13,15 +13,15 @@ export const channelOf = (form: FormData) => {
 };
 
 export const useChannelNames = () => {
-  const channels = useQuery(orpc.channels.list.queryOptions());
+  const channels = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
 
-  return new Map((channels.data ?? []).map((channel) => [channel.id, channel.name]));
+  return new Map((channels.data?.items ?? []).map((channel) => [channel.id, channel.name]));
 };
 
 export const ChannelSelect = ({ label, none }: { label: string; none: string }) => {
   const { t } = useTranslation('tms');
-  const channels = useQuery(orpc.channels.list.queryOptions());
-  const rows = (channels.data ?? []).filter((channel) => channel.active);
+  const channels = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
+  const rows = (channels.data?.items ?? []).filter((channel) => channel.active);
 
   return (
     <FormSelect

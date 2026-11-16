@@ -24,25 +24,27 @@ export const DataList = <T,>({
   const { t } = useTranslation('tms');
 
   return rows.length ? (
-    <div className="overflow-x-auto rounded-lg border">
-      <Table>
-        <Table.Header>
-          <Table.Row>
-            {columns.map((column) => (
-              <Table.Head key={column.header}>{t(column.header)}</Table.Head>
-            ))}
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {rows.map((row) => (
-            <Table.Row key={rowKey(row)}>
+    <div className="grid grid-cols-1">
+      <div className="overflow-x-auto rounded-lg border">
+        <Table className="table-auto">
+          <Table.Header>
+            <Table.Row>
               {columns.map((column) => (
-                <Table.Cell key={column.header}>{column.cell(row)}</Table.Cell>
+                <Table.Head key={column.header}>{t(column.header)}</Table.Head>
               ))}
             </Table.Row>
-          ))}
-        </Table.Body>
-      </Table>
+          </Table.Header>
+          <Table.Body>
+            {rows.map((row) => (
+              <Table.Row key={rowKey(row)}>
+                {columns.map((column) => (
+                  <Table.Cell key={column.header}>{column.cell(row)}</Table.Cell>
+                ))}
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </Table>
+      </div>
     </div>
   ) : (
     <p className="rounded-lg border p-6 text-center text-sm text-muted-foreground">{empty}</p>

@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -15,7 +15,20 @@ import {
   suppliers,
 } from '#/db/schema/operations.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
-import { conflict, Currency, escapeLike, found, Id, Money, Name, Short, Text } from '../shared.ts';
+import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
+import {
+  conflict,
+  Currency,
+  found,
+  Id,
+  keyset,
+  Money,
+  Name,
+  Page,
+  pageOf,
+  Short,
+  Text,
+} from '../shared.ts';
 import { type CompanyChoice, companyCopy, resolveCompany } from './company.ts';
 
 const { orgId, syncedAt, ...columns } = getTableColumns(suppliers);
@@ -109,29 +122,44 @@ const loadSupplier = async (tx: Tx, id: string) =>
     'No such supplier',
   );
 
+export const SUPPLIER_FILTER = {
+  'subject.name': { type: 'text', on: suppliers.name },
+  'subject.type': { type: 'text', on: suppliers.type },
+  'subject.status': { type: 'select', on: suppliers.status },
+  'subject.serviceArea': { type: 'text', on: suppliers.serviceArea },
+  'subject.contactName': { type: 'text', on: suppliers.contactName },
+  'subject.rating': { type: 'number', on: suppliers.rating },
+} satisfies ListFields;
+
 const list = reads(PERMISSIONS.view)
   .input(
-    z.object({
+    Page.extend({
+      ...ListQuery,
       status: z.enum(SUPPLIER_STATUSES).optional(),
-      search: Short.optional(),
       companyId: Id.optional(),
     }),
   )
-  .output(z.array(Supplier))
-  .handler(async ({ input, context: { tx } }) =>
-    tx
+  .output(z.object({ items: z.array(Supplier), nextCursor: z.string().nullable() }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const page = keyset(suppliers, suppliers.id, [suppliers.name], 'asc', input.cursor);
+
+    const rows = await tx
       .select(columns)
       .from(suppliers)
       .where(
         and(
+          searchSql(input.search, suppliers.name, suppliers.contactName),
+          filterSql('Suppliers', SUPPLIER_FILTER, input.filter, member),
           input.status ? eq(suppliers.status, input.status) : undefined,
-          input.search ? ilike(suppliers.name, `%${escapeLike(input.search)}%`) : undefined,
           input.companyId ? eq(suppliers.companyId, input.companyId) : undefined,
+          page.after,
         ),
       )
-      .orderBy(asc(suppliers.name))
-      .limit(1000),
-  );
+      .orderBy(...page.orderBy)
+      .limit(input.limit + 1);
+
+    return pageOf(rows, input.limit);
+  });
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))

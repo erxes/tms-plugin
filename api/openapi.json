@@ -24,6 +24,10 @@
                     "maximum": 200,
                     "default": 50
                   },
+                  "filter": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
                   "search": {
                     "type": "string",
                     "maxLength": 200
@@ -2006,6 +2010,23 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 50
+                  },
+                  "filter": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
                   "tourId": {
                     "type": "string",
                     "minLength": 1,
@@ -2029,16 +2050,6 @@
                   "to": {
                     "type": "string",
                     "format": "date"
-                  },
-                  "search": {
-                    "type": "string",
-                    "maxLength": 100
-                  },
-                  "limit": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 500,
-                    "default": 200
                   }
                 }
               }
@@ -2051,181 +2062,200 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "createdAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "updatedAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "tourId": {
-                        "type": "string"
-                      },
-                      "itineraryId": {
-                        "anyOf": [
-                          {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
                             "type": "string"
                           },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "code": {
-                        "type": "string"
-                      },
-                      "startDate": {
-                        "type": "string"
-                      },
-                      "endDate": {
-                        "type": "string"
-                      },
-                      "departureTime": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "returnTime": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "capacity": {
-                        "type": "integer",
-                        "minimum": -2147483648,
-                        "maximum": 2147483647
-                      },
-                      "minParticipants": {
-                        "type": "integer",
-                        "minimum": -2147483648,
-                        "maximum": 2147483647
-                      },
-                      "bookingCutoff": {
-                        "anyOf": [
-                          {
+                          "createdAt": {
                             "type": "string",
                             "format": "date-time",
                             "x-native-type": "date"
                           },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "status": {
-                        "enum": [
-                          "draft",
-                          "open",
-                          "closed",
-                          "in_progress",
-                          "completed",
-                          "cancelled"
-                        ],
-                        "type": "string"
-                      },
-                      "readyAt": {
-                        "anyOf": [
-                          {
+                          "updatedAt": {
                             "type": "string",
                             "format": "date-time",
                             "x-native-type": "date"
                           },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "readyBy": {
-                        "anyOf": [
-                          {
+                          "tourId": {
                             "type": "string"
                           },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "cancelReason": {
-                        "anyOf": [
-                          {
+                          "itineraryId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "code": {
                             "type": "string"
                           },
-                          {
-                            "type": "null"
+                          "startDate": {
+                            "type": "string"
+                          },
+                          "endDate": {
+                            "type": "string"
+                          },
+                          "departureTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "returnTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "capacity": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "minParticipants": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "bookingCutoff": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "draft",
+                              "open",
+                              "closed",
+                              "in_progress",
+                              "completed",
+                              "cancelled"
+                            ],
+                            "type": "string"
+                          },
+                          "readyAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "readyBy": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "cancelReason": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "notes": {
+                            "type": "string"
+                          },
+                          "createdBy": {
+                            "type": "string"
+                          },
+                          "confirmedSeats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "heldSeats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "availableSeats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "soldOut": {
+                            "type": "boolean"
                           }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "tourId",
+                          "itineraryId",
+                          "code",
+                          "startDate",
+                          "endDate",
+                          "departureTime",
+                          "returnTime",
+                          "capacity",
+                          "minParticipants",
+                          "bookingCutoff",
+                          "status",
+                          "readyAt",
+                          "readyBy",
+                          "cancelReason",
+                          "notes",
+                          "createdBy",
+                          "confirmedSeats",
+                          "heldSeats",
+                          "availableSeats",
+                          "soldOut"
                         ]
-                      },
-                      "notes": {
-                        "type": "string"
-                      },
-                      "createdBy": {
-                        "type": "string"
-                      },
-                      "confirmedSeats": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "heldSeats": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "availableSeats": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "soldOut": {
-                        "type": "boolean"
                       }
                     },
-                    "required": [
-                      "id",
-                      "createdAt",
-                      "updatedAt",
-                      "tourId",
-                      "itineraryId",
-                      "code",
-                      "startDate",
-                      "endDate",
-                      "departureTime",
-                      "returnTime",
-                      "capacity",
-                      "minParticipants",
-                      "bookingCutoff",
-                      "status",
-                      "readyAt",
-                      "readyBy",
-                      "cancelReason",
-                      "notes",
-                      "createdBy",
-                      "confirmedSeats",
-                      "heldSeats",
-                      "availableSeats",
-                      "soldOut"
-                    ]
-                  }
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
                 }
               }
             }
@@ -5462,6 +5492,10 @@
                     "minimum": 1,
                     "maximum": 200,
                     "default": 50
+                  },
+                  "filter": {
+                    "type": "string",
+                    "maxLength": 20000
                   },
                   "search": {
                     "type": "string",
@@ -11341,6 +11375,23 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 50
+                  },
+                  "filter": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
                   "type": {
                     "enum": [
                       "guide",
@@ -11359,10 +11410,6 @@
                       "inactive"
                     ],
                     "type": "string"
-                  },
-                  "search": {
-                    "type": "string",
-                    "maxLength": 200
                   }
                 }
               }
@@ -11375,125 +11422,144 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "createdAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "updatedAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "type": {
-                        "enum": [
-                          "guide",
-                          "driver",
-                          "vehicle",
-                          "equipment",
-                          "staff",
-                          "other"
-                        ],
-                        "type": "string"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "userId": {
-                        "anyOf": [
-                          {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
                             "type": "string"
                           },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "capacity": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": -2147483648,
-                            "maximum": 2147483647
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
                           },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "skills": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "languages": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "license": {
-                        "type": "string"
-                      },
-                      "costRate": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
                           },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "currency": {
-                        "anyOf": [
-                          {
+                          "type": {
+                            "enum": [
+                              "guide",
+                              "driver",
+                              "vehicle",
+                              "equipment",
+                              "staff",
+                              "other"
+                            ],
                             "type": "string"
                           },
-                          {
-                            "type": "null"
+                          "name": {
+                            "type": "string"
+                          },
+                          "userId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "capacity": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "skills": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "languages": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "license": {
+                            "type": "string"
+                          },
+                          "costRate": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "currency": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "active",
+                              "blocked",
+                              "inactive"
+                            ],
+                            "type": "string"
+                          },
+                          "notes": {
+                            "type": "string"
                           }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "type",
+                          "name",
+                          "userId",
+                          "capacity",
+                          "skills",
+                          "languages",
+                          "license",
+                          "costRate",
+                          "currency",
+                          "status",
+                          "notes"
                         ]
-                      },
-                      "status": {
-                        "enum": [
-                          "active",
-                          "blocked",
-                          "inactive"
-                        ],
-                        "type": "string"
-                      },
-                      "notes": {
-                        "type": "string"
                       }
                     },
-                    "required": [
-                      "id",
-                      "createdAt",
-                      "updatedAt",
-                      "type",
-                      "name",
-                      "userId",
-                      "capacity",
-                      "skills",
-                      "languages",
-                      "license",
-                      "costRate",
-                      "currency",
-                      "status",
-                      "notes"
-                    ]
-                  }
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
                 }
               }
             }
@@ -12445,6 +12511,23 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 50
+                  },
+                  "filter": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
                   "status": {
                     "enum": [
                       "pending",
@@ -12452,10 +12535,6 @@
                       "inactive"
                     ],
                     "type": "string"
-                  },
-                  "search": {
-                    "type": "string",
-                    "maxLength": 200
                   },
                   "companyId": {
                     "type": "string",
@@ -12473,110 +12552,129 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "createdAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "updatedAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "type": {
-                        "type": "string"
-                      },
-                      "companyId": {
-                        "anyOf": [
-                          {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
                             "type": "string"
                           },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "contactName": {
-                        "type": "string"
-                      },
-                      "email": {
-                        "type": "string"
-                      },
-                      "phone": {
-                        "type": "string"
-                      },
-                      "serviceArea": {
-                        "type": "string"
-                      },
-                      "contractReference": {
-                        "type": "string"
-                      },
-                      "paymentTerms": {
-                        "type": "string"
-                      },
-                      "currency": {
-                        "anyOf": [
-                          {
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "name": {
                             "type": "string"
                           },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "rating": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": -2147483648,
-                            "maximum": 2147483647
+                          "type": {
+                            "type": "string"
                           },
-                          {
-                            "type": "null"
+                          "companyId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "contactName": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "phone": {
+                            "type": "string"
+                          },
+                          "serviceArea": {
+                            "type": "string"
+                          },
+                          "contractReference": {
+                            "type": "string"
+                          },
+                          "paymentTerms": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rating": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "pending",
+                              "approved",
+                              "inactive"
+                            ],
+                            "type": "string"
+                          },
+                          "notes": {
+                            "type": "string"
                           }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "name",
+                          "type",
+                          "companyId",
+                          "contactName",
+                          "email",
+                          "phone",
+                          "serviceArea",
+                          "contractReference",
+                          "paymentTerms",
+                          "currency",
+                          "rating",
+                          "status",
+                          "notes"
                         ]
-                      },
-                      "status": {
-                        "enum": [
-                          "pending",
-                          "approved",
-                          "inactive"
-                        ],
-                        "type": "string"
-                      },
-                      "notes": {
-                        "type": "string"
                       }
                     },
-                    "required": [
-                      "id",
-                      "createdAt",
-                      "updatedAt",
-                      "name",
-                      "type",
-                      "companyId",
-                      "contactName",
-                      "email",
-                      "phone",
-                      "serviceArea",
-                      "contractReference",
-                      "paymentTerms",
-                      "currency",
-                      "rating",
-                      "status",
-                      "notes"
-                    ]
-                  }
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
                 }
               }
             }
@@ -15427,68 +15525,116 @@
     "/channels/list": {
       "post": {
         "operationId": "channels.list",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 50
+                  },
+                  "filter": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "createdAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "updatedAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "kind": {
-                        "enum": [
-                          "direct",
-                          "agent",
-                          "website",
-                          "api"
-                        ],
-                        "type": "string"
-                      },
-                      "commissionPercent": {
-                        "type": "number",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "active": {
-                        "type": "boolean"
-                      },
-                      "notes": {
-                        "type": "string"
-                      },
-                      "createdBy": {
-                        "type": "string"
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "direct",
+                              "agent",
+                              "website",
+                              "api"
+                            ],
+                            "type": "string"
+                          },
+                          "commissionPercent": {
+                            "type": "number",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "notes": {
+                            "type": "string"
+                          },
+                          "createdBy": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "name",
+                          "kind",
+                          "commissionPercent",
+                          "active",
+                          "notes",
+                          "createdBy"
+                        ]
                       }
                     },
-                    "required": [
-                      "id",
-                      "createdAt",
-                      "updatedAt",
-                      "name",
-                      "kind",
-                      "commissionPercent",
-                      "active",
-                      "notes",
-                      "createdBy"
-                    ]
-                  }
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
                 }
               }
             }

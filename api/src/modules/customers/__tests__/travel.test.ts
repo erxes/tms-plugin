@@ -109,10 +109,12 @@ describe("a customer's and a company's records", () => {
 
     await client.suppliers.create({ name: 'Steppe Tours' });
 
-    await expect(client.suppliers.list({ companyId: camp.id })).resolves.toMatchObject([
-      { id: supplier.id },
-    ]);
-    await expect(clientAs(newOrg()).suppliers.list({ companyId: camp.id })).resolves.toEqual([]);
+    await expect(client.suppliers.list({ companyId: camp.id })).resolves.toMatchObject({
+      items: [{ id: supplier.id }],
+    });
+    await expect(clientAs(newOrg()).suppliers.list({ companyId: camp.id })).resolves.toMatchObject({
+      items: [],
+    });
   });
 
   it('reads one resource of its own organisation', async () => {

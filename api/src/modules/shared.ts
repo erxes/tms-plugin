@@ -1,4 +1,5 @@
 import { ORPCError } from '@orpc/server';
+import { type AnyColumn, asc, desc, type SQL, sql, type Table } from 'drizzle-orm';
 import { z } from 'zod';
 import { logger } from '#/logger.ts';
 
@@ -72,6 +73,23 @@ export const found = <T>(row: T | undefined, message: string): T => {
 /** CONFLICT with a message the UI shows. */
 export const conflict = (message: string, data?: Record<string, unknown>) =>
   new ORPCError('CONFLICT', { message, data });
+
+export const keyset = (
+  from: Table,
+  id: AnyColumn,
+  keys: (AnyColumn | SQL)[],
+  order: 'asc' | 'desc',
+  cursor: string | undefined,
+) => {
+  const row = sql.join([...keys, id], sql`, `);
+
+  return {
+    after: cursor
+      ? sql`(${row}) ${sql.raw(order === 'asc' ? '>' : '<')} (select ${row} from ${from} where ${id} = ${cursor})`
+      : undefined,
+    orderBy: [...keys, id].map((key) => (order === 'asc' ? asc(key) : desc(key))),
+  };
+};
 
 /** A keyset page of rows newest first: `nextCursor` is the id to pass for the next page. */
 export const pageOf = <T extends { id: string }>(rows: T[], limit: number) => {

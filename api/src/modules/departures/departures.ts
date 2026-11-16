@@ -1,13 +1,25 @@
-import { and, asc, eq, getTableColumns, gte, ilike, lte, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, gte, ilike, lte, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
-import { DEPARTURE_STATUSES, departures, itineraries } from '#/db/schema/catalog.ts';
+import { DEPARTURE_STATUSES, departures, itineraries, tours } from '#/db/schema/catalog.ts';
 import { bookings, holds } from '#/db/schema/bookings.ts';
 import { reads, writes } from '#/orpc.ts';
-import { conflict, Day, escapeLike, found, Id, Text, TimeOfDay } from '../shared.ts';
+import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
+import {
+  conflict,
+  Day,
+  escapeLike,
+  found,
+  Id,
+  keyset,
+  Page,
+  pageOf,
+  Text,
+  TimeOfDay,
+} from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { lockDeparture, seatCounts, seatsOf, withSeats } from './capacity.ts';
 
@@ -95,40 +107,65 @@ export const loadDeparture = async (tx: Tx, id: string) => {
   return withSeats(departure, await seatsOf(tx, id));
 };
 
+const tourName = sql<string>`(select ${tours.name} from ${tours} where ${tours.id} = ${departures.tourId})`;
+
+export const DEPARTURE_FILTER = {
+  'subject.code': { type: 'text', on: departures.code },
+  'subject.tourName': { type: 'text', on: tourName },
+  'subject.status': { type: 'select', on: departures.status },
+  'subject.startDate': { type: 'day', on: departures.startDate },
+  'subject.endDate': { type: 'day', on: departures.endDate },
+  'subject.capacity': { type: 'number', on: departures.capacity },
+  'subject.ready': { type: 'boolean', on: sql`(${departures.readyAt} is not null)` },
+  'subject.createdBy': { type: 'member', on: departures.createdBy },
+} satisfies ListFields;
+
 const list = reads(PERMISSIONS.view)
   .input(
-    z.object({
+    Page.extend({
+      ...ListQuery,
       tourId: Id.optional(),
       status: z.enum(DEPARTURE_STATUSES).optional(),
       from: Day.optional(),
       to: Day.optional(),
-      search: z.string().trim().max(100).optional(),
-      limit: z.int().min(1).max(500).default(200),
     }),
   )
-  .output(z.array(Departure))
-  .handler(async ({ input, context: { tx } }) => {
+  .output(z.object({ items: z.array(Departure), nextCursor: z.string().nullable() }))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const page = keyset(
+      departures,
+      departures.id,
+      [sql`(${departures.endDate} < current_date)`, departures.startDate],
+      'asc',
+      input.cursor,
+    );
+
     const rows = await tx
       .select(columns)
       .from(departures)
       .where(
         and(
+          searchSql(input.search, departures.code, tourName),
+          filterSql('Departures', DEPARTURE_FILTER, input.filter, member),
           input.tourId ? eq(departures.tourId, input.tourId) : undefined,
           input.status ? eq(departures.status, input.status) : undefined,
           input.from ? gte(departures.endDate, input.from) : undefined,
           input.to ? lte(departures.startDate, input.to) : undefined,
-          input.search ? ilike(departures.code, `%${escapeLike(input.search)}%`) : undefined,
+          page.after,
         ),
       )
-      .orderBy(asc(departures.startDate), asc(departures.id))
-      .limit(input.limit);
+      .orderBy(...page.orderBy)
+      .limit(input.limit + 1);
 
     const seats = await seatCounts(
       tx,
       rows.map((row) => row.id),
     );
 
-    return rows.map((row) => withSeats(row, seats.get(row.id) ?? { confirmed: 0, held: 0 }));
+    return pageOf(
+      rows.map((row) => withSeats(row, seats.get(row.id) ?? { confirmed: 0, held: 0 })),
+      input.limit,
+    );
   });
 
 const get = reads(PERMISSIONS.view)

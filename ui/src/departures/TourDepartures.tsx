@@ -31,7 +31,7 @@ export const TourDepartures = ({ tour }: { tour: Tour }) => {
     >
       <ErrorText error={departures.error} />
       <DataList
-        rows={departures.data ?? []}
+        rows={departures.data?.items ?? []}
         rowKey={(row) => row.id}
         columns={DEPARTURE_COLUMNS}
         empty={departures.isPending ? t('Loading…') : t('No departures yet')}

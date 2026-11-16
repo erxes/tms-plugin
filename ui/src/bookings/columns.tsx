@@ -1,4 +1,15 @@
+import {
+  IconBuildingStore,
+  IconCalendarEvent,
+  IconCash,
+  IconCircleCheck,
+  IconCoins,
+  IconMap2,
+  IconTicket,
+  IconUser,
+} from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { column, memberColumn, nameColumn } from '../components/Columns.tsx';
 import { ContactName } from '../components/ContactName.tsx';
 import type { Column } from '../components/DataList.tsx';
 import { RecordLink } from '../components/Panel.tsx';
@@ -15,6 +26,16 @@ const ToPay = ({ row }: { row: BookingListed }) => {
     : money(row.toPay, row.currency);
 };
 
+const customer = (row: BookingListed) => (
+  <ContactName kind="customer" id={row.customerId} name={row.customerName} />
+);
+
+const departure = (row: BookingListed) => `${row.departureCode} · ${day(row.startDate)}`;
+const channel = (row: BookingListed) => row.channelName ?? label(row.channel);
+const status = (row: BookingListed) => <StatusBadge status={row.status} />;
+const total = (row: BookingListed) => money(row.totalAmount, row.currency);
+const toPay = (row: BookingListed) => <ToPay row={row} />;
+
 export const BOOKING_COLUMNS: Column<BookingListed>[] = [
   {
     header: 'Booking',
@@ -24,14 +45,26 @@ export const BOOKING_COLUMNS: Column<BookingListed>[] = [
       </RecordLink>
     ),
   },
-  {
-    header: 'Customer',
-    cell: (row) => <ContactName kind="customer" id={row.customerId} name={row.customerName} />,
-  },
+  { header: 'Customer', cell: customer },
   { header: 'Tour', cell: (row) => row.tourName },
-  { header: 'Departure', cell: (row) => `${row.departureCode} · ${day(row.startDate)}` },
-  { header: 'Channel', cell: (row) => row.channelName ?? label(row.channel) },
-  { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
-  { header: 'Total', cell: (row) => money(row.totalAmount, row.currency) },
-  { header: 'To pay', cell: (row) => <ToPay row={row} /> },
+  { header: 'Departure', cell: departure },
+  { header: 'Channel', cell: channel },
+  { header: 'Status', cell: status },
+  { header: 'Total', cell: total },
+  { header: 'To pay', cell: toPay },
 ];
+
+export const BOOKING_TABLE = [
+  nameColumn<BookingListed>('Booking', IconTicket, BOOKING, (row) => row.number, 140),
+  column('customer', 'Customer', IconUser, customer, 200),
+  column('tour', 'Tour', IconMap2, (row: BookingListed) => row.tourName, 200),
+  column('departure', 'Departure', IconCalendarEvent, departure, 180),
+  column('channel', 'Channel', IconBuildingStore, channel, 140),
+  column('status', 'Status', IconCircleCheck, status, 130),
+  column('total', 'Total', IconCoins, total, 140),
+  column('toPay', 'To pay', IconCash, toPay, 170),
+  memberColumn('createdBy', 'Created by', (row: BookingListed) => row.createdBy),
+];
+
+export const bookingSummary = (row: BookingListed) =>
+  [row.customerName, row.tourName, departure(row), total(row)].filter(Boolean).join(' · ');

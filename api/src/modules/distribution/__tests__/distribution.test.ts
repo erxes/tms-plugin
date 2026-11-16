@@ -242,11 +242,11 @@ describe('sales channels', () => {
       ),
     );
 
-    await expect(outsider.channels.list()).resolves.toEqual([]);
+    await expect(outsider.channels.list({})).resolves.toMatchObject({ items: [] });
     await expect(outsider.channels.get({ id: channel.id })).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
-    await expect(viewer.channels.list()).resolves.toHaveLength(1);
+    expect((await viewer.channels.list({})).items).toHaveLength(1);
     await expect(viewer.channels.create({ name: 'Mine' })).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
