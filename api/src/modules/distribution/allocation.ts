@@ -3,7 +3,9 @@ import type { Tx } from '#/db/client.ts';
 import { channels } from '#/db/schema/catalog.ts';
 import { listings } from '#/db/schema/distribution.ts';
 import { type DepartureRow, type Except, seatCounts } from '../departures/capacity.ts';
-import { conflict, daysUntil, found } from '../shared.ts';
+import { dayIn, daysBetween } from '#/lib/days.ts';
+import { timezoneOf } from '../settings/settings.ts';
+import { conflict, found } from '../shared.ts';
 
 const { orgId, ...channelColumns } = getTableColumns(channels);
 const { orgId: _listingOrg, ...listingFields } = getTableColumns(listings);
@@ -102,7 +104,10 @@ export const assertChannelSells = async (
     });
   }
 
-  if (listing.cutoffDays !== null && daysUntil(departure.startDate) < listing.cutoffDays) {
+  if (
+    listing.cutoffDays !== null &&
+    daysBetween(dayIn(await timezoneOf(tx)), departure.startDate) < listing.cutoffDays
+  ) {
     throw conflict(
       `${channel.name} stops selling ${listing.cutoffDays === 1 ? '1 day' : `${listing.cutoffDays} days`} before a departure starts`,
       { code: 'CHANNEL_CUTOFF' },

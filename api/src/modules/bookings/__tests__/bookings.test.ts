@@ -235,6 +235,7 @@ describe('bookings', () => {
     // 10 days out: the 7-day tier, 50%; nothing was paid yet.
     await expect(client.bookings.cancel({ id: booking.id, reason: 'Ill' })).resolves.toMatchObject({
       status: 'cancelled',
+      refundPercent: 50,
       refundDue: 0,
     });
     await expect(client.bookings.cancel({ id: booking.id, reason: 'Again' })).rejects.toMatchObject(

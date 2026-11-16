@@ -43,6 +43,12 @@ describe('what a booking tells the office', () => {
         .where(eq(bookings.id, booking.id)),
     );
 
+    expect(await listed()).toMatchObject([{ toPay: 0, refundDue: 200_000 }]);
+
+    await withOrg(org, (tx) =>
+      tx.update(bookings).set({ refundPercent: null }).where(eq(bookings.id, booking.id)),
+    );
+
     expect(await listed()).toMatchObject([{ toPay: 0, refundDue: 400_000 }]);
   });
 
