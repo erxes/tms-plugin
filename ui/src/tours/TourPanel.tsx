@@ -83,16 +83,14 @@ const Summary = ({ tour }: { tour: Tour }) => {
 const DuplicateForm = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => {
   const { t } = useTranslation('tms');
   const { open } = useOpenRecord();
-  const after = useAfterChange([orpc.tours.key()], onDone);
 
   const duplicate = useMutation(
-    orpc.tours.duplicate.mutationOptions({
-      ...after,
-      onSuccess: (copy) => {
-        after.onSuccess();
+    orpc.tours.duplicate.mutationOptions(
+      useAfterChange([orpc.tours.key()], (copy: { id: string }) => {
+        onDone();
         open({ contentType: TOUR, contentId: copy.id });
-      },
-    }),
+      }),
+    ),
   );
 
   return (

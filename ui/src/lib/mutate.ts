@@ -53,15 +53,15 @@ export const reasonsOf = (error: { message: string }) => {
 
 /**
  * What every change does after it lands: refetch what it touched, and show
- * the API's message when it is refused.
+ * the API's message when it is refused. `onDone` gets what the API returned.
  */
-export const useAfterChange = (keys: QueryKey[], onDone?: () => void) => {
+export const useAfterChange = <T>(keys: QueryKey[], onDone?: (saved: T) => void) => {
   const queryClient = useQueryClient();
 
   return {
-    onSuccess: () => {
+    onSuccess: (saved: T) => {
       for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
-      onDone?.();
+      onDone?.(saved);
     },
     onError: (error: Error) => {
       toast({ variant: 'destructive', title: reasonsOf(error).join('; ') });

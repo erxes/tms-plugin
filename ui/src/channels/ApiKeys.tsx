@@ -118,16 +118,11 @@ const NewKey = ({
   onCancel: () => void;
 }) => {
   const { t } = useTranslation('tms');
-  const after = useAfterChange([orpc.apiKeys.key()]);
 
   const create = useMutation(
-    orpc.apiKeys.create.mutationOptions({
-      ...after,
-      onSuccess: (made) => {
-        after.onSuccess();
-        onMade(made.key);
-      },
-    }),
+    orpc.apiKeys.create.mutationOptions(
+      useAfterChange([orpc.apiKeys.key()], (made: { key: string }) => onMade(made.key)),
+    ),
   );
 
   const save = (form: FormData) =>

@@ -65,13 +65,11 @@ const MoveForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () => v
 
 const CancelForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () => void }) => {
   const { t } = useTranslation('tms');
-  const after = useAfterChange(keys, onDone);
 
   const cancel = useMutation(
-    orpc.bookings.cancel.mutationOptions({
-      ...after,
-      onSuccess: (cancelled) => {
-        after.onSuccess();
+    orpc.bookings.cancel.mutationOptions(
+      useAfterChange(keys, (cancelled: { refundDue: number; currency: string }) => {
+        onDone();
 
         if (cancelled.refundDue > 0)
           toast({
@@ -79,8 +77,8 @@ const CancelForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () =>
               amount: money(cancelled.refundDue, cancelled.currency),
             }),
           });
-      },
-    }),
+      }),
+    ),
   );
 
   return (

@@ -113,17 +113,14 @@ const ContactFields = () => {
 export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const [rows, setRows] = useState([0]);
-  const after = useAfterChange([orpc.bookings.key(), orpc.departures.key()]);
   const departureId = typeof defaults.departureId === 'string' ? defaults.departureId : undefined;
 
   const create = useMutation(
-    orpc.bookings.create.mutationOptions({
-      ...after,
-      onSuccess: (booking) => {
-        after.onSuccess();
-        onCreated(booking.id);
-      },
-    }),
+    orpc.bookings.create.mutationOptions(
+      useAfterChange([orpc.bookings.key(), orpc.departures.key()], (booking: { id: string }) =>
+        onCreated(booking.id),
+      ),
+    ),
   );
 
   const save = (form: FormData) =>

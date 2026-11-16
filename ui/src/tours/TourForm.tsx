@@ -146,16 +146,11 @@ export const TourEdit = ({ tour }: { tour: Tour }) => {
 export const TourNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const settings = useQuery(orpc.settings.get.queryOptions());
-  const after = useAfterChange([orpc.tours.key()]);
 
   const create = useMutation(
-    orpc.tours.create.mutationOptions({
-      ...after,
-      onSuccess: (saved) => {
-        after.onSuccess();
-        onCreated(saved.id);
-      },
-    }),
+    orpc.tours.create.mutationOptions(
+      useAfterChange([orpc.tours.key()], (saved: { id: string }) => onCreated(saved.id)),
+    ),
   );
 
   return (

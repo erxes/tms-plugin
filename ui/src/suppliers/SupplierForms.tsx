@@ -79,16 +79,11 @@ const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
 export const SupplierNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const [company, setCompany] = useState<CompanyChoice | null>(null);
-  const after = useAfterChange([orpc.suppliers.key()]);
 
   const create = useMutation(
-    orpc.suppliers.create.mutationOptions({
-      ...after,
-      onSuccess: (saved) => {
-        after.onSuccess();
-        onCreated(saved.id);
-      },
-    }),
+    orpc.suppliers.create.mutationOptions(
+      useAfterChange([orpc.suppliers.key()], (saved: { id: string }) => onCreated(saved.id)),
+    ),
   );
 
   const save = (form: FormData) =>

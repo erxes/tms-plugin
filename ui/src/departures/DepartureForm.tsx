@@ -117,7 +117,6 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
   const { t } = useTranslation('tms');
   const given = typeof defaults.tourId === 'string' ? defaults.tourId : '';
   const [tourId, setTourId] = useState(given);
-  const after = useAfterChange([orpc.departures.key()]);
 
   const tour = useQuery({
     ...orpc.tours.get.queryOptions({ input: { id: tourId } }),
@@ -125,13 +124,9 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
   });
 
   const create = useMutation(
-    orpc.departures.create.mutationOptions({
-      ...after,
-      onSuccess: (saved) => {
-        after.onSuccess();
-        onCreated(saved.id);
-      },
-    }),
+    orpc.departures.create.mutationOptions(
+      useAfterChange([orpc.departures.key()], (saved: { id: string }) => onCreated(saved.id)),
+    ),
   );
 
   const save = (form: FormData) =>

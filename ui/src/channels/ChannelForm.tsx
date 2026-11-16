@@ -43,16 +43,11 @@ const ChannelFields = ({ channel }: { channel?: Channel }) => {
 
 export const ChannelNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
-  const after = useAfterChange([orpc.channels.key()]);
 
   const create = useMutation(
-    orpc.channels.create.mutationOptions({
-      ...after,
-      onSuccess: (saved) => {
-        after.onSuccess();
-        onCreated(saved.id);
-      },
-    }),
+    orpc.channels.create.mutationOptions(
+      useAfterChange([orpc.channels.key()], (saved: { id: string }) => onCreated(saved.id)),
+    ),
   );
 
   return (

@@ -89,17 +89,12 @@ const ResourceFields = ({ resource, currency }: { resource?: Resource; currency?
 
 export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
-  const after = useAfterChange([orpc.resources.key()]);
   const currency = useQuery(orpc.settings.get.queryOptions()).data?.defaultCurrency ?? undefined;
 
   const create = useMutation(
-    orpc.resources.create.mutationOptions({
-      ...after,
-      onSuccess: (saved) => {
-        after.onSuccess();
-        onCreated(saved.id);
-      },
-    }),
+    orpc.resources.create.mutationOptions(
+      useAfterChange([orpc.resources.key()], (saved: { id: string }) => onCreated(saved.id)),
+    ),
   );
 
   return (
