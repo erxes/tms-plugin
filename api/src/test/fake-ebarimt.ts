@@ -1,0 +1,126 @@
+import { randomUUID } from 'node:crypto';
+import type { EbarimtReceipt, Invoice, TaxBuyer } from '@erxes/core-contract';
+import { ORPCError } from '@orpc/server';
+import { now } from './fake-rows.ts';
+
+/** Core's eBarimt for one organisation: its receipts, and the companies the tax office knows. */
+interface FakeEbarimt {
+  on: boolean;
+  receipts: EbarimtReceipt[];
+  companies: Map<string, string>;
+}
+
+const states = new Map<string, FakeEbarimt>();
+
+export const ebarimtState = (orgId: string) => {
+  let state = states.get(orgId);
+
+  if (!state) {
+    state = { on: true, receipts: [], companies: new Map() };
+    states.set(orgId, state);
+  }
+
+  return state;
+};
+
+/** A company the tax office knows by its registration number. */
+export const addTaxCompany = (orgId: string, companyNo: string, name: string) => {
+  ebarimtState(orgId).companies.set(companyNo, name);
+};
+
+export const setEbarimtOn = (orgId: string, on: boolean) => {
+  ebarimtState(orgId).on = on;
+};
+
+const buyerOf = (state: FakeEbarimt, buyer: TaxBuyer | null) => {
+  const tin = buyer?.companyNo ? `${buyer.companyNo}000` : null;
+
+  return {
+    buyerType: buyer?.companyNo ? ('B2B_RECEIPT' as const) : ('B2C_RECEIPT' as const),
+    customerTin: tin,
+    customerName: buyer?.companyNo ? (state.companies.get(buyer.companyNo) ?? null) : null,
+    consumerNo: buyer?.consumerNo ?? null,
+  };
+};
+
+/** What core does when a paid invoice of an eBarimt plugin gets a receipt. */
+export const putReceipt = (
+  state: FakeEbarimt,
+  invoice: Invoice,
+  fields: Partial<EbarimtReceipt> = {},
+) => {
+  const receipt: EbarimtReceipt = {
+    id: randomUUID(),
+    invoiceId: invoice.id,
+    kind: 'put',
+    status: 'success',
+    previousId: null,
+    ...buyerOf(state, invoice.taxBuyer),
+    totalAmount: invoice.paidAmount ?? invoice.amount,
+    totalVat: Math.round((invoice.paidAmount ?? invoice.amount) / 11),
+    totalCityTax: 0,
+    billId: `bill-${randomUUID().slice(0, 8)}`,
+    billDate: now(),
+    lottery: 'AB 12345678',
+    qrData: 'qr',
+    error: null,
+    inactiveAt: null,
+    createdAt: now(),
+    updatedAt: now(),
+    source: invoice.source,
+    referenceType: invoice.referenceType,
+    referenceId: invoice.referenceId,
+    currency: invoice.currency,
+    ...fields,
+  };
+
+  state.receipts.unshift(receipt);
+
+  return receipt;
+};
+
+const coreError = (code: string, status: number) => new ORPCError(code, { status });
+
+interface ReceiptQuery {
+  invoiceId?: string;
+  referenceId?: string;
+  limit?: number;
+}
+
+export const ebarimtOf = (state: FakeEbarimt, invoices: Invoice[]) => ({
+  receipts: async ({ invoiceId, referenceId, limit = 30 }: ReceiptQuery) => {
+    const rows = state.receipts
+      .filter((receipt) => !invoiceId || receipt.invoiceId === invoiceId)
+      .filter((receipt) => !referenceId || receipt.referenceId === referenceId);
+
+    return {
+      data: rows.slice(0, limit),
+      pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null },
+      totalCount: rows.length,
+    };
+  },
+  setBuyer: async ({ invoiceId, taxBuyer }: { invoiceId: string; taxBuyer: TaxBuyer }) => {
+    if (!state.on) throw coreError('EBARIMT_NOT_SET_UP', 409);
+
+    const invoice = invoices.find((row) => row.id === invoiceId);
+
+    if (!invoice) throw coreError('NOT_FOUND', 404);
+
+    if (taxBuyer.companyNo && !state.companies.has(taxBuyer.companyNo)) {
+      throw coreError('COMPANY_NOT_FOUND', 404);
+    }
+
+    invoice.taxBuyer = taxBuyer;
+
+    const issued = state.receipts.find(
+      (receipt) => receipt.invoiceId === invoiceId && receipt.kind === 'put' && !receipt.inactiveAt,
+    );
+
+    if (issued) {
+      issued.inactiveAt = now();
+      putReceipt(state, invoice, { previousId: issued.id });
+    }
+
+    return { ok: true as const };
+  },
+});

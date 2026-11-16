@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { Company, Customer, Invoice, InvoiceLineInput, Product } from '@erxes/core-contract';
+import type { Company, Customer, Product } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
+import { ebarimtOf, ebarimtState } from './fake-ebarimt.ts';
+import { coreInvoices, paymentsOf } from './fake-payments.ts';
 import { type FakeField, fieldsOf } from './fake-fields.ts';
 import { blankCompany, blankCustomer, blankProduct, later, now } from './fake-rows.ts';
 
@@ -10,7 +12,6 @@ interface OrgData {
   customers: Map<string, Customer>;
   products: Map<string, Product>;
   companies: Map<string, Company>;
-  invoices: Invoice[];
   fields: Map<string, FakeField>;
   down: Set<Area>;
 }
@@ -25,7 +26,6 @@ const dataOf = (orgId: string) => {
       customers: new Map(),
       products: new Map(),
       companies: new Map(),
-      invoices: [],
       fields: new Map(),
       down: new Set(),
     };
@@ -225,60 +225,7 @@ const companies = (data: OrgData) => {
   };
 };
 
-interface NewInvoice {
-  amount: number;
-  currency?: string;
-  description: string;
-  referenceType: string;
-  referenceId: string;
-  metadata?: Record<string, unknown>;
-  lines?: InvoiceLineInput[];
-}
-
-const payments = (data: OrgData) => ({
-  createInvoice: async (input: NewInvoice) => {
-    const lines = (input.lines ?? []).map((line) => ({
-      productId: line.productId ?? null,
-      name: line.name ?? '',
-      quantity: line.quantity,
-      unitPrice: line.unitPrice,
-      amount: Math.round(line.quantity * line.unitPrice),
-      plugin: line.plugin ?? null,
-    }));
-
-    if (lines.length && lines.reduce((sum, line) => sum + line.amount, 0) !== input.amount) {
-      throw new ORPCError('LINES_MISMATCH', { status: 400 });
-    }
-
-    const invoice: Invoice = {
-      id: randomUUID(),
-      gatewayId: 'gateway',
-      source: 'tms',
-      referenceType: input.referenceType,
-      referenceId: input.referenceId,
-      amount: input.amount,
-      currency: input.currency ?? 'MNT',
-      description: input.description,
-      status: 'pending',
-      payment: { qrText: null, qrImage: null, shortUrl: null, links: [] },
-      metadata: input.metadata ?? {},
-      lines,
-      paidAmount: null,
-      refundedAmount: 0,
-      expiresAt: later(),
-      paidAt: null,
-      createdAt: now(),
-      gatewayKind: 'test',
-      refundable: { amount: 0, gateway: 'none' },
-    };
-
-    data.invoices.push(invoice);
-
-    return invoice;
-  },
-});
-
-/** Core's customers, products, companies and invoices in memory, per organisation: what the plugin reaches through `core.forOrg(orgId)`. */
+/** Core's customers, products, companies, invoices and receipts in memory, per organisation: what the plugin reaches through `core.forOrg(orgId)`. */
 export const fakeCore = {
   forOrg: (orgId: string) => {
     const data = dataOf(orgId);
@@ -287,7 +234,8 @@ export const fakeCore = {
       customers: customers(data),
       products: products(data),
       companies: companies(data),
-      payments: payments(data),
+      payments: paymentsOf(orgId),
+      ebarimt: ebarimtOf(ebarimtState(orgId), coreInvoices(orgId)),
       fields: fieldsOf(data.fields),
     };
   },
@@ -358,8 +306,6 @@ export const removeCompany = (orgId: string, id: string) => {
 };
 
 export const coreCompanies = (orgId: string) => [...dataOf(orgId).companies.values()];
-
-export const coreInvoices = (orgId: string) => dataOf(orgId).invoices;
 
 export const addField = (orgId: string, field: Omit<FakeField, 'id'>) => {
   const added = { ...field, id: randomUUID() };

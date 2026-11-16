@@ -32,13 +32,18 @@ export const writes = (action: Permission) => base.use(inOrg(action, true));
 /** Any signed-in member, with no transaction: for what the member may do. */
 export const signedIn = base;
 
+const outsideTx = (action: Permission, change: boolean) =>
+  base.use(({ context: { member }, next }) => {
+    allowed(member, action, change);
+
+    return next();
+  });
+
+/** A read from core: no transaction is open, and read-only organisations may still read. */
+export const readsCore = (action: Permission) => outsideTx(action, false);
+
 /**
  * A change that calls core: no transaction is open, so the handler runs its
  * own `withOrg` steps around the core call and a failed call rolls nothing back.
  */
-export const callsCore = (action: Permission) =>
-  base.use(({ context: { member }, next }) => {
-    allowed(member, action, true);
-
-    return next();
-  });
+export const callsCore = (action: Permission) => outsideTx(action, true);

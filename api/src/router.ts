@@ -7,6 +7,7 @@ import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
 import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { reinstateProcedures } from '#/modules/bookings/reinstate.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
+import { receiptProcedures } from '#/modules/bookings/receipts.ts';
 import { costProcedures } from '#/modules/costing/costs.ts';
 import { travelProcedures } from '#/modules/customers/travel.ts';
 import type { DEPARTURE_FILTER, DEPARTURE_SORTABLE } from '#/modules/departures/departures.ts';
@@ -48,6 +49,7 @@ export const router = {
   passengers: passengerProcedures,
   customers: travelProcedures,
   payments: paymentProcedures,
+  receipts: receiptProcedures,
   operations: operationProcedures,
   tasks: taskProcedures,
   resources: resourceProcedures,

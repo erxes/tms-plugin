@@ -97,6 +97,15 @@ unless the code is another tour's. An invoice for a booking has one line for
 the tour's product. Prices stay in TMS. The `core.link` job gives older tours
 a product.
 
+Core issues the eBarimt tax receipt for a paid invoice when the organisation
+has eBarimt on for TMS, from that line and the invoice's `taxBuyer`. A payment
+request names the buyer: a person by default, a person by their 8-digit
+eBarimt number, or a company by its registration number. A booking's customer
+is always a person, so TMS sends no company unless the member types one.
+`receipts.list` shows the booking's receipts and `receipts.setBuyer` changes
+who a paid payment's receipt is for. Refunds through core return or replace
+the receipt.
+
 ## Suppliers
 
 Each supplier is a core company (`tms_suppliers.company_id`, one supplier per

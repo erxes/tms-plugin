@@ -1,0 +1,96 @@
+import { EbarimtReceipt } from '@erxes/core-contract';
+import { ORPCError } from '@orpc/server';
+import { eq, getTableColumns } from 'drizzle-orm';
+import { z } from 'zod';
+import { core, PERMISSIONS } from '#/core.ts';
+import { withOrg } from '#/db/client.ts';
+import { bookings, payments } from '#/db/schema/bookings.ts';
+import { callsCore, readsCore } from '#/orpc.ts';
+import { conflict, found, Id } from '../shared.ts';
+import { BuyerFields, ONE_BUYER, oneBuyer, taxBuyerOf } from './buyer.ts';
+import { INVOICE_REFERENCE } from './payments.ts';
+
+// Core issues eBarimt tax receipts for paid invoices, when the organisation
+// has turned eBarimt on for TMS. TMS says who a receipt is for and shows
+// what core issued; it computes no taxes.
+
+const Receipt = EbarimtReceipt.omit({
+  source: true,
+  referenceType: true,
+  referenceId: true,
+  inactiveAt: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({ inactiveAt: z.iso.datetime().nullable(), createdAt: z.iso.datetime() });
+
+const CoreError = z.object({
+  code: z.enum(['COMPANY_NOT_FOUND', 'TAX_OFFICE_UNAVAILABLE', 'EBARIMT_NOT_SET_UP']),
+});
+
+/** Core's eBarimt errors, in words a member can act on. */
+const MESSAGES: Record<z.infer<typeof CoreError>['code'], [string, string]> = {
+  COMPANY_NOT_FOUND: ['NOT_FOUND', 'The tax office has no company with this number'],
+  TAX_OFFICE_UNAVAILABLE: [
+    'SERVICE_UNAVAILABLE',
+    'The tax office is not answering; try again soon',
+  ],
+  EBARIMT_NOT_SET_UP: ['CONFLICT', 'eBarimt is not set up in erxes settings'],
+};
+
+const explained = (error: unknown): never => {
+  const parsed = error instanceof ORPCError ? CoreError.safeParse(error) : undefined;
+
+  if (!parsed?.success) throw error;
+
+  const [code, message] = MESSAGES[parsed.data.code];
+
+  throw new ORPCError(code, { message, cause: error });
+};
+
+/** The booking's tax receipts, newest first: issued, returned and replaced ones. */
+const list = readsCore(PERMISSIONS.bookingView)
+  .input(z.object({ bookingId: Id }))
+  .output(z.array(Receipt))
+  .handler(async ({ input, context: { member } }) => {
+    await withOrg(member.orgId, async (tx) =>
+      found(
+        (
+          await tx
+            .select({ id: bookings.id })
+            .from(bookings)
+            .where(eq(bookings.id, input.bookingId))
+        )[0],
+        'No such booking',
+      ),
+    );
+
+    const page = await core
+      .forOrg(member.orgId)
+      .ebarimt.receipts({ referenceId: input.bookingId, limit: 100 });
+
+    return page.data.filter((receipt) => receipt.referenceType === INVOICE_REFERENCE);
+  });
+
+const { orgId, ...paymentColumns } = getTableColumns(payments);
+
+/** Changes who a paid payment's receipt is for; core replaces an issued one. */
+const setBuyer = callsCore(PERMISSIONS.paymentManage)
+  .input(z.object({ paymentId: Id, ...BuyerFields.shape }).refine(oneBuyer, ONE_BUYER))
+  .output(z.object({ ok: z.literal(true) }))
+  .handler(async ({ input, context: { member } }) => {
+    const payment = await withOrg(member.orgId, async (tx) =>
+      found(
+        (await tx.select(paymentColumns).from(payments).where(eq(payments.id, input.paymentId)))[0],
+        'No such payment',
+      ),
+    );
+
+    if (payment.status !== 'paid') throw conflict('Only a paid payment has a receipt');
+
+    return core
+      .forOrg(member.orgId)
+      .ebarimt.setBuyer({ invoiceId: payment.invoiceId, taxBuyer: taxBuyerOf(input) ?? {} })
+      .catch(explained);
+  });
+
+export const receiptProcedures = { list, setBuyer };

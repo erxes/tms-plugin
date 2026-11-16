@@ -9,6 +9,7 @@ import { bookings, payments } from '#/db/schema/bookings.ts';
 import { tours } from '#/db/schema/catalog.ts';
 import { callsCore } from '#/orpc.ts';
 import { conflict, found, Id, Money } from '../shared.ts';
+import { BuyerFields, ONE_BUYER, oneBuyer, taxBuyerOf } from './buyer.ts';
 import { lockBooking } from './model.ts';
 
 // Core owns the money: invoices, gateways and refunds. TMS keeps which
@@ -120,18 +121,21 @@ export const syncInvoice = async (
     return payment;
   });
 
-/** An invoice through core for what is left to pay, or for `amount`. */
+/** An invoice through core for what is left to pay, or for `amount`; its tax receipt is for the company or person named, a person by default. */
 const request = callsCore(PERMISSIONS.paymentManage)
   .input(
-    z.object({
-      bookingId: Id,
-      amount: Money.min(1).optional(),
-      expiresInMinutes: z
-        .int()
-        .min(1)
-        .max(60 * 24 * 7)
-        .optional(),
-    }),
+    z
+      .object({
+        bookingId: Id,
+        amount: Money.min(1).optional(),
+        expiresInMinutes: z
+          .int()
+          .min(1)
+          .max(60 * 24 * 7)
+          .optional(),
+        ...BuyerFields.shape,
+      })
+      .refine(oneBuyer, ONE_BUYER),
   )
   .output(PaymentRequest)
   .handler(async ({ input, context: { member } }) => {
@@ -151,6 +155,7 @@ const request = callsCore(PERMISSIONS.paymentManage)
       metadata: { bookingId: booking.id, number: booking.number },
       expiresInMinutes: input.expiresInMinutes,
       lines: linesOf(tour, booking.number, amount),
+      taxBuyer: taxBuyerOf(input),
     });
 
     const payment = await withOrg(member.orgId, async (tx) => {

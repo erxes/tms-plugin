@@ -2,13 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { tours } from '#/db/schema/catalog.ts';
 import { deliver, runLinkJob, serveApi } from '#/test/core-http.ts';
-import {
-  addProduct,
-  coreInvoices,
-  coreProducts,
-  editProduct,
-  setCoreDown,
-} from '#/test/fake-core.ts';
+import { addProduct, coreProducts, editProduct, setCoreDown } from '#/test/fake-core.ts';
+import { coreInvoices } from '#/test/fake-payments.ts';
 import { clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
 
 serveApi();

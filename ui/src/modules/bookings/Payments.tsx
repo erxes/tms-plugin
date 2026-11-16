@@ -13,12 +13,14 @@ import { text } from '~/lib/form.ts';
 import { dateTime, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { Receipts } from './Receipts.tsx';
+import { BuyerFields, BuyerForm, buyerOf } from './TaxBuyer.tsx';
 
 type Payment = BookingDetail['payments'][number];
 
 type Link = Outputs['payments']['request'];
 
-const keys = [orpc.bookings.key()];
+const keys = [orpc.bookings.key(), orpc.receipts.key()];
 
 /** Where the customer pays: the QR code, the short link and each provider's link. */
 const PayLink = ({ link }: { link: Link }) => {
@@ -81,6 +83,7 @@ const RequestForm = ({
             request.mutate({
               bookingId: booking.id,
               amount: fromAmountInput(text(form, 'amount'), booking.currency) || undefined,
+              ...buyerOf(form),
             })
           }
           error={request.error}
@@ -99,13 +102,19 @@ const RequestForm = ({
             min={0}
             defaultValue={toAmountInput(due, booking.currency)}
           />
+          <BuyerFields />
         </SaveForm>
       )}
     </PanelSection>
   );
 };
 
-const PaymentButtons = ({ payment, onRefund }: { payment: Payment; onRefund: () => void }) => {
+interface PaymentActions {
+  onRefund: (payment: Payment) => void;
+  onBuyer: (payment: Payment) => void;
+}
+
+const PaymentButtons = ({ payment, onRefund, onBuyer }: PaymentActions & { payment: Payment }) => {
   const { t } = useTranslation('tms');
   const refresh = useMutation(orpc.payments.refresh.mutationOptions(useAfterChange(keys)));
 
@@ -122,9 +131,14 @@ const PaymentButtons = ({ payment, onRefund }: { payment: Payment; onRefund: () 
         </Button>
       )}
       {payment.status === 'paid' && (
-        <Button size="sm" variant="outline" onClick={onRefund}>
-          {t('Refund')}
-        </Button>
+        <>
+          <Button size="sm" variant="ghost" onClick={() => onBuyer(payment)}>
+            {t('Receipt buyer')}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => onRefund(payment)}>
+            {t('Refund')}
+          </Button>
+        </>
       )}
     </div>
   );
@@ -138,9 +152,9 @@ const columnsOf = (currency: string): Column<Payment>[] => [
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
 ];
 
-const actionsColumn = (onRefund: (row: Payment) => void): Column<Payment> => ({
+const actionsColumn = (actions: PaymentActions): Column<Payment> => ({
   header: 'Actions',
-  cell: (row) => <PaymentButtons payment={row} onRefund={() => onRefund(row)} />,
+  cell: (row) => <PaymentButtons payment={row} {...actions} />,
 });
 
 /** Payments run on core invoices; core reports when one is paid. */
@@ -149,6 +163,7 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
   const { can } = useAccess();
   const [requesting, setRequesting] = useState(false);
   const [refunding, setRefunding] = useState<Payment | null>(null);
+  const [buyerOfPayment, setBuyerOfPayment] = useState<Payment | null>(null);
 
   const refund = useMutation(
     orpc.payments.refund.mutationOptions(useAfterChange(keys, () => setRefunding(null))),
@@ -159,6 +174,16 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
 
   if (requesting) {
     return <RequestForm booking={booking} due={due} onClose={() => setRequesting(false)} />;
+  }
+
+  if (buyerOfPayment) {
+    return (
+      <BuyerForm
+        paymentId={buyerOfPayment.id}
+        bookingId={booking.id}
+        onClose={() => setBuyerOfPayment(null)}
+      />
+    );
   }
 
   if (refunding) {
@@ -178,22 +203,29 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
   }
 
   return (
-    <Section
-      title={t('Payments')}
-      actions={
-        manage && due > 0 && <Button onClick={() => setRequesting(true)}>{t('Ask to pay')}</Button>
-      }
-    >
-      <DataList
-        rows={booking.payments}
-        rowKey={(row) => row.id}
-        columns={
-          manage
-            ? [...columnsOf(booking.currency), actionsColumn(setRefunding)]
-            : columnsOf(booking.currency)
+    <>
+      <Section
+        title={t('Payments')}
+        actions={
+          manage &&
+          due > 0 && <Button onClick={() => setRequesting(true)}>{t('Ask to pay')}</Button>
         }
-        empty={t('No payments yet')}
-      />
-    </Section>
+      >
+        <DataList
+          rows={booking.payments}
+          rowKey={(row) => row.id}
+          columns={
+            manage
+              ? [
+                  ...columnsOf(booking.currency),
+                  actionsColumn({ onRefund: setRefunding, onBuyer: setBuyerOfPayment }),
+                ]
+              : columnsOf(booking.currency)
+          }
+          empty={t('No payments yet')}
+        />
+      </Section>
+      <Receipts bookingId={booking.id} />
+    </>
   );
 };
