@@ -17,6 +17,7 @@ import {
 import { callsCore, reads, writes } from '#/orpc.ts';
 import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
 import {
+  assertMay,
   conflict,
   Currency,
   found,
@@ -35,7 +36,10 @@ const { orgId, syncedAt, ...columns } = getTableColumns(suppliers);
 const { orgId: _serviceOrg, ...serviceColumns } = getTableColumns(supplierServices);
 
 const Supplier = createSelectSchema(suppliers).omit({ orgId: true, syncedAt: true });
-const Service = createSelectSchema(supplierServices).omit({ orgId: true });
+
+const Service = createSelectSchema(supplierServices)
+  .omit({ orgId: true })
+  .extend({ unitCost: Money.nullable() });
 
 const Fields = z.object({
   type: Short.optional(),
@@ -91,6 +95,16 @@ const assertNotSupplier = (orgOf: string, choice: CompanyChoice) =>
   });
 
 type SupplierRow = z.infer<typeof Supplier>;
+
+type ServiceRow = Omit<typeof supplierServices.$inferSelect, 'orgId'>;
+
+const CONTRACT = PERMISSIONS.supplierContract;
+
+const shown = (member: PluginMember) => (supplier: SupplierRow) =>
+  member.can(CONTRACT) ? supplier : { ...supplier, contractReference: '', paymentTerms: '' };
+
+const shownService = (member: PluginMember) => (service: ServiceRow) =>
+  member.can(CONTRACT) ? service : { ...service, unitCost: null };
 
 const STATUS_WORDS = {
   pending: 'Sent back for approval:',
@@ -158,19 +172,21 @@ const list = reads(PERMISSIONS.view)
       .orderBy(...page.orderBy)
       .limit(input.limit + 1);
 
-    return pageOf(rows, input.limit);
+    return pageOf(rows.map(shown(member)), input.limit);
   });
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
   .output(Supplier.extend({ services: z.array(Service) }))
-  .handler(async ({ input, context: { tx } }) => ({
-    ...(await loadSupplier(tx, input.id)),
-    services: await tx
-      .select(serviceColumns)
-      .from(supplierServices)
-      .where(eq(supplierServices.supplierId, input.id))
-      .orderBy(asc(supplierServices.name)),
+  .handler(async ({ input, context: { tx, member } }) => ({
+    ...shown(member)(await loadSupplier(tx, input.id)),
+    services: (
+      await tx
+        .select(serviceColumns)
+        .from(supplierServices)
+        .where(eq(supplierServices.supplierId, input.id))
+        .orderBy(asc(supplierServices.name))
+    ).map(shownService(member)),
   }));
 
 /** New suppliers wait for approval. */
@@ -179,6 +195,8 @@ const create = callsCore(PERMISSIONS.supplierManage)
   .output(Supplier)
   .handler(async ({ input: { companyId, name, email, phone, ...own }, context: { member } }) => {
     const choice = { companyId, name, email, phone };
+
+    assertMay(member, CONTRACT, Boolean(own.contractReference || own.paymentTerms), 'a contract');
 
     await assertNotSupplier(member.orgId, choice);
 
@@ -195,7 +213,7 @@ const create = callsCore(PERMISSIONS.supplierManage)
 
       await announce(tx, member, saved, 'tms.supplier.created', `Added supplier ${saved.name}`);
 
-      return saved;
+      return shown(member)(saved);
     });
   });
 
@@ -203,6 +221,13 @@ const update = writes(PERMISSIONS.supplierManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(Supplier)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+    assertMay(
+      member,
+      CONTRACT,
+      fields.contractReference !== undefined || fields.paymentTerms !== undefined,
+      'a contract',
+    );
+
     const before = await loadSupplier(tx, id);
 
     const [supplier] = await tx
@@ -224,7 +249,7 @@ const update = writes(PERMISSIONS.supplierManage)
       );
     }
 
-    return saved;
+    return shown(member)(saved);
   });
 
 const setStatus = writes(PERMISSIONS.supplierApprove)
@@ -255,13 +280,14 @@ const setStatus = writes(PERMISSIONS.supplierApprove)
       `${STATUS_WORDS[saved.status]} ${saved.name}`,
     );
 
-    return saved;
+    return shown(member)(saved);
   });
 
 const addService = writes(PERMISSIONS.supplierManage)
   .input(ServiceFields.extend({ supplierId: Id }))
   .output(Service)
   .handler(async ({ input, context: { tx, member } }) => {
+    assertMay(member, CONTRACT, true, 'a service rate');
     found(
       (
         await tx
@@ -284,14 +310,16 @@ const addService = writes(PERMISSIONS.supplierManage)
 const updateService = writes(PERMISSIONS.supplierManage)
   .input(ServiceFields.partial().extend({ id: Id }))
   .output(Service)
-  .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
+  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+    assertMay(member, CONTRACT, fields.unitCost !== undefined, 'a service rate');
+
     const [service] = await tx
       .update(supplierServices)
       .set(fields)
       .where(eq(supplierServices.id, id))
       .returning(serviceColumns);
 
-    return found(service, 'No such service');
+    return shownService(member)(found(service, 'No such service'));
   });
 
 export const supplierProcedures = {

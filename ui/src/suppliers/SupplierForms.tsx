@@ -32,6 +32,7 @@ const fieldsOf = (form: FormData) => ({
 
 const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
   const { t } = useTranslation('tms');
+  const contracts = useAccess().can('tms.supplier.contract');
 
   return (
     <>
@@ -52,16 +53,20 @@ const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
         name="currency"
         defaultValue={supplier?.currency ?? ''}
       />
-      <FormInput
-        label={t('Contract')}
-        name="contractReference"
-        defaultValue={supplier?.contractReference}
-      />
-      <FormInput
-        label={t('Payment terms')}
-        name="paymentTerms"
-        defaultValue={supplier?.paymentTerms}
-      />
+      {contracts && (
+        <>
+          <FormInput
+            label={t('Contract')}
+            name="contractReference"
+            defaultValue={supplier?.contractReference}
+          />
+          <FormInput
+            label={t('Payment terms')}
+            name="paymentTerms"
+            defaultValue={supplier?.paymentTerms}
+          />
+        </>
+      )}
       <FormInput
         label={t('Rating (1–5)')}
         name="rating"
@@ -141,7 +146,8 @@ const SERVICE_COLUMNS: Column<Service>[] = [
   { header: 'Category', cell: (row) => label(row.category) },
   {
     header: 'Rate',
-    cell: (row) => `${money(row.unitCost, row.currency)} ${label(row.unit).toLowerCase()}`,
+    cell: (row) =>
+      `${row.unitCost === null ? '•••' : money(row.unitCost, row.currency)} ${label(row.unit).toLowerCase()}`,
   },
   { header: 'Status', cell: (row) => <StatusBadge status={row.active ? 'active' : 'inactive'} /> },
 ];
@@ -219,7 +225,8 @@ export const Services = ({ supplier }: { supplier: Supplier }) => {
     <Section
       title={t('Services')}
       actions={
-        manage && (
+        manage &&
+        can('tms.supplier.contract') && (
           <Button variant="outline" onClick={() => setAdding(true)}>
             <IconPlus />
             {t('Add service')}

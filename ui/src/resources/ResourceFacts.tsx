@@ -131,14 +131,18 @@ export const ResourceDetails = ({ resource }: { resource: Resource }) => {
           value={resource.languages}
           onSave={(languages) => save({ languages })}
         />
-        <EditNumber
-          label="Day rate"
-          icon={IconCoins}
-          scope={`${scope}.costRate`}
-          value={resource.costRate === null ? null : toMajor(resource.costRate, unit)}
-          format={(rate) => money(toMinor(String(rate), unit), unit)}
-          onSave={(rate) => save({ costRate: rate === null ? null : toMinor(String(rate), unit) })}
-        />
+        {can('tms.cost.view') && (
+          <EditNumber
+            label="Day rate"
+            icon={IconCoins}
+            scope={`${scope}.costRate`}
+            value={resource.costRate === null ? null : toMajor(resource.costRate, unit)}
+            format={(rate) => money(toMinor(String(rate), unit), unit)}
+            onSave={(rate) =>
+              save({ costRate: rate === null ? null : toMinor(String(rate), unit) })
+            }
+          />
+        )}
         <EditText
           label="Currency"
           icon={IconCoins}

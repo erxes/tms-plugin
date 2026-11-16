@@ -16,6 +16,7 @@ import {
 import { reads, writes } from '#/orpc.ts';
 import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
 import {
+  assertMay,
   conflict,
   Currency,
   found,
@@ -70,6 +71,11 @@ const checked = <T extends Checked>(resource: T) => {
   return resource;
 };
 
+type ResourceRow = z.infer<typeof Resource>;
+
+const shown = (member: PluginMember) => (resource: ResourceRow) =>
+  member.can(PERMISSIONS.costView) ? resource : { ...resource, costRate: null };
+
 const memberTaken = (userId: string | null | undefined) => (error: unknown) => {
   if (uniqueViolation(error) === RESOURCE_MEMBER_INDEX) {
     throw conflict('This team member is already another resource', { userId });
@@ -121,7 +127,7 @@ const list = reads(PERMISSIONS.view)
       .orderBy(...page.orderBy)
       .limit(input.limit + 1);
 
-    return pageOf(rows, input.limit);
+    return pageOf(rows.map(shown(member)), input.limit);
   });
 
 const loadResource = async (tx: Tx, id: string) =>
@@ -133,9 +139,9 @@ const loadResource = async (tx: Tx, id: string) =>
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
   .output(Resource)
-  .handler(async ({ input, context: { tx } }) => loadResource(tx, input.id));
-
-type ResourceRow = z.infer<typeof Resource>;
+  .handler(async ({ input, context: { tx, member } }) =>
+    shown(member)(await loadResource(tx, input.id)),
+  );
 
 const announce = (tx: Tx, member: PluginMember, resource: ResourceRow, changed?: string[]) =>
   publishEvent(tx, {
@@ -152,6 +158,8 @@ const create = writes(PERMISSIONS.resourceManage)
   .input(Fields)
   .output(Resource)
   .handler(async ({ input, context: { tx, member } }) => {
+    assertMay(member, PERMISSIONS.costView, input.costRate != null, 'a day rate');
+
     const [saved] = await tx
       .insert(resources)
       .values({ ...input, orgId: member.orgId })
@@ -162,13 +170,15 @@ const create = writes(PERMISSIONS.resourceManage)
 
     await announce(tx, member, resource);
 
-    return resource;
+    return shown(member)(resource);
   });
 
 const update = writes(PERMISSIONS.resourceManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(Resource)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+    assertMay(member, PERMISSIONS.costView, fields.costRate !== undefined, 'a day rate');
+
     const before = await loadResource(tx, id);
 
     const [saved] = await tx
@@ -183,7 +193,7 @@ const update = writes(PERMISSIONS.resourceManage)
 
     if (changed.length) await announce(tx, member, resource, changed);
 
-    return resource;
+    return shown(member)(resource);
   });
 
 export const resourceProcedures = { list, get, create, update };
