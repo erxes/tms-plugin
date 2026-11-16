@@ -1,29 +1,42 @@
 {
   "info": {
-    "title": "tms public API",
-    "version": "v1"
+    "title": "Tours website API",
+    "version": "v1",
+    "description": "What a channel's website calls with its API key (docs/public-api.md)."
   },
   "servers": [
     {
-      "url": "/api/v1"
-    }
-  ],
-  "security": [
-    {
-      "apiKey": []
+      "url": "/"
     }
   ],
   "components": {
     "securitySchemes": {
-      "apiKey": {
+      "websiteKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "The website's key, from the plugin's settings. Keep it on the server."
+      },
+      "customerToken": {
         "type": "http",
-        "scheme": "bearer"
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "A customer's access token from core: `POST /core/v1/customer-auth/sign-in` returns it (core's Customer API documents the sign-in)."
       }
     }
   },
+  "security": [
+    {
+      "websiteKey": []
+    },
+    {
+      "websiteKey": [],
+      "customerToken": []
+    }
+  ],
   "openapi": "3.1.1",
   "paths": {
-    "/tours": {
+    "/public/v1/tours": {
       "get": {
         "operationId": "tours.list",
         "summary": "The tours this channel sells",
@@ -200,7 +213,7 @@
         }
       }
     },
-    "/tours/{id}": {
+    "/public/v1/tours/{id}": {
       "get": {
         "operationId": "tours.get",
         "summary": "A tour with its day-by-day itinerary",
@@ -432,7 +445,7 @@
         }
       }
     },
-    "/departures": {
+    "/public/v1/departures": {
       "get": {
         "operationId": "departures.list",
         "summary": "Departures on sale for this channel, soonest first, with the seats it can still sell",
@@ -602,7 +615,7 @@
         }
       }
     },
-    "/departures/{id}": {
+    "/public/v1/departures/{id}": {
       "get": {
         "operationId": "departures.get",
         "summary": "One departure on sale for this channel",
@@ -708,7 +721,7 @@
         }
       }
     },
-    "/availability": {
+    "/public/v1/availability": {
       "get": {
         "operationId": "availability",
         "summary": "Whether a departure still has the seats asked for",
@@ -780,7 +793,7 @@
         }
       }
     },
-    "/quotes": {
+    "/public/v1/quotes": {
       "post": {
         "operationId": "quotes.create",
         "summary": "What a group would pay on a departure now; nothing is kept",
@@ -926,7 +939,7 @@
         }
       }
     },
-    "/capacity-holds": {
+    "/public/v1/capacity-holds": {
       "post": {
         "operationId": "holds.create",
         "summary": "Keep seats on a departure for a while",
@@ -1043,7 +1056,7 @@
         }
       }
     },
-    "/capacity-holds/{id}": {
+    "/public/v1/capacity-holds/{id}": {
       "get": {
         "operationId": "holds.get",
         "summary": "A hold, and whether it still keeps its seats",
@@ -1136,7 +1149,7 @@
         }
       }
     },
-    "/capacity-holds/{id}/release": {
+    "/public/v1/capacity-holds/{id}/release": {
       "post": {
         "operationId": "holds.release",
         "summary": "Give the held seats back; releasing twice is harmless",
@@ -1229,7 +1242,7 @@
         }
       }
     },
-    "/capacity-holds/{id}/confirm": {
+    "/public/v1/capacity-holds/{id}/confirm": {
       "post": {
         "operationId": "holds.confirm",
         "summary": "Turn held seats into a confirmed booking for the passengers given",
@@ -1718,7 +1731,7 @@
         }
       }
     },
-    "/bookings": {
+    "/public/v1/bookings": {
       "post": {
         "operationId": "bookings.create",
         "summary": "Book a departure for a group; the same idempotencyKey returns the first booking",
@@ -2210,7 +2223,7 @@
         }
       }
     },
-    "/bookings/{id}": {
+    "/public/v1/bookings/{id}": {
       "get": {
         "operationId": "bookings.get",
         "summary": "A booking with its passengers and payments",
@@ -3165,7 +3178,7 @@
         }
       }
     },
-    "/bookings/{id}/confirm": {
+    "/public/v1/bookings/{id}/confirm": {
       "post": {
         "operationId": "bookings.confirm",
         "summary": "Confirm a booking: its held seats become its own; confirming twice is harmless",
@@ -3480,7 +3493,7 @@
         }
       }
     },
-    "/bookings/{id}/cancel": {
+    "/public/v1/bookings/{id}/cancel": {
       "post": {
         "operationId": "bookings.cancel",
         "summary": "Cancel a booking and give its seats back; answers with the refund its policy gives",

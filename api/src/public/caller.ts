@@ -1,5 +1,5 @@
 import type { PluginPlan } from '@erxes/core-contract';
-import { bearerOf, type PluginMember } from '@erxes/plugin-sdk';
+import type { PluginMember } from '@erxes/plugin-sdk';
 import { and, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { core, type Permission, PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
@@ -26,10 +26,8 @@ interface Refused {
 
 const NOT_VALID: Refused = { refused: 'This API key is not valid' };
 
-export const callerOf = async (authorization: string | undefined): Promise<Caller | Refused> => {
-  const key = bearerOf(authorization);
-
-  if (!key) return { refused: 'Send an API key as a Bearer token' };
+export const callerOf = async (key: string | undefined): Promise<Caller | Refused> => {
+  if (!key) return { refused: 'Send the API key in the x-api-key header' };
 
   const orgId = orgOfKey(key);
 

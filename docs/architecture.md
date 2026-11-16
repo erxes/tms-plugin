@@ -16,7 +16,7 @@ and the rules the code enforces.
 | Payment plugin                                | Core invoices (`payments:write`). TMS stores which invoice is for which booking (`tms_payments`); core's `core.payment.*` events keep the booking's paid and refunded totals current. Refunds go through core.                                                                                              |
 | Versioned events with an outbox               | `core_publish_event()` in the same transaction as the change: core's event stream is the outbox. Its envelope gives id, type, org, time, actor and entity; booking events name the customer, so they reach the customer's timeline, automations and webhooks.                                               |
 | Audit log                                     | `core_record_audit()` for cancellations, approvals, readiness and settings.                                                                                                                                                                                                                                 |
-| REST `/tms/v1/...`                            | oRPC procedures at `/api/rpc/<group>/<name>`, typed end to end, with `api/openapi.json` as the contract. Members call them with a core session token. Sales channels call the REST API at `/api/v1` with an API key; `api/openapi.v1.json` is its contract.                                                 |
+| REST `/tms/v1/...`                            | oRPC procedures at `/api/rpc/<group>/<name>`, typed end to end, with `api/openapi.json` as the contract. Members call them with a core session token. A channel's website calls `/public/v1` with its API key; `api/openapi.v1.json` is its contract.                                                       |
 | Decimal money                                 | Integers in the currency's smallest unit, as core does. A tour sells in one currency; cost lines keep their own currency and the exchange rate used.                                                                                                                                                        |
 | Itinerary and ItineraryVersion                | One table, one row per version. A published version never changes; a departure keeps the version it runs.                                                                                                                                                                                                   |
 | Departure status `Scheduled`, `Full`          | `draft` serves as scheduled; full is computed (`soldOut`), never stored.                                                                                                                                                                                                                                    |
@@ -167,8 +167,10 @@ what a channel sells. A switched-off channel sells nothing and its keys stop.
 
 ## Public API
 
-`/api/v1` is REST for channels: tours, departures, availability, quotes,
-capacity holds and bookings. A request carries an API key as a Bearer token.
+`/public/v1` is REST for a channel's website: tours, departures, availability,
+quotes, capacity holds and bookings. A request carries the channel's API key as
+`x-api-key`. `docs/public-api.md` is the guide for callers; the manifest's
+`api.docs` lists the document, so core's API reference shows it.
 
 - A key (`tms_api_keys`) belongs to one channel. TMS keeps only its SHA-256
   hash and shows the key once. The key names its organisation, so the lookup
@@ -223,7 +225,6 @@ and books through the public API, or follows the `tms.*` events.
 
 ## Not built yet
 
-- Rate limits on the public API, and serving its OpenAPI document at runtime.
 - A customer app. It can use core's customer sign-in (`customerApp` in the
   manifest, `verifyCustomerToken`).
 - Waitlists, guide language and qualification checks, accounting export.

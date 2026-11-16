@@ -11,7 +11,7 @@ process.env.CORE_URL ??= 'http://localhost:9';
 process.env.PLUGIN_SECRET ??= 'contract-generation'.padEnd(32, 'x');
 
 const { router } = await import('../src/router.ts');
-const { PUBLIC_PREFIX, publicRouter } = await import('../src/public/router.ts');
+const { websiteDoc } = await import('../src/public/router.ts');
 const { PLUGIN } = await import('../src/config.ts');
 const { pool } = await import('../src/db/client.ts');
 
@@ -22,12 +22,7 @@ try {
 
   const documents = {
     'openapi.json': await generator.generate(router, { info: { title: PLUGIN, version: 'v1' } }),
-    'openapi.v1.json': await generator.generate(publicRouter, {
-      info: { title: `${PLUGIN} public API`, version: 'v1' },
-      servers: [{ url: PUBLIC_PREFIX }],
-      security: [{ apiKey: [] }],
-      components: { securitySchemes: { apiKey: { type: 'http', scheme: 'bearer' } } },
-    }),
+    'openapi.v1.json': await websiteDoc('v1', '/'),
   };
 
   await mkdir(target, { recursive: true });

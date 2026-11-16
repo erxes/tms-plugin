@@ -79,7 +79,10 @@ export const manifest = {
   // `server.ts` serves the member procedures as REST at /api/member/v1 and their document here.
   api: {
     url: `${config.publicUrl}/api`,
-    docs: [{ audience: 'member', path: '/openapi/member.json' }],
+    docs: [
+      { audience: 'member', path: '/openapi/member.json' },
+      { audience: 'website', path: '/openapi/website.json' },
+    ],
   },
   scopes: [
     'customers:read',

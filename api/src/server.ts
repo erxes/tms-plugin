@@ -5,13 +5,14 @@ import { OpenAPIHandler } from '@orpc/openapi/node';
 import { RPCHandler } from '@orpc/server/node';
 import cors from 'cors';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { pinoHttp } from 'pino-http';
 import { config, PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
 import { eventsRouter } from '#/events.ts';
 import { logger } from '#/logger.ts';
-import { callerOf, corePlan, type PlanOf } from '#/public/caller.ts';
-import { PUBLIC_PREFIX, publicRouter } from '#/public/router.ts';
+import { type Caller, callerOf, corePlan, type PlanOf } from '#/public/caller.ts';
+import { PUBLIC_PREFIX, publicRouter, websiteDoc } from '#/public/router.ts';
 import { router } from '#/router.ts';
 
 const failed = (error: unknown) => {
@@ -19,7 +20,6 @@ const failed = (error: unknown) => {
 };
 
 // The member procedures twice: RPC for the plugin UI, REST (documented below) for scripts.
-// Sales channels' API keys own `/api/v1`, so members' REST sits at `/api/member/v1`.
 const rpc = new RPCHandler(router, { interceptors: [onError(failed)] });
 const memberRest = new OpenAPIHandler(router, { interceptors: [onError(failed)] });
 const rest = new OpenAPIHandler(publicRouter, { interceptors: [onError(failed)] });
@@ -34,6 +34,23 @@ const memberDoc = pluginOpenApi(router, {
   server: `${config.publicUrl}/api`,
   prefix: '/member/v1',
 });
+
+const websiteApiDoc = websiteDoc(manifest.version, config.publicUrl);
+
+export const LIMITS = { calls: 600, changes: 120 };
+
+const callers = new WeakMap<express.Request, Caller>();
+
+const perKey = (perMinute: number) =>
+  rateLimit({
+    windowMs: 60_000,
+    limit: perMinute,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => callers.get(req)?.keyId ?? 'unknown',
+    validate: { keyGeneratorIpFallback: false },
+    message: { code: 'RATE_LIMITED', message: 'Too many requests, try again in a minute' },
+  });
 
 /** The member behind a request from the plugin UI, or null without a valid session token. */
 const memberOf = async (authorization: string | undefined) => {
@@ -65,7 +82,12 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(pinoHttp({ logger }));
+  app.use(
+    pinoHttp({
+      logger,
+      redact: ['req.url', 'req.headers.authorization', 'req.headers["x-api-key"]'],
+    }),
+  );
   // Core's API reference reads the document from web at the organisation's own address.
   app.use(
     ['/api/rpc', '/api/member', '/api/openapi', '/ui'],
@@ -80,6 +102,10 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
     res.json(await memberDoc);
   });
 
+  app.get('/api/openapi/website.json', async (_req, res) => {
+    res.json(await websiteApiDoc);
+  });
+
   // Core delivers the subscribed events (payments) here.
   app.use('/api', eventsRouter());
 
@@ -89,13 +115,24 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
   app.use('/api/member/v1', signedIn('/api/member/v1', memberRest));
 
   app.use(PUBLIC_PREFIX, async (req, res, next) => {
-    const caller = await callerOf(req.headers.authorization);
+    const caller = await callerOf(req.header('x-api-key'));
 
     if ('refused' in caller) {
       res.status(401).json({ code: 'UNAUTHORIZED', message: caller.refused });
 
       return;
     }
+
+    callers.set(req, caller);
+    next();
+  });
+  app.use(PUBLIC_PREFIX, perKey(LIMITS.calls));
+  app.post(`${PUBLIC_PREFIX}/*path`, perKey(LIMITS.changes));
+  app.patch(`${PUBLIC_PREFIX}/*path`, perKey(LIMITS.changes));
+  app.use(PUBLIC_PREFIX, async (req, res, next) => {
+    const caller = callers.get(req);
+
+    if (!caller) return next();
 
     const plan = await planOf(caller.orgId).catch((error: unknown) => {
       logger.error({ err: error, orgId: caller.orgId }, 'no plan from core');

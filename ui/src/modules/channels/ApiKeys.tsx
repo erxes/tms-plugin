@@ -199,7 +199,10 @@ export const ApiKeys = ({ channel }: { channel: Channel }) => {
       }
     >
       <p className="text-sm text-muted-foreground">
-        {t('keys-intro', "The channel's system sends its key to the public API as a Bearer token.")}
+        {t(
+          'keys-intro',
+          "The channel's website or system sends its key in the x-api-key header, from its server.",
+        )}
       </p>
       <ErrorText error={keys.error} />
       <DataList

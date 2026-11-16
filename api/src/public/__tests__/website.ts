@@ -1,0 +1,86 @@
+import { afterAll, beforeAll } from 'vite-plus/test';
+import type { ApiScope } from '#/db/schema/distribution.ts';
+import type { Plan } from '#/public/caller.ts';
+import { createApp } from '#/server.ts';
+import { type Client, clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
+
+const ALL_SCOPES: ApiScope[] = [
+  'catalog:read',
+  'bookings:read',
+  'bookings:write',
+  'bookings:confirm',
+];
+
+export interface Answer {
+  status: number;
+  body: Record<string, unknown>;
+}
+
+export const text = (value: unknown) => (typeof value === 'string' ? value : '');
+
+export const channelWithKey = async (client: Client, name: string, scopes = ALL_SCOPES) => {
+  const channel = await client.channels.create({ name, kind: 'website', commissionPercent: 5 });
+  const { key, id } = await client.apiKeys.create({ channelId: channel.id, name, scopes });
+
+  return { channel, key, keyId: id };
+};
+
+export const useWebsiteApi = () => {
+  const plans = new Map<string, Plan>();
+  const at = { origin: '', base: '' };
+  let server: ReturnType<ReturnType<typeof createApp>['listen']>;
+
+  beforeAll(async () => {
+    const app = createApp({
+      planOf: async (orgId) => plans.get(orgId) ?? { tier: 'pro', access: 'full' },
+    });
+
+    await new Promise<void>((resolve) => {
+      server = app.listen(0, () => resolve());
+    });
+
+    const address = server.address();
+
+    if (!address || typeof address === 'string') throw new Error('not listening on a port');
+
+    at.origin = `http://127.0.0.1:${address.port}`;
+    at.base = `${at.origin}/public/v1`;
+  });
+
+  afterAll(() => {
+    server.close();
+  });
+
+  const call = async (
+    key: string,
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<Answer> => {
+    const response = await fetch(`${at.base}${path}`, {
+      method,
+      headers: { 'x-api-key': key, 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+
+    const parsed: unknown = await response.json().catch(() => ({}));
+
+    return {
+      status: response.status,
+      body: typeof parsed === 'object' && parsed !== null ? { ...parsed } : {},
+    };
+  };
+
+  return { at, plans, call };
+};
+
+export const shop = async (capacity = 10, allocation: number | null = null) => {
+  const org = newOrg();
+  const client = clientAs(org);
+  const { tour, departure } = await openDeparture(client, capacity);
+  const { channel, key, keyId } = await channelWithKey(client, 'Website');
+
+  await client.listings.save({ channelId: channel.id, tourId: tour.id, allocation });
+
+  return { org, client, tour, departure, channel, key, keyId };
+};
