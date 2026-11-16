@@ -61,15 +61,16 @@ Answers never show the office's notes, who in the office made a record, supplier
    `POST /bookings` holds and books in one call.
 3. `POST /bookings/{id}/payments` with `part`: `deposit` or `balance` (the default). The
    answer has `qrImage`, `shortUrl` and bank app `links`, from the payment gateway set up in
-   erxes, and `expiresAt`. Open invoices of a booking, the office's included, never add up
-   to more than is left to pay. Asking again for the same part returns its open invoice.
+   erxes, and `expiresAt`. A new invoice, from the website or the office, never takes
+   the open invoices past what is left to pay. Asking again for the same part returns its open invoice.
    With the deposit's invoice open, `balance` asks only for the rest; when the open invoices
    already cover what is due, the answer is the newest of them. An open invoice comes back
    as it is, even near `expiresAt`: show the time, and ask again once it lapses. Each call
    first checks erxes for invoices paid or lapsed since. One payment call per booking runs at
    a time; another at the same moment answers 409 with `busy: true`, so try again in a
-   second. 409 also when nothing is left to pay or the booking is cancelled. The office
-   can't take back an open website invoice; it lapses on its own.
+   second (up to a minute if a call broke off midway). 409 also when nothing is left to pay
+   or the booking is cancelled. The office can't take back an open website invoice; it
+   lapses on its own. A discount given while an invoice is open doesn't shrink that invoice.
 4. A traveller looks up a booking with `POST /bookings/find`, `number` (any case) and
    `email`. A wrong pair and a booking of another channel both answer 404. The answer shows
    passengers' names only, never their documents or birth dates. `POST /bookings/{id}/cancel`

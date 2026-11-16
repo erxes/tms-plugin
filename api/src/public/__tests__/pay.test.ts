@@ -104,6 +104,19 @@ describe('website payments', () => {
     expect(rest.body.id).not.toBe(deposit.body.id);
   });
 
+  it('leaves the booking as the office sees it, and says when there is no booking', async () => {
+    const { client, id, pay } = await booked();
+    const before = (await client.bookings.get({ id })).updatedAt;
+
+    await pay('deposit');
+    await pay('deposit');
+
+    expect((await client.bookings.get({ id })).updatedAt).toEqual(before);
+    await expect(client.payments.request({ bookingId: 'no-such-booking' })).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
   it('refuses to take money for a cancelled booking or another channel’s', async () => {
     const { client, tour, key, id, pay } = await booked();
     const rival = await channelWithKey(client, 'Rival');

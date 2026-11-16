@@ -78,10 +78,12 @@ const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: st
   const paid = sums?.paid ?? 0;
   const refunded = sums?.refunded ?? 0;
 
-  await tx
-    .update(bookings)
-    .set({ paidAmount: paid, refundedAmount: refunded })
-    .where(eq(bookings.id, bookingId));
+  if (paid !== booking.paidAmount || refunded !== booking.refundedAmount) {
+    await tx
+      .update(bookings)
+      .set({ paidAmount: paid, refundedAmount: refunded })
+      .where(eq(bookings.id, bookingId));
+  }
 
   if (paid >= booking.totalAmount && booking.paidAmount < booking.totalAmount) {
     await publishEvent(tx, {
