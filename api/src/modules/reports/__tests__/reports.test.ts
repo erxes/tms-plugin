@@ -24,4 +24,32 @@ describe('reports', () => {
       money: [{ currency: 'MNT', revenue: 2_000_000 }],
     });
   });
+
+  it('gives the overview the same cost as the reports, the one its margin takes off', async () => {
+    const client = clientAs(newOrg());
+    const { departure } = await openDeparture(client, 10);
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      passengers: people(2),
+    });
+
+    await client.bookings.confirm({ id: booking.id });
+    await client.costs.addPlanned({
+      departureId: departure.id,
+      description: 'Ger camp',
+      quantity: 2,
+      unitCost: 300_000,
+      currency: 'MNT',
+    });
+
+    const range = { from: daysFromNow(0), to: daysFromNow(60) };
+
+    expect(await client.reports.profitability(range)).toMatchObject([
+      { revenue: 2_000_000, actualCost: null, cost: 600_000, margin: 1_400_000 },
+    ]);
+    expect(await client.reports.overview(range)).toMatchObject({
+      money: [{ currency: 'MNT', revenue: 2_000_000, cost: 600_000, margin: 1_400_000 }],
+    });
+  });
 });

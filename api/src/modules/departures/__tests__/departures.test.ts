@@ -221,6 +221,34 @@ describe('tours and departures', () => {
     });
   });
 
+  it('counts one of a thing in the singular when it says what stops a departure', async () => {
+    const client = clientAs(newOrg());
+    const { departure } = await openDeparture(client, 5);
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      passengers: people(1),
+    });
+
+    const van = await client.resources.create({ type: 'vehicle', name: 'Van' });
+    const [, ...rest] = await client.tasks.addChecklist({ departureId: departure.id });
+
+    await client.bookings.confirm({ id: booking.id });
+    await client.departures.update({ id: departure.id, minParticipants: 2 });
+    await client.assignments.assign({ departureId: departure.id, resourceId: van.id });
+
+    for (const task of rest) await client.tasks.update({ id: task.id, status: 'completed' });
+
+    await expect(client.operations.readiness({ id: departure.id })).resolves.toMatchObject({
+      blocking: ['1 of 5 checklist tasks is open'],
+      warnings: [
+        '1 confirmed passenger, below the minimum of 2',
+        'No guide assigned',
+        'Vehicles seat 0 for 1 passenger',
+      ],
+    });
+  });
+
   it('adds the standard checklist once, however often it is asked', async () => {
     const client = clientAs(newOrg());
     const { departure } = await openDeparture(client, 5);
