@@ -1,0 +1,148 @@
+import {
+  IconCategory,
+  IconCircleCheck,
+  IconLetterCase,
+  IconNotes,
+  IconPercentage,
+} from '@tabler/icons-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MoreMenu } from '~/components/MoreMenu.tsx';
+import { Editable, EditChoice, EditNumber, EditText } from '~/components/EditFields.tsx';
+import { Field, Loaded, MemberRow, PanelTitle, TabBody } from '~/components/Panel.tsx';
+import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { useAccess } from '~/lib/access.tsx';
+import type { Channel, Inputs } from '~/lib/api.ts';
+import { BOOKING_CHANNELS } from '~/lib/options.ts';
+import { CHANNEL } from '~/lib/records.ts';
+import { useAfterChange } from '~/lib/mutate.ts';
+import { orpc } from '~/orpc.ts';
+import { ApiKeys } from './ApiKeys.tsx';
+import { Listings } from './Listings.tsx';
+
+const useChannel = (id: string) => useQuery(orpc.channels.get.queryOptions({ input: { id } }));
+
+export const ChannelTitle = ({ contentId }: TRecordSlotProps) => (
+  <PanelTitle query={useChannel(contentId)} title={(channel) => channel.name} />
+);
+
+const ChannelBody = ({ channel }: { channel: Channel }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const scope = `${CHANNEL}.${channel.id}`;
+
+  const update = useMutation(
+    orpc.channels.update.mutationOptions(useAfterChange([orpc.channels.key()])),
+  );
+
+  const save = (fields: Omit<Inputs['channels']['update'], 'id'>) =>
+    update.mutate({ id: channel.id, ...fields });
+
+  return (
+    <PanelSection title={t('Channel')}>
+      <Field label="Status" icon={IconCircleCheck}>
+        <StatusBadge status={channel.active ? 'active' : 'inactive'} />
+        <span className="text-xs text-muted-foreground">
+          {t(
+            'channel-off-hint',
+            'A channel that is off sells nothing and its API keys stop working.',
+          )}
+        </span>
+      </Field>
+      <Editable editable={can('tms.channel.manage')}>
+        <EditText
+          label="Name"
+          icon={IconLetterCase}
+          scope={`${scope}.name`}
+          value={channel.name}
+          onSave={(name) => save({ name })}
+        />
+        <EditChoice
+          label="Kind"
+          icon={IconCategory}
+          scope={`${scope}.kind`}
+          value={channel.kind}
+          options={BOOKING_CHANNELS}
+          onSave={(kind) => save({ kind })}
+        />
+        <EditNumber
+          label="Commission %"
+          icon={IconPercentage}
+          scope={`${scope}.commissionPercent`}
+          value={channel.commissionPercent}
+          format={(percent) => `${percent}%`}
+          onSave={(percent) => save({ commissionPercent: percent })}
+        />
+        <EditText
+          label="Notes"
+          icon={IconNotes}
+          scope={`${scope}.notes`}
+          value={channel.notes}
+          onSave={(notes) => save({ notes })}
+        />
+      </Editable>
+      <MemberRow label="Created by" memberId={channel.createdBy} />
+    </PanelSection>
+  );
+};
+
+export const ChannelDetail = ({ contentId }: TRecordSlotProps) => (
+  <Loaded query={useChannel(contentId)}>{(channel) => <ChannelBody channel={channel} />}</Loaded>
+);
+
+const ChannelMenu = ({ channel }: { channel: Channel }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+
+  const update = useMutation(
+    orpc.channels.update.mutationOptions(useAfterChange([orpc.channels.key()])),
+  );
+
+  return (
+    <MoreMenu
+      items={[
+        {
+          label: channel.active ? t('Switch off') : t('Switch on'),
+          shown: can('tms.channel.manage'),
+          run: () => update.mutate({ id: channel.id, active: !channel.active }),
+          destructive: channel.active,
+        },
+      ]}
+    />
+  );
+};
+
+export const ChannelActions = ({ contentId }: TRecordSlotProps) => {
+  const channel = useChannel(contentId);
+
+  return channel.data ? <ChannelMenu channel={channel.data} /> : null;
+};
+
+const tab =
+  (Body: (props: { channel: Channel }) => ReactNode) =>
+  ({ contentId }: TRecordSlotProps) => (
+    <Loaded query={useChannel(contentId)}>
+      {(channel) => (
+        <TabBody>
+          <Body channel={channel} />
+        </TabBody>
+      )}
+    </Loaded>
+  );
+
+export const ChannelListingsTab = tab(Listings);
+
+const KeysOrLocked = ({ channel }: { channel: Channel }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+
+  if (!can('tms.channel.manage')) {
+    return <p className="text-xs text-muted-foreground">{t('You need the channel permission.')}</p>;
+  }
+
+  return <ApiKeys channel={channel} />;
+};
+
+export const ChannelKeysTab = tab(KeysOrLocked);

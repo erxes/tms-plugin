@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isCurrency } from '../lib/format.ts';
+import { isCurrency } from '~/lib/format.ts';
 import { FormInput } from './Forms.tsx';
 
 export const CurrencyInput = (props: ComponentProps<typeof FormInput>) => {

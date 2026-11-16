@@ -1,5 +1,6 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, eq, getTableColumns, ne, sql } from 'drizzle-orm';
+import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { type AnyColumn, and, eq, getTableColumns, ne, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -19,15 +20,17 @@ import {
   Currency,
   found,
   Id,
-  keyset,
+  listQuery,
   Name,
   Page,
   pageOf,
+  searchSql,
   Short,
+  sortedKeyset,
   Tags,
   Text,
 } from '../shared.ts';
-import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
+import { freeTourCode } from './code.ts';
 import { createProduct, productCopy, type ProductFields, updateProduct } from './product.ts';
 
 const { orgId: _orgId, productSyncedAt: _syncedAt, ...columns } = getTableColumns(tours);
@@ -96,22 +99,37 @@ export const loadTour = async (tx: Tx, id: string) =>
   found((await tx.select(tourColumns).from(tours).where(eq(tours.id, id)))[0], 'No such tour');
 
 export const TOUR_FILTER = {
-  'subject.name': { type: 'text', on: tours.name },
-  'subject.code': { type: 'text', on: tours.code },
-  'subject.status': { type: 'select', on: tours.status },
-  'subject.destination': { type: 'text', on: tours.destination },
-  'subject.category': { type: 'text', on: tours.category },
-  'subject.durationDays': { type: 'number', on: tours.durationDays },
-  'subject.currency': { type: 'text', on: tours.currency },
-  'subject.createdAt': { type: 'date', on: tours.createdAt },
-  'subject.createdBy': { type: 'member', on: tours.createdBy },
-} satisfies ListFields;
+  'subject.name': { type: 'text', expr: tours.name },
+  'subject.code': { type: 'text', expr: tours.code },
+  'subject.status': { type: 'select', expr: tours.status },
+  'subject.destination': { type: 'text', expr: tours.destination },
+  'subject.category': { type: 'text', expr: tours.category },
+  'subject.durationDays': { type: 'number', expr: tours.durationDays },
+  'subject.currency': { type: 'text', expr: tours.currency },
+  'subject.createdAt': { type: 'date', expr: tours.createdAt },
+  'subject.createdBy': { type: 'member', expr: tours.createdBy },
+} satisfies FilterFields;
+
+export const TOUR_SORTABLE = ['name', 'code', 'days'] as const;
+
+const TOUR_SORTS = {
+  name: tours.name,
+  code: tours.code,
+  days: tours.durationDays,
+} satisfies Record<(typeof TOUR_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
-  .input(Page.extend({ ...ListQuery, status: z.enum(TOUR_STATUSES).optional() }))
+  .input(Page.extend({ ...listQuery(TOUR_SORTABLE), status: z.enum(TOUR_STATUSES).optional() }))
   .output(z.object({ items: z.array(Tour), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const page = keyset(tours, tours.id, [tours.createdAt], 'desc', input.cursor);
+    const page = sortedKeyset(
+      tours,
+      tours.id,
+      TOUR_SORTS,
+      input.sort,
+      { keys: [tours.createdAt], order: 'desc' },
+      input.cursor,
+    );
 
     const rows = await tx
       .select(tourColumns)
@@ -119,7 +137,7 @@ const list = reads(PERMISSIONS.view)
       .where(
         and(
           searchSql(input.search, tours.name, tours.code),
-          filterSql('Tours', TOUR_FILTER, input.filter, member),
+          compileFilter(TOUR_FILTER, input.filter, { me: member.userId }),
           input.status ? eq(tours.status, input.status) : undefined,
           page.after,
         ),
@@ -187,10 +205,16 @@ const productChanges = (current: TourRow, fields: Partial<ProductFields>) =>
   );
 
 const create = callsCore(PERMISSIONS.tourManage)
-  .input(Fields)
+  .input(Fields.extend({ code: TourCode.optional() }))
   .output(Tour)
-  .handler(async ({ input, context: { member } }) => {
-    checkGroup(input.minGroupSize ?? 1, input.maxGroupSize ?? null);
+  .handler(async ({ input: typed, context: { member } }) => {
+    checkGroup(typed.minGroupSize ?? 1, typed.maxGroupSize ?? null);
+
+    const input = {
+      ...typed,
+      code: typed.code ?? (await freeTourCode(member.orgId, typed.name, typed.durationDays)),
+    };
+
     await assertCodeFree(member.orgId, input.code);
 
     const product = await createProduct(member.orgId, {

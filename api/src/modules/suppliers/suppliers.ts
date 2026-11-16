@@ -1,4 +1,5 @@
-import { and, asc, eq, getTableColumns, or, sql } from 'drizzle-orm';
+import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { type AnyColumn, and, asc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -15,19 +16,20 @@ import {
   suppliers,
 } from '#/db/schema/operations.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
-import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
 import {
   assertMay,
   conflict,
   Currency,
   found,
   Id,
-  keyset,
+  listQuery,
   Money,
   Name,
   Page,
   pageOf,
+  searchSql,
   Short,
+  sortedKeyset,
   Text,
 } from '../shared.ts';
 import { type CompanyChoice, companyCopy, resolveCompany } from './company.ts';
@@ -137,25 +139,41 @@ const loadSupplier = async (tx: Tx, id: string) =>
   );
 
 export const SUPPLIER_FILTER = {
-  'subject.name': { type: 'text', on: suppliers.name },
-  'subject.type': { type: 'text', on: suppliers.type },
-  'subject.status': { type: 'select', on: suppliers.status },
-  'subject.serviceArea': { type: 'text', on: suppliers.serviceArea },
-  'subject.contactName': { type: 'text', on: suppliers.contactName },
-  'subject.rating': { type: 'number', on: suppliers.rating },
-} satisfies ListFields;
+  'subject.name': { type: 'text', expr: suppliers.name },
+  'subject.companyId': { type: 'company', expr: suppliers.companyId, label: 'Company' },
+  'subject.type': { type: 'text', expr: suppliers.type },
+  'subject.status': { type: 'select', expr: suppliers.status },
+  'subject.serviceArea': { type: 'text', expr: suppliers.serviceArea },
+  'subject.contactName': { type: 'text', expr: suppliers.contactName },
+  'subject.rating': { type: 'number', expr: suppliers.rating },
+} satisfies FilterFields;
+
+export const SUPPLIER_SORTABLE = ['name', 'type', 'area'] as const;
+
+const SUPPLIER_SORTS = {
+  name: suppliers.name,
+  type: suppliers.type,
+  area: suppliers.serviceArea,
+} satisfies Record<(typeof SUPPLIER_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
   .input(
     Page.extend({
-      ...ListQuery,
+      ...listQuery(SUPPLIER_SORTABLE),
       status: z.enum(SUPPLIER_STATUSES).optional(),
       companyId: Id.optional(),
     }),
   )
   .output(z.object({ items: z.array(Supplier), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const page = keyset(suppliers, suppliers.id, [suppliers.name], 'asc', input.cursor);
+    const page = sortedKeyset(
+      suppliers,
+      suppliers.id,
+      SUPPLIER_SORTS,
+      input.sort,
+      { keys: [suppliers.name], order: 'asc' },
+      input.cursor,
+    );
 
     const rows = await tx
       .select(columns)
@@ -163,7 +181,7 @@ const list = reads(PERMISSIONS.view)
       .where(
         and(
           searchSql(input.search, suppliers.name, suppliers.contactName),
-          filterSql('Suppliers', SUPPLIER_FILTER, input.filter, member),
+          compileFilter(SUPPLIER_FILTER, input.filter, { me: member.userId }),
           input.status ? eq(suppliers.status, input.status) : undefined,
           input.companyId ? eq(suppliers.companyId, input.companyId) : undefined,
           page.after,

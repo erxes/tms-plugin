@@ -1,7 +1,7 @@
 import { Breadcrumb, Button, buttonVariants, PageContainer, PageHeader } from 'erxes-ui';
 import { type ElementType, Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { reasonsOf } from '../lib/mutate.ts';
+import { reasonsOf } from '~/lib/mutate.ts';
 
 export interface Crumb {
   label: string;

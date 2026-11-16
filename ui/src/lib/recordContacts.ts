@@ -1,5 +1,5 @@
 import type { TRecordContacts } from 'erxes-ui';
-import { client } from '../orpc.ts';
+import { client } from '~/orpc.ts';
 
 const contactsOf = (
   customerIds: (string | null)[],

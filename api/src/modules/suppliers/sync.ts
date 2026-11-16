@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { itineraryDays } from '#/db/schema/catalog.ts';
 import { costs, supplierServices, suppliers } from '#/db/schema/operations.ts';
+import { dropProperties } from '../properties/properties.ts';
 import { companyCopy } from './company.ts';
 
 export const supplierOfCompany = async (tx: Tx, companyId: string) =>
@@ -53,6 +54,7 @@ export const mergeSuppliers = async (tx: Tx, keepId: string, mergedIds: string[]
       .set({ supplierId: kept.id })
       .where(inArray(itineraryDays.supplierId, otherIds));
     await tx.delete(suppliers).where(inArray(suppliers.id, otherIds));
+    await dropProperties(tx, 'supplier', otherIds);
   }
 
   await tx

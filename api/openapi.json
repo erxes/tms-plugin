@@ -25,12 +25,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "code",
+                          "days"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   },
                   "status": {
                     "enum": [
@@ -2020,12 +2043,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "startDate",
+                          "endDate"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   },
                   "tourId": {
                     "type": "string",
@@ -5494,12 +5540,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "total",
+                          "createdAt"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   },
                   "status": {
                     "enum": [
@@ -11489,12 +11558,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "type",
+                          "status"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   },
                   "type": {
                     "enum": [
@@ -12625,12 +12717,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "type",
+                          "area"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   },
                   "status": {
                     "enum": [
@@ -15679,12 +15794,35 @@
                     "default": 50
                   },
                   "filter": {
-                    "type": "string",
-                    "maxLength": 20000
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "name",
+                          "kind",
+                          "commission"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   }
                 }
               }
@@ -17091,6 +17229,183 @@
                     "permissions",
                     "readOnly"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/properties/get": {
+      "post": {
+        "operationId": "properties.get",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "booking",
+                      "departure",
+                      "tour",
+                      "supplier",
+                      "resource",
+                      "channel"
+                    ],
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/properties/save": {
+      "post": {
+        "operationId": "properties.save",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "booking",
+                      "departure",
+                      "tour",
+                      "supplier",
+                      "resource",
+                      "channel"
+                    ],
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "patch": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "id",
+                  "patch"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
                 }
               }
             }

@@ -1,7 +1,8 @@
 import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
+import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import { and, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
+import { type AnyColumn, and, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -12,8 +13,19 @@ import { BOOKING_STATUSES, bookings, passengers, payments } from '#/db/schema/bo
 import { customers } from '#/db/schema/customers.ts';
 import { callsCore, reads } from '#/orpc.ts';
 import { linkCustomer, resolveCustomer, splitName } from '../customers/link.ts';
-import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
-import { conflict, found, Id, keyset, Money, Page, pageOf, Short, Text } from '../shared.ts';
+import {
+  conflict,
+  found,
+  Id,
+  listQuery,
+  Money,
+  Page,
+  pageOf,
+  searchSql,
+  Short,
+  sortedKeyset,
+  Text,
+} from '../shared.ts';
 import { isLive, loadHold } from './holds.ts';
 import { refundDue } from './lifecycle.ts';
 import {
@@ -80,23 +92,32 @@ const onBooking = (customerId: string) =>
   );
 
 export const BOOKING_FILTER = {
-  'subject.number': { type: 'text', on: bookings.number },
-  'subject.customerName': { type: 'text', on: listedColumns.customerName },
-  'subject.status': { type: 'select', on: bookings.status },
-  'subject.channel': { type: 'select', on: bookings.channel },
-  'subject.channelName': { type: 'text', on: channels.name },
-  'subject.agentName': { type: 'text', on: bookings.agentName },
-  'subject.tourName': { type: 'text', on: tours.name },
-  'subject.departureCode': { type: 'text', on: departures.code },
-  'subject.startDate': { type: 'day', on: departures.startDate },
-  'subject.createdAt': { type: 'date', on: bookings.createdAt },
-  'subject.createdBy': { type: 'member', on: bookings.createdBy },
-} satisfies ListFields;
+  'subject.number': { type: 'text', expr: bookings.number },
+  'subject.customerId': { type: 'customer', expr: bookings.customerId, label: 'Customer' },
+  'subject.customerName': { type: 'text', expr: listedColumns.customerName },
+  'subject.status': { type: 'select', expr: bookings.status },
+  'subject.channel': { type: 'select', expr: bookings.channel },
+  'subject.channelName': { type: 'text', expr: channels.name },
+  'subject.agentName': { type: 'text', expr: bookings.agentName },
+  'subject.tourName': { type: 'text', expr: tours.name },
+  'subject.departureCode': { type: 'text', expr: departures.code },
+  'subject.startDate': { type: 'date', expr: departures.startDate, dateOnly: true },
+  'subject.createdAt': { type: 'date', expr: bookings.createdAt },
+  'subject.createdBy': { type: 'member', expr: bookings.createdBy },
+} satisfies FilterFields;
+
+export const BOOKING_SORTABLE = ['name', 'total', 'createdAt'] as const;
+
+const BOOKING_SORTS = {
+  name: bookings.number,
+  total: bookings.totalAmount,
+  createdAt: bookings.createdAt,
+} satisfies Record<(typeof BOOKING_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.bookingView)
   .input(
     Page.extend({
-      ...ListQuery,
+      ...listQuery(BOOKING_SORTABLE),
       status: z.enum(BOOKING_STATUSES).optional(),
       departureId: Id.optional(),
       customerId: Id.optional(),
@@ -104,7 +125,14 @@ const list = reads(PERMISSIONS.bookingView)
   )
   .output(z.object({ items: z.array(Listed), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const page = keyset(bookings, bookings.id, [bookings.createdAt], 'desc', input.cursor);
+    const page = sortedKeyset(
+      bookings,
+      bookings.id,
+      BOOKING_SORTS,
+      input.sort,
+      { keys: [bookings.createdAt], order: 'desc' },
+      input.cursor,
+    );
 
     const rows = await selectListed(tx)
       .where(
@@ -117,7 +145,7 @@ const list = reads(PERMISSIONS.bookingView)
             customers.phone,
             bookings.typedName,
           ),
-          filterSql('Bookings', BOOKING_FILTER, input.filter, member),
+          compileFilter(BOOKING_FILTER, input.filter, { me: member.userId }),
           input.status ? eq(bookings.status, input.status) : undefined,
           input.departureId ? eq(bookings.departureId, input.departureId) : undefined,
           input.customerId ? onBooking(input.customerId) : undefined,

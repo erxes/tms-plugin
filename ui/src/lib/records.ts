@@ -1,4 +1,4 @@
-import { PLUGIN } from '../orpc.ts';
+import { PLUGIN } from '~/orpc.ts';
 
 export const BOOKING = `${PLUGIN}:booking`;
 export const DEPARTURE = `${PLUGIN}:departure`;

@@ -38,7 +38,7 @@ without line-by-line review.
 ## This repo
 
 - `vp run check` runs the escape guard, format, lint, types, knip, the docs guard
-  and `pnpm check:generated`. The drift check compares migrations with the schema
+  React Doctor on `ui/`, and `pnpm check:generated`. The drift check compares migrations with the schema
   and `api/openapi.json` and `api/openapi.v1.json` with the routers' request and
   response schemas. After a deliberate contract change, run `pnpm openapi` and
   commit both documents.

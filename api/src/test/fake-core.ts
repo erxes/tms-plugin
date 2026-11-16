@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Company, Customer, Invoice, InvoiceLineInput, Product } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
+import { type FakeField, fieldsOf } from './fake-fields.ts';
 import { blankCompany, blankCustomer, blankProduct, later, now } from './fake-rows.ts';
 
 type Area = 'customers' | 'products' | 'companies';
@@ -10,6 +11,7 @@ interface OrgData {
   products: Map<string, Product>;
   companies: Map<string, Company>;
   invoices: Invoice[];
+  fields: Map<string, FakeField>;
   down: Set<Area>;
 }
 
@@ -24,6 +26,7 @@ const dataOf = (orgId: string) => {
       products: new Map(),
       companies: new Map(),
       invoices: [],
+      fields: new Map(),
       down: new Set(),
     };
     orgs.set(orgId, data);
@@ -285,6 +288,7 @@ export const fakeCore = {
       products: products(data),
       companies: companies(data),
       payments: payments(data),
+      fields: fieldsOf(data.fields),
     };
   },
   registerManifest: async () => ({ ok: true as const }),
@@ -356,6 +360,14 @@ export const removeCompany = (orgId: string, id: string) => {
 export const coreCompanies = (orgId: string) => [...dataOf(orgId).companies.values()];
 
 export const coreInvoices = (orgId: string) => dataOf(orgId).invoices;
+
+export const addField = (orgId: string, field: Omit<FakeField, 'id'>) => {
+  const added = { ...field, id: randomUUID() };
+
+  dataOf(orgId).fields.set(added.id, added);
+
+  return added;
+};
 
 export const setCoreDown = (orgId: string, area: Area, down: boolean) => {
   const { down: areas } = dataOf(orgId);

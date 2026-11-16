@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
-import { config } from '#/config.ts';
 import { createApp } from '#/server.ts';
 import { clientAs, newOrg } from '#/test/helpers.ts';
 
@@ -89,17 +88,17 @@ describe('server', () => {
     });
   });
 
-  it('lets web call it from the browser', async () => {
-    const response = await fetch(`${base}/api/rpc/items/list`, {
+  it("lets web call it from any organisation's address", async () => {
+    const response = await fetch(`${base}/api/rpc/tours/list`, {
       method: 'OPTIONS',
       headers: {
-        origin: config.coreUiOrigin,
+        origin: 'https://acme.app.erxes.io',
         'access-control-request-method': 'POST',
         'access-control-request-headers': 'authorization,content-type',
       },
     });
 
-    expect(response.headers.get('access-control-allow-origin')).toBe(config.coreUiOrigin);
+    expect(response.headers.get('access-control-allow-origin')).toBe('https://acme.app.erxes.io');
     expect(response.headers.get('access-control-allow-headers')).toContain('authorization');
   });
 });

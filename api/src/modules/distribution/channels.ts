@@ -1,4 +1,5 @@
-import { and, eq } from 'drizzle-orm';
+import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { type AnyColumn, and, eq } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -8,8 +9,19 @@ import type { Tx } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent, recordAudit } from '#/db/outbox.ts';
 import { BOOKING_CHANNELS, channels } from '#/db/schema/catalog.ts';
 import { reads, writes } from '#/orpc.ts';
-import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
-import { conflict, found, Id, keyset, Name, Page, pageOf, Percent, Text } from '../shared.ts';
+import {
+  conflict,
+  found,
+  Id,
+  listQuery,
+  Name,
+  Page,
+  pageOf,
+  Percent,
+  searchSql,
+  sortedKeyset,
+  Text,
+} from '../shared.ts';
 import { channelColumns, loadChannel } from './allocation.ts';
 
 const Channel = createSelectSchema(channels).omit({ orgId: true });
@@ -33,18 +45,33 @@ const nameTaken = (name: string) => (error: unknown) => {
 };
 
 export const CHANNEL_FILTER = {
-  'subject.name': { type: 'text', on: channels.name },
-  'subject.kind': { type: 'select', on: channels.kind },
-  'subject.active': { type: 'boolean', on: channels.active },
-  'subject.commissionPercent': { type: 'number', on: channels.commissionPercent },
-  'subject.createdBy': { type: 'member', on: channels.createdBy },
-} satisfies ListFields;
+  'subject.name': { type: 'text', expr: channels.name },
+  'subject.kind': { type: 'select', expr: channels.kind },
+  'subject.active': { type: 'boolean', expr: channels.active },
+  'subject.commissionPercent': { type: 'number', expr: channels.commissionPercent },
+  'subject.createdBy': { type: 'member', expr: channels.createdBy },
+} satisfies FilterFields;
+
+export const CHANNEL_SORTABLE = ['name', 'kind', 'commission'] as const;
+
+const CHANNEL_SORTS = {
+  name: channels.name,
+  kind: channels.kind,
+  commission: channels.commissionPercent,
+} satisfies Record<(typeof CHANNEL_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
-  .input(Page.extend(ListQuery))
+  .input(Page.extend(listQuery(CHANNEL_SORTABLE)))
   .output(z.object({ items: z.array(Channel), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    const page = keyset(channels, channels.id, [channels.name], 'asc', input.cursor);
+    const page = sortedKeyset(
+      channels,
+      channels.id,
+      CHANNEL_SORTS,
+      input.sort,
+      { keys: [channels.name], order: 'asc' },
+      input.cursor,
+    );
 
     const rows = await tx
       .select(channelColumns)
@@ -52,7 +79,7 @@ const list = reads(PERMISSIONS.view)
       .where(
         and(
           searchSql(input.search, channels.name),
-          filterSql('Channels', CHANNEL_FILTER, input.filter, member),
+          compileFilter(CHANNEL_FILTER, input.filter, { me: member.userId }),
           page.after,
         ),
       )

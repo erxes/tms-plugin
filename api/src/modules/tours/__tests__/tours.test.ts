@@ -4,6 +4,18 @@ import { clientAs, newOrg } from '#/test/helpers.ts';
 const draftTour = { name: 'Lake Khuvsgul', durationDays: 2, currency: 'MNT' };
 
 describe('tours', () => {
+  it('makes a code from the name and length when none is given, unique in the organisation', async () => {
+    const client = clientAs(newOrg());
+
+    const first = await client.tours.create(draftTour);
+    const second = await client.tours.create(draftTour);
+
+    expect([first.code, second.code]).toEqual(['LAKE2', 'LAKE2-2']);
+    await expect(client.tours.update({ id: first.id, code: 'KHUV2' })).resolves.toMatchObject({
+      code: 'KHUV2',
+    });
+  });
+
   it('refuses a smallest group larger than the largest, on create and on edit', async () => {
     const client = clientAs(newOrg());
 

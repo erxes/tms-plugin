@@ -1,0 +1,196 @@
+import { IconCoins } from '@tabler/icons-react';
+import { useMutation } from '@tanstack/react-query';
+import { Button, PanelSection, fromAmountInput, toAmountInput } from 'erxes-ui';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { type Column, DataList } from '~/components/DataList.tsx';
+import { FormInput, ReasonForm, SaveForm } from '~/components/Forms.tsx';
+import { Section } from '~/components/Page.tsx';
+import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { useAccess } from '~/lib/access.tsx';
+import type { BookingDetail, Outputs } from '~/lib/api.ts';
+import { text } from '~/lib/form.ts';
+import { dateTime, money } from '~/lib/format.ts';
+import { useAfterChange } from '~/lib/mutate.ts';
+import { orpc } from '~/orpc.ts';
+
+type Payment = BookingDetail['payments'][number];
+
+type Link = Outputs['payments']['request'];
+
+const keys = [orpc.bookings.key()];
+
+/** Where the customer pays: the QR code, the short link and each provider's link. */
+const PayLink = ({ link }: { link: Link }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <div className="flex flex-col gap-3">
+      {link.qrImage && <img src={link.qrImage} alt={t('QR code to pay')} className="size-48" />}
+      {link.shortUrl && (
+        <a
+          href={link.shortUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="text-sm font-medium break-all hover:underline"
+        >
+          {link.shortUrl}
+        </a>
+      )}
+      {link.links.map((provider) => (
+        <a
+          key={provider.link}
+          href={provider.link}
+          target="_blank"
+          rel="noreferrer"
+          className="text-sm hover:underline"
+        >
+          {provider.name}
+        </a>
+      ))}
+    </div>
+  );
+};
+
+const RequestForm = ({
+  booking,
+  due,
+  onClose,
+}: {
+  booking: BookingDetail;
+  due: number;
+  onClose: () => void;
+}) => {
+  const { t } = useTranslation('tms');
+  const request = useMutation(orpc.payments.request.mutationOptions(useAfterChange(keys)));
+
+  return (
+    <PanelSection title={t('Ask to pay')}>
+      {request.data ? (
+        <div className="flex flex-col gap-3">
+          <PayLink link={request.data} />
+          <div>
+            <Button variant="outline" onClick={onClose}>
+              {t('Done')}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <SaveForm
+          save={(form) =>
+            request.mutate({
+              bookingId: booking.id,
+              amount: fromAmountInput(text(form, 'amount'), booking.currency) || undefined,
+            })
+          }
+          error={request.error}
+          pending={request.isPending}
+          submit={t('Make payment link')}
+          onCancel={onClose}
+        >
+          <FormInput icon={IconCoins}
+            label={t('Amount ({{currency}})', { currency: booking.currency })}
+            name="amount"
+            type="number"
+            step="any"
+            min={0}
+            defaultValue={toAmountInput(due, booking.currency)}
+          />
+        </SaveForm>
+      )}
+    </PanelSection>
+  );
+};
+
+const PaymentButtons = ({ payment, onRefund }: { payment: Payment; onRefund: () => void }) => {
+  const { t } = useTranslation('tms');
+  const refresh = useMutation(orpc.payments.refresh.mutationOptions(useAfterChange(keys)));
+
+  return (
+    <div className="flex gap-1">
+      {payment.status === 'pending' && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={refresh.isPending}
+          onClick={() => refresh.mutate({ paymentId: payment.id })}
+        >
+          {t('Check status')}
+        </Button>
+      )}
+      {payment.status === 'paid' && (
+        <Button size="sm" variant="outline" onClick={onRefund}>
+          {t('Refund')}
+        </Button>
+      )}
+    </div>
+  );
+};
+
+const columnsOf = (currency: string): Column<Payment>[] => [
+  { header: 'Requested', cell: (row) => dateTime(row.createdAt) },
+  { header: 'Amount', cell: (row) => money(row.amount, currency) },
+  { header: 'Paid', cell: (row) => money(row.paidAmount, currency) },
+  { header: 'Refunded', cell: (row) => money(row.refundedAmount, currency) },
+  { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
+];
+
+const actionsColumn = (onRefund: (row: Payment) => void): Column<Payment> => ({
+  header: 'Actions',
+  cell: (row) => <PaymentButtons payment={row} onRefund={() => onRefund(row)} />,
+});
+
+/** Payments run on core invoices; core reports when one is paid. */
+export const Payments = ({ booking }: { booking: BookingDetail }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const [requesting, setRequesting] = useState(false);
+  const [refunding, setRefunding] = useState<Payment | null>(null);
+
+  const refund = useMutation(
+    orpc.payments.refund.mutationOptions(useAfterChange(keys, () => setRefunding(null))),
+  );
+
+  const manage = can('tms.payment.manage');
+  const due = booking.toPay;
+
+  if (requesting) {
+    return <RequestForm booking={booking} due={due} onClose={() => setRequesting(false)} />;
+  }
+
+  if (refunding) {
+    return (
+      <ReasonForm
+        title={t('Refund')}
+        submit={t('Refund')}
+        mutation={refund}
+        onSubmit={(reason) => refund.mutate({ paymentId: refunding.id, reason })}
+        onCancel={() => setRefunding(null)}
+      >
+        <p className="text-xs text-muted-foreground">
+          {t('Refunds the whole paid amount through the payment provider.')}
+        </p>
+      </ReasonForm>
+    );
+  }
+
+  return (
+    <Section
+      title={t('Payments')}
+      actions={
+        manage && due > 0 && <Button onClick={() => setRequesting(true)}>{t('Ask to pay')}</Button>
+      }
+    >
+      <DataList
+        rows={booking.payments}
+        rowKey={(row) => row.id}
+        columns={
+          manage
+            ? [...columnsOf(booking.currency), actionsColumn(setRefunding)]
+            : columnsOf(booking.currency)
+        }
+        empty={t('No payments yet')}
+      />
+    </Section>
+  );
+};

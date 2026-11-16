@@ -8,20 +8,20 @@ and the rules the code enforces.
 
 ## What changed from the standard
 
-| Standard                                      | Here, and why                                                                                                                                                                                                                                                 |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tenantId` on every record                    | `org_id` with forced row-level security. Queries carry no org filter; `pnpm check:rls` guards it.                                                                                                                                                             |
-| Customer/Contact from CRM                     | Every booker and passenger is a core customer: bookings and passengers store the core `customer_id`, and `tms_customers` keeps the traveller's profile. See Customers below.                                                                                  |
-| User, staff, guides from Core/HR              | Members sign in through core; a guide or driver may be a core team member (`resources.user_id`). Permissions are core roles over the `tms.*` actions in the manifest.                                                                                         |
-| Payment plugin                                | Core invoices (`payments:write`). TMS stores which invoice is for which booking (`tms_payments`); core's `core.payment.*` events keep the booking's paid and refunded totals current. Refunds go through core.                                                |
-| Versioned events with an outbox               | `core_publish_event()` in the same transaction as the change: core's event stream is the outbox. Its envelope gives id, type, org, time, actor and entity; booking events name the customer, so they reach the customer's timeline, automations and webhooks. |
-| Audit log                                     | `core_record_audit()` for cancellations, approvals, readiness and settings.                                                                                                                                                                                   |
-| REST `/tms/v1/...`                            | oRPC procedures at `/api/rpc/<group>/<name>`, typed end to end, with `api/openapi.json` as the contract. Members call them with a core session token. Sales channels call the REST API at `/api/v1` with an API key; `api/openapi.v1.json` is its contract.   |
-| Decimal money                                 | Integers in the currency's smallest unit, as core does. A tour sells in one currency; cost lines keep their own currency and the exchange rate used.                                                                                                          |
-| Itinerary and ItineraryVersion                | One table, one row per version. A published version never changes; a departure keeps the version it runs.                                                                                                                                                     |
-| Departure status `Scheduled`, `Full`          | `draft` serves as scheduled; full is computed (`soldOut`), never stored.                                                                                                                                                                                      |
-| Booking status `Draft`, `Partially Confirmed` | Not used. A booking is `pending` (no seats kept) or `on_hold` (a hold keeps its seats) until confirmed.                                                                                                                                                       |
-| Hold expiry worker                            | None needed: a hold keeps seats only while `expires_at` is ahead, so a lapsed hold frees its seats the moment it lapses.                                                                                                                                      |
+| Standard                                      | Here, and why                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tenantId` on every record                    | `org_id` with forced row-level security. Queries carry no org filter; `pnpm check:rls` guards it.                                                                                                                                                                                                           |
+| Customer/Contact from CRM                     | Every booker and passenger is a core customer: bookings and passengers store the core `customer_id`, and `tms_customers` keeps the traveller's profile. See Customers below.                                                                                                                                |
+| User, staff, guides from Core/HR              | Members sign in through core; a guide or driver may be a core team member (`resources.user_id`). Permissions are core roles over the `tms.*` actions in the manifest. Its "Tours staff" set goes to members by default and "Tours manager" holds every action; owners and admins hold every action already. |
+| Payment plugin                                | Core invoices (`payments:write`). TMS stores which invoice is for which booking (`tms_payments`); core's `core.payment.*` events keep the booking's paid and refunded totals current. Refunds go through core.                                                                                              |
+| Versioned events with an outbox               | `core_publish_event()` in the same transaction as the change: core's event stream is the outbox. Its envelope gives id, type, org, time, actor and entity; booking events name the customer, so they reach the customer's timeline, automations and webhooks.                                               |
+| Audit log                                     | `core_record_audit()` for cancellations, approvals, readiness and settings.                                                                                                                                                                                                                                 |
+| REST `/tms/v1/...`                            | oRPC procedures at `/api/rpc/<group>/<name>`, typed end to end, with `api/openapi.json` as the contract. Members call them with a core session token. Sales channels call the REST API at `/api/v1` with an API key; `api/openapi.v1.json` is its contract.                                                 |
+| Decimal money                                 | Integers in the currency's smallest unit, as core does. A tour sells in one currency; cost lines keep their own currency and the exchange rate used.                                                                                                                                                        |
+| Itinerary and ItineraryVersion                | One table, one row per version. A published version never changes; a departure keeps the version it runs.                                                                                                                                                                                                   |
+| Departure status `Scheduled`, `Full`          | `draft` serves as scheduled; full is computed (`soldOut`), never stored.                                                                                                                                                                                                                                    |
+| Booking status `Draft`, `Partially Confirmed` | Not used. A booking is `pending` (no seats kept) or `on_hold` (a hold keeps its seats) until confirmed.                                                                                                                                                                                                     |
+| Hold expiry worker                            | None needed: a hold keeps seats only while `expires_at` is ahead, so a lapsed hold frees its seats the moment it lapses.                                                                                                                                                                                    |
 
 ## Customers
 
@@ -48,10 +48,15 @@ Their typed columns stay in the tables, unread once linked.
 Bookings, departures, tours, suppliers, resources and channels open in core's
 side panel (`recordTypes` in `ui/src/config.tsx`). Each has a title, a "more"
 menu, a Detail tab, its own tabs, a New form and a full page at
-`/tms/<list>/<id>`. A menu action such as Cancel opens its form in the Detail
-tab. Each record's events carry `entity_type` `tms.<record>` and a summary, so
+`/tms/<list>/<id>`. A menu action such as Cancel opens its form on the Detail
+tab, and Save or Cancel goes back to the tab it came from. Deleting a draft
+departure takes it out of the panel. Each record's events carry `entity_type` `tms.<record>` and a summary, so
 core's Activity tab shows them. A booking's events also go to its customer's
 timeline, and a supplier's events to its company's timeline.
+
+Each record type also has core's Properties tab. Owners add the fields in
+core's Settings, under Tours › Properties; TMS keeps each record's values in
+`tms_properties` after core's `fields.check` accepts them.
 
 On core's customers and companies, TMS adds a "Travel details" section for
 members with `tms.passenger.personal`, a Bookings tab (as booker or passenger)
@@ -59,15 +64,19 @@ and a Supplier tab.
 
 A record's Detail fields save as soon as you change one, like core's own
 panels. A form stays only where fields must be saved together, such as a
-departure's schedule. Settings is one page with a Save bar.
+departure's schedule. Settings is one page with a Save bar, linked from core's
+settings sidebar under Tours. Core's home dashboard can show a "Next
+departures" tile.
 
 ## Lists
 
 The six lists use core's view bar, filter and display menu. Core keeps saved
 views under `tms:<record>`. A list's `filter` is core's condition group as
-JSON. `api/src/modules/listFilter.ts` turns it into parameterised SQL over the
-list's allow-list (`*_FILTER`); any other path or operator is refused with
-`INVALID_FILTER`. Lists page by cursor. Departures list upcoming first.
+JSON. `compileFilter` from `@erxes/plugin-sdk/filter` turns it into
+parameterised SQL over the list's allow-list (`*_FILTER`); any other path or
+operator is refused with `INVALID_FILTER`. Bookings filter by customer and
+suppliers by company. A column header sorts by the keys in `*_SORTABLE`, kept
+in the address. Lists page by cursor. Departures list upcoming first.
 
 ## Team members
 

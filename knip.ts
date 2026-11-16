@@ -5,8 +5,7 @@ const config: KnipConfig = {
     '.': {
       entry: ['{tools,migration,scripts}/*.ts'],
       project: ['*.ts', '{tools,migration,scripts}/**/*.ts'],
-      // Oxlint runs tsrs-lint through OXLINT_TSGOLINT_PATH in the check task.
-      ignoreDependencies: ['tsrs'],
+      ignoreDependencies: ['tsrs', 'react-doctor'],
     },
     api: {
       entry: ['scripts/*.ts'],
@@ -14,7 +13,7 @@ const config: KnipConfig = {
     },
     ui: {
       entry: ['src/config.tsx', 'src/Tms.tsx'],
-      project: ['src/**/*.{ts,tsx}'],
+      project: ['src/**/*.{ts,tsx,css}'],
     },
   },
 };

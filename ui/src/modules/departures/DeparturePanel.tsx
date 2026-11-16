@@ -1,0 +1,155 @@
+import {
+  IconCalendarEvent,
+  IconChecklist,
+  IconCircleCheck,
+  IconClock,
+  IconMap2,
+  IconNotes,
+  IconUsers,
+  IconUsersGroup,
+} from '@tabler/icons-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Editable, EditNumber, EditText } from '~/components/EditFields.tsx';
+import { Field, Loaded, MemberRow, PanelTitle, RecordLink, TabBody } from '~/components/Panel.tsx';
+import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { useAccess } from '~/lib/access.tsx';
+import type { Departure, Inputs } from '~/lib/api.ts';
+import { useAfterChange } from '~/lib/mutate.ts';
+import { dateTime, day } from '~/lib/format.ts';
+import { usePanelForm } from '~/lib/panelForm.ts';
+import { DEPARTURE, TOUR } from '~/lib/records.ts';
+import { orpc } from '~/orpc.ts';
+import { Assignments } from './Assignments.tsx';
+import { CHANGEABLE, DepartureForm, isAction } from './DepartureActions.tsx';
+import { DepartureBookings } from './DepartureBookings.tsx';
+import { Costs } from './Costs.tsx';
+import { Manifest } from './Manifest.tsx';
+import { Readiness } from './Readiness.tsx';
+
+const useDeparture = (id: string) => useQuery(orpc.departures.get.queryOptions({ input: { id } }));
+
+export const DepartureTitle = ({ contentId }: TRecordSlotProps) => (
+  <PanelTitle query={useDeparture(contentId)} title={(departure) => departure.code} />
+);
+
+const TourName = ({ tourId }: { tourId: string }) => {
+  const tour = useQuery(orpc.tours.get.queryOptions({ input: { id: tourId } }));
+
+  return (
+    <RecordLink contentType={TOUR} contentId={tourId}>
+      {tour.data?.name ?? '…'}
+    </RecordLink>
+  );
+};
+
+const Summary = ({ departure }: { departure: Departure }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const scope = `${DEPARTURE}.${departure.id}`;
+
+  const update = useMutation(
+    orpc.departures.update.mutationOptions(useAfterChange([orpc.departures.key()])),
+  );
+
+  const save = (fields: Omit<Inputs['departures']['update'], 'id'>) =>
+    update.mutate({ id: departure.id, ...fields });
+
+  const dates =
+    departure.startDate === departure.endDate
+      ? day(departure.startDate)
+      : `${day(departure.startDate)} – ${day(departure.endDate)}`;
+
+  return (
+    <PanelSection title={t('Departure')}>
+      <Field label="Tour" icon={IconMap2}>
+        <TourName tourId={departure.tourId} />
+      </Field>
+      <Field label="Status" icon={IconCircleCheck}>
+        <StatusBadge status={departure.status} />
+        {departure.cancelReason}
+      </Field>
+      <Field label="Dates" icon={IconCalendarEvent}>
+        {dates}
+      </Field>
+      <Field label="Times" icon={IconClock}>
+        {[departure.departureTime, departure.returnTime].filter(Boolean).join(' – ')}
+      </Field>
+      <Field label="Seats" icon={IconUsers}>
+        {t('{{available}} of {{capacity}} free: {{confirmed}} confirmed, {{held}} held', {
+          available: departure.availableSeats,
+          capacity: departure.capacity,
+          confirmed: departure.confirmedSeats,
+          held: departure.heldSeats,
+        })}
+      </Field>
+      <Field label="Ready" icon={IconChecklist}>
+        {departure.readyAt ? dateTime(departure.readyAt) : t('No')}
+      </Field>
+      {departure.readyBy && <MemberRow label="Signed off by" memberId={departure.readyBy} />}
+      <Editable editable={can('tms.departure.manage') && CHANGEABLE.has(departure.status)}>
+        <EditNumber
+          label="Fewest participants"
+          icon={IconUsersGroup}
+          scope={`${scope}.minParticipants`}
+          value={departure.minParticipants}
+          onSave={(minParticipants) => save({ minParticipants: minParticipants || 1 })}
+        />
+        <EditText
+          label="Notes"
+          icon={IconNotes}
+          scope={`${scope}.notes`}
+          value={departure.notes}
+          onSave={(notes) => save({ notes })}
+        />
+      </Editable>
+      <MemberRow label="Created by" memberId={departure.createdBy} />
+    </PanelSection>
+  );
+};
+
+const DepartureBody = ({ departure }: { departure: Departure }) => {
+  const { form, close } = usePanelForm(DEPARTURE, departure.id);
+
+  if (isAction(form)) return <DepartureForm departure={departure} action={form} onDone={close} />;
+
+  return <Summary departure={departure} />;
+};
+
+export const DepartureDetail = ({ contentId }: TRecordSlotProps) => (
+  <Loaded query={useDeparture(contentId)}>
+    {(departure) => <DepartureBody departure={departure} />}
+  </Loaded>
+);
+
+const tab =
+  (Body: (props: { departure: Departure }) => ReactNode) =>
+  ({ contentId }: TRecordSlotProps) => (
+    <Loaded query={useDeparture(contentId)}>
+      {(departure) => (
+        <TabBody>
+          <Body departure={departure} />
+        </TabBody>
+      )}
+    </Loaded>
+  );
+
+export const DepartureBookingsTab = tab(DepartureBookings);
+export const DepartureManifestTab = tab(Manifest);
+export const DepartureReadinessTab = tab(Readiness);
+export const DepartureTeamTab = tab(Assignments);
+
+const CostsOrLocked = ({ departure }: { departure: Departure }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+
+  if (!can('tms.cost.view')) {
+    return <p className="text-xs text-muted-foreground">{t('You need the cost permission.')}</p>;
+  }
+
+  return <Costs departure={departure} />;
+};
+
+export const DepartureCostsTab = tab(CostsOrLocked);

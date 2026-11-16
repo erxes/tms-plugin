@@ -4,14 +4,13 @@ import {
   IconChartBar,
   IconLayoutDashboard,
   IconMap2,
-  IconSettings,
   IconShare,
   IconTicket,
   IconUsersGroup,
 } from '@tabler/icons-react';
 import {
+  addPluginStyles,
   AppLayout,
-  AppLayoutFooterLink,
   NavigationMenuLinkItem,
   RecordPage,
   Sidebar,
@@ -20,7 +19,7 @@ import {
 import { type ComponentType, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
-import { type Action, AccessGuard, useAccess } from './lib/access.tsx';
+import { type Action, AccessGuard, useAccess } from '~/lib/access.tsx';
 import {
   BOOKING,
   CHANNEL,
@@ -30,7 +29,11 @@ import {
   type RecordType,
   SUPPLIER,
   TOUR,
-} from './lib/records.ts';
+} from '~/lib/records.ts';
+import { PLUGIN } from '~/orpc.ts';
+import css from './styles.css?inline';
+
+addPluginStyles(PLUGIN, css);
 
 /** Loads a page's named export on first visit, so each page ships as its own chunk. */
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
@@ -48,7 +51,13 @@ const NAV = [
 ] as const satisfies { name: string; path: string; icon: ComponentType; action: Action }[];
 
 const recordPage = (contentType: RecordType, action: Action) => {
-  const Component = () => <RecordPage contentType={contentType} contentId={useParams().id ?? ''} />;
+  const Component = () => (
+    <RecordPage
+      contentType={contentType}
+      contentId={useParams().id ?? ''}
+      listPath={`/${PLUGIN}/${LIST_PATHS[contentType]}`}
+    />
+  );
 
   return { path: `${LIST_PATHS[contentType]}/:id`, action, Component };
 };
@@ -63,47 +72,47 @@ const ROUTES: { path: string; action: Action; Component: ComponentType }[] = [
   {
     path: 'overview',
     action: 'tms.tour.view',
-    Component: page(() => import('./overview/OverviewPage.tsx'), 'OverviewPage'),
+    Component: page(() => import('@/overview/OverviewPage.tsx'), 'OverviewPage'),
   },
   {
     path: 'tours',
     action: 'tms.tour.view',
-    Component: page(() => import('./tours/ToursPage.tsx'), 'ToursPage'),
+    Component: page(() => import('@/tours/ToursPage.tsx'), 'ToursPage'),
   },
   {
     path: 'departures',
     action: 'tms.tour.view',
-    Component: page(() => import('./departures/DeparturesPage.tsx'), 'DeparturesPage'),
+    Component: page(() => import('@/departures/DeparturesPage.tsx'), 'DeparturesPage'),
   },
   {
     path: 'bookings',
     action: 'tms.booking.view',
-    Component: page(() => import('./bookings/BookingsPage.tsx'), 'BookingsPage'),
+    Component: page(() => import('@/bookings/BookingsPage.tsx'), 'BookingsPage'),
   },
   {
     path: 'resources',
     action: 'tms.tour.view',
-    Component: page(() => import('./resources/ResourcesPage.tsx'), 'ResourcesPage'),
+    Component: page(() => import('@/resources/ResourcesPage.tsx'), 'ResourcesPage'),
   },
   {
     path: 'suppliers',
     action: 'tms.tour.view',
-    Component: page(() => import('./suppliers/SuppliersPage.tsx'), 'SuppliersPage'),
+    Component: page(() => import('@/suppliers/SuppliersPage.tsx'), 'SuppliersPage'),
   },
   {
     path: 'channels',
     action: 'tms.tour.view',
-    Component: page(() => import('./channels/ChannelsPage.tsx'), 'ChannelsPage'),
+    Component: page(() => import('@/channels/ChannelsPage.tsx'), 'ChannelsPage'),
   },
   {
     path: 'reports',
     action: 'tms.cost.view',
-    Component: page(() => import('./reports/ReportsPage.tsx'), 'ReportsPage'),
+    Component: page(() => import('@/reports/ReportsPage.tsx'), 'ReportsPage'),
   },
   {
     path: 'settings',
     action: 'tms.settings.manage',
-    Component: page(() => import('./settings/SettingsPage.tsx'), 'SettingsPage'),
+    Component: page(() => import('@/settings/SettingsPage.tsx'), 'SettingsPage'),
   },
 ];
 
@@ -137,16 +146,7 @@ export const Tms = () => {
   const home = NAV.find((item) => can(item.action))?.path ?? 'overview';
 
   return (
-    <AppLayout
-      id="tms"
-      title={t('Tours')}
-      sidebar={<TmsSidebar />}
-      footer={
-        can('tms.settings.manage') && (
-          <AppLayoutFooterLink to="/tms/settings" name={t('Settings')} icon={IconSettings} />
-        )
-      }
-    >
+    <AppLayout id="tms" title={t('Tours')} sidebar={<TmsSidebar />}>
       {loading ? (
         <Loading />
       ) : (

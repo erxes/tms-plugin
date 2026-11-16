@@ -6,7 +6,7 @@ import { withOrg } from '#/db/client.ts';
 /** server.ts has verified the session token: `context.member` is the signed-in member. */
 const base = os.$context<{ member: PluginMember }>();
 
-const allowed = (member: PluginMember, action: Permission, change: boolean) => {
+export const allowed = (member: PluginMember, action: Permission, change: boolean) => {
   if (!member.can(action)) {
     throw new ORPCError('FORBIDDEN', { message: `You need the ${action} permission` });
   }
