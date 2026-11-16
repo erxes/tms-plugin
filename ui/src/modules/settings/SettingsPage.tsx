@@ -1,233 +1,124 @@
-import { IconSettings } from '@tabler/icons-react';
+import {
+  IconAlertTriangle,
+  IconClockPause,
+  IconHash,
+  IconReceiptRefund,
+  IconRefresh,
+  IconSettings,
+  IconWorld,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Form, Input, localTimeZone, Select, toast, zoneOffset } from 'erxes-ui';
-import { useId } from 'react';
-import { type RegisterOptions, useForm, useFormContext } from 'react-hook-form';
+import { Button, Empty, Form, Skeleton, toast } from 'erxes-ui';
+import { type ElementType, useEffect, useRef, useState } from 'react';
+import { useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { SearchPicker } from '~/components/Forms.tsx';
-import { ErrorText, Page } from '~/components/Page.tsx';
-import type { Outputs } from '~/lib/api.ts';
-import { CURRENCY_CODES } from '~/lib/format.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { LeaveGuard } from '~/components/LeaveGuard.tsx';
+import { Page } from '~/components/Page.tsx';
+import { useAccess } from '~/lib/access.tsx';
+import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { policyOf, policyText, TIERS } from '@/tours/TourForm.tsx';
+import { GeneralSection } from './GeneralSection.tsx';
+import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSections.tsx';
+import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
 
-type Settings = Outputs['settings']['get'];
-
-interface Values {
-  bookingPrefix: string;
-  holdMinutes: string;
-  defaultCurrency: string;
-  timezone: string;
-  defaultCancellationPolicy: string;
-}
-
-const valuesOf = (settings: Settings): Values => ({
-  bookingPrefix: settings.bookingPrefix,
-  holdMinutes: String(settings.holdMinutes),
-  defaultCurrency: settings.defaultCurrency ?? '',
-  timezone: settings.timezone,
-  defaultCancellationPolicy: policyText(settings.defaultCancellationPolicy),
-});
-
-const SettingInput = ({
-  name,
-  label,
-  hint,
-  placeholder,
-  type = 'text',
-  rules,
-}: {
-  name: keyof Values;
-  label: string;
-  hint?: string;
-  placeholder?: string;
-  type?: 'text' | 'number';
-  rules?: RegisterOptions<Values, keyof Values>;
-}) => {
-  const { control } = useFormContext<Values>();
-
-  return (
-    <Form.Field
-      control={control}
-      name={name}
-      rules={rules}
-      render={({ field }) => (
-        <Form.Item>
-          <Form.Label required={Boolean(rules?.required)}>{label}</Form.Label>
-          <Form.Control>
-            <Input {...field} type={type} placeholder={placeholder} />
-          </Form.Control>
-          {hint && <Form.Description>{hint}</Form.Description>}
-          <Form.Message />
-        </Form.Item>
-      )}
-    />
-  );
-};
-
-const COMMON_ZONES = [
-  'Asia/Ulaanbaatar',
-  'Asia/Hovd',
-  'Asia/Shanghai',
-  'Asia/Seoul',
-  'Asia/Tokyo',
-  'Asia/Singapore',
-  'Europe/London',
-  'Europe/Berlin',
-  'America/New_York',
-  'America/Los_Angeles',
-  'UTC',
+const SECTIONS: { id: string; label: string; icon: ElementType }[] = [
+  { id: 'general', label: 'General', icon: IconWorld },
+  { id: 'bookings', label: 'Booking numbers', icon: IconHash },
+  { id: 'holds', label: 'Seat holds', icon: IconClockPause },
+  { id: 'refunds', label: 'Refunds', icon: IconReceiptRefund },
 ];
 
-const zoneChoices = (current: string) => [
-  ...new Set(
-    [localTimeZone(), current, ...COMMON_ZONES].filter((zone): zone is string => Boolean(zone)),
-  ),
-];
+const scrollerOf = (element: HTMLElement | null) => {
+  let node = element?.parentElement ?? null;
 
-const zoneLabel = (zone: string) => {
-  if (zone === 'UTC') return 'UTC';
+  while (node && !/(auto|scroll)/.test(getComputedStyle(node).overflowY)) node = node.parentElement;
 
-  const offset = zoneOffset(zone);
-  const city = (zone.split('/').pop() ?? zone).replaceAll('_', ' ');
-
-  return offset ? `${city}, ${offset === 'UTC' ? 'UTC+0' : offset}` : city;
+  return node;
 };
 
-const ZoneSelect = () => {
-  const { t } = useTranslation('tms');
-  const { control } = useFormContext<Values>();
+const sectionAt = (scroller: HTMLElement) => {
+  if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) {
+    return SECTIONS.at(-1)?.id;
+  }
 
-  return (
-    <Form.Field
-      control={control}
-      name="timezone"
-      render={({ field }) => (
-        <Form.Item>
-          <Form.Label>{t('Time zone')}</Form.Label>
-          <Select value={field.value} onValueChange={field.onChange}>
-            <Form.Control>
-              <Select.Trigger>
-                <Select.Value />
-              </Select.Trigger>
-            </Form.Control>
-            <Select.Content>
-              {zoneChoices(field.value).map((zone) => (
-                <Select.Item key={zone} value={zone}>
-                  {zoneLabel(zone)}
-                </Select.Item>
-              ))}
-            </Select.Content>
-          </Select>
-          <Form.Description>
-            {t('Refunds, cutoffs and assignments count days in it.')}
-          </Form.Description>
-          <Form.Message />
-        </Form.Item>
-      )}
-    />
-  );
+  const line = scroller.getBoundingClientRect().top + 120;
+
+  return SECTIONS.findLast(
+    (section) => (document.getElementById(section.id)?.getBoundingClientRect().top ?? line) <= line,
+  )?.id;
 };
 
-const CurrencySetting = () => {
-  const { t } = useTranslation('tms');
-  const { control } = useFormContext<Values>();
-  const id = useId();
+const useVisibleSection = () => {
+  const [visible, setVisible] = useState(SECTIONS[0]?.id ?? '');
+  const pickedAt = useRef(0);
 
-  return (
-    <Form.Field
-      control={control}
-      name="defaultCurrency"
-      render={({ field }) => (
-        <Form.Item>
-          <Form.Label htmlFor={id}>{t('Default currency')}</Form.Label>
-          <SearchPicker
-            id={id}
-            name={field.name}
-            options={CURRENCY_CODES}
-            names={(code) => code}
-            value={field.value}
-            onPick={field.onChange}
-          />
-          <Form.Message />
-        </Form.Item>
-      )}
-    />
-  );
+  useEffect(() => {
+    const scroller = scrollerOf(document.getElementById(SECTIONS[0]?.id ?? ''));
+
+    if (!scroller) return undefined;
+
+    const follow = () => {
+      if (Date.now() - pickedAt.current < 1000) return;
+
+      const id = sectionAt(scroller);
+
+      if (id) setVisible(id);
+    };
+
+    scroller.addEventListener('scroll', follow, { passive: true });
+
+    return () => scroller.removeEventListener('scroll', follow);
+  }, []);
+
+  const pick = (id: string) => {
+    pickedAt.current = Date.now();
+    setVisible(id);
+  };
+
+  return [visible, pick] as const;
 };
 
-const BookingsSection = () => {
+const SectionNav = () => {
   const { t } = useTranslation('tms');
+  const [visible, pick] = useVisibleSection();
 
   return (
-    <Form.Section
-      title={t('Bookings')}
-      description={t('How new bookings are numbered and how long a hold keeps seats.')}
+    <nav
+      aria-label={t('Settings sections')}
+      className="sticky top-0 z-10 -mx-4 w-auto shrink-0 self-stretch overflow-x-auto bg-background px-4 py-2 sm:-mx-6 sm:px-6 lg:top-6 lg:mx-0 lg:w-48 lg:self-start lg:bg-transparent lg:px-0 lg:py-0"
     >
-      <div className="flex max-w-md flex-col gap-4">
-        <SettingInput
-          name="bookingPrefix"
-          label={t('Booking prefix')}
-          placeholder="TMS"
-          rules={{
-            required: t('Enter a prefix'),
-            pattern: {
-              value: /^[A-Z0-9]{1,10}$/,
-              message: t('Up to 10 capital letters or digits'),
-            },
-          }}
-        />
-        <SettingInput
-          name="holdMinutes"
-          type="number"
-          label={t('Hold minutes')}
-          hint={t('How long a hold keeps seats.')}
-          rules={{
-            required: t('Enter the minutes'),
-            validate: (value) => {
-              const minutes = Number(value);
-
-              return (
-                (Number.isInteger(minutes) && minutes >= 1 && minutes <= 60 * 24 * 14) ||
-                t('Use a whole number from 1 to 20160')
-              );
-            },
-          }}
-        />
-        <ZoneSelect />
-      </div>
-    </Form.Section>
+      <ul className="flex gap-1 lg:flex-col">
+        {SECTIONS.map(({ id, label, icon: Icon }) => (
+          <li key={id} className="shrink-0">
+            <Button
+              type="button"
+              variant="nav"
+              className="justify-start lg:w-full"
+              aria-current={visible === id ? 'page' : undefined}
+              onClick={() => {
+                pick(id);
+                document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+            >
+              <Icon />
+              {t(label)}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 };
 
-const ToursSection = () => {
-  const { t } = useTranslation('tms');
+const Guard = () => {
+  const { isDirty } = useFormState<Values>();
 
-  return (
-    <Form.Section title={t('New tours')} description={t('What a new tour starts with.')}>
-      <div className="flex max-w-md flex-col gap-4">
-        <CurrencySetting />
-        <SettingInput
-          name="defaultCancellationPolicy"
-          label={t('Default refunds')}
-          placeholder="30:100, 7:50"
-          hint={t('Days before departure : percent refunded')}
-          rules={{
-            validate: (value) =>
-              !value.trim() ||
-              TIERS.test(value.trim()) ||
-              t('Write days before:percent, such as 30:100, 7:50'),
-          }}
-        />
-      </div>
-    </Form.Section>
-  );
+  return <LeaveGuard dirty={isDirty} />;
 };
 
-const SettingsForm = ({ settings }: { settings: Settings }) => {
+const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: boolean }) => {
   const { t } = useTranslation('tms');
-  const form = useForm<Values>({ defaultValues: valuesOf(settings) });
+  const form = useForm<Values>({ defaultValues: valuesOf(settings), disabled: readOnly });
 
   const update = useMutation(
     orpc.settings.update.mutationOptions(
@@ -238,36 +129,87 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
     ),
   );
 
-  const submit = form.handleSubmit((values) =>
-    update.mutate({
-      bookingPrefix: values.bookingPrefix.trim(),
-      holdMinutes: Number(values.holdMinutes),
-      defaultCurrency: values.defaultCurrency || null,
-      timezone: values.timezone,
-      defaultCancellationPolicy: policyOf(values.defaultCancellationPolicy),
-    }),
+  const submit = form.handleSubmit(
+    (values) =>
+      update.mutate(changesOf(values, Boolean(form.formState.dirtyFields.nextBookingNumber))),
+    () => toast({ variant: 'destructive', title: t('Fix the marked fields to save') }),
   );
 
   return (
     <Form {...form}>
-      <form className="flex flex-col gap-4" noValidate onSubmit={(event) => void submit(event)}>
-        <BookingsSection />
-        <ToursSection />
-        <Form.SaveBar saving={update.isPending} saveLabel={t('Save settings')} />
+      <form
+        className="flex min-w-0 flex-1 flex-col gap-4"
+        noValidate
+        onSubmit={(event) => void submit(event)}
+      >
+        {readOnly && (
+          <p className="rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">
+            {t('You can see these settings but not change them.')}
+          </p>
+        )}
+        <GeneralSection />
+        <BookingsSection lowestNext={settings.nextBookingNumber} />
+        <HoldsSection />
+        <RefundsSection />
+        {!readOnly && <Form.SaveBar saving={update.isPending} saveLabel={t('Save settings')} />}
+        <Guard />
       </form>
     </Form>
+  );
+};
+
+const Loading = () => (
+  <div className="flex min-w-0 flex-1 flex-col gap-4" aria-busy="true">
+    {SECTIONS.map((section) => (
+      <div key={section.id} className="flex flex-col gap-3 rounded-lg border p-5">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-3 w-64" />
+        <Skeleton className="h-9 w-full" />
+      </div>
+    ))}
+  </div>
+);
+
+const Failed = ({ error, retry }: { error: Error; retry: () => void }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <Empty className="flex-1">
+      <Empty.Header>
+        <Empty.Media variant="icon">
+          <IconAlertTriangle />
+        </Empty.Media>
+        <Empty.Title>{t('Settings did not load')}</Empty.Title>
+        <Empty.Description>{reasonsOf(error).join(' ')}</Empty.Description>
+      </Empty.Header>
+      <Empty.Content>
+        <Button type="button" variant="outline" onClick={retry}>
+          <IconRefresh />
+          {t('Try again')}
+        </Button>
+      </Empty.Content>
+    </Empty>
   );
 };
 
 export const SettingsPage = () => {
   const { t } = useTranslation('tms');
   const settings = useQuery(orpc.settings.get.queryOptions());
+  const { readOnly } = useAccess();
 
   return (
     <Page icon={IconSettings} crumbs={[{ label: t('Settings') }]}>
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-6">
-        <ErrorText error={settings.error} />
-        {settings.data && <SettingsForm settings={settings.data} />}
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6 lg:flex-row lg:gap-8">
+        {settings.data ? (
+          <>
+            <SectionNav />
+            <SettingsForm settings={settings.data} readOnly={readOnly} />
+          </>
+        ) : settings.error ? (
+          <Failed error={settings.error} retry={() => void settings.refetch()} />
+        ) : (
+          <Loading />
+        )}
       </div>
     </Page>
   );

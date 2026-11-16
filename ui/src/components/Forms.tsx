@@ -103,6 +103,8 @@ export const SearchPicker = ({
   names,
   value,
   required,
+  placeholder,
+  disabled,
   onPick,
 }: {
   id: string;
@@ -111,6 +113,8 @@ export const SearchPicker = ({
   names: (option: string) => string;
   value: string;
   required?: boolean;
+  placeholder?: string;
+  disabled?: boolean;
   onPick: (value: string) => void;
 }) => {
   const { t } = useTranslation('tms');
@@ -120,8 +124,11 @@ export const SearchPicker = ({
     <>
       <input type="hidden" name={name} value={value} {...{ [PICKED]: required ? '' : undefined }} />
       <Popover open={open} onOpenChange={setOpen}>
-        <Combobox.Trigger id={id} variant="bordered" className="w-full">
-          <Combobox.Value value={value ? names(value) : undefined} placeholder={t('Pick one')} />
+        <Combobox.Trigger id={id} variant="bordered" className="w-full" disabled={disabled}>
+          <Combobox.Value
+            value={value ? names(value) : undefined}
+            placeholder={placeholder ?? t('Pick one')}
+          />
         </Combobox.Trigger>
         <Combobox.Content>
           <Command>

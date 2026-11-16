@@ -17346,6 +17346,11 @@
                     "bookingPrefix": {
                       "type": "string"
                     },
+                    "nextBookingNumber": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
                     "holdMinutes": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -17368,6 +17373,7 @@
                   },
                   "required": [
                     "bookingPrefix",
+                    "nextBookingNumber",
                     "holdMinutes",
                     "defaultCurrency",
                     "timezone"
@@ -17392,6 +17398,11 @@
                   "bookingPrefix": {
                     "type": "string",
                     "pattern": "^[A-Z0-9]{1,10}$"
+                  },
+                  "nextBookingNumber": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 999999999
                   },
                   "holdMinutes": {
                     "type": "integer",
@@ -17453,6 +17464,11 @@
                     "bookingPrefix": {
                       "type": "string"
                     },
+                    "nextBookingNumber": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
                     "holdMinutes": {
                       "type": "integer",
                       "minimum": -2147483648,
@@ -17475,6 +17491,7 @@
                   },
                   "required": [
                     "bookingPrefix",
+                    "nextBookingNumber",
                     "holdMinutes",
                     "defaultCurrency",
                     "timezone"
