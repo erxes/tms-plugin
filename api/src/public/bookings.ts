@@ -6,7 +6,6 @@ import { bookings, holds } from '#/db/schema/bookings.ts';
 import {
   bookingDetail,
   Changes,
-  Detail,
   resolveBooker,
   updateBooking,
 } from '#/modules/bookings/bookings.ts';
@@ -25,10 +24,11 @@ import {
   releaseHold,
   shown,
 } from '#/modules/bookings/holds.ts';
-import { cancelBooking, Cancelled, confirmBooking, Reason } from '#/modules/bookings/lifecycle.ts';
-import { Booking, bookingColumns, PassengerInput } from '#/modules/bookings/model.ts';
+import { cancelBooking, confirmBooking, Reason } from '#/modules/bookings/lifecycle.ts';
+import { bookingColumns, PassengerInput } from '#/modules/bookings/model.ts';
 import { conflict, Id } from '#/modules/shared.ts';
 import { callsCore, changes, fetches } from './orpc.ts';
+import { PublicBooking, PublicDetail } from './shown.ts';
 
 const PublicHold = Hold.omit({ idempotencyKey: true, createdBy: true });
 
@@ -58,7 +58,7 @@ const ownHold = async (tx: Tx, channelId: string, id: string) => {
   return loadHold(tx, id);
 };
 
-const ownBooking = async (tx: Tx, channelId: string, id: string) => {
+export const ownBooking = async (tx: Tx, channelId: string, id: string) => {
   const [booking] = await tx
     .select({ channelId: bookings.channelId, status: bookings.status })
     .from(bookings)
@@ -157,7 +157,7 @@ const confirmHold = callsCore('bookings:write', 'bookings:confirm')
     tags: ['Capacity holds'],
   })
   .input(Order.extend({ id: Id }))
-  .output(Booking)
+  .output(PublicBooking)
   .handler(async ({ input: { id, ...order }, context: { member, channelId } }) => {
     const before = await withOrg(member.orgId, async (tx) => {
       const hold = await ownHold(tx, channelId, id);
@@ -202,7 +202,7 @@ const createOne = callsCore('bookings:write')
       hold: z.boolean().default(true),
     }),
   )
-  .output(Booking)
+  .output(PublicBooking)
   .handler(async ({ input, context: { member, channelId } }) => {
     const order = orderOf(channelId, input);
     const same = await repeatedBooking(member.orgId, order.idempotencyKey);
@@ -222,7 +222,7 @@ const getOne = fetches('bookings:read')
     tags: ['Bookings'],
   })
   .input(z.object({ id: Id }))
-  .output(Detail)
+  .output(PublicDetail)
   .handler(async ({ input, context: { tx, member, channelId } }) => {
     await ownBooking(tx, channelId, input.id);
 
@@ -247,7 +247,7 @@ const patchOne = callsCore('bookings:write')
       notes: true,
     }),
   )
-  .output(Booking)
+  .output(PublicBooking)
   .handler(async ({ input, context: { member, channelId } }) => {
     await withOrg(member.orgId, (tx) => ownBooking(tx, channelId, input.id));
 
@@ -268,7 +268,7 @@ const confirmOne = changes('bookings:confirm')
     tags: ['Bookings'],
   })
   .input(z.object({ id: Id }))
-  .output(Booking)
+  .output(PublicBooking)
   .handler(async ({ input, context: { tx, member, channelId } }) => {
     const { status } = await ownBooking(tx, channelId, input.id);
 
@@ -285,7 +285,7 @@ const cancelOne = changes('bookings:write')
     tags: ['Bookings'],
   })
   .input(z.object({ id: Id, reason: Reason }))
-  .output(Cancelled)
+  .output(PublicBooking.extend({ refundDue: z.int() }))
   .handler(async ({ input, context: { tx, member, channelId } }) => {
     const { status } = await ownBooking(tx, channelId, input.id);
 

@@ -1,4 +1,5 @@
 import type { Invoice } from '@erxes/core-contract';
+import type { PluginMember } from '@erxes/plugin-sdk';
 import { eq, getTableColumns, sum } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
@@ -21,7 +22,7 @@ export const INVOICE_REFERENCE = 'tms_booking';
 
 const { orgId, ...columns } = getTableColumns(payments);
 
-const PaymentRequest = createSelectSchema(payments)
+export const PaymentRequest = createSelectSchema(payments)
   .omit({ orgId: true })
   .extend({
     qrImage: z.string().nullable(),
@@ -29,7 +30,7 @@ const PaymentRequest = createSelectSchema(payments)
     links: z.array(z.object({ name: z.string(), logo: z.string().nullable(), link: z.string() })),
   });
 
-const bookingToPay = async (orgOf: string, bookingId: string) =>
+export const bookingToPay = async (orgOf: string, bookingId: string) =>
   withOrg(orgOf, async (tx) => {
     const booking = await lockBooking(tx, bookingId);
 
@@ -121,6 +122,62 @@ export const syncInvoice = async (
     return payment;
   });
 
+type ToPay = Awaited<ReturnType<typeof bookingToPay>>;
+
+export const dueOf = (booking: ToPay['booking']) =>
+  booking.totalAmount - booking.paidAmount + booking.refundedAmount;
+
+type InvoiceExtras = Pick<
+  Parameters<ReturnType<typeof core.forOrg>['payments']['createInvoice']>[0],
+  'expiresInMinutes' | 'taxBuyer' | 'taxReceipt' | 'dedupeKey'
+>;
+
+export const invoiceFor = async (
+  member: Pick<PluginMember, 'orgId' | 'userId'>,
+  booking: ToPay['booking'],
+  tour: ToPay['tour'],
+  amount: number,
+  extras: InvoiceExtras,
+): Promise<z.infer<typeof PaymentRequest>> => {
+  const invoice = await core.forOrg(member.orgId).payments.createInvoice({
+    amount,
+    currency: booking.currency,
+    description: `Tour booking ${booking.number}`,
+    referenceType: INVOICE_REFERENCE,
+    referenceId: booking.id,
+    metadata: { bookingId: booking.id, number: booking.number },
+    lines: linesOf(tour, booking.number, amount),
+    ...extras,
+  });
+
+  const payment = await withOrg(member.orgId, async (tx) => {
+    await tx
+      .insert(payments)
+      .values({
+        orgId: member.orgId,
+        bookingId: booking.id,
+        invoiceId: invoice.id,
+        amount,
+        createdBy: member.userId,
+      })
+      .onConflictDoNothing();
+
+    const [saved] = await tx
+      .select(columns)
+      .from(payments)
+      .where(eq(payments.invoiceId, invoice.id));
+
+    return found(saved, 'The payment was not saved');
+  });
+
+  return {
+    ...payment,
+    qrImage: invoice.payment.qrImage,
+    shortUrl: invoice.payment.shortUrl,
+    links: invoice.payment.links,
+  };
+};
+
 /** An invoice through core for what is left to pay, or for `amount`; its tax receipt is for the company or person named, a person by default, or none with `taxReceipt: false`. */
 const request = callsCore(PERMISSIONS.paymentManage)
   .input(
@@ -140,46 +197,17 @@ const request = callsCore(PERMISSIONS.paymentManage)
   .output(PaymentRequest)
   .handler(async ({ input, context: { member } }) => {
     const { booking, tour } = await bookingToPay(member.orgId, input.bookingId);
-    const due = booking.totalAmount - booking.paidAmount + booking.refundedAmount;
+    const due = dueOf(booking);
     const amount = input.amount ?? due;
 
     if (amount < 1 || amount > due)
       throw conflict(`Up to ${Math.max(due, 0)} is left to pay`, { due });
 
-    const invoice = await core.forOrg(member.orgId).payments.createInvoice({
-      amount,
-      currency: booking.currency,
-      description: `Tour booking ${booking.number}`,
-      referenceType: INVOICE_REFERENCE,
-      referenceId: booking.id,
-      metadata: { bookingId: booking.id, number: booking.number },
+    return invoiceFor(member, booking, tour, amount, {
       expiresInMinutes: input.expiresInMinutes,
-      lines: linesOf(tour, booking.number, amount),
       taxBuyer: taxBuyerOf(input),
       taxReceipt: input.taxReceipt,
     });
-
-    const payment = await withOrg(member.orgId, async (tx) => {
-      const [saved] = await tx
-        .insert(payments)
-        .values({
-          orgId: member.orgId,
-          bookingId: booking.id,
-          invoiceId: invoice.id,
-          amount,
-          createdBy: member.userId,
-        })
-        .returning(columns);
-
-      return found(saved, 'The payment was not saved');
-    });
-
-    return {
-      ...payment,
-      qrImage: invoice.payment.qrImage,
-      shortUrl: invoice.payment.shortUrl,
-      links: invoice.payment.links,
-    };
   });
 
 /** Gives money back through core: all that is left of the payment unless `amount`. */

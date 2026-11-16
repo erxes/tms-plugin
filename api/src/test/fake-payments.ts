@@ -27,13 +27,20 @@ interface NewInvoice {
   lines?: InvoiceLineInput[];
   taxBuyer?: TaxBuyer;
   taxReceipt?: boolean;
+  dedupeKey?: string;
 }
+
+const deduped = new Map<string, Invoice>();
 
 export const paymentsOf = (orgId: string) => {
   const invoices = coreInvoices(orgId);
 
   return {
     createInvoice: async (input: NewInvoice) => {
+      const same = input.dedupeKey && deduped.get(`${orgId}:${input.dedupeKey}`);
+
+      if (same) return same;
+
       const lines = (input.lines ?? []).map((line) => ({
         productId: line.productId ?? null,
         name: line.name ?? '',
@@ -72,6 +79,8 @@ export const paymentsOf = (orgId: string) => {
       };
 
       invoices.push(invoice);
+
+      if (input.dedupeKey) deduped.set(`${orgId}:${input.dedupeKey}`, invoice);
 
       return invoice;
     },

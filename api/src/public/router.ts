@@ -3,10 +3,15 @@ import { PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
 import { bookingRoutes } from './bookings.ts';
 import { catalogRoutes } from './catalog.ts';
+import { paymentRoutes } from './payments.ts';
 
 export const PUBLIC_PREFIX = '/public/v1';
 
-export const publicRouter = { ...catalogRoutes, ...bookingRoutes };
+export const publicRouter = {
+  ...catalogRoutes,
+  holds: bookingRoutes.holds,
+  bookings: { ...bookingRoutes.bookings, ...paymentRoutes.bookings },
+};
 
 export const websiteDoc = (version: string, server: string) =>
   pluginOpenApi(publicRouter, {

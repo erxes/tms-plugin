@@ -36,6 +36,8 @@ const { orgId, createdBy, ...tourColumns } = getTableColumns(tours);
 
 const PublicTour = Tour.omit({ createdBy: true, productId: true });
 
+const PublicDay = ItineraryDay.omit({ supplierId: true, notes: true });
+
 const Paging = z.object({
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -188,7 +190,7 @@ const getTour = fetches('catalog:read')
     tags: ['Tours'],
   })
   .input(z.object({ id: Id }))
-  .output(PublicTour.extend({ itinerary: z.array(ItineraryDay) }))
+  .output(PublicTour.extend({ itinerary: z.array(PublicDay) }))
   .handler(async ({ input, context: { tx, channelId } }) => {
     const [tour] = await tx
       .select(tourColumns)

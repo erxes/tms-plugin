@@ -37,7 +37,7 @@ const memberDoc = pluginOpenApi(router, {
 
 const websiteApiDoc = websiteDoc(manifest.version, config.publicUrl);
 
-export const LIMITS = { calls: 600, changes: 120 };
+export const LIMITS = { calls: 600, changes: 120, lookups: 60 };
 
 const callers = new WeakMap<express.Request, Caller>();
 
@@ -129,6 +129,10 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
   app.use(PUBLIC_PREFIX, perKey(LIMITS.calls));
   app.post(`${PUBLIC_PREFIX}/*path`, perKey(LIMITS.changes));
   app.patch(`${PUBLIC_PREFIX}/*path`, perKey(LIMITS.changes));
+  app.post(
+    [`${PUBLIC_PREFIX}/bookings/find`, `${PUBLIC_PREFIX}/bookings/:id/payments`],
+    perKey(LIMITS.lookups),
+  );
   app.use(PUBLIC_PREFIX, async (req, res, next) => {
     const caller = callers.get(req);
 
