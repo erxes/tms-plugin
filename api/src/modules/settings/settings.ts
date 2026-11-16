@@ -4,12 +4,20 @@ import { z } from 'zod';
 import { type Permission, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { recordAudit } from '#/db/outbox.ts';
-import { settings } from '#/db/schema/catalog.ts';
+import { PASSENGER_DETAILS, settings } from '#/db/schema/catalog.ts';
 import { TimeZone } from '#/lib/days.ts';
 import { reads, signedIn, writes } from '#/orpc.ts';
 import { CancellationPolicy, conflict, Currency, found } from '../shared.ts';
 
 const { orgId, id, createdAt, updatedAt, ...columns } = getTableColumns(settings);
+
+const Lines = z
+  .array(z.string().trim().min(1).max(120))
+  .max(30)
+  .refine(
+    (lines) => new Set(lines.map((line) => line.toLowerCase())).size === lines.length,
+    'each line once',
+  );
 
 const Settings = createSelectSchema(settings, {
   defaultCancellationPolicy: CancellationPolicy,
@@ -20,6 +28,10 @@ const Settings = createSelectSchema(settings, {
   salesCloseHours: true,
   depositPercent: true,
   confirmNeedsDeposit: true,
+  confirmNeedsDetails: true,
+  readinessChecklist: true,
+  bookingCancelReasons: true,
+  departureCancelReasons: true,
   defaultCurrency: true,
   timezone: true,
   defaultCancellationPolicy: true,
@@ -84,6 +96,13 @@ const update = writes(PERMISSIONS.settingsManage)
         .optional(),
       depositPercent: z.int().min(0).max(100).optional(),
       confirmNeedsDeposit: z.boolean().optional(),
+      confirmNeedsDetails: z
+        .array(z.enum(PASSENGER_DETAILS))
+        .max(PASSENGER_DETAILS.length)
+        .optional(),
+      readinessChecklist: Lines.optional(),
+      bookingCancelReasons: Lines.optional(),
+      departureCancelReasons: Lines.optional(),
       defaultCurrency: Currency.nullable().optional(),
       timezone: TimeZone.optional(),
       defaultCancellationPolicy: CancellationPolicy.optional(),

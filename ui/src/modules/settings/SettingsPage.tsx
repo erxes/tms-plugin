@@ -1,11 +1,14 @@
 import {
   IconAlertTriangle,
   IconCash,
+  IconCircleX,
+  IconListCheck,
   IconClockPause,
   IconHash,
   IconReceiptRefund,
   IconRefresh,
   IconSettings,
+  IconUserCheck,
   IconWorld,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -19,6 +22,7 @@ import { useAccess } from '~/lib/access.tsx';
 import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { GeneralSection } from './GeneralSection.tsx';
+import { ChecklistSection, DetailsSection, ReasonsSection } from './OperationsSections.tsx';
 import { SalesSection } from './SalesSection.tsx';
 import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSections.tsx';
 import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
@@ -28,7 +32,10 @@ const SECTIONS: { id: string; label: string; icon: ElementType }[] = [
   { id: 'bookings', label: 'Booking numbers', icon: IconHash },
   { id: 'holds', label: 'Seat holds', icon: IconClockPause },
   { id: 'sales', label: 'Sales and deposits', icon: IconCash },
+  { id: 'details', label: 'Passenger details', icon: IconUserCheck },
   { id: 'refunds', label: 'Refunds', icon: IconReceiptRefund },
+  { id: 'reasons', label: 'Cancel reasons', icon: IconCircleX },
+  { id: 'checklist', label: 'Readiness checklist', icon: IconListCheck },
 ];
 
 const scrollerOf = (element: HTMLElement | null) => {
@@ -170,7 +177,10 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
         <BookingsSection lowestNext={settings.nextBookingNumber} />
         <HoldsSection />
         <SalesSection />
+        <DetailsSection />
         <RefundsSection />
+        <ReasonsSection />
+        <ChecklistSection />
         {!readOnly && <Form.SaveBar saving={update.isPending} saveLabel={t('Save settings')} />}
         <Guard />
       </form>

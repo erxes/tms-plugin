@@ -29,6 +29,23 @@ export const PASSENGER_TYPES = ['adult', 'child', 'infant'] as const;
 
 export const BOOKING_CHANNELS = ['direct', 'agent', 'website', 'api'] as const;
 
+export const PASSENGER_DETAILS = [
+  'lastName',
+  'contact',
+  'birthDate',
+  'nationality',
+  'documentNumber',
+  'emergencyContact',
+] as const;
+
+export const STANDARD_CHECKLIST = [
+  'Assign the guide',
+  'Assign the vehicle and driver',
+  'Confirm supplier services',
+  'Check the final passenger list',
+  'Brief the guide',
+];
+
 /** Refund share by how many days before the start a booking is cancelled, most days first. */
 export interface CancellationTier {
   daysBefore: number;
@@ -260,6 +277,21 @@ export const settings = table(
     salesCloseHours: integer(),
     depositPercent: integer().notNull().default(0),
     confirmNeedsDeposit: boolean().notNull().default(false),
+    confirmNeedsDetails: text({ enum: PASSENGER_DETAILS }).array().notNull().default([]),
+    readinessChecklist: text().array().notNull().default(STANDARD_CHECKLIST),
+    bookingCancelReasons: text()
+      .array()
+      .notNull()
+      .default(['Guest changed plans', 'Illness', 'Visa refused', 'Booked by mistake']),
+    departureCancelReasons: text()
+      .array()
+      .notNull()
+      .default([
+        'Too few guests',
+        'Weather',
+        'Guide or vehicle unavailable',
+        'Road or park closed',
+      ]),
     defaultCurrency: text(),
     timezone: text().notNull().default('UTC'),
     defaultCancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),

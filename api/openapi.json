@@ -17375,6 +17375,38 @@
                     "confirmNeedsDeposit": {
                       "type": "boolean"
                     },
+                    "confirmNeedsDetails": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "lastName",
+                          "contact",
+                          "birthDate",
+                          "nationality",
+                          "documentNumber",
+                          "emergencyContact"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "readinessChecklist": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "bookingCancelReasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "departureCancelReasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "defaultCurrency": {
                       "anyOf": [
                         {
@@ -17397,6 +17429,10 @@
                     "salesCloseHours",
                     "depositPercent",
                     "confirmNeedsDeposit",
+                    "confirmNeedsDetails",
+                    "readinessChecklist",
+                    "bookingCancelReasons",
+                    "departureCancelReasons",
                     "defaultCurrency",
                     "timezone"
                   ]
@@ -17450,6 +17486,48 @@
                   },
                   "confirmNeedsDeposit": {
                     "type": "boolean"
+                  },
+                  "confirmNeedsDetails": {
+                    "type": "array",
+                    "maxItems": 6,
+                    "items": {
+                      "enum": [
+                        "lastName",
+                        "contact",
+                        "birthDate",
+                        "nationality",
+                        "documentNumber",
+                        "emergencyContact"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "readinessChecklist": {
+                    "type": "array",
+                    "maxItems": 30,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  },
+                  "bookingCancelReasons": {
+                    "type": "array",
+                    "maxItems": 30,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  },
+                  "departureCancelReasons": {
+                    "type": "array",
+                    "maxItems": 30,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
                   },
                   "defaultCurrency": {
                     "anyOf": [
@@ -17536,6 +17614,38 @@
                     "confirmNeedsDeposit": {
                       "type": "boolean"
                     },
+                    "confirmNeedsDetails": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "lastName",
+                          "contact",
+                          "birthDate",
+                          "nationality",
+                          "documentNumber",
+                          "emergencyContact"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "readinessChecklist": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "bookingCancelReasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "departureCancelReasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "defaultCurrency": {
                       "anyOf": [
                         {
@@ -17558,6 +17668,10 @@
                     "salesCloseHours",
                     "depositPercent",
                     "confirmNeedsDeposit",
+                    "confirmNeedsDetails",
+                    "readinessChecklist",
+                    "bookingCancelReasons",
+                    "departureCancelReasons",
                     "defaultCurrency",
                     "timezone"
                   ]

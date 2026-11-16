@@ -1,0 +1,4 @@
+ALTER TABLE "tms_settings" ADD COLUMN "confirm_needs_details" text[] DEFAULT '{}' NOT NULL;--> statement-breakpoint
+ALTER TABLE "tms_settings" ADD COLUMN "readiness_checklist" text[] DEFAULT '{"Assign the guide","Assign the vehicle and driver","Confirm supplier services","Check the final passenger list","Brief the guide"}' NOT NULL;--> statement-breakpoint
+ALTER TABLE "tms_settings" ADD COLUMN "booking_cancel_reasons" text[] DEFAULT '{"Guest changed plans","Illness","Visa refused","Booked by mistake"}' NOT NULL;--> statement-breakpoint
+ALTER TABLE "tms_settings" ADD COLUMN "departure_cancel_reasons" text[] DEFAULT '{"Too few guests","Weather","Guide or vehicle unavailable","Road or park closed"}' NOT NULL;
