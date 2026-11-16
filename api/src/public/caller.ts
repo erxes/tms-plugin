@@ -82,20 +82,28 @@ const GRANTS: Record<ApiScope, Permission[]> = {
   'bookings:confirm': [PERMISSIONS.bookingConfirm],
 };
 
-export const memberOf = (caller: Caller, plan: Plan): PluginMember => {
-  const permissions: string[] = caller.scopes.flatMap((scope) => GRANTS[scope]);
+/** Someone outside the office, acting as `userId` with these permissions under the org's plan. */
+export const outsider = (
+  who: Pick<PluginMember, 'userId' | 'orgId' | 'role' | 'permissions'>,
+  plan: Plan,
+): PluginMember => ({
+  ...who,
+  can: (action) => who.permissions.includes(action),
+  tier: plan.tier,
+  access: plan.access,
+  canChange: () => plan.access === 'full' || plan.access === 'warning',
+});
 
-  return {
-    userId: `${CHANNEL_ACTOR}${caller.channelId}`,
-    orgId: caller.orgId,
-    role: 'channel',
-    permissions,
-    can: (action) => permissions.includes(action),
-    tier: plan.tier,
-    access: plan.access,
-    canChange: () => plan.access === 'full' || plan.access === 'warning',
-  };
-};
+export const memberOf = (caller: Caller, plan: Plan): PluginMember =>
+  outsider(
+    {
+      userId: `${CHANNEL_ACTOR}${caller.channelId}`,
+      orgId: caller.orgId,
+      role: 'channel',
+      permissions: caller.scopes.flatMap((scope) => GRANTS[scope]),
+    },
+    plan,
+  );
 
 const PLAN_TTL = 5 * 60_000;
 const plans = new Map<string, { plan: Plan; at: number }>();

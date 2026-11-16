@@ -39,7 +39,7 @@ without line-by-line review.
 
 - `vp run check` runs the escape guard, format, lint, types, knip, the docs guard
   React Doctor on `ui/`, and `pnpm check:generated`. The drift check compares migrations with the schema
-  and `api/openapi.json` and `api/openapi.v1.json` with the routers' request and
+  and `api/openapi.json`, `api/openapi.v1.json` and `api/openapi.customer.json` with the routers' request and
   response schemas. After a deliberate contract change, run `pnpm openapi` and
   commit both documents.
 - Other gates: `vp run test` on real Postgres via `DATA_TEST_URL`,

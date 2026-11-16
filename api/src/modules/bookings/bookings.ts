@@ -44,7 +44,7 @@ const { orgId, ...paymentColumns } = getTableColumns(payments);
 
 const Payment = createSelectSchema(payments).omit({ orgId: true });
 
-const Listed = Booking.extend({
+export const Listed = Booking.extend({
   customerName: z.string(),
   customerPhone: z.string(),
   customerEmail: z.string(),
@@ -84,6 +84,14 @@ const selectListed = (tx: Tx) =>
     .innerJoin(departures, eq(departures.id, bookings.departureId))
     .leftJoin(channels, eq(channels.id, bookings.channelId))
     .leftJoin(customers, eq(customers.customerId, bookings.customerId));
+
+export const bookedBy = async (tx: Tx, customerId: string) =>
+  (
+    await selectListed(tx)
+      .where(eq(bookings.customerId, customerId))
+      .orderBy(desc(bookings.createdAt), desc(bookings.id))
+      .limit(200)
+  ).map(withAmounts);
 
 const onBooking = (customerId: string) =>
   or(

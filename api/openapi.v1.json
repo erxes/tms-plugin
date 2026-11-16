@@ -1253,19 +1253,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "customerId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  },
                   "contactName": {
                     "type": "string",
                     "maxLength": 200,
@@ -1707,19 +1694,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "customerId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  },
                   "contactName": {
                     "type": "string",
                     "maxLength": 200,
@@ -2736,11 +2710,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "customerId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  },
                   "contactName": {
                     "type": "string",
                     "maxLength": 200
@@ -3745,16 +3714,6 @@
                       ],
                       "type": "string"
                     },
-                    "channelId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
                     "status": {
                       "enum": [
                         "pending",
@@ -3838,14 +3797,6 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
-                        "commissionPercent": {
-                          "type": "number"
-                        },
-                        "commission": {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
                         "quotedAt": {
                           "type": "string"
                         }
@@ -3855,8 +3806,6 @@
                         "subtotal",
                         "discount",
                         "total",
-                        "commissionPercent",
-                        "commission",
                         "quotedAt"
                       ]
                     },
@@ -3955,16 +3904,6 @@
                     "startDate": {
                       "type": "string"
                     },
-                    "channelName": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
                     "toPay": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -4005,18 +3944,6 @@
                           "passengerType"
                         ]
                       }
-                    },
-                    "holdExpiresAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
                     },
                     "payments": {
                       "type": "array",
@@ -4067,6 +3994,18 @@
                           "createdAt"
                         ]
                       }
+                    },
+                    "holdExpiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -4078,7 +4017,6 @@
                     "departureId",
                     "customerId",
                     "channel",
-                    "channelId",
                     "status",
                     "holdId",
                     "currency",
@@ -4098,12 +4036,11 @@
                     "tourName",
                     "departureCode",
                     "startDate",
-                    "channelName",
                     "toPay",
                     "refundDue",
                     "passengers",
-                    "holdExpiresAt",
-                    "payments"
+                    "payments",
+                    "holdExpiresAt"
                   ]
                 }
               }

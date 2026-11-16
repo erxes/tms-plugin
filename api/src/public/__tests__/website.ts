@@ -25,6 +25,26 @@ export const channelWithKey = async (client: Client, name: string, scopes = ALL_
   return { channel, key, keyId: id };
 };
 
+const send = async (
+  url: string,
+  method: string,
+  headers: Record<string, string>,
+  body?: unknown,
+): Promise<Answer> => {
+  const response = await fetch(url, {
+    method,
+    headers: { ...headers, 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  const parsed: unknown = await response.json().catch(() => ({}));
+
+  return {
+    status: response.status,
+    body: typeof parsed === 'object' && parsed !== null ? { ...parsed } : {},
+  };
+};
+
 export const useWebsiteApi = () => {
   const plans = new Map<string, Plan>();
   const at = { origin: '', base: '' };
@@ -51,40 +71,38 @@ export const useWebsiteApi = () => {
     server.close();
   });
 
-  const call = async (
-    key: string,
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<Answer> => {
-    const response = await fetch(`${at.base}${path}`, {
+  const call = async (key: string, method: string, path: string, body?: unknown, token?: string) =>
+    send(
+      `${at.base}${path}`,
       method,
-      headers: { 'x-api-key': key, 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+      token ? { 'x-api-key': key, authorization: `Bearer ${token}` } : { 'x-api-key': key },
+      body,
+    );
 
-    const parsed: unknown = await response.json().catch(() => ({}));
+  /** The customer API, as the traveller with this token. */
+  const asTraveller = async (token: string, method: string, path: string, body?: unknown) =>
+    send(`${at.origin}/customer${path}`, method, { authorization: `Bearer ${token}` }, body);
 
-    return {
-      status: response.status,
-      body: typeof parsed === 'object' && parsed !== null ? { ...parsed } : {},
-    };
-  };
+  const book = async (key: string, departureId: string, seats = 2, token?: string) =>
+    call(
+      key,
+      'POST',
+      '/bookings',
+      {
+        departureId,
+        contactName: 'Bat',
+        contactEmail: 'Bat@Example.mn',
+        notes: 'From the website',
+        passengers: Array.from({ length: seats }, (_, n) => ({
+          firstName: `Guest ${n}`,
+          documentNumber: `PASS-${n}`,
+          birthDate: '1990-01-01',
+        })),
+      },
+      token,
+    );
 
-  const book = async (key: string, departureId: string, seats = 2) =>
-    call(key, 'POST', '/bookings', {
-      departureId,
-      contactName: 'Bat',
-      contactEmail: 'Bat@Example.mn',
-      notes: 'From the website',
-      passengers: Array.from({ length: seats }, (_, n) => ({
-        firstName: `Guest ${n}`,
-        documentNumber: `PASS-${n}`,
-        birthDate: '1990-01-01',
-      })),
-    });
-
-  return { at, plans, call, book };
+  return { at, plans, call, asTraveller, book };
 };
 
 export const shop = async (capacity = 10, allocation: number | null = null) => {

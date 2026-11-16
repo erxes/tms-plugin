@@ -1,8 +1,9 @@
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { payments } from '#/db/schema/bookings.ts';
-import { Detail } from '#/modules/bookings/bookings.ts';
-import { Booking } from '#/modules/bookings/model.ts';
+import { Detail, Listed } from '#/modules/bookings/bookings.ts';
+import { Booking, Passenger } from '#/modules/bookings/model.ts';
+import { PriceSnapshot } from '#/modules/pricing/rules.ts';
 
 const OFFICE_ONLY = {
   createdBy: true,
@@ -10,6 +11,11 @@ const OFFICE_ONLY = {
   agentName: true,
   itineraryId: true,
 } as const;
+
+/** Besides the office's fields, travellers never see which channel sold it or its commission. */
+const SELLER_ONLY = { ...OFFICE_ONLY, channelId: true, channelName: true } as const;
+
+const TravellerPrice = PriceSnapshot.omit({ commissionPercent: true, commission: true });
 
 export const PublicBooking = Booking.omit(OFFICE_ONLY);
 
@@ -24,4 +30,15 @@ export const PublicPayment = createSelectSchema(payments).pick({
 
 export const PublicDetail = Detail.omit({ ...OFFICE_ONLY, payments: true }).extend({
   payments: z.array(PublicPayment),
+});
+
+export const TravellerBooking = Listed.omit(SELLER_ONLY).extend({ price: TravellerPrice });
+
+/** What a traveller sees of their booking: passengers' names, never documents or birth dates. */
+export const TravellerDetail = TravellerBooking.extend({
+  passengers: z.array(
+    Passenger.pick({ id: true, firstName: true, lastName: true, passengerType: true }),
+  ),
+  payments: z.array(PublicPayment),
+  holdExpiresAt: Detail.shape.holdExpiresAt,
 });

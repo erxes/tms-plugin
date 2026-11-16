@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
-import { LIMITS } from '#/server.ts';
+import { LIMITS } from '#/public/http.ts';
 import { shop, useWebsiteApi } from './website.ts';
 
 const { at, call } = useWebsiteApi();

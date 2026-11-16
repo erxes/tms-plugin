@@ -5,14 +5,15 @@ import { OpenAPIHandler } from '@orpc/openapi/node';
 import { RPCHandler } from '@orpc/server/node';
 import cors from 'cors';
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { pinoHttp } from 'pino-http';
 import { config, PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
 import { eventsRouter } from '#/events.ts';
 import { logger } from '#/logger.ts';
-import { type Caller, callerOf, corePlan, type PlanOf } from '#/public/caller.ts';
-import { PUBLIC_PREFIX, publicRouter, websiteDoc } from '#/public/router.ts';
+import { corePlan, type PlanOf } from '#/public/caller.ts';
+import { CUSTOMER_PREFIX, customerDoc } from '#/public/customer.ts';
+import { customerApi, websiteApi } from '#/public/http.ts';
+import { PUBLIC_PREFIX, websiteDoc } from '#/public/router.ts';
 import { router } from '#/router.ts';
 
 const failed = (error: unknown) => {
@@ -22,38 +23,21 @@ const failed = (error: unknown) => {
 // The member procedures twice: RPC for the plugin UI, REST (documented below) for scripts.
 const rpc = new RPCHandler(router, { interceptors: [onError(failed)] });
 const memberRest = new OpenAPIHandler(router, { interceptors: [onError(failed)] });
-const rest = new OpenAPIHandler(publicRouter, { interceptors: [onError(failed)] });
 
-/** Settings › Developer › API reference in core shows it (the manifest's `api.docs`). */
-const memberDoc = pluginOpenApi(router, {
-  plugin: PLUGIN,
-  audience: 'member',
-  title: manifest.title,
-  version: manifest.version,
-  description: manifest.description,
-  server: `${config.publicUrl}/api`,
-  prefix: '/member/v1',
-});
-
-const websiteApiDoc = websiteDoc(manifest.version, config.publicUrl);
-
-export const LIMITS = { calls: 600, changes: 120, lookups: 60 };
-
-const callers = new WeakMap<express.Request, Caller>();
-
-const lookups = new WeakSet<express.Request>();
-
-const perKey = (perMinute: number, skip?: (req: express.Request) => boolean) =>
-  rateLimit({
-    windowMs: 60_000,
-    limit: perMinute,
-    skip,
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: (req) => callers.get(req)?.keyId ?? 'unknown',
-    validate: { keyGeneratorIpFallback: false },
-    message: { code: 'RATE_LIMITED', message: 'Too many requests, try again in a minute' },
-  });
+/** Settings › Developer › API reference in core shows them (the manifest's `api.docs`). */
+const docs = {
+  member: pluginOpenApi(router, {
+    plugin: PLUGIN,
+    audience: 'member',
+    title: manifest.title,
+    version: manifest.version,
+    description: manifest.description,
+    server: `${config.publicUrl}/api`,
+    prefix: '/member/v1',
+  }),
+  website: websiteDoc(manifest.version, config.publicUrl),
+  customer: customerDoc(manifest.version, config.publicUrl),
+};
 
 /** The member behind a request from the plugin UI, or null without a valid session token. */
 const memberOf = async (authorization: string | undefined) => {
@@ -91,7 +75,7 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
       redact: ['req.url', 'req.headers.authorization', 'req.headers["x-api-key"]'],
     }),
   );
-  // Core's API reference reads the document from web at the organisation's own address.
+  // Core's API reference reads the documents from web at the organisation's own address.
   app.use(
     ['/api/rpc', '/api/member', '/api/openapi', '/ui'],
     cors({ origin: true, credentials: false, maxAge: 600 }),
@@ -101,13 +85,11 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
     res.json({ ok: true });
   });
 
-  app.get('/api/openapi/member.json', async (_req, res) => {
-    res.json(await memberDoc);
-  });
-
-  app.get('/api/openapi/website.json', async (_req, res) => {
-    res.json(await websiteApiDoc);
-  });
+  for (const [audience, doc] of Object.entries(docs)) {
+    app.get(`/api/openapi/${audience}.json`, async (_req, res) => {
+      res.json(await doc);
+    });
+  }
 
   // Core delivers the subscribed events (payments) here.
   app.use('/api', eventsRouter());
@@ -117,58 +99,8 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
   app.use('/api/rpc', signedIn('/api/rpc', rpc));
   app.use('/api/member/v1', signedIn('/api/member/v1', memberRest));
 
-  app.use(PUBLIC_PREFIX, async (req, res, next) => {
-    const caller = await callerOf(req.header('x-api-key'));
-
-    if ('refused' in caller) {
-      res.status(401).json({ code: 'UNAUTHORIZED', message: caller.refused });
-
-      return;
-    }
-
-    callers.set(req, caller);
-    next();
-  });
-  app.use(PUBLIC_PREFIX, perKey(LIMITS.calls));
-  app.post(`${PUBLIC_PREFIX}/bookings/find`, perKey(LIMITS.lookups), (req, _res, next) => {
-    lookups.add(req);
-    next();
-  });
-
-  const changes = perKey(LIMITS.changes, (req) => lookups.has(req));
-
-  app.post(`${PUBLIC_PREFIX}/*path`, changes);
-  app.patch(`${PUBLIC_PREFIX}/*path`, changes);
-  app.use(PUBLIC_PREFIX, async (req, res, next) => {
-    const caller = callers.get(req);
-
-    if (!caller) return next();
-
-    const plan = await planOf(caller.orgId).catch((error: unknown) => {
-      logger.error({ err: error, orgId: caller.orgId }, 'no plan from core');
-
-      return null;
-    });
-
-    if (!plan) {
-      res.status(503).json({ code: 'SERVICE_UNAVAILABLE', message: 'Try again shortly' });
-
-      return;
-    }
-
-    if (plan.access === 'off') {
-      res.status(403).json({ code: 'FORBIDDEN', message: 'Tours is off for this organisation' });
-
-      return;
-    }
-
-    const { matched } = await rest.handle(req, res, {
-      prefix: PUBLIC_PREFIX,
-      context: { caller, plan },
-    });
-
-    if (!matched) next();
-  });
+  app.use(PUBLIC_PREFIX, websiteApi(planOf));
+  app.use(CUSTOMER_PREFIX, customerApi(planOf));
 
   if (config.uiDir) app.use('/ui', express.static(config.uiDir));
 

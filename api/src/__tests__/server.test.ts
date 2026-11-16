@@ -5,7 +5,7 @@ import { config } from '#/config.ts';
 import { PERMISSIONS } from '#/core.ts';
 import { createApp } from '#/server.ts';
 import { clientAs, newOrg } from '#/test/helpers.ts';
-import { fakeCoreSessions } from '#/test/session.ts';
+import { fakeCoreTokens } from '#/test/session.ts';
 
 /** The parts of the OpenAPI document these tests read. */
 const OpenApiDoc = z.object({
@@ -16,10 +16,10 @@ const OpenApiDoc = z.object({
 
 let base = '';
 let server: ReturnType<ReturnType<typeof createApp>['listen']>;
-let sessionToken: Awaited<ReturnType<typeof fakeCoreSessions>>;
+let sessionToken: Awaited<ReturnType<typeof fakeCoreTokens>>['session'];
 
 beforeAll(async () => {
-  sessionToken = await fakeCoreSessions();
+  sessionToken = (await fakeCoreTokens()).session;
 
   await new Promise<void>((resolve) => {
     server = createApp().listen(0, () => resolve());
