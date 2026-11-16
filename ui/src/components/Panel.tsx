@@ -7,7 +7,6 @@ import type { RecordType } from '../lib/records.ts';
 import { RowButton } from './Cells.tsx';
 import { ErrorText } from './Page.tsx';
 
-/** One read-only row, as core's panel shows a field: icon and label, then the value. */
 export const Field = ({
   label,
   icon,
@@ -28,7 +27,6 @@ export const Field = ({
   );
 };
 
-/** The header's title while its record loads, then its name, or why it could not be read. */
 export const PanelTitle = <T,>({
   query,
   title,
@@ -41,7 +39,6 @@ export const PanelTitle = <T,>({
   return <span className="truncate">{query.data ? title(query.data) : query.error?.message}</span>;
 };
 
-/** A slot's body once its record loads: a spinner before, the error if it fails. */
 export const Loaded = <T,>({
   query,
   children,
@@ -62,12 +59,10 @@ export const Loaded = <T,>({
   return children(query.data);
 };
 
-/** A tab's body: its rows with the panel's padding. */
 export const TabBody = ({ children }: { children: ReactNode }) => (
   <div className="flex flex-col gap-4 p-3">{children}</div>
 );
 
-/** Another TMS record by its name: a click opens it on top in the panel, and Back returns. */
 export const RecordLink = ({
   contentType,
   contentId,

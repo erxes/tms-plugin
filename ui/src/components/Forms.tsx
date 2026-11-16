@@ -16,7 +16,6 @@ import { ErrorText } from './Page.tsx';
 
 type Named = { label: string; name: string; icon?: Icon; hint?: string };
 
-/** One field of a native form, as a row of core's side panel: `name` is the form field. */
 export const FormInput = ({
   label,
   icon,
@@ -47,7 +46,6 @@ export const FormTextarea = ({
   );
 };
 
-/** A yes or no; the form gets `on` when it is ticked. */
 export const FormCheck = ({
   label,
   icon,
@@ -64,7 +62,6 @@ export const FormCheck = ({
   );
 };
 
-/** A choice; `options` are values, shown as labels unless `names` gives one. */
 export const FormSelect = ({
   label,
   icon,
@@ -107,10 +104,6 @@ export const FormSelect = ({
   );
 };
 
-/**
- * A native form in core's panel layout: its rows, the API's refusal, then Cancel and Save.
- * Without `onCancel`, Cancel puts the fields back.
- */
 export const SaveForm = ({
   save,
   error,
@@ -150,7 +143,6 @@ export const SaveForm = ({
   );
 };
 
-/** Asks why, then `onSubmit` gets the reason. */
 export const ReasonForm = ({
   title,
   submit,

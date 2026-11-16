@@ -75,7 +75,6 @@ const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
   );
 };
 
-/** A new supplier under core's "New supplier" header: a core company, picked or added, with TMS's terms. */
 export const SupplierNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const [company, setCompany] = useState<CompanyChoice | null>(null);

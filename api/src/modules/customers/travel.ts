@@ -42,7 +42,6 @@ const Changes = z.object({
   dietaryRequirements: Text.optional(),
 });
 
-/** What TMS knows of a core customer it has not met yet. */
 const unknownTraveller = (customerId: string) => ({
   customerId,
   birthDate: null,
@@ -63,13 +62,11 @@ const travelOf = async (tx: Tx, customerId: string) => {
   return row ?? unknownTraveller(customerId);
 };
 
-/** A core customer's passport, birth date, nationality, emergency contact and diet. */
 const travel = reads(PERMISSIONS.passengerPersonal)
   .input(z.object({ customerId: Id }))
   .output(TravelDetails)
   .handler(async ({ input, context: { tx } }) => travelOf(tx, input.customerId));
 
-/** Saves them for the customer's next trips; the customer must exist in core. */
 const saveTravel = callsCore(PERMISSIONS.passengerPersonal)
   .input(Changes)
   .output(TravelDetails)

@@ -85,7 +85,6 @@ const Switch = ({ channel }: { channel: Channel }) => {
   );
 };
 
-/** The panel header's menu: switch the channel on or off. */
 export const ChannelActions = ({ contentId }: TRecordSlotProps) => {
   const channel = useChannel(contentId);
 

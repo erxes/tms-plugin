@@ -79,7 +79,6 @@ const list = reads(PERMISSIONS.view)
 
 type ListingRow = z.infer<typeof Listing>;
 
-/** A listing put on or taken off sale, on its channel's timeline. */
 const announce = async (tx: Tx, member: PluginMember, listing: ListingRow, published: boolean) => {
   const [target] = await tx
     .select({ tourName: tours.name, departureCode: departures.code })

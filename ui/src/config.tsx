@@ -32,7 +32,6 @@ import {
 } from './lib/records.ts';
 import { PLUGIN } from './orpc.ts';
 
-/** A slot that loads with its module on first use, so the config stays small. */
 const later = <P extends object>(load: () => Promise<ComponentType<P>>) =>
   lazy(async () => ({ default: await load() }));
 
@@ -43,7 +42,6 @@ const supplier = () => import('./suppliers/SupplierPanel.tsx');
 const resource = () => import('./resources/ResourcePanel.tsx');
 const channel = () => import('./channels/ChannelPanel.tsx');
 
-/** What web reads from `./config`: the app tab, the page module under `/tms/*` and the panel. */
 export const CONFIG: IUIConfig = {
   name: PLUGIN,
   path: PLUGIN,

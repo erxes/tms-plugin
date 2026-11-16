@@ -26,7 +26,6 @@ import { BookingDetails } from './BookingDetails.tsx';
 import { Passengers } from './Passengers.tsx';
 import { Payments } from './Payments.tsx';
 
-/** The booking the panel shows; its slots share this one query. */
 const useBooking = (id: string) => useQuery(orpc.bookings.get.queryOptions({ input: { id } }));
 
 export const BookingTitle = ({ contentId }: TRecordSlotProps) => (
@@ -116,7 +115,6 @@ const Money = ({ booking }: { booking: Booking }) => {
   );
 };
 
-/** The Detail tab: the booking's facts and money, its editable details, or the form its menu opened. */
 const BookingBody = ({ booking }: { booking: Booking }) => {
   const { form, close } = usePanelForm(BOOKING, booking.id);
 

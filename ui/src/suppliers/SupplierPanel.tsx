@@ -25,14 +25,12 @@ import { useAfterChange } from '../lib/mutate.ts';
 import { orpc } from '../orpc.ts';
 import { Services, SupplierForm } from './SupplierForms.tsx';
 
-/** The supplier the panel shows; its slots share this one query. */
 const useSupplier = (id: string) => useQuery(orpc.suppliers.get.queryOptions({ input: { id } }));
 
 export const SupplierTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useSupplier(contentId)} title={(supplier) => supplier.name} />
 );
 
-/** The supplier's terms, read-only: shown to members who may not change them, and on its company. */
 export const SupplierTerms = ({ supplier }: { supplier: Supplier }) => (
   <>
     <Field label="Type" icon={IconCategory}>
@@ -139,7 +137,6 @@ const Approval = ({ supplier }: { supplier: Supplier }) => {
   );
 };
 
-/** The panel header's menu: approve or deactivate. */
 export const SupplierActions = ({ contentId }: TRecordSlotProps) => {
   const supplier = useSupplier(contentId);
 

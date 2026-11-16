@@ -15,7 +15,6 @@ const contacts =
     queryFn: () => read(contentId),
   });
 
-/** The customers and companies each record is about (`CONFIG.recordTypes[].contacts`). */
 export const RECORD_CONTACTS = {
   booking: contacts('booking', async (id) => {
     const booking = await client.bookings.get({ id });

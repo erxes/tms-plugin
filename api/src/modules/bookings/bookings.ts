@@ -72,7 +72,6 @@ const selectListed = (tx: Tx) =>
     .leftJoin(channels, eq(channels.id, bookings.channelId))
     .leftJoin(customers, eq(customers.customerId, bookings.customerId));
 
-/** Bookings the customer made or travels on. */
 const onBooking = (customerId: string) =>
   or(
     eq(bookings.customerId, customerId),

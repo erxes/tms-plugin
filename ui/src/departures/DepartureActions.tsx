@@ -69,7 +69,6 @@ const CancelForm = ({ departure, onDone }: { departure: Departure; onDone: () =>
   );
 };
 
-/** The form the header's menu opened, in place of the Detail tab's fields. */
 export const DepartureForm = ({
   departure,
   action,
@@ -85,7 +84,6 @@ export const DepartureForm = ({
     <CancelForm departure={departure} onDone={onDone} />
   );
 
-/** Open, close, reopen, start, complete: the moves the departure's status allows. */
 const useSteps = (departure: Departure): MenuItem[] => {
   const { t } = useTranslation('tms');
   const after = useAfterChange([orpc.departures.key(), orpc.operations.key(), orpc.bookings.key()]);
@@ -129,7 +127,6 @@ const Menu = ({ departure }: { departure: Departure }) => {
   );
 };
 
-/** The panel header's menu: the next status, seats and cancelling. */
 export const DepartureActions = ({ contentId }: TRecordSlotProps) => {
   const departure = useQuery(orpc.departures.get.queryOptions({ input: { id: contentId } }));
 

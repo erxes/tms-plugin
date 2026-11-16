@@ -75,7 +75,6 @@ const EditDetails = ({ booking }: { booking: BookingDetail }) => {
   );
 };
 
-/** Agent, reference, discount, deposit and notes: changed in place by members who manage bookings. */
 export const BookingDetails = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();

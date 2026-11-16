@@ -53,7 +53,6 @@ const Travel = ({ customerId }: { customerId: string }) => {
   return <TravelForm key={JSON.stringify(travel.data)} travel={travel.data} />;
 };
 
-/** Passport, birth date, nationality, emergency contact and diet on core's customer. */
 export const TravelSection = ({ contentId }: TRecordSectionProps) => {
   const { can } = useAccess();
 

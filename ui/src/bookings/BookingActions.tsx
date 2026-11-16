@@ -92,7 +92,6 @@ const CancelForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () =>
   );
 };
 
-/** The form the header's menu opened, in place of the Detail tab's fields. */
 export const BookingForm = ({
   booking,
   action,
@@ -147,7 +146,6 @@ const Menu = ({ booking }: { booking: BookingDetail }) => (
   <MoreMenu items={useBookingMenu(booking)} />
 );
 
-/** The panel header's menu: confirm, move, cancel or reinstate. */
 export const BookingActions = ({ contentId }: TRecordSlotProps) => {
   const booking = useQuery(orpc.bookings.get.queryOptions({ input: { id: contentId } }));
 

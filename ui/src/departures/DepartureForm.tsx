@@ -78,7 +78,6 @@ const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: To
   );
 };
 
-/** The departure's schedule and notes, changed in the Detail tab and saved with Save. */
 export const DepartureEdit = ({ departure }: { departure: Departure }) => {
   const update = useMutation(
     orpc.departures.update.mutationOptions(useAfterChange([orpc.departures.key()])),
@@ -112,7 +111,6 @@ const TourPicker = ({ onPick }: { onPick: (tourId: string) => void }) => {
   );
 };
 
-/** A new departure under core's "New departure" header, of the tour it was opened from or one picked. */
 export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const given = typeof defaults.tourId === 'string' ? defaults.tourId : '';

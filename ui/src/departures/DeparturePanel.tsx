@@ -28,7 +28,6 @@ import { Costs } from './Costs.tsx';
 import { Manifest } from './Manifest.tsx';
 import { Readiness } from './Readiness.tsx';
 
-/** The departure the panel shows; its slots share this one query. */
 const useDeparture = (id: string) => useQuery(orpc.departures.get.queryOptions({ input: { id } }));
 
 export const DepartureTitle = ({ contentId }: TRecordSlotProps) => (
@@ -93,7 +92,6 @@ const Summary = ({ departure }: { departure: Departure }) => {
 
 const CHANGEABLE = new Set(['draft', 'open', 'closed']);
 
-/** The Detail tab: the departure's facts, its schedule to change, or the form its menu opened. */
 const DepartureBody = ({ departure }: { departure: Departure }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();

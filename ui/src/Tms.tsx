@@ -47,7 +47,6 @@ const NAV = [
   { name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' },
 ] as const satisfies { name: string; path: string; icon: ComponentType; action: Action }[];
 
-/** A record's own page, where the panel's expand button leads (`detailPath`). */
 const recordPage = (contentType: RecordType, action: Action) => {
   const Component = () => <RecordPage contentType={contentType} contentId={useParams().id ?? ''} />;
 

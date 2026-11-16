@@ -9,7 +9,6 @@ export interface MenuItem {
   destructive?: boolean;
 }
 
-/** A record's actions in the panel header's "more" menu; nothing when none applies. */
 export const MoreMenu = ({ items }: { items: MenuItem[] }) => {
   const { t } = useTranslation('tms');
   const shown = items.filter((item) => item.shown);

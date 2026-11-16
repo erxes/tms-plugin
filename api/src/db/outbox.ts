@@ -15,29 +15,24 @@ const userOf = (actor: string | null | undefined) =>
 export interface TmsEvent {
   orgId: string;
   type: EventType;
-  /** The record whose Activity tab shows it: `booking` and its id. */
   entityType: Timeline;
   entityId: string;
   payload: Record<string, unknown>;
   /** The booking customer: the event then shows on their timeline. */
   customerId?: string | null;
-  /** The supplier's company: the event then shows on its timeline. */
   companyId?: string | null;
-  /** The timeline's line, such as `Confirmed booking TB-000001`. */
   summary: string;
   actorUserId?: string | null;
   /** Retries with the same key publish once. */
   dedupeKey?: string;
 }
 
-/** The fields a change gives a value other than the one the record had. */
 export const changedFields = (before: Record<string, unknown>, fields: Record<string, unknown>) =>
   Object.keys(fields).filter(
     (key) =>
       fields[key] !== undefined && JSON.stringify(fields[key]) !== JSON.stringify(before[key]),
   );
 
-/** `Changed name and duration days of Gobi`. */
 export const changedSummary = (changed: string[], what: string) => {
   const words = changed.map((key) => key.replaceAll(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase());
 

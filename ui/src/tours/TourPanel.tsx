@@ -31,7 +31,6 @@ import { Itinerary } from './Itinerary.tsx';
 import { Prices } from './Prices.tsx';
 import { policyText, TourEdit } from './TourForm.tsx';
 
-/** The tour the panel shows; its slots share this one query. */
 const useTour = (id: string) => useQuery(orpc.tours.get.queryOptions({ input: { id } }));
 
 export const TourTitle = ({ contentId }: TRecordSlotProps) => (
@@ -111,7 +110,6 @@ const DuplicateForm = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => 
   );
 };
 
-/** The Detail tab: the tour's facts and fields, or the duplicate form its menu opened. */
 const TourBody = ({ tour }: { tour: Tour }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
@@ -163,7 +161,6 @@ const useTourMenu = (tour: Tour): MenuItem[] => {
 
 const Menu = ({ tour }: { tour: Tour }) => <MoreMenu items={useTourMenu(tour)} />;
 
-/** The panel header's menu: publish, archive and duplicate. */
 export const TourActions = ({ contentId }: TRecordSlotProps) => {
   const tour = useTour(contentId);
 

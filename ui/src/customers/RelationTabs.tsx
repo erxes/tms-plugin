@@ -28,7 +28,6 @@ const CustomerBookings = ({ customerId }: { customerId: string }) => {
   );
 };
 
-/** The customer's bookings, as booker or passenger. */
 export const BookingsTab = ({ customerIds }: TRelationTabProps) => {
   const { t } = useTranslation('tms');
 
@@ -76,7 +75,6 @@ const CompanySuppliers = ({ companyId }: { companyId: string }) => {
   );
 };
 
-/** The company's supplier record: its terms, and a link to its services and approval. */
 export const SupplierTab = ({ companyIds }: TRelationTabProps) => {
   const { t } = useTranslation('tms');
 

@@ -1,9 +1,5 @@
 import type { Permission } from '#/core.ts';
 
-/**
- * The records with an Activity tab in erxes (manifest `timelines`, as `tms.<name>`), who may
- * see it, and the page under `/tms` each entry links to.
- */
 export const TIMELINES = {
   booking: { label: 'Tour booking', permission: 'tms.booking.view', path: 'bookings' },
   departure: { label: 'Departure', permission: 'tms.tour.view', path: 'departures' },
@@ -21,10 +17,6 @@ const RED = '#dc2626';
 const ORANGE = '#ea580c';
 const GREY = '#64748b';
 
-/**
- * What TMS publishes to core's event stream, with the label, icon and colour its timeline
- * entries get. Automations and webhooks start from these.
- */
 const EVENTS = [
   ['tms.tour.created', 'Tour created', 'IconPackage', BLUE],
   ['tms.tour.updated', 'Tour changed', 'IconFileText', GREY],
@@ -62,14 +54,12 @@ const EVENTS = [
 
 export type EventType = (typeof EVENTS)[number][0];
 
-/** Booking events name the booker, supplier events the supplier's company. */
 const subjectOf = (type: EventType) => {
   if (type.startsWith('tms.booking.')) return 'customer' as const;
 
   return type.startsWith('tms.supplier.') ? ('company' as const) : undefined;
 };
 
-/** The manifest's part: the timelines, the events and how their entries look. */
 export const TIMELINE_MANIFEST = {
   timelines: Object.entries(TIMELINES).map(([name, timeline]) => ({
     type: `tms.${name}`,
