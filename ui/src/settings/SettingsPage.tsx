@@ -1,6 +1,6 @@
 import { IconSettings } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Form, Input, toast } from 'erxes-ui';
+import { Form, Input, localTimeZone, Select, toast, zoneOffset } from 'erxes-ui';
 import { type RegisterOptions, useForm, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ErrorText, Page } from '../components/Page.tsx';
@@ -16,6 +16,7 @@ interface Values {
   bookingPrefix: string;
   holdMinutes: string;
   defaultCurrency: string;
+  timezone: string;
   defaultCancellationPolicy: string;
 }
 
@@ -23,6 +24,7 @@ const valuesOf = (settings: Settings): Values => ({
   bookingPrefix: settings.bookingPrefix,
   holdMinutes: String(settings.holdMinutes),
   defaultCurrency: settings.defaultCurrency ?? '',
+  timezone: settings.timezone,
   defaultCancellationPolicy: policyText(settings.defaultCancellationPolicy),
 });
 
@@ -55,6 +57,70 @@ const SettingInput = ({
             <Input {...field} type={type} placeholder={placeholder} />
           </Form.Control>
           {hint && <Form.Description>{hint}</Form.Description>}
+          <Form.Message />
+        </Form.Item>
+      )}
+    />
+  );
+};
+
+const COMMON_ZONES = [
+  'Asia/Ulaanbaatar',
+  'Asia/Hovd',
+  'Asia/Shanghai',
+  'Asia/Seoul',
+  'Asia/Tokyo',
+  'Asia/Singapore',
+  'Europe/London',
+  'Europe/Berlin',
+  'America/New_York',
+  'America/Los_Angeles',
+  'UTC',
+];
+
+const zoneChoices = (current: string) => [
+  ...new Set(
+    [localTimeZone(), current, ...COMMON_ZONES].filter((zone): zone is string => Boolean(zone)),
+  ),
+];
+
+const zoneLabel = (zone: string) => {
+  if (zone === 'UTC') return 'UTC';
+
+  const offset = zoneOffset(zone);
+  const city = (zone.split('/').pop() ?? zone).replaceAll('_', ' ');
+
+  return offset ? `${city}, ${offset === 'UTC' ? 'UTC+0' : offset}` : city;
+};
+
+const ZoneSelect = () => {
+  const { t } = useTranslation('tms');
+  const { control } = useFormContext<Values>();
+
+  return (
+    <Form.Field
+      control={control}
+      name="timezone"
+      render={({ field }) => (
+        <Form.Item>
+          <Form.Label>{t('Time zone')}</Form.Label>
+          <Select value={field.value} onValueChange={field.onChange}>
+            <Form.Control>
+              <Select.Trigger>
+                <Select.Value />
+              </Select.Trigger>
+            </Form.Control>
+            <Select.Content>
+              {zoneChoices(field.value).map((zone) => (
+                <Select.Item key={zone} value={zone}>
+                  {zoneLabel(zone)}
+                </Select.Item>
+              ))}
+            </Select.Content>
+          </Select>
+          <Form.Description>
+            {t('Refund days, channel cutoffs and assignment days follow it.')}
+          </Form.Description>
           <Form.Message />
         </Form.Item>
       )}
@@ -99,6 +165,7 @@ const BookingsSection = () => {
             },
           }}
         />
+        <ZoneSelect />
       </div>
     </Form.Section>
   );
@@ -156,6 +223,7 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
       bookingPrefix: values.bookingPrefix.trim(),
       holdMinutes: Number(values.holdMinutes),
       defaultCurrency: values.defaultCurrency.trim().toUpperCase() || null,
+      timezone: values.timezone,
       defaultCancellationPolicy: policyOf(values.defaultCancellationPolicy),
     }),
   );

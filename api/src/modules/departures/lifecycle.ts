@@ -122,7 +122,10 @@ const start = moveTo(PERMISSIONS.operationManage, 'start', async (tx, member, de
       and(eq(bookings.departureId, departure.id), inArray(bookings.status, ['pending', 'on_hold'])),
     );
 
-  await cancelBookings(tx, member, unconfirmed, 'Not confirmed before the departure started');
+  await cancelBookings(tx, member, unconfirmed, {
+    reason: 'Not confirmed before the departure started',
+    refundPercent: 100,
+  });
   await tx
     .update(bookings)
     .set({ status: 'in_progress' })
@@ -166,7 +169,10 @@ const cancel = writes(PERMISSIONS.departureCancel)
         ),
       );
 
-    await cancelBookings(tx, member, live, `Departure cancelled: ${input.reason}`);
+    await cancelBookings(tx, member, live, {
+      reason: `Departure cancelled: ${input.reason}`,
+      refundPercent: 100,
+    });
     await tx
       .update(holds)
       .set({ status: 'released' })

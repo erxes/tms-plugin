@@ -47,7 +47,13 @@ const ServicePicker = ({
         names={Object.fromEntries(
           services.map((service) => [
             service.id,
-            `${service.name} · ${money(service.unitCost, service.currency)} ${label(service.unit)}`,
+            [
+              service.name,
+              service.unitCost === null ? null : money(service.unitCost, service.currency),
+              label(service.unit),
+            ]
+              .filter(Boolean)
+              .join(' · '),
           ]),
         )}
         onChange={(id) => onPick(services.find((service) => service.id === id))}
@@ -123,7 +129,10 @@ export const PlanCost = ({
           type="number"
           step="any"
           min={0}
-          defaultValue={service ? toMajor(service.unitCost, service.currency) : ''}
+          placeholder={service && service.unitCost === null ? t('Supplier rate') : undefined}
+          defaultValue={
+            service && service.unitCost !== null ? toMajor(service.unitCost, service.currency) : ''
+          }
         />
         <CurrencyInput label={t('Currency')} name="currency" placeholder={fallback} />
         <FormInput

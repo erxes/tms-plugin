@@ -36,6 +36,7 @@ const reinstate = writes(PERMISSIONS.bookingCancel)
         confirmedAt: null,
         cancelledAt: null,
         cancelReason: null,
+        refundPercent: null,
       })
       .where(eq(bookings.id, booking.id));
     await reprice(tx, { ...booking, status: 'on_hold' }, departure.startDate);

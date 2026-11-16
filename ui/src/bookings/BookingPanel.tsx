@@ -103,6 +103,11 @@ const Money = ({ booking }: { booking: Booking }) => {
           {amount(booking.refundedAmount)}
         </Field>
       )}
+      {booking.refundPercent !== null && (
+        <Field label="Refund share" icon={IconReceiptRefund}>
+          {t('{{percent}}% of what was paid', { percent: booking.refundPercent })}
+        </Field>
+      )}
       {booking.refundDue > 0 ? (
         <Field label="Refund due" icon={IconReceiptRefund}>
           {amount(booking.refundDue)}

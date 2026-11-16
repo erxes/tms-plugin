@@ -6,10 +6,12 @@ import type { Tx } from '#/db/client.ts';
 import { publishEvent, recordAudit } from '#/db/outbox.ts';
 import type { CancellationTier } from '#/db/schema/catalog.ts';
 import { bookings, holds, passengers } from '#/db/schema/bookings.ts';
+import { dayIn, daysBetween } from '#/lib/days.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { writes } from '#/orpc.ts';
 import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
+import { timezoneOf } from '../settings/settings.ts';
 import { conflict, found, Id } from '../shared.ts';
 import { isLive, loadHold, placeHold, releaseHold } from './holds.ts';
 import {
@@ -29,25 +31,27 @@ const saved = async (tx: Tx, id: string) =>
   );
 
 /** The refund share the policy gives `daysBefore` days ahead: the first tier reached, most days first. */
-export const refundPercent = (policy: CancellationTier[], daysBefore: number) =>
+const refundPercent = (policy: CancellationTier[], daysBefore: number) =>
   policy
     .toSorted((a, b) => b.daysBefore - a.daysBefore)
     .find((tier) => daysBefore >= tier.daysBefore)?.refundPercent ?? 0;
 
-/** What the policy gives back of what was paid, on the day it was cancelled, less what was already refunded. */
-export const refundDue = (booking: BookingRow, startDate: string) => {
+const shareOf = (booking: BookingRow, startDate: string) => {
   if (!booking.cancelledAt) return 0;
 
-  const daysBefore = Math.floor(
-    (Date.parse(`${startDate}T00:00:00Z`) - booking.cancelledAt.getTime()) / 86_400_000,
-  );
+  if (booking.refundPercent !== null) return booking.refundPercent;
 
-  return Math.max(
-    Math.round((booking.paidAmount * refundPercent(booking.cancellationPolicy, daysBefore)) / 100) -
-      booking.refundedAmount,
-    0,
+  return refundPercent(
+    booking.cancellationPolicy,
+    Math.floor((Date.parse(`${startDate}T00:00:00Z`) - booking.cancelledAt.getTime()) / 86_400_000),
   );
 };
+
+export const refundDue = (booking: BookingRow, startDate: string) =>
+  Math.max(
+    Math.round((booking.paidAmount * shareOf(booking, startDate)) / 100) - booking.refundedAmount,
+    0,
+  );
 
 export const confirmBooking = async (tx: Tx, member: PluginMember, id: string) => {
   const booking = await lockBooking(tx, id);
@@ -110,7 +114,7 @@ export const cancelBookings = async (
   tx: Tx,
   member: PluginMember,
   rows: BookingRow[],
-  reason: string,
+  { reason, refundPercent: share }: { reason: string; refundPercent: number },
 ) => {
   if (!rows.length) return;
 
@@ -125,7 +129,12 @@ export const cancelBookings = async (
 
   await tx
     .update(bookings)
-    .set({ status: 'cancelled', cancelledAt: new Date(), cancelReason: reason })
+    .set({
+      status: 'cancelled',
+      cancelledAt: new Date(),
+      cancelReason: reason,
+      refundPercent: share,
+    })
     .where(
       inArray(
         bookings.id,
@@ -145,6 +154,7 @@ export const cancelBookings = async (
         departureId: booking.departureId,
         reason,
         paid: booking.paidAmount,
+        refundPercent: share,
       },
       summary: `Cancelled booking ${booking.number}: ${reason}`,
       actorUserId: member.userId,
@@ -175,7 +185,13 @@ export const cancelBooking = async (tx: Tx, member: PluginMember, id: string, re
 
   const departure = await lockDeparture(tx, booking.departureId);
 
-  await cancelBookings(tx, member, [booking], reason);
+  await cancelBookings(tx, member, [booking], {
+    reason,
+    refundPercent: refundPercent(
+      booking.cancellationPolicy,
+      daysBetween(dayIn(await timezoneOf(tx)), departure.startDate),
+    ),
+  });
 
   const after = await saved(tx, booking.id);
 

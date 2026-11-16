@@ -18,7 +18,15 @@ export const useChannelNames = () => {
   return new Map((channels.data?.items ?? []).map((channel) => [channel.id, channel.name]));
 };
 
-export const ChannelSelect = ({ label, none }: { label: string; none: string }) => {
+export const ChannelSelect = ({
+  label,
+  none,
+  defaultValue,
+}: {
+  label: string;
+  none: string;
+  defaultValue?: string | null;
+}) => {
   const { t } = useTranslation('tms');
   const channels = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
   const rows = (channels.data?.items ?? []).filter((channel) => channel.active);
@@ -27,7 +35,7 @@ export const ChannelSelect = ({ label, none }: { label: string; none: string }) 
     <FormSelect
       label={label}
       name="channelId"
-      defaultValue={OFFICE}
+      defaultValue={defaultValue ?? OFFICE}
       options={[OFFICE, ...rows.map((row) => row.id)]}
       names={{
         [OFFICE]: none,

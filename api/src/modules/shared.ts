@@ -1,3 +1,4 @@
+import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { type AnyColumn, asc, desc, type SQL, sql, type Table } from 'drizzle-orm';
 import { z } from 'zod';
@@ -57,8 +58,13 @@ export const Page = z.object({
   limit: z.int().min(1).max(200).default(50),
 });
 
-export const daysUntil = (day: string) =>
-  Math.floor((Date.parse(`${day}T00:00:00Z`) - Date.now()) / 86_400_000);
+export const assertMay = (member: PluginMember, action: string, sent: boolean, what: string) => {
+  if (sent && !member.can(action)) {
+    throw new ORPCError('FORBIDDEN', {
+      message: `You need the ${action} permission to set ${what}`,
+    });
+  }
+};
 
 /** `ILIKE` text with its wildcards taken literally. */
 export const escapeLike = (text: string) => text.replaceAll(/[\\%_]/g, '\\$&');

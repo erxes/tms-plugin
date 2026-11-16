@@ -50,6 +50,8 @@ const TERMS: [TermField, string, Icon][] = [
   ['paymentTerms', 'Payment terms', IconWallet],
 ];
 
+const CONTRACT_FIELDS = new Set<TermField>(['contractReference', 'paymentTerms']);
+
 export const SupplierTerms = ({ supplier }: { supplier: Supplier }) => {
   const { can } = useAccess();
   const scope = `${SUPPLIER}.${supplier.id}`;
@@ -61,9 +63,12 @@ export const SupplierTerms = ({ supplier }: { supplier: Supplier }) => {
   const save = (fields: Omit<Inputs['suppliers']['update'], 'id'>) =>
     update.mutate({ id: supplier.id, ...fields });
 
+  const contracts = can('tms.supplier.contract');
+  const terms = TERMS.filter(([field]) => contracts || !CONTRACT_FIELDS.has(field));
+
   return (
     <Editable editable={can('tms.supplier.manage')}>
-      {TERMS.map(([field, label, icon]) => (
+      {terms.map(([field, label, icon]) => (
         <EditText
           key={field}
           label={label}

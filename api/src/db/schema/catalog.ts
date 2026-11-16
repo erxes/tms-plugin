@@ -258,6 +258,7 @@ export const settings = table(
     /** How long a hold keeps seats when none is asked for. */
     holdMinutes: integer().notNull().default(30),
     defaultCurrency: text(),
+    timezone: text().notNull().default('UTC'),
     defaultCancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
   },
   (t) => [uniqueIndex('tms_settings_org_key').on(t.orgId)],

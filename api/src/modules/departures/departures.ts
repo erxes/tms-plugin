@@ -6,6 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
 import { DEPARTURE_STATUSES, departures, itineraries, tours } from '#/db/schema/catalog.ts';
 import { bookings, holds } from '#/db/schema/bookings.ts';
+import { addDays, daysBetween } from '#/lib/days.ts';
 import { reads, writes } from '#/orpc.ts';
 import { filterSql, type ListFields, ListQuery, searchSql } from '../listFilter.ts';
 import {
@@ -20,6 +21,7 @@ import {
   Text,
   TimeOfDay,
 } from '../shared.ts';
+import { moveAssignments } from '../resources/assignments.ts';
 import { loadTour } from '../tours/tours.ts';
 import { lockDeparture, seatCounts, seatsOf, withSeats } from './capacity.ts';
 
@@ -50,17 +52,6 @@ const checkParticipants = (minParticipants: number, capacity: number) => {
     );
   }
 };
-
-const addDays = (day: string, days: number) => {
-  const date = new Date(`${day}T00:00:00Z`);
-
-  date.setUTCDate(date.getUTCDate() + days);
-
-  return date.toISOString().slice(0, 10);
-};
-
-const daysBetween = (from: string, to: string) =>
-  Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /** `TOUR-20260714`, then `TOUR-20260714-2` for a second departure that day. */
 const nextCode = async (tx: Tx, prefix: string) => {
@@ -247,6 +238,9 @@ const update = writes(PERMISSIONS.departureManage)
 
     checkParticipants(fields.minParticipants ?? departure.minParticipants, departure.capacity);
 
+    const shift = daysBetween(departure.startDate, startDate);
+    const movedAssignments = shift ? await moveAssignments(tx, id, shift) : 0;
+
     await tx
       .update(departures)
       .set({
@@ -269,6 +263,7 @@ const update = writes(PERMISSIONS.departureManage)
         from: { startDate: departure.startDate, endDate: departure.endDate },
         to: { startDate, endDate },
         rescheduled: startDate !== departure.startDate || endDate !== departure.endDate,
+        movedAssignments,
       },
       summary:
         startDate === departure.startDate

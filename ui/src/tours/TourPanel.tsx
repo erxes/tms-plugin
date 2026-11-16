@@ -80,13 +80,19 @@ const useTourMenu = (tour: Tour): MenuItem[] => {
     orpc.tours.setStatus.mutationOptions(useAfterChange([orpc.tours.key()])),
   );
 
-  const to = (status: 'published' | 'archived') => setStatus.mutate({ id: tour.id, status });
+  const to = (status: 'draft' | 'published' | 'archived') =>
+    setStatus.mutate({ id: tour.id, status });
 
   return [
     {
       label: t('Publish'),
       shown: can('tms.tour.publish') && tour.status !== 'published',
       run: () => to('published'),
+    },
+    {
+      label: t('Unpublish'),
+      shown: can('tms.tour.publish') && tour.status === 'published',
+      run: () => to('draft'),
     },
     {
       label: t('Archive'),

@@ -140,17 +140,17 @@ describe('sales channels', () => {
 
     await expect(book()).rejects.toMatchObject(refused('CHANNEL_CUTOFF'));
 
-    const today = await client.departures.create({
+    const tomorrow = await client.departures.create({
       tourId: tour.id,
-      startDate: daysFromNow(0),
+      startDate: daysFromNow(1),
       capacity: 10,
     });
 
-    await client.departures.open({ id: today.id });
+    await client.departures.open({ id: tomorrow.id });
     await client.listings.save({ channelId: channel.id, tourId: tour.id, cutoffDays: 1 });
     await expect(
       client.bookings.create({
-        departureId: today.id,
+        departureId: tomorrow.id,
         channelId: channel.id,
         passengers: people(1),
       }),

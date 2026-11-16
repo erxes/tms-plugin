@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencyInput } from '../components/CurrencyInput.tsx';
 import { FormInput, FormSelect, FormTextarea, SaveForm } from '../components/Forms.tsx';
+import { useAccess } from '../lib/access.tsx';
 import { list, optionalInt, text } from '../lib/form.ts';
 import { toMinor } from '../lib/format.ts';
 import { useAfterChange } from '../lib/mutate.ts';
@@ -33,6 +34,7 @@ const fieldsOf = (form: FormData) => {
 
 const ResourceFields = ({ name, currency }: { name?: string; currency?: string }) => {
   const { t } = useTranslation('tms');
+  const rates = useAccess().can('tms.cost.view');
 
   return (
     <>
@@ -48,7 +50,9 @@ const ResourceFields = ({ name, currency }: { name?: string; currency?: string }
       <FormInput label={t('License')} name="license" />
       <FormInput label={t('Skills, separated by commas')} name="skills" />
       <FormInput label={t('Languages, separated by commas')} name="languages" />
-      <FormInput label={t('Day rate')} name="costRate" type="number" step="any" min={0} />
+      {rates && (
+        <FormInput label={t('Day rate')} name="costRate" type="number" step="any" min={0} />
+      )}
       <CurrencyInput label={t('Currency')} name="currency" defaultValue={currency ?? ''} />
       <FormTextarea label={t('Notes')} name="notes" rows={3} />
     </>
