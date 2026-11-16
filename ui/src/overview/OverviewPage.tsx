@@ -30,7 +30,11 @@ const Figures = ({ data }: { data: Outputs['reports']['overview'] }) => {
         value={data.passengers}
         hint={t('{{held}} seats held, {{used}}% of seats sold', { held: data.heldSeats, used })}
       />
-      <Stat label={t('Open incidents')} value={data.openIncidents} />
+      <Stat
+        label={t('Open incidents')}
+        value={data.openIncidents}
+        hint={t('{{count}} tasks overdue', { count: data.overdueTasks })}
+      />
       {Object.entries(data.bookingsByStatus).map(([status, count]) => (
         <Stat
           key={status}

@@ -93,6 +93,25 @@ const Assignee = ({ task }: { task: Task }) => {
   );
 };
 
+const OPEN: readonly string[] = ['pending', 'in_progress', 'blocked'];
+
+const isOverdue = (task: Task) =>
+  task.dueAt !== null && OPEN.includes(task.status) && new Date(task.dueAt).getTime() < Date.now();
+
+const Due = ({ task }: { task: Task }) => {
+  const { t } = useTranslation('tms');
+
+  if (!task.dueAt) return null;
+
+  return isOverdue(task) ? (
+    <span className="font-medium text-destructive">
+      {t('{{at}} · overdue', { at: dateTime(task.dueAt) })}
+    </span>
+  ) : (
+    dateTime(task.dueAt)
+  );
+};
+
 const columnsFor = (manage: boolean): Column<Task>[] => [
   { header: 'Task', cell: (row) => (row.required ? `${row.title} *` : row.title) },
   { header: 'Kind', cell: (row) => label(row.kind) },
@@ -105,7 +124,7 @@ const columnsFor = (manage: boolean): Column<Task>[] => [
         <MemberInline memberId={row.assigneeUserId} members={memberQueries} placeholder="" />
       ),
   },
-  { header: 'Due', cell: (row) => (row.dueAt ? dateTime(row.dueAt) : '') },
+  { header: 'Due', cell: (row) => <Due task={row} /> },
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
   ...(manage ? [{ header: 'Actions', cell: (row: Task) => <TaskButtons task={row} /> }] : []),
 ];

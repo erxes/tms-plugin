@@ -3,80 +3,36 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Input } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RecordLink } from '../components/Panel.tsx';
-import { DEPARTURE } from '../lib/records.ts';
 import { type Column, DataList } from '../components/DataList.tsx';
-import { ErrorText, Field, Page, Section, Stat } from '../components/Page.tsx';
-import { StatusBadge } from '../components/StatusBadge.tsx';
+import { ExportCsv } from '../components/ExportCsv.tsx';
+import { ErrorText, Field, Page, Section } from '../components/Page.tsx';
 import type { Outputs } from '../lib/api.ts';
-import { day, isoDay, label, money } from '../lib/format.ts';
+import { isoDay, label, money, toMajor } from '../lib/format.ts';
 import { orpc } from '../orpc.ts';
-
-type Row = Outputs['reports']['profitability'][number];
+import { Profitability } from './Profitability.tsx';
 
 type ChannelRow = Outputs['reports']['channelSales'][number];
 
+const channelName = (row: ChannelRow) => row.channelName ?? label(row.channel);
+
 const CHANNEL_COLUMNS: Column<ChannelRow>[] = [
-  { header: 'Channel', cell: (row) => row.channelName ?? label(row.channel) },
+  { header: 'Channel', cell: channelName },
   { header: 'Bookings', cell: (row) => row.bookings },
   { header: 'Cancelled', cell: (row) => row.cancelled },
   { header: 'Revenue', cell: (row) => money(row.revenue, row.currency) },
   { header: 'Commission', cell: (row) => money(row.commission, row.currency) },
 ];
 
-const COLUMNS: Column<Row>[] = [
-  {
-    header: 'Departure',
-    cell: (row) => (
-      <RecordLink contentType={DEPARTURE} contentId={row.departureId}>
-        {row.code}
-      </RecordLink>
-    ),
-  },
-  { header: 'Tour', cell: (row) => row.tourName },
-  { header: 'Starts', cell: (row) => day(row.startDate) },
-  { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
-  { header: 'Passengers', cell: (row) => `${row.passengers} / ${row.capacity}` },
-  { header: 'Revenue', cell: (row) => money(row.revenue, row.currency) },
-  { header: 'Commission', cell: (row) => money(row.commission, row.currency) },
-  { header: 'Paid', cell: (row) => money(row.paid, row.currency) },
-  { header: 'Planned cost', cell: (row) => money(row.plannedCost, row.currency) },
-  {
-    header: 'Actual cost',
-    cell: (row) => (row.actualCost === null ? '' : money(row.actualCost, row.currency)),
-  },
-  { header: 'Margin', cell: (row) => money(row.margin, row.currency) },
+const CHANNEL_HEADER = ['Channel', 'Currency', 'Bookings', 'Cancelled', 'Revenue', 'Commission'];
+
+const channelExported = (row: ChannelRow) => [
+  channelName(row),
+  row.currency,
+  row.bookings,
+  row.cancelled,
+  toMajor(row.revenue, row.currency),
+  toMajor(row.commission, row.currency),
 ];
-
-/** Margin per currency: revenue less commission and cost. */
-const Totals = ({ rows }: { rows: Row[] }) => {
-  const { t } = useTranslation('tms');
-  const byCurrency = Map.groupBy(rows, (row) => row.currency);
-
-  return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      {[...byCurrency].map(([currency, group]) => {
-        const sum = (pick: (row: Row) => number) =>
-          money(
-            group.reduce((total, row) => total + pick(row), 0),
-            currency,
-          );
-
-        return (
-          <Stat
-            key={currency}
-            label={t('Margin ({{currency}})', { currency })}
-            value={sum((row) => row.margin)}
-            hint={t('Revenue {{revenue}}, cost {{cost}}', {
-              revenue: sum((row) => row.revenue),
-              cost: sum((row) => row.cost),
-            })}
-          />
-        );
-      })}
-    </div>
-  );
-};
 
 /** Profit per departure. Cost is each line's actual where recorded, its plan otherwise. */
 export const ReportsPage = () => {
@@ -84,8 +40,9 @@ export const ReportsPage = () => {
   const [range, setRange] = useState({ from: isoDay(-30), to: isoDay(60) });
   const settled = { enabled: Boolean(range.from && range.to), placeholderData: keepPreviousData };
   const report = useQuery(orpc.reports.profitability.queryOptions({ input: range, ...settled }));
-  const rows = report.data ?? [];
   const channels = useQuery(orpc.reports.channelSales.queryOptions({ input: range, ...settled }));
+  const name = `${range.from}-${range.to}`;
+  const channelRows = channels.data ?? [];
 
   return (
     <Page icon={IconChartBar} crumbs={[{ label: t('Reports') }]}>
@@ -108,18 +65,25 @@ export const ReportsPage = () => {
             />
           </Field>
         </div>
-        <ErrorText error={report.error} />
-        <Totals rows={rows} />
-        <DataList
-          rows={rows}
-          rowKey={(row) => row.departureId}
-          columns={COLUMNS}
-          empty={report.isPending ? t('Loading…') : t('No departures in this period')}
+        <Profitability
+          rows={report.data ?? []}
+          pending={report.isPending}
+          error={report.error}
+          name={name}
         />
-        <Section title={t('Sales by channel')}>
+        <Section
+          title={t('Sales by channel')}
+          actions={
+            <ExportCsv
+              name={`sales-${name}`}
+              header={CHANNEL_HEADER}
+              rows={channelRows.map(channelExported)}
+            />
+          }
+        >
           <ErrorText error={channels.error} />
           <DataList
-            rows={channels.data ?? []}
+            rows={channelRows}
             rowKey={(row) => `${row.channelId ?? row.channel}|${row.currency}`}
             columns={CHANNEL_COLUMNS}
             empty={channels.isPending ? t('Loading…') : t('No bookings in this period')}

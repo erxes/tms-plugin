@@ -3,6 +3,7 @@ import { Button } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '../components/ContactName.tsx';
 import { type Column, DataList } from '../components/DataList.tsx';
+import { ExportCsv } from '../components/ExportCsv.tsx';
 import { ErrorText } from '../components/Page.tsx';
 import { RecordLink } from '../components/Panel.tsx';
 import { BOOKING } from '../lib/records.ts';
@@ -89,6 +90,34 @@ const COLUMNS: Column<Row>[] = [
   { header: 'Attendance', cell: (row) => <StatusBadge status={row.attendance} /> },
 ];
 
+const HEADER = [
+  'Last name',
+  'First name',
+  'Type',
+  'Booking',
+  'Nationality',
+  'Document',
+  'Phone',
+  'Email',
+  'Dietary needs',
+  'Special needs',
+  'Attendance',
+];
+
+const exported = (row: Row) => [
+  row.lastName,
+  row.firstName,
+  row.passengerType,
+  row.bookingNumber,
+  row.nationality,
+  row.personalHidden ? '' : [row.documentType, row.documentNumber].filter(Boolean).join(' '),
+  row.phone,
+  row.email,
+  row.dietaryRequirements,
+  row.specialRequirements,
+  row.attendance,
+];
+
 const ACTION: Column<Row> = { header: 'Check-in', cell: (row) => <CheckIn row={row} /> };
 
 /** Passengers of confirmed bookings, for the guide: who came, what they need. */
@@ -108,9 +137,12 @@ export const Manifest = ({ departure }: { departure: Departure }) => {
   return (
     <div className="flex flex-col gap-3">
       <ErrorText error={manifest.error} />
-      <p className="text-xs text-muted-foreground">
-        {t('{{checkedIn}} of {{total}} checked in', { checkedIn, total: rows.length })}
-      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          {t('{{checkedIn}} of {{total}} checked in', { checkedIn, total: rows.length })}
+        </p>
+        <ExportCsv name={`manifest-${departure.code}`} header={HEADER} rows={rows.map(exported)} />
+      </div>
       <DataList
         rows={rows}
         rowKey={(row) => row.id}

@@ -52,4 +52,34 @@ describe('reports', () => {
       money: [{ currency: 'MNT', revenue: 2_000_000, cost: 600_000, margin: 1_400_000 }],
     });
   });
+
+  it('counts open incidents and overdue tasks of the period in the overview', async () => {
+    const client = clientAs(newOrg());
+    const { departure } = await openDeparture(client, 10);
+
+    await client.tasks.create({
+      departureId: departure.id,
+      title: 'Bus broke down',
+      kind: 'incident',
+    });
+    await client.tasks.create({
+      departureId: departure.id,
+      title: 'Book the camp',
+      dueAt: new Date(Date.now() - 3_600_000),
+    });
+
+    const done = await client.tasks.create({
+      departureId: departure.id,
+      title: 'Print tickets',
+      dueAt: new Date(Date.now() - 3_600_000),
+    });
+
+    await client.tasks.update({ id: done.id, status: 'completed' });
+    await expect(
+      client.reports.overview({ from: daysFromNow(0), to: daysFromNow(60) }),
+    ).resolves.toMatchObject({ openIncidents: 1, overdueTasks: 1 });
+    await expect(
+      client.reports.overview({ from: daysFromNow(90), to: daysFromNow(120) }),
+    ).resolves.toMatchObject({ openIncidents: 0, overdueTasks: 0 });
+  });
 });
