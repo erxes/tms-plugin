@@ -29,6 +29,8 @@ const fieldsOf = (form: FormData) => ({
 
 const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: Tour }) => {
   const { t } = useTranslation('tms');
+  const settings = useQuery({ ...orpc.settings.get.queryOptions(), enabled: !departure });
+  const closeHours = departure ? null : settings.data?.salesCloseHours;
 
   return (
     <>
@@ -83,6 +85,16 @@ const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: To
         label={t('Sales close')}
         icon={IconCalendarX}
         name="bookingCutoff"
+        hint={
+          closeHours
+            ? t(
+                'Leave empty to close sales {{hours}} hours before the start, as set in Settings.',
+                {
+                  hours: closeHours,
+                },
+              )
+            : undefined
+        }
         defaultValue={localInput(departure?.bookingCutoff ?? null)}
       />
       <FormTextarea
@@ -183,6 +195,7 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
       capacity: int(form, 'capacity'),
       minParticipants: tour.data?.minGroupSize ?? 1,
       ...fieldsOf(form),
+      bookingCutoff: optionalInstant(form, 'bookingCutoff') ?? undefined,
     });
 
   return (

@@ -1,5 +1,6 @@
 import {
   IconAlertTriangle,
+  IconCash,
   IconClockPause,
   IconHash,
   IconReceiptRefund,
@@ -18,6 +19,7 @@ import { useAccess } from '~/lib/access.tsx';
 import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { GeneralSection } from './GeneralSection.tsx';
+import { SalesSection } from './SalesSection.tsx';
 import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSections.tsx';
 import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
 
@@ -25,6 +27,7 @@ const SECTIONS: { id: string; label: string; icon: ElementType }[] = [
   { id: 'general', label: 'General', icon: IconWorld },
   { id: 'bookings', label: 'Booking numbers', icon: IconHash },
   { id: 'holds', label: 'Seat holds', icon: IconClockPause },
+  { id: 'sales', label: 'Sales and deposits', icon: IconCash },
   { id: 'refunds', label: 'Refunds', icon: IconReceiptRefund },
 ];
 
@@ -150,6 +153,7 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
         <GeneralSection />
         <BookingsSection lowestNext={settings.nextBookingNumber} />
         <HoldsSection />
+        <SalesSection />
         <RefundsSection />
         {!readOnly && <Form.SaveBar saving={update.isPending} saveLabel={t('Save settings')} />}
         <Guard />

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
-import { BOOKING_CHANNELS } from '#/db/schema/catalog.ts';
+import { BOOKING_CHANNELS, type CancellationTier } from '#/db/schema/catalog.ts';
 import { bookings, passengers } from '#/db/schema/bookings.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { callsCore } from '#/orpc.ts';
@@ -39,7 +39,7 @@ export const CreateInput = z.object({
   agentName: Short.default(''),
   commissionPercent: Percent.optional(),
   discount: Money.default(0),
-  depositAmount: Money.default(0),
+  depositAmount: Money.optional(),
   passengers: z.array(PassengerInput).min(1).max(500),
   /** Seats already held (by a cart in another plugin): the booking takes them over. */
   holdId: Id.optional(),
@@ -187,6 +187,27 @@ const savePeople = async (
   );
 };
 
+/** The tour's refund rules, else the Settings'; the deposit asked for, else the Settings' share. */
+const termsOf = async (
+  tx: Tx,
+  org: string,
+  tour: { cancellationPolicy: CancellationTier[] },
+  total: number,
+  input: Pick<CreateInput, 'depositAmount'>,
+) => {
+  const defaults = await settingsOf(tx, org);
+  const depositAmount = input.depositAmount ?? Math.round((total * defaults.depositPercent) / 100);
+
+  if (depositAmount > total) throw conflict('The deposit is more than the total');
+
+  return {
+    policy: tour.cancellationPolicy.length
+      ? tour.cancellationPolicy
+      : defaults.defaultCancellationPolicy,
+    depositAmount,
+  };
+};
+
 export const createBooking = async (
   tx: Tx,
   member: PluginMember,
@@ -227,17 +248,14 @@ export const createBooking = async (
     startDate: departure.startDate,
   });
 
-  const policy = tour.cancellationPolicy.length
-    ? tour.cancellationPolicy
-    : (await settingsOf(tx, member.orgId)).defaultCancellationPolicy;
-
-  if (input.depositAmount > price.total) throw conflict('The deposit is more than the total');
+  const { policy, depositAmount } = await termsOf(tx, member.orgId, tour, price.total, input);
 
   const [saved] = await tx
     .insert(bookings)
     .values({
       ...input,
       customerId: people.booker.id,
+      depositAmount,
       channel: sale?.channel.kind ?? input.channel,
       orgId: member.orgId,
       number: await nextBookingNumber(tx, member.orgId),

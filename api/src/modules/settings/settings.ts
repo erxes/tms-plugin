@@ -17,6 +17,9 @@ const Settings = createSelectSchema(settings, {
   bookingPrefix: true,
   nextBookingNumber: true,
   holdMinutes: true,
+  salesCloseHours: true,
+  depositPercent: true,
+  confirmNeedsDeposit: true,
   defaultCurrency: true,
   timezone: true,
   defaultCancellationPolicy: true,
@@ -67,6 +70,14 @@ const update = writes(PERMISSIONS.settingsManage)
         .min(1)
         .max(60 * 24 * 14)
         .optional(),
+      salesCloseHours: z
+        .int()
+        .min(1)
+        .max(24 * 90)
+        .nullable()
+        .optional(),
+      depositPercent: z.int().min(0).max(100).optional(),
+      confirmNeedsDeposit: z.boolean().optional(),
       defaultCurrency: Currency.nullable().optional(),
       timezone: TimeZone.optional(),
       defaultCancellationPolicy: CancellationPolicy.optional(),

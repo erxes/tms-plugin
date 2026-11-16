@@ -257,6 +257,9 @@ export const settings = table(
     nextBookingNumber: integer().notNull().default(1),
     /** How long a hold keeps seats when none is asked for. */
     holdMinutes: integer().notNull().default(30),
+    salesCloseHours: integer(),
+    depositPercent: integer().notNull().default(0),
+    confirmNeedsDeposit: boolean().notNull().default(false),
     defaultCurrency: text(),
     timezone: text().notNull().default('UTC'),
     defaultCancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),

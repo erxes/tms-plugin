@@ -35,3 +35,11 @@ export const endOfDay = (day: string, zone: string) =>
 
 export const shiftDays = (instant: Date, days: number, zone: string) =>
   new Date(zoned(instant, zone).add({ days }).epochMilliseconds);
+
+export const hoursBefore = (day: string, time: string | null, zone: string, hours: number) =>
+  new Date(
+    Temporal.PlainDate.from(day)
+      .toPlainDateTime(time ?? '00:00')
+      .toZonedDateTime(zone)
+      .subtract({ hours }).epochMilliseconds,
+  );

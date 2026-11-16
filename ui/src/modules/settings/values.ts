@@ -14,6 +14,9 @@ export interface Values {
   nextBookingNumber: string;
   holdAmount: string;
   holdUnit: HoldUnit;
+  salesCloseHours: string;
+  depositPercent: string;
+  confirmNeedsDeposit: boolean;
   timezone: string;
   defaultCurrency: string;
   refunds: RefundRow[];
@@ -38,6 +41,9 @@ export const valuesOf = (settings: Settings): Values => ({
   bookingPrefix: settings.bookingPrefix,
   nextBookingNumber: String(settings.nextBookingNumber),
   ...holdOf(settings.holdMinutes),
+  salesCloseHours: settings.salesCloseHours === null ? '' : String(settings.salesCloseHours),
+  depositPercent: String(settings.depositPercent),
+  confirmNeedsDeposit: settings.confirmNeedsDeposit,
   timezone: settings.timezone,
   defaultCurrency: settings.defaultCurrency ?? '',
   refunds: rowsOf(settings.defaultCancellationPolicy),
@@ -47,6 +53,9 @@ export const changesOf = (values: Values, numberChanged: boolean) => ({
   bookingPrefix: values.bookingPrefix.trim(),
   nextBookingNumber: numberChanged ? Number(values.nextBookingNumber) : undefined,
   holdMinutes: holdMinutesOf(values),
+  salesCloseHours: values.salesCloseHours.trim() ? Number(values.salesCloseHours) : null,
+  depositPercent: Number(values.depositPercent),
+  confirmNeedsDeposit: values.confirmNeedsDeposit,
   timezone: values.timezone,
   defaultCurrency: values.defaultCurrency || null,
   defaultCancellationPolicy: tiersOf(values.refunds),
@@ -54,3 +63,5 @@ export const changesOf = (values: Values, numberChanged: boolean) => ({
 
 export const bookingNumber = (prefix: string, next: string) =>
   `${prefix.trim() || 'TB'}-${String(Number(next) || 1).padStart(6, '0')}`;
+
+export const MAX_CLOSE_HOURS = 24 * 90;
