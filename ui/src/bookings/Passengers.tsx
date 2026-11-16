@@ -15,7 +15,7 @@ import { useAfterChange } from '../lib/mutate.ts';
 import { oneOf, PASSENGER_TYPES } from '../lib/options.ts';
 import { orpc } from '../orpc.ts';
 import { RowButton } from '../components/Cells.tsx';
-import { CustomerLink } from '../components/CustomerLink.tsx';
+import { ContactName } from '../components/ContactName.tsx';
 
 type Passenger = BookingDetail['passengers'][number];
 
@@ -191,7 +191,11 @@ const COLUMNS: Column<Passenger>[] = [
 const PERSON: Column<Passenger> = {
   header: 'Passenger',
   cell: (row) => (
-    <CustomerLink id={row.customerId} name={`${row.firstName} ${row.lastName}`.trim()} />
+    <ContactName
+      kind="customer"
+      id={row.customerId}
+      name={`${row.firstName} ${row.lastName}`.trim()}
+    />
   ),
 };
 

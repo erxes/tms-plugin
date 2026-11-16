@@ -1,8 +1,6 @@
 import type { Customer } from '@erxes/core-contract';
-import { enqueueJob } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
-import { LINK_JOB } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { bookings, passengers } from '#/db/schema/bookings.ts';
 import { inOrder } from '#/lib/sequence.ts';
@@ -120,12 +118,6 @@ export const linkTyped = async (orgId: string) => {
   await inOrder(bookers, async (row) => {
     linked += await linkBooking(orgId, row);
   });
-
-  if (linked) {
-    await withOrg(orgId, (tx) =>
-      enqueueJob(tx, { orgId, name: LINK_JOB, dedupeKey: `${LINK_JOB}:${Date.now()}` }),
-    );
-  }
 
   return linked;
 };

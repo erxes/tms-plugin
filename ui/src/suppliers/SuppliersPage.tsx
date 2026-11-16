@@ -11,7 +11,8 @@ import { useAccess } from '../lib/access.tsx';
 import type { Supplier } from '../lib/api.ts';
 import { useAfterChange } from '../lib/mutate.ts';
 import { orpc } from '../orpc.ts';
-import { Services, SupplierForm } from './SupplierForms.tsx';
+import { ContactName } from '../components/ContactName.tsx';
+import { NewSupplierForm, Services, SupplierCompany, SupplierForm } from './SupplierForms.tsx';
 import { RowButton } from '../components/Cells.tsx';
 
 const COLUMNS: Column<Supplier>[] = [
@@ -22,9 +23,20 @@ const COLUMNS: Column<Supplier>[] = [
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
 ];
 
-const nameColumn = (open: (row: Supplier) => void): Column<Supplier> => ({
+const NAME: Column<Supplier> = {
   header: 'Name',
-  cell: (row) => <RowButton onClick={() => open(row)}>{row.name}</RowButton>,
+  cell: (row) => <ContactName kind="company" id={row.companyId} name={row.name} />,
+};
+
+const OpenSupplier = ({ onOpen }: { onOpen: () => void }) => {
+  const { t } = useTranslation('tms');
+
+  return <RowButton onClick={onOpen}>{t('Open')}</RowButton>;
+};
+
+const openColumn = (open: (row: Supplier) => void): Column<Supplier> => ({
+  header: 'Actions',
+  cell: (row) => <OpenSupplier onOpen={() => open(row)} />,
 });
 
 const Approval = ({ supplier }: { supplier: Supplier }) => {
@@ -88,15 +100,20 @@ const SupplierSheet = ({ supplier, onClose }: { supplier?: Supplier; onClose: ()
 
   return (
     <FormSheet open onClose={onClose} title={supplier ? supplier.name : t('New supplier')}>
-      <div className="flex flex-col gap-6">
-        {supplier && can('tms.supplier.approve') && <Approval supplier={supplier} />}
-        {can('tms.supplier.manage') ? (
-          <SupplierForm supplier={supplier} onDone={supplier ? () => undefined : onClose} />
-        ) : (
-          supplier && <Details supplier={supplier} />
-        )}
-        {supplier && <Services supplier={supplier} />}
-      </div>
+      {supplier ? (
+        <div className="flex flex-col gap-6">
+          <SupplierCompany supplier={supplier} />
+          {can('tms.supplier.approve') && <Approval supplier={supplier} />}
+          {can('tms.supplier.manage') ? (
+            <SupplierForm supplier={supplier} />
+          ) : (
+            <Details supplier={supplier} />
+          )}
+          <Services supplier={supplier} />
+        </div>
+      ) : (
+        <NewSupplierForm onDone={onClose} />
+      )}
     </FormSheet>
   );
 };
@@ -143,7 +160,7 @@ export const SuppliersPage = () => {
         <DataList
           rows={rows}
           rowKey={(row) => row.id}
-          columns={[nameColumn(setOpen), ...COLUMNS]}
+          columns={[NAME, ...COLUMNS, openColumn(setOpen)]}
           empty={
             suppliers.isPending
               ? t('Loading…')

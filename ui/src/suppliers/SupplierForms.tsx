@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ContactName } from '../components/ContactName.tsx';
 import { CurrencyInput } from '../components/CurrencyInput.tsx';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { FormInput, FormSelect, FormTextarea, SaveForm } from '../components/Forms.tsx';
@@ -13,15 +15,13 @@ import { label, money, toMinor } from '../lib/format.ts';
 import { useAfterChange } from '../lib/mutate.ts';
 import { COST_CATEGORIES, oneOf, SERVICE_UNITS } from '../lib/options.ts';
 import { orpc } from '../orpc.ts';
+import { type CompanyChoice, CompanyField } from './CompanyField.tsx';
 
 type Service = Outputs['suppliers']['get']['services'][number];
 
 const fieldsOf = (form: FormData) => ({
-  name: text(form, 'name'),
   type: text(form, 'type'),
   contactName: text(form, 'contactName'),
-  email: text(form, 'email') || undefined,
-  phone: text(form, 'phone'),
   serviceArea: text(form, 'serviceArea'),
   contractReference: text(form, 'contractReference'),
   paymentTerms: text(form, 'paymentTerms'),
@@ -35,9 +35,6 @@ const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
 
   return (
     <div className="grid grid-cols-2 gap-3">
-      <div className="col-span-2">
-        <FormInput label={t('Name')} name="name" required defaultValue={supplier?.name} />
-      </div>
       <FormInput
         label={t('Type')}
         name="type"
@@ -50,8 +47,6 @@ const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
         defaultValue={supplier?.serviceArea}
       />
       <FormInput label={t('Contact')} name="contactName" defaultValue={supplier?.contactName} />
-      <FormInput label={t('Phone')} name="phone" type="tel" defaultValue={supplier?.phone} />
-      <FormInput label={t('Email')} name="email" type="email" defaultValue={supplier?.email} />
       <CurrencyInput
         label={t('Currency')}
         name="currency"
@@ -82,20 +77,64 @@ const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
   );
 };
 
-/** A new supplier, or a change to one. New suppliers wait for approval. */
-export const SupplierForm = ({ supplier, onDone }: { supplier?: Supplier; onDone: () => void }) => {
-  const after = useAfterChange([orpc.suppliers.key()], onDone);
-  const create = useMutation(orpc.suppliers.create.mutationOptions(after));
-  const update = useMutation(orpc.suppliers.update.mutationOptions(after));
-  const { error, isPending } = supplier ? update : create;
-
-  const save = (form: FormData) => {
-    if (supplier) update.mutate({ id: supplier.id, ...fieldsOf(form) });
-    else create.mutate(fieldsOf(form));
-  };
+export const SupplierCompany = ({ supplier }: { supplier: Supplier }) => {
+  const { t } = useTranslation('tms');
 
   return (
-    <SaveForm save={save} error={error} pending={isPending}>
+    <div className="flex flex-col gap-1 text-sm">
+      <div>
+        <ContactName kind="company" id={supplier.companyId} name={supplier.name} />
+      </div>
+      <p className="text-muted-foreground">{t('Name, phone and email are edited in erxes.')}</p>
+    </div>
+  );
+};
+
+export const NewSupplierForm = ({ onDone }: { onDone: () => void }) => {
+  const { t } = useTranslation('tms');
+  const [company, setCompany] = useState<CompanyChoice | null>(null);
+
+  const create = useMutation(
+    orpc.suppliers.create.mutationOptions(useAfterChange([orpc.suppliers.key()], onDone)),
+  );
+
+  const save = (form: FormData) =>
+    create.mutate({
+      ...fieldsOf(form),
+      ...(company?.companyId
+        ? { companyId: company.companyId }
+        : {
+            name: company?.name,
+            phone: text(form, 'phone'),
+            email: text(form, 'email') || undefined,
+          }),
+    });
+
+  return (
+    <SaveForm save={save} error={create.error} pending={create.isPending}>
+      <CompanyField value={company} onChange={setCompany} />
+      {company && !company.companyId && (
+        <div className="grid grid-cols-2 gap-3">
+          <FormInput label={t('Phone')} name="phone" type="tel" />
+          <FormInput label={t('Email')} name="email" type="email" />
+        </div>
+      )}
+      <SupplierFields />
+    </SaveForm>
+  );
+};
+
+export const SupplierForm = ({ supplier }: { supplier: Supplier }) => {
+  const update = useMutation(
+    orpc.suppliers.update.mutationOptions(useAfterChange([orpc.suppliers.key()])),
+  );
+
+  return (
+    <SaveForm
+      save={(form) => update.mutate({ id: supplier.id, ...fieldsOf(form) })}
+      error={update.error}
+      pending={update.isPending}
+    >
       <SupplierFields supplier={supplier} />
     </SaveForm>
   );

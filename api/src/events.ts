@@ -7,7 +7,9 @@ import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
 import { INVOICE_REFERENCE, syncInvoice } from '#/modules/bookings/payments.ts';
 import { mergeCustomers, refreshCustomer } from '#/modules/customers/sync.ts';
-import { linkTyped } from '#/modules/customers/typed.ts';
+import { linkAll } from '#/modules/link.ts';
+import { mergeSuppliers, refreshSupplier, supplierOfCompany } from '#/modules/suppliers/sync.ts';
+import { refreshTour } from '#/modules/tours/sync.ts';
 
 const PaymentPayload = z.object({
   invoiceId: z.string(),
@@ -26,10 +28,60 @@ const applyPayment = async (orgId: string, payload: unknown) => {
   await syncInvoice(orgId, invoice);
 };
 
+const updateSupplier = async (orgId: string, companyId: string) => {
+  const company = await core.forOrg(orgId).companies.get({ id: companyId });
+
+  await withOrg(orgId, (tx) => refreshSupplier(tx, company));
+};
+
+type Data = DeliveredEvent['data'];
+
+type Handler = (orgId: string, data: Data) => Promise<unknown>;
+
+const HANDLERS = new Map<string, Handler>([
+  ['core.product.updated', async (orgId, { entityId }) => entityId && refreshTour(orgId, entityId)],
+  [
+    'core.customer.merged',
+    async (orgId, { subjectId, payload }) =>
+      subjectId &&
+      withOrg(orgId, (tx) => mergeCustomers(tx, subjectId, MergePayload.parse(payload).mergedIds)),
+  ],
+  [
+    'core.customer.updated',
+    async (orgId, { subjectId }) => {
+      if (!subjectId) return;
+
+      const customer = await core.forOrg(orgId).customers.get({ id: subjectId });
+
+      await withOrg(orgId, (tx) => refreshCustomer(tx, customer));
+    },
+  ],
+  [
+    'core.company.merged',
+    async (orgId, { subjectId, payload }) => {
+      if (!subjectId) return;
+
+      const { mergedIds } = MergePayload.parse(payload);
+
+      if (await withOrg(orgId, (tx) => mergeSuppliers(tx, subjectId, mergedIds))) {
+        await updateSupplier(orgId, subjectId);
+      }
+    },
+  ],
+  [
+    'core.company.updated',
+    async (orgId, { subjectId }) => {
+      if (subjectId && (await withOrg(orgId, (tx) => supplierOfCompany(tx, subjectId)))) {
+        await updateSupplier(orgId, subjectId);
+      }
+    },
+  ],
+]);
+
 /** Brings TMS in line with what an event says changed in core; the record is read from core, so order and repeats don't matter. */
 export const applyEvent = async (event: DeliveredEvent) => {
   const orgId = event.organizationId;
-  const { type, payload, subjectType, subjectId } = event.data;
+  const { type, payload } = event.data;
 
   if (type.startsWith('core.payment.')) {
     await applyPayment(orgId, payload);
@@ -37,21 +89,7 @@ export const applyEvent = async (event: DeliveredEvent) => {
     return;
   }
 
-  if (subjectType !== 'customer' || !subjectId) return;
-
-  if (type === 'core.customer.merged') {
-    const { mergedIds } = MergePayload.parse(payload);
-
-    await withOrg(orgId, (tx) => mergeCustomers(tx, subjectId, mergedIds));
-
-    return;
-  }
-
-  if (type === 'core.customer.updated') {
-    const customer = await core.forOrg(orgId).customers.get({ id: subjectId });
-
-    await withOrg(orgId, (tx) => refreshCustomer(tx, customer));
-  }
+  await HANDLERS.get(type)?.(orgId, event.data);
 };
 
 const options = { coreUrl: config.coreUrl, plugin: PLUGIN };
@@ -94,13 +132,13 @@ export const eventsRouter = (): Router => {
     }
 
     try {
-      const linked = await linkTyped(job.orgId);
+      const linked = await linkAll(job.orgId);
 
-      if (linked) logger.info({ orgId: job.orgId, linked }, 'typed contacts linked to core');
+      if (linked) logger.info({ orgId: job.orgId, linked }, 'old records linked to core');
 
       res.sendStatus(204);
     } catch (error) {
-      logger.error({ err: error, jobId: job.jobId, orgId: job.orgId }, 'typed contacts not linked');
+      logger.error({ err: error, jobId: job.jobId, orgId: job.orgId }, 'old records not linked');
       res.sendStatus(500);
     }
   });

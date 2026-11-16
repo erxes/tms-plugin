@@ -1,106 +1,13 @@
-import type * as Sdk from '@erxes/plugin-sdk';
-import { DeliveredEvent } from '@erxes/plugin-sdk';
 import { eq, isNotNull } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { bookings, passengers } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
-import { createApp } from '#/server.ts';
-import { addCustomer, coreCustomers, editCustomer, setCustomersDown } from '#/test/fake-core.ts';
+import { deliver, runLinkJob, serveApi } from '#/test/core-http.ts';
+import { addCustomer, coreCustomers, editCustomer, setCoreDown } from '#/test/fake-core.ts';
 import { clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
 
-vi.mock('@erxes/plugin-sdk', async (importOriginal) => {
-  const sdk = await importOriginal<typeof Sdk>();
-  const { PluginJobDelivery } = await import('@erxes/core-contract');
-
-  return {
-    ...sdk,
-    verifyCoreEvent: (authorization: string | null | undefined, body: string) =>
-      authorization === 'Bearer core'
-        ? Promise.resolve(sdk.DeliveredEvent.parse(JSON.parse(body)))
-        : Promise.reject(new Error('invalid signature')),
-    verifyCoreJob: (authorization: string | null | undefined, body: string) =>
-      authorization === 'Bearer core'
-        ? Promise.resolve(PluginJobDelivery.parse(JSON.parse(body)))
-        : Promise.reject(new Error('invalid signature')),
-  };
-});
-
-let base = '';
-let server: ReturnType<ReturnType<typeof createApp>['listen']>;
-
-beforeAll(async () => {
-  await new Promise<void>((resolve) => {
-    server = createApp().listen(0, () => resolve());
-  });
-
-  const address = server.address();
-
-  if (!address || typeof address === 'string') throw new Error('not listening on a port');
-
-  base = `http://127.0.0.1:${address.port}/api`;
-});
-
-afterAll(() => {
-  server.close();
-});
-
-const post = (path: string, body: unknown, token = 'core') =>
-  fetch(`${base}${path}`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-
-let serial = 0;
-
-const deliver = (
-  orgId: string,
-  type: string,
-  customerId: string,
-  payload: Record<string, unknown> = {},
-  token = 'core',
-) => {
-  serial += 1;
-
-  const at = new Date().toISOString();
-  const id = `event-${serial}`;
-
-  return post(
-    '/events',
-    DeliveredEvent.parse({
-      id,
-      type,
-      organizationId: orgId,
-      createdAt: at,
-      data: {
-        id,
-        source: 'core',
-        type,
-        version: 1,
-        payload,
-        summary: null,
-        link: null,
-        subjectType: 'customer',
-        subjectId: customerId,
-        entityType: 'customer',
-        entityId: customerId,
-        actorType: 'user',
-        actorId: 'someone',
-        occurredAt: at,
-        createdAt: at,
-      },
-    }),
-    token,
-  );
-};
-
-const runLinkJob = (orgId: string, token = 'core') =>
-  post(
-    '/jobs/customers.link',
-    { jobId: `job-${orgId}`, orgId, name: 'customers.link', attempt: 1, payload: {} },
-    token,
-  );
+serveApi();
 
 describe('booking customers', () => {
   it('links the core customer who has the phone instead of making another', async () => {
@@ -203,7 +110,7 @@ describe('booking customers', () => {
     const client = clientAs(org);
     const { departure } = await openDeparture(client, 4);
 
-    setCustomersDown(org, true);
+    setCoreDown(org, 'customers', true);
 
     await expect(
       client.bookings.create({

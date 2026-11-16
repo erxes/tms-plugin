@@ -39,9 +39,28 @@ and diet, saved once and reused on the next trip. `core.customer.updated`
 refreshes the copy; `core.customer.merged` moves bookings, passengers and the
 passport to the kept customer. Names, phones and emails are edited in core.
 
-The hourly `customers.link` job gives bookings and passengers typed before this
+The hourly `core.link` job gives bookings and passengers typed before this
 their core customer, a batch at a time. Until then they show the name as typed.
 Their typed columns stay in the tables, unread once linked.
+
+## Products
+
+Each tour is one core product of kind `service` (`tms_tours.product_id`).
+TMS creates it with the tour and writes name, code, description and currency
+through to core before it saves. Archiving a tour archives the product.
+`core.product.updated` copies a name, code or description changed in core,
+unless the code is another tour's. An invoice for a booking has one line for
+the tour's product. Prices stay in TMS. The `core.link` job gives older tours
+a product.
+
+## Suppliers
+
+Each supplier is a core company (`tms_suppliers.company_id`, one supplier per
+company). TMS copies its name, phone and email and keeps its own terms,
+rating, status and services. Names, phones and emails are edited in core.
+`core.company.updated` refreshes the copy; `core.company.merged` moves the
+suppliers to the kept company and folds them into the oldest. The
+`core.link` job gives older suppliers a company.
 
 ## Seats
 

@@ -31,7 +31,7 @@ import { fetches } from './orpc.ts';
 
 const { orgId, createdBy, ...tourColumns } = getTableColumns(tours);
 
-const PublicTour = Tour.omit({ createdBy: true });
+const PublicTour = Tour.omit({ createdBy: true, productId: true });
 
 const Paging = z.object({
   cursor: z.string().optional(),

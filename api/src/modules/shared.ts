@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
+import { logger } from '#/logger.ts';
 
 export const Id = z.string().trim().min(1).max(100);
 export const Name = z.string().trim().min(1).max(200);
@@ -77,4 +78,14 @@ export const pageOf = <T extends { id: string }>(rows: T[], limit: number) => {
   const page = rows.slice(0, limit);
 
   return { items: page, nextCursor: rows.length > limit ? (page.at(-1)?.id ?? null) : null };
+};
+
+export const skipRefused = (facts: Record<string, unknown>) => (error: unknown) => {
+  if (error instanceof ORPCError && (error.code === 'CONFLICT' || error.code === 'BAD_REQUEST')) {
+    logger.warn({ ...facts, err: error }, 'not linked to core: core refused it');
+
+    return 0;
+  }
+
+  throw error;
 };
