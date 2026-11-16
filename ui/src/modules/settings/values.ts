@@ -1,7 +1,10 @@
 import type { Outputs } from '~/lib/api.ts';
 import { type RefundRow, rowsOf, tiersOf } from '~/components/RefundRules.tsx';
+import { type LineRow, linesOf, textsOf } from '~/components/LineList.tsx';
 
 export type Settings = Outputs['settings']['get'];
+
+export type Detail = Settings['confirmNeedsDetails'][number];
 
 const HOLD_UNITS = { minutes: 1, hours: 60, days: 60 * 24 } as const;
 
@@ -17,6 +20,10 @@ export interface Values {
   salesCloseHours: string;
   depositPercent: string;
   confirmNeedsDeposit: boolean;
+  confirmNeedsDetails: Detail[];
+  readinessChecklist: LineRow[];
+  bookingCancelReasons: LineRow[];
+  departureCancelReasons: LineRow[];
   timezone: string;
   defaultCurrency: string;
   refunds: RefundRow[];
@@ -44,6 +51,10 @@ export const valuesOf = (settings: Settings): Values => ({
   salesCloseHours: settings.salesCloseHours === null ? '' : String(settings.salesCloseHours),
   depositPercent: String(settings.depositPercent),
   confirmNeedsDeposit: settings.confirmNeedsDeposit,
+  confirmNeedsDetails: settings.confirmNeedsDetails,
+  readinessChecklist: linesOf(settings.readinessChecklist),
+  bookingCancelReasons: linesOf(settings.bookingCancelReasons),
+  departureCancelReasons: linesOf(settings.departureCancelReasons),
   timezone: settings.timezone,
   defaultCurrency: settings.defaultCurrency ?? '',
   refunds: rowsOf(settings.defaultCancellationPolicy),
@@ -56,6 +67,10 @@ export const changesOf = (values: Values, numberChanged: boolean) => ({
   salesCloseHours: values.salesCloseHours.trim() ? Number(values.salesCloseHours) : null,
   depositPercent: Number(values.depositPercent),
   confirmNeedsDeposit: values.confirmNeedsDeposit,
+  confirmNeedsDetails: values.confirmNeedsDetails,
+  readinessChecklist: textsOf(values.readinessChecklist),
+  bookingCancelReasons: textsOf(values.bookingCancelReasons),
+  departureCancelReasons: textsOf(values.departureCancelReasons),
   timezone: values.timezone,
   defaultCurrency: values.defaultCurrency || null,
   defaultCancellationPolicy: tiersOf(values.refunds),

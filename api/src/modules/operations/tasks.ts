@@ -9,6 +9,7 @@ import { departures } from '#/db/schema/catalog.ts';
 import { TASK_KINDS, TASK_STATUSES, tasks } from '#/db/schema/operations.ts';
 import { reads, writes } from '#/orpc.ts';
 import { lockDeparture } from '../departures/capacity.ts';
+import { settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id, Name, Text } from '../shared.ts';
 
 const { orgId, ...columns } = getTableColumns(tasks);
@@ -24,15 +25,6 @@ const Fields = z.object({
   dueAt: z.coerce.date().nullable().optional(),
   notes: Text.optional(),
 });
-
-/** The checklist a new departure usually starts with. */
-const STANDARD_CHECKLIST = [
-  'Assign the guide',
-  'Assign the vehicle and driver',
-  'Confirm supplier services',
-  'Check the final passenger list',
-  'Brief the guide',
-] as const;
 
 type TaskRow = z.infer<typeof Task>;
 
@@ -111,13 +103,14 @@ const create = writes(PERMISSIONS.operationManage)
     return task;
   });
 
-/** Adds the standard readiness checklist tasks the departure doesn't have yet, and returns the set. */
 const addChecklist = writes(PERMISSIONS.operationManage)
   .input(z.object({ departureId: Id }))
   .output(z.array(Task))
   .handler(async ({ input, context: { tx, member } }) => {
     await lockDeparture(tx, input.departureId);
     await assertDepartureOpen(tx, input.departureId);
+
+    const { readinessChecklist } = await settingsOf(tx, member.orgId);
 
     const existing = await tx
       .select(columns)
@@ -126,11 +119,11 @@ const addChecklist = writes(PERMISSIONS.operationManage)
         and(
           eq(tasks.departureId, input.departureId),
           eq(tasks.required, true),
-          inArray(tasks.title, [...STANDARD_CHECKLIST]),
+          inArray(tasks.title, readinessChecklist),
         ),
       );
 
-    const missing = STANDARD_CHECKLIST.filter(
+    const missing = readinessChecklist.filter(
       (title) => !existing.some((task) => task.title === title),
     );
 

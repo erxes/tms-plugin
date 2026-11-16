@@ -2,7 +2,8 @@ import { IconUsers } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps, useConfirm, useRecordPanel } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { FormInput, ReasonForm, SaveForm } from '~/components/Forms.tsx';
+import { FormInput, SaveForm } from '~/components/Forms.tsx';
+import { ReasonForm } from '~/components/ReasonForm.tsx';
 import { type MenuItem, MoreMenu } from '~/components/MoreMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure } from '~/lib/api.ts';
@@ -54,6 +55,7 @@ const CapacityForm = ({ departure, onDone }: { departure: Departure; onDone: () 
 
 const CancelForm = ({ departure, onDone }: { departure: Departure; onDone: () => void }) => {
   const { t } = useTranslation('tms');
+  const settings = useQuery(orpc.settings.get.queryOptions());
 
   const cancel = useMutation(
     orpc.departures.cancel.mutationOptions(
@@ -66,6 +68,7 @@ const CancelForm = ({ departure, onDone }: { departure: Departure; onDone: () =>
       title={t('Cancel {{code}}', { code: departure.code })}
       submit={t('Cancel departure and its bookings')}
       mutation={cancel}
+      reasons={settings.data?.departureCancelReasons}
       onSubmit={(reason) => cancel.mutate({ id: departure.id, reason })}
       onCancel={onDone}
     />

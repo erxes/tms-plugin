@@ -213,7 +213,7 @@ export const Tasks = ({ departure }: { departure: Departure }) => {
               disabled={checklist.isPending}
               onClick={() => checklist.mutate({ departureId: departure.id })}
             >
-              {t('Add standard checklist')}
+              {t('Add readiness checklist')}
             </Button>
             <Button variant="outline" onClick={() => setAdding(true)}>
               <IconPlus />

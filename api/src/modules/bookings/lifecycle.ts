@@ -11,9 +11,10 @@ import { inOrder } from '#/lib/sequence.ts';
 import { writes } from '#/orpc.ts';
 import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
-import { settingsOf, timezoneOf } from '../settings/settings.ts';
+import { timezoneOf } from '../settings/settings.ts';
 import { conflict, found, Id } from '../shared.ts';
 import { isLive, loadHold, placeHold, releaseHold } from './holds.ts';
+import { assertStaffCanConfirm } from './staffConfirm.ts';
 import {
   Booking,
   type BookingRow,
@@ -73,16 +74,7 @@ export const confirmBooking = async (
     throw conflict(`Departure ${departure.code} is ${departure.status.replace('_', ' ')}`);
   }
 
-  if (
-    !fromChannel &&
-    booking.paidAmount - booking.refundedAmount < booking.depositAmount &&
-    (await settingsOf(tx, member.orgId)).confirmNeedsDeposit
-  ) {
-    throw conflict('Take the deposit before confirming this booking', {
-      depositAmount: booking.depositAmount,
-      paidAmount: booking.paidAmount - booking.refundedAmount,
-    });
-  }
+  if (!fromChannel) await assertStaffCanConfirm(tx, member, booking, people);
 
   // Without live held seats this is a new sale, so the departure must still be selling.
   if (!live) assertOnSale(departure);

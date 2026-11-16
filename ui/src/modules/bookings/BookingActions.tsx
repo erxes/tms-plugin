@@ -2,7 +2,8 @@ import { IconCalendarEvent } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps, toast } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { FormSelect, ReasonForm, SaveForm } from '~/components/Forms.tsx';
+import { FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { ReasonForm } from '~/components/ReasonForm.tsx';
 import { type MenuItem, MoreMenu } from '~/components/MoreMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { BookingDetail } from '~/lib/api.ts';
@@ -71,6 +72,7 @@ const MoveForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () => v
 
 const CancelForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () => void }) => {
   const { t } = useTranslation('tms');
+  const settings = useQuery(orpc.settings.get.queryOptions());
 
   const cancel = useMutation(
     orpc.bookings.cancel.mutationOptions(
@@ -92,6 +94,7 @@ const CancelForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () =>
       title={t('Cancel {{number}}', { number: booking.number })}
       submit={t('Cancel booking')}
       mutation={cancel}
+      reasons={settings.data?.bookingCancelReasons}
       onSubmit={(reason) => cancel.mutate({ id: booking.id, reason })}
       onCancel={onDone}
     />

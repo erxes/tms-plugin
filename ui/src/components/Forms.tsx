@@ -1,4 +1,4 @@
-import { type Icon, IconMessage } from '@tabler/icons-react';
+import type { Icon } from '@tabler/icons-react';
 import {
   Combobox,
   Command,
@@ -20,7 +20,6 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { text } from '~/lib/form.ts';
 import { label as labelOf } from '~/lib/format.ts';
 import { ErrorText } from './Page.tsx';
 
@@ -283,38 +282,5 @@ export const SaveForm = ({
         </PanelFormLayout>
       </FormErrors>
     </form>
-  );
-};
-
-export const ReasonForm = ({
-  title,
-  submit,
-  mutation,
-  onSubmit,
-  onCancel,
-  children,
-}: {
-  title: string;
-  submit: string;
-  mutation: { error: { message: string } | null; isPending: boolean };
-  onSubmit: (reason: string) => void;
-  onCancel: () => void;
-  children?: ReactNode;
-}) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <PanelSection title={title}>
-      <SaveForm
-        save={(form) => onSubmit(text(form, 'reason'))}
-        error={mutation.error}
-        pending={mutation.isPending}
-        submit={submit}
-        onCancel={onCancel}
-      >
-        {children}
-        <FormTextarea label={t('Reason')} icon={IconMessage} name="reason" required rows={3} />
-      </SaveForm>
-    </PanelSection>
   );
 };

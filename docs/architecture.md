@@ -192,7 +192,7 @@ block. Starting needs ready; it
 cancels bookings still unconfirmed and moves confirmed ones to in progress.
 Check-in and no-show are per passenger and open once the departure has
 started; a booking whose every passenger missed it is a no-show. Adding the
-standard checklist again adds only the tasks the departure lacks.
+readiness checklist from Settings again adds only the tasks the departure lacks.
 
 A resource can't be in two overlapping windows: assigning locks the resource
 row and refuses an overlap with `RESOURCE_CONFLICT`. Moving a departure's
