@@ -1,4 +1,5 @@
 import { bearerOf, verifyPluginSession } from '@erxes/plugin-sdk';
+import { pluginOpenApi } from '@erxes/plugin-sdk/openapi';
 import { onError, ORPCError } from '@orpc/server';
 import { OpenAPIHandler } from '@orpc/openapi/node';
 import { RPCHandler } from '@orpc/server/node';
@@ -6,6 +7,7 @@ import cors from 'cors';
 import express from 'express';
 import { pinoHttp } from 'pino-http';
 import { config, PLUGIN } from '#/config.ts';
+import { manifest } from '#/core.ts';
 import { eventsRouter } from '#/events.ts';
 import { logger } from '#/logger.ts';
 import { callerOf, corePlan, type PlanOf } from '#/public/caller.ts';
@@ -16,8 +18,22 @@ const failed = (error: unknown) => {
   if (!(error instanceof ORPCError) || error.status >= 500) logger.error(error);
 };
 
+// The member procedures twice: RPC for the plugin UI, REST (documented below) for scripts.
+// Sales channels' API keys own `/api/v1`, so members' REST sits at `/api/member/v1`.
 const rpc = new RPCHandler(router, { interceptors: [onError(failed)] });
+const memberRest = new OpenAPIHandler(router, { interceptors: [onError(failed)] });
 const rest = new OpenAPIHandler(publicRouter, { interceptors: [onError(failed)] });
+
+/** Settings › Developer › API reference in core shows it (the manifest's `api.docs`). */
+const memberDoc = pluginOpenApi(router, {
+  plugin: PLUGIN,
+  audience: 'member',
+  title: manifest.title,
+  version: manifest.version,
+  description: manifest.description,
+  server: `${config.publicUrl}/api`,
+  prefix: '/member/v1',
+});
 
 /** The member behind a request from the plugin UI, or null without a valid session token. */
 const memberOf = async (authorization: string | undefined) => {
@@ -28,34 +44,49 @@ const memberOf = async (authorization: string | undefined) => {
   return verifyPluginSession(token, { coreUrl: config.coreUrl, plugin: PLUGIN }).catch(() => null);
 };
 
+/** Runs `handler`'s procedures at `prefix` for the member a session token signs in. */
+const signedIn =
+  (prefix: `/${string}`, handler: typeof rpc | typeof memberRest): express.RequestHandler =>
+  async (req, res, next) => {
+    const member = await memberOf(req.headers.authorization);
+
+    if (!member) {
+      res.status(401).json({ message: 'Send a session token for this plugin from core' });
+
+      return;
+    }
+
+    const { matched } = await handler.handle(req, res, { prefix, context: { member } });
+
+    if (!matched) next();
+  };
+
 export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
   const app = express();
 
   app.disable('x-powered-by');
   app.use(pinoHttp({ logger }));
-  app.use(['/api/rpc', '/ui'], cors({ origin: true, credentials: false, maxAge: 600 }));
+  // Core's API reference reads the document from web at the organisation's own address.
+  app.use(
+    ['/api/rpc', '/api/member', '/api/openapi', '/ui'],
+    cors({ origin: true, credentials: false, maxAge: 600 }),
+  );
 
   app.get('/health', (_req, res) => {
     res.json({ ok: true });
   });
 
+  app.get('/api/openapi/member.json', async (_req, res) => {
+    res.json(await memberDoc);
+  });
+
   // Core delivers the subscribed events (payments) here.
   app.use('/api', eventsRouter());
 
-  // erxes-ui's pluginFetch adds a 5-minute session token core issued for this member and plugin.
-  app.use('/api/rpc', async (req, res, next) => {
-    const member = await memberOf(req.headers.authorization);
-
-    if (!member) {
-      res.status(401).json({ message: 'Open this plugin inside erxes to sign in' });
-
-      return;
-    }
-
-    const { matched } = await rpc.handle(req, res, { prefix: '/api/rpc', context: { member } });
-
-    if (!matched) next();
-  });
+  // A 5-minute session token core issued for this member and plugin: erxes-ui's pluginFetch
+  // adds it, and a script gets one from core with an API key.
+  app.use('/api/rpc', signedIn('/api/rpc', rpc));
+  app.use('/api/member/v1', signedIn('/api/member/v1', memberRest));
 
   app.use(PUBLIC_PREFIX, async (req, res, next) => {
     const caller = await callerOf(req.headers.authorization);

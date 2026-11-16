@@ -55,8 +55,11 @@ without line-by-line review.
 - The plugin reaches core only through `@erxes/plugin-sdk` (`api/src/core.ts`)
   and the UI's `pluginFetch`. It never reads `core_*` tables or imports core code.
 - Members are signed in by core: the UI sends a session token, the API checks it
-  with `verifyPluginSession`. Sales channels call `/api/v1` with a TMS API key
-  (`api/src/public`), which names its organisation and channel.
+  with `verifyPluginSession`. The same procedures are REST at `/api/member/v1`
+  for scripts, which get the token from core with an API key;
+  `/api/openapi/member.json` documents them (the manifest's `api.docs`) and core's
+  Settings › Developer › API reference shows it. Sales channels call `/api/v1`
+  with a TMS API key (`api/src/public`), which names its organisation and channel.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `verify` before calling a change done.
 - What core promises plugins, and what counts as a breaking change, is core's

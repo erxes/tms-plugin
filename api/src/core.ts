@@ -76,7 +76,11 @@ export const manifest = {
     'Tour products, departures, capacity, bookings, passengers, resources, suppliers and costing',
   version: config.version,
   ui: { remote: 'tms_ui', entry: config.uiEntryUrl },
-  api: { url: `${config.publicUrl}/api` },
+  // `server.ts` serves the member procedures as REST at /api/member/v1 and their document here.
+  api: {
+    url: `${config.publicUrl}/api`,
+    docs: [{ audience: 'member', path: '/openapi/member.json' }],
+  },
   scopes: [
     'customers:read',
     'customers:write',
