@@ -27,7 +27,7 @@ const SalesCloseField = () => {
       render={({ field }) => (
         <Form.Item>
           <Form.Label>{t('Close sales')}</Form.Label>
-          <InputGroup className="w-64">
+          <InputGroup className="w-56">
             <Form.Control>
               <InputGroup.Input
                 {...field}
@@ -40,7 +40,7 @@ const SalesCloseField = () => {
           </InputGroup>
           <Form.Description>
             {t(
-              'New departures stop taking bookings and holds this long before they leave. Empty keeps sales open until the start. Each departure can still set its own.',
+              'New departures stop selling this many hours before they leave. Leave empty to sell until the start. Each departure can change it.',
             )}
           </Form.Description>
           <Form.Message />
@@ -95,10 +95,10 @@ const ConfirmField = () => {
         <Form.Item>
           <div className="flex items-start justify-between gap-4 rounded-md border p-3">
             <div className="flex flex-col gap-1">
-              <Form.Label>{t('Confirm only after the deposit is paid')}</Form.Label>
+              <Form.Label>{t('Deposit before confirming')}</Form.Label>
               <Form.Description>
                 {t(
-                  'Staff cannot confirm a booking until its deposit is paid. Bookings from sales channels confirm as before.',
+                  "Staff can't confirm a booking until its deposit is paid. Bookings from sales channels aren't affected.",
                 )}
               </Form.Description>
             </div>

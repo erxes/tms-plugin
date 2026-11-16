@@ -85,6 +85,15 @@ const SectionNav = () => {
   const { t } = useTranslation('tms');
   const [visible, pick] = useVisibleSection();
 
+  useEffect(() => {
+    const link = document.querySelector<HTMLElement>(`[data-section-link="${visible}"]`);
+    const nav = link?.closest('nav');
+
+    if (link && nav && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollTo({ left: link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2 });
+    }
+  }, [visible]);
+
   return (
     <nav
       aria-label={t('Settings sections')}
@@ -96,6 +105,7 @@ const SectionNav = () => {
             <Button
               type="button"
               variant="nav"
+              data-section-link={id}
               className="justify-start lg:w-full"
               aria-current={visible === id ? 'page' : undefined}
               onClick={() => {

@@ -13,6 +13,7 @@ describe('sales defaults', () => {
     await client.settings.update({ timezone: 'Asia/Ulaanbaatar', salesCloseHours: 48 });
 
     const start = daysFromNow(40);
+
     const departure = await client.departures.create({
       tourId: tour.id,
       startDate: start,
