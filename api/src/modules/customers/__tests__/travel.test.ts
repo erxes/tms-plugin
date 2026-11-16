@@ -118,6 +118,7 @@ describe("a customer's and a company's records", () => {
   it('reads one resource of its own organisation', async () => {
     const org = newOrg();
     const client = clientAs(org);
+    await client.resources.create({ type: 'driver', name: 'Dorj' });
     const guide = await client.resources.create({ type: 'guide', name: 'Bat' });
 
     await expect(client.resources.get({ id: guide.id })).resolves.toMatchObject({ name: 'Bat' });

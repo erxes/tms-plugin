@@ -55,6 +55,10 @@ describe('activity', () => {
       expect(event.summary).toMatch(/\w/);
       expect(event.link).toBe(`/tms/${PAGES[event.entity_type ?? '']}/${event.entity_id}`);
     }
+
+    expect(
+      events.filter((event) => event.entity_id === resource.id).map((event) => event.summary),
+    ).toEqual(['Added Bat', 'Changed languages of Bat']);
   });
 
   it("tells the booker's timeline what happened to the booking, in words", async () => {
