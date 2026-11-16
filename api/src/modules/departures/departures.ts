@@ -1,5 +1,5 @@
-import { compileFilter, escapeLike, type FilterFields } from '@erxes/plugin-sdk/filter';
-import { type AnyColumn, and, eq, getTableColumns, gte, ilike, lte, sql } from 'drizzle-orm';
+import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { type AnyColumn, and, eq, getTableColumns, gte, lte, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -26,6 +26,7 @@ import { dropProperties } from '../properties/properties.ts';
 import { moveAssignments } from '../resources/assignments.ts';
 import { loadTour } from '../tours/tours.ts';
 import { lockDeparture, seatCounts, seatsOf, withSeats } from './capacity.ts';
+import { nextCode } from './code.ts';
 import { cutoffFor, movedCutoff } from './cutoff.ts';
 
 const { orgId, ...columns } = getTableColumns(departures);
@@ -54,22 +55,6 @@ const checkParticipants = (minParticipants: number, capacity: number) => {
       { minParticipants, capacity },
     );
   }
-};
-
-/** `TOUR-20260714`, then `TOUR-20260714-2` for a second departure that day. */
-const nextCode = async (tx: Tx, prefix: string) => {
-  const rows = await tx
-    .select({ code: departures.code })
-    .from(departures)
-    .where(ilike(departures.code, `${escapeLike(prefix)}%`));
-
-  const taken = new Set(rows.map((row) => row.code.toLowerCase()));
-  let suffix = 1;
-  const codeOf = (n: number) => (n === 1 ? prefix : `${prefix}-${n}`);
-
-  while (taken.has(codeOf(suffix).toLowerCase())) suffix += 1;
-
-  return codeOf(suffix).toUpperCase();
 };
 
 /** The latest published itinerary of the tour, or the given one if it is the tour's and published. */
@@ -274,8 +259,10 @@ const update = writes(PERMISSIONS.departureManage)
       payload: {
         departureId: id,
         tourId: departure.tourId,
-        from: { startDate: departure.startDate, endDate: departure.endDate },
-        to: { startDate, endDate },
+        fromStartDate: departure.startDate,
+        fromEndDate: departure.endDate,
+        toStartDate: startDate,
+        toEndDate: endDate,
         rescheduled: startDate !== departure.startDate || endDate !== departure.endDate,
         movedAssignments,
       },

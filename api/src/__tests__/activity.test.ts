@@ -1,3 +1,4 @@
+import { PluginManifest } from '@erxes/core-contract';
 import { describe, expect, it } from 'vite-plus/test';
 import { manifest } from '#/core.ts';
 import { serveApi } from '#/test/core-http.ts';
@@ -59,6 +60,15 @@ describe('activity', () => {
     expect(
       events.filter((event) => event.entity_id === resource.id).map((event) => event.summary),
     ).toEqual(['Added Bat', 'Changed languages of Bat']);
+  });
+
+  it('gives automations every event with the data it carries, in a manifest core accepts', () => {
+    const { events = [] } = PluginManifest.parse(manifest);
+
+    expect(events.map((event) => event.type)).toEqual(
+      manifest.activityTypes.map((look) => look.type),
+    );
+    expect(events.filter((event) => !event.fields?.length)).toEqual([]);
   });
 
   it("tells the booker's timeline what happened to the booking, in words", async () => {

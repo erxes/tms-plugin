@@ -114,10 +114,10 @@ const EVENT_FIELDS = {
   'tms.departure.updated': [
     DEPARTURE,
     TOUR,
-    field('from.startDate', 'Old start date', 'date'),
-    field('from.endDate', 'Old end date', 'date'),
-    field('to.startDate', 'New start date', 'date'),
-    field('to.endDate', 'New end date', 'date'),
+    field('fromStartDate', 'Old start date', 'date'),
+    field('fromEndDate', 'Old end date', 'date'),
+    field('toStartDate', 'New start date', 'date'),
+    field('toEndDate', 'New end date', 'date'),
     field('rescheduled', 'Rescheduled', 'boolean'),
     field('movedAssignments', 'Moved assignments', 'number'),
   ],
@@ -183,10 +183,8 @@ const EVENT_FIELDS = {
   'tms.listing.unpublished': LISTING_FIELDS,
 } satisfies Record<EventType, DataField[]>;
 
-type Top<Key extends string> = Key extends `${infer Head}.${string}` ? Head : Key;
-
 export type PayloadOf<Type extends EventType> = Record<
-  Top<(typeof EVENT_FIELDS)[Type][number]['key']>,
+  (typeof EVENT_FIELDS)[Type][number]['key'],
   unknown
 >;
 

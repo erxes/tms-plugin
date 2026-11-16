@@ -294,8 +294,9 @@ describe('what the catalog and channels tell other systems', () => {
     expect(events.find((event) => event.type === 'tms.departure.updated')?.payload).toMatchObject({
       departureId: departure.id,
       rescheduled: true,
-      from: { startDate: departure.startDate },
-      to: { startDate: daysFromNow(40), endDate: daysFromNow(42) },
+      fromStartDate: departure.startDate,
+      toStartDate: daysFromNow(40),
+      toEndDate: daysFromNow(42),
     });
   });
 
