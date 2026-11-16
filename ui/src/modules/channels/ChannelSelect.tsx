@@ -20,14 +20,22 @@ export const useChannelNames = () => {
   return new Map((channels.data?.items ?? []).map((channel) => [channel.id, channel.name]));
 };
 
+export const useChannelsOf = (kind: string) => {
+  const channels = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
+
+  return (channels.data?.items ?? []).some((channel) => channel.active && channel.kind === kind);
+};
+
 export const ChannelSelect = ({
   label,
   none,
   defaultValue,
+  kind,
 }: {
   label: string;
   none: string;
   defaultValue?: string | null;
+  kind?: string;
 }) => {
   const { t } = useTranslation('tms');
   const channels = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
@@ -38,7 +46,9 @@ export const ChannelSelect = ({
   });
 
   const rows = withSaved(
-    (channels.data?.items ?? []).filter((channel) => channel.active),
+    (channels.data?.items ?? []).filter(
+      (channel) => channel.active && (kind === undefined || channel.kind === kind),
+    ),
     [saved.data],
   );
 

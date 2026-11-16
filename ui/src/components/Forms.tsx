@@ -93,10 +93,10 @@ const SEARCH_FROM = 8;
 const startOf = ({ options, defaultValue, required }: Choice) => {
   if (defaultValue !== undefined && options.includes(defaultValue)) return defaultValue;
 
-  return required && options.length === 1 ? (options[0] ?? '') : '';
+  return required ? (options[0] ?? '') : '';
 };
 
-const SearchPicker = ({
+export const SearchPicker = ({
   id,
   name,
   options,

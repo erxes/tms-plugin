@@ -7,7 +7,7 @@ import { publishEvent } from '#/db/outbox.ts';
 import { itineraries, priceRules, TOUR_STATUSES, tours } from '#/db/schema/catalog.ts';
 import { callsCore } from '#/orpc.ts';
 import { conflict, found, Id, Name } from '../shared.ts';
-import { freeTourCode } from './code.ts';
+import { withTourCode } from './code.ts';
 import { createProduct, productCopy, setProductArchived } from './product.ts';
 import {
   announce,
@@ -68,40 +68,44 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
       ...source
     } = await withOrg(member.orgId, (tx) => loadTour(tx, input.id));
 
-    const code = input.code ?? (await freeTourCode(member.orgId, input.name, source.durationDays));
+    return withTourCode(
+      member.orgId,
+      { code: input.code, name: input.name, days: source.durationDays },
+      async (code) => {
+        await assertCodeFree(member.orgId, code);
 
-    await assertCodeFree(member.orgId, code);
-
-    const product = await createProduct(member.orgId, {
-      name: input.name,
-      code,
-      description: source.description,
-      currency: source.currency,
-    });
-
-    return withOrg(member.orgId, async (tx) => {
-      const [copy] = await tx
-        .insert(tours)
-        .values({
-          ...source,
-          ...productCopy(product),
-          code,
+        const product = await createProduct(member.orgId, {
           name: input.name,
-          status: 'draft',
-          orgId: member.orgId,
-          createdBy: member.userId,
-        })
-        .returning(tourColumns)
-        .catch(savedTaken(code));
+          code,
+          description: source.description,
+          currency: source.currency,
+        });
 
-      const tour = found(copy, 'The tour was not saved');
+        return withOrg(member.orgId, async (tx) => {
+          const [copy] = await tx
+            .insert(tours)
+            .values({
+              ...source,
+              ...productCopy(product),
+              code,
+              name: input.name,
+              status: 'draft',
+              orgId: member.orgId,
+              createdBy: member.userId,
+            })
+            .returning(tourColumns)
+            .catch(savedTaken(code));
 
-      await announce(tx, member, 'tms.tour.created', tour);
-      await copyPrices(tx, id, tour.id);
-      await copyLatestItinerary(tx, member, id, tour.id);
+          const tour = found(copy, 'The tour was not saved');
 
-      return tour;
-    });
+          await announce(tx, member, 'tms.tour.created', tour);
+          await copyPrices(tx, id, tour.id);
+          await copyLatestItinerary(tx, member, id, tour.id);
+
+          return tour;
+        });
+      },
+    );
   });
 
 /** Published needs a description, a published itinerary and an adult price. */

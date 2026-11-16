@@ -51,7 +51,11 @@ const MoveForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () => v
           label={t('Departure')}
           name="departureId"
           required
-          hint={t('The price is quoted again for the new departure.')}
+          hint={
+            departures.isSuccess && rows.length === 0
+              ? t('This tour has no other open departure.')
+              : t('The price is quoted again for the new departure.')
+          }
           options={rows.map((row) => row.id)}
           names={Object.fromEntries(
             rows.map((row) => [

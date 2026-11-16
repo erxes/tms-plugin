@@ -30,7 +30,7 @@ import {
   Tags,
   Text,
 } from '../shared.ts';
-import { freeTourCode } from './code.ts';
+import { withTourCode } from './code.ts';
 import { createProduct, productCopy, type ProductFields, updateProduct } from './product.ts';
 
 const { orgId: _orgId, productSyncedAt: _syncedAt, ...columns } = getTableColumns(tours);
@@ -210,38 +210,40 @@ const create = callsCore(PERMISSIONS.tourManage)
   .handler(async ({ input: typed, context: { member } }) => {
     checkGroup(typed.minGroupSize ?? 1, typed.maxGroupSize ?? null);
 
-    const input = {
-      ...typed,
-      code: typed.code ?? (await freeTourCode(member.orgId, typed.name, typed.durationDays)),
-    };
+    return withTourCode(
+      member.orgId,
+      { code: typed.code, name: typed.name, days: typed.durationDays },
+      async (code) => {
+        await assertCodeFree(member.orgId, code);
 
-    await assertCodeFree(member.orgId, input.code);
+        const product = await createProduct(member.orgId, {
+          name: typed.name,
+          code,
+          description: typed.description,
+          currency: typed.currency,
+        });
 
-    const product = await createProduct(member.orgId, {
-      name: input.name,
-      code: input.code,
-      description: input.description,
-      currency: input.currency,
-    });
+        return withOrg(member.orgId, async (tx) => {
+          const [saved] = await tx
+            .insert(tours)
+            .values({
+              ...typed,
+              ...productCopy(product),
+              code,
+              orgId: member.orgId,
+              createdBy: member.userId,
+            })
+            .returning(tourColumns)
+            .catch(savedTaken(code));
 
-    return withOrg(member.orgId, async (tx) => {
-      const [saved] = await tx
-        .insert(tours)
-        .values({
-          ...input,
-          ...productCopy(product),
-          orgId: member.orgId,
-          createdBy: member.userId,
-        })
-        .returning(tourColumns)
-        .catch(savedTaken(input.code));
+          const tour = found(saved, 'The tour was not saved');
 
-      const tour = found(saved, 'The tour was not saved');
+          await announce(tx, member, 'tms.tour.created', tour);
 
-      await announce(tx, member, 'tms.tour.created', tour);
-
-      return tour;
-    });
+          return tour;
+        });
+      },
+    );
   });
 
 const update = callsCore(PERMISSIONS.tourManage)

@@ -7,7 +7,7 @@ export const CURRENCY_CODES = Intl.supportedValuesOf('currency');
 
 const CURRENCIES = new Set(CURRENCY_CODES);
 
-export const isCurrency = (code: string) => CURRENCIES.has(code);
+const isCurrency = (code: string) => CURRENCIES.has(code);
 
 const language = () => getI18n().language;
 

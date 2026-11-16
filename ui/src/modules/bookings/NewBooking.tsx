@@ -18,7 +18,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
-import { channelOf, ChannelSelect } from '@/channels/ChannelSelect.tsx';
+import { channelOf, ChannelSelect, useChannelsOf } from '@/channels/ChannelSelect.tsx';
 import { checked, optionalNumber, text } from '~/lib/form.ts';
 import { isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -99,6 +99,7 @@ const DeparturePicker = () => {
 const ContactFields = () => {
   const { t } = useTranslation('tms');
   const [channel, setChannel] = useState<string>('direct');
+  const listed = useChannelsOf(channel);
 
   return (
     <>
@@ -128,8 +129,8 @@ const ContactFields = () => {
           />
         </>
       )}
-      {(channel === 'website' || channel === 'api') && (
-        <ChannelSelect label={t('Channel')} none={t('Our own')} />
+      {listed && (
+        <ChannelSelect key={channel} kind={channel} label={t('Channel')} none={t('Our own')} />
       )}
     </>
   );
