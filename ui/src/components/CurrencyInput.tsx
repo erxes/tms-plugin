@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { isCurrency } from '../lib/format.ts';
 import { FormInput } from './Forms.tsx';
 
-/** A currency field the browser refuses to submit unless it holds an ISO 4217 code. */
 export const CurrencyInput = (props: ComponentProps<typeof FormInput>) => {
   const { t } = useTranslation('tms');
 

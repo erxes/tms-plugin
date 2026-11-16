@@ -52,7 +52,6 @@ const digitsCases = sql.raw(
 
 const digitsIn = (currency: SQL) => sql`(case ${currency} ${digitsCases} else 2 end)`;
 
-/** A cost line's (`c`) rate to the tour's currency, from its smallest unit to the tour's. */
 const lineRate = sql`(c.exchange_rate * power(10::numeric, ${digitsIn(sql`${tours.currency}`)} - ${digitsIn(sql`c.currency`)}))`;
 
 /** A sum over the departure's cost lines (`c`). */
