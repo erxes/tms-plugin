@@ -30,7 +30,7 @@ const NumberPreview = () => {
 
 export const BookingsSection = ({ lowestNext }: { lowestNext: number }) => {
   const { t } = useTranslation('tms');
-  const { control } = useFormContext<Values>();
+  const { control, getFieldState } = useFormContext<Values>();
   const disabled = useDisabled();
 
   return (
@@ -73,6 +73,8 @@ export const BookingsSection = ({ lowestNext }: { lowestNext: number }) => {
               rules={{
                 validate: (value) => {
                   const next = Number(value);
+
+                  if (!getFieldState('nextBookingNumber').isDirty) return true;
 
                   if (!Number.isInteger(next) || next < 1) return t('Use a whole number');
 

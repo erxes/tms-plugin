@@ -130,7 +130,8 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
   );
 
   const submit = form.handleSubmit(
-    (values) => update.mutate(changesOf(values, settings)),
+    (values) =>
+      update.mutate(changesOf(values, Boolean(form.formState.dirtyFields.nextBookingNumber))),
     () => toast({ variant: 'destructive', title: t('Fix the marked fields to save') }),
   );
 

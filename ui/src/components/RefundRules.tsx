@@ -58,7 +58,6 @@ export const refundProblem = (rows: RefundRow[], t: Translate) => {
   return undefined;
 };
 
-/** Each rule as a plain sentence, longest notice first, ending with what a late cancellation gets. */
 const refundLines = (tiers: RefundTier[], t: Translate) => {
   const lines = tiers.map((tier, index) => {
     const upper = index === 0 ? null : (tiers[index - 1]?.daysBefore ?? 0) - 1;
@@ -152,12 +151,17 @@ const RuleRow = ({
   );
 };
 
+const distinct = (tiers: RefundTier[]) =>
+  tiers.filter(
+    (tier, index) => tiers.findIndex((other) => other.daysBefore === tier.daysBefore) === index,
+  );
+
 const Preview = ({ rows }: { rows: RefundRow[] }) => {
   const { t } = useTranslation('tms');
 
   return (
     <ul className="flex flex-col gap-1 rounded-md bg-muted px-3 py-2 text-sm">
-      {refundLines(tiersOf(rows), t).map((line) => (
+      {refundLines(distinct(tiersOf(rows)), t).map((line) => (
         <li key={line.when} className="flex justify-between gap-4">
           <span className="text-muted-foreground">{line.when}</span>
           <span className="tabular-nums">
@@ -171,7 +175,6 @@ const Preview = ({ rows }: { rows: RefundRow[] }) => {
   );
 };
 
-/** Rules a person edits as rows: "N days or more before the start, refund P %". */
 export const RefundRules = ({
   rows,
   onChange,

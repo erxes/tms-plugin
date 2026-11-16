@@ -43,12 +43,9 @@ export const valuesOf = (settings: Settings): Values => ({
   refunds: rowsOf(settings.defaultCancellationPolicy),
 });
 
-export const changesOf = (values: Values, saved: Settings) => ({
+export const changesOf = (values: Values, numberChanged: boolean) => ({
   bookingPrefix: values.bookingPrefix.trim(),
-  nextBookingNumber:
-    Number(values.nextBookingNumber) === saved.nextBookingNumber
-      ? undefined
-      : Number(values.nextBookingNumber),
+  nextBookingNumber: numberChanged ? Number(values.nextBookingNumber) : undefined,
   holdMinutes: holdMinutesOf(values),
   timezone: values.timezone,
   defaultCurrency: values.defaultCurrency || null,

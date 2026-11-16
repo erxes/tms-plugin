@@ -23,10 +23,6 @@ const leavingLink = (event: MouseEvent) => {
   return url.pathname === window.location.pathname ? null : path;
 };
 
-/**
- * While `dirty`, asks before the page closes or a link leads away, so unsaved
- * changes aren't lost by accident.
- */
 export const LeaveGuard = ({ dirty }: { dirty: boolean }) => {
   const { t } = useTranslation('tms');
   const navigate = useNavigate();
