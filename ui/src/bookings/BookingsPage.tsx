@@ -1,6 +1,6 @@
 import { IconPlus, IconTicket } from '@tabler/icons-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Button, Input } from 'erxes-ui';
+import { Button, Input, useOpenRecord } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DataList } from '../components/DataList.tsx';
@@ -8,9 +8,9 @@ import { ErrorText, Page } from '../components/Page.tsx';
 import { useAccess } from '../lib/access.tsx';
 import { label } from '../lib/format.ts';
 import { BOOKING_STATUSES } from '../lib/options.ts';
+import { BOOKING } from '../lib/records.ts';
 import { orpc } from '../orpc.ts';
 import { BOOKING_COLUMNS } from './columns.tsx';
-import { NewBookingSheet } from './NewBookingSheet.tsx';
 
 type Status = (typeof BOOKING_STATUSES)[number];
 
@@ -20,7 +20,7 @@ export const BookingsPage = () => {
   const { can } = useAccess();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<Status | undefined>();
-  const [creating, setCreating] = useState(false);
+  const { openNew } = useOpenRecord();
 
   const bookings = useInfiniteQuery(
     orpc.bookings.list.infiniteOptions({
@@ -36,7 +36,7 @@ export const BookingsPage = () => {
       crumbs={[{ label: t('Bookings') }]}
       actions={
         can('tms.booking.manage') && (
-          <Button onClick={() => setCreating(true)}>
+          <Button onClick={() => openNew(BOOKING)}>
             <IconPlus />
             {t('New booking')}
           </Button>
@@ -84,7 +84,6 @@ export const BookingsPage = () => {
           </Button>
         )}
       </div>
-      <NewBookingSheet open={creating} onClose={() => setCreating(false)} />
     </Page>
   );
 };

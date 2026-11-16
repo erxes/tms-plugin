@@ -1,5 +1,6 @@
+import { IconPlus } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
@@ -89,14 +90,14 @@ const DepartureChoice = ({ tourId }: { tourId: string }) => {
   );
 };
 
-const NewListing = ({ channel }: { channel: Channel }) => {
+const NewListing = ({ channel, onDone }: { channel: Channel; onDone: () => void }) => {
   const { t } = useTranslation('tms');
   const [tourId, setTourId] = useState('');
   const tours = useQuery(orpc.tours.list.queryOptions({ input: { limit: 200 } }));
   const rows = tours.data?.items ?? [];
 
   const save = useMutation(
-    orpc.listings.save.mutationOptions(useAfterChange([orpc.listings.key()])),
+    orpc.listings.save.mutationOptions(useAfterChange([orpc.listings.key()], onDone)),
   );
 
   const submit = (form: FormData) => {
@@ -114,8 +115,14 @@ const NewListing = ({ channel }: { channel: Channel }) => {
   };
 
   return (
-    <SaveForm save={submit} error={save.error} pending={save.isPending} submit={t('List it')}>
-      <div className="grid grid-cols-2 gap-3">
+    <PanelSection title={t('New listing')}>
+      <SaveForm
+        save={submit}
+        error={save.error}
+        pending={save.isPending}
+        submit={t('List it')}
+        onCancel={onDone}
+      >
         <FormSelect
           label={t('Tour')}
           name="tourId"
@@ -148,8 +155,8 @@ const NewListing = ({ channel }: { channel: Channel }) => {
           placeholder={`${channel.commissionPercent}`}
         />
         <FormInput label={t('Their id for it')} name="externalProductId" />
-      </div>
-    </SaveForm>
+      </SaveForm>
+    </PanelSection>
   );
 };
 
@@ -158,9 +165,22 @@ export const Listings = ({ channel }: { channel: Channel }) => {
   const { can } = useAccess();
   const publish = can('tms.channel.publish');
   const listings = useQuery(orpc.listings.list.queryOptions({ input: { channelId: channel.id } }));
+  const [adding, setAdding] = useState(false);
+
+  if (adding) return <NewListing channel={channel} onDone={() => setAdding(false)} />;
 
   return (
-    <Section title={t('What it sells')}>
+    <Section
+      title={t('What it sells')}
+      actions={
+        publish && (
+          <Button variant="outline" onClick={() => setAdding(true)}>
+            <IconPlus />
+            {t('New listing')}
+          </Button>
+        )
+      }
+    >
       <ErrorText error={listings.error} />
       <DataList
         rows={listings.data ?? []}
@@ -168,7 +188,6 @@ export const Listings = ({ channel }: { channel: Channel }) => {
         columns={publish ? [...COLUMNS, ACTIONS] : COLUMNS}
         empty={listings.isPending ? t('Loading…') : t('Nothing is listed for this channel yet')}
       />
-      {publish && <NewListing channel={channel} />}
     </Section>
   );
 };

@@ -1,9 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { IconPlus } from '@tabler/icons-react';
+import { Button, PanelSection } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '../components/DataList.tsx';
 import { FormInput, FormSelect, SaveForm } from '../components/Forms.tsx';
 import { ErrorText, Section } from '../components/Page.tsx';
+import { RecordLink } from '../components/Panel.tsx';
+import { RESOURCE } from '../lib/records.ts';
 import { useAccess } from '../lib/access.tsx';
 import type { Departure, Outputs } from '../lib/api.ts';
 import { text } from '../lib/form.ts';
@@ -32,7 +36,14 @@ const Release = ({ row }: { row: Assignment }) => {
 };
 
 const COLUMNS: Column<Assignment>[] = [
-  { header: 'Resource', cell: (row) => row.resourceName },
+  {
+    header: 'Resource',
+    cell: (row) => (
+      <RecordLink contentType={RESOURCE} contentId={row.resourceId}>
+        {row.resourceName}
+      </RecordLink>
+    ),
+  },
   { header: 'Type', cell: (row) => label(row.resourceType) },
   { header: 'Role', cell: (row) => row.role },
   { header: 'From', cell: (row) => dateTime(row.startsAt) },
@@ -41,26 +52,27 @@ const COLUMNS: Column<Assignment>[] = [
 
 const ACTIONS: Column<Assignment> = { header: 'Actions', cell: (row) => <Release row={row} /> };
 
-const Assign = ({ departure }: { departure: Departure }) => {
+const Assign = ({ departure, onDone }: { departure: Departure; onDone: () => void }) => {
   const { t } = useTranslation('tms');
   const resources = useQuery(orpc.resources.list.queryOptions({ input: { status: 'active' } }));
-  const assign = useMutation(orpc.assignments.assign.mutationOptions(useAfterChange(keys)));
+  const assign = useMutation(orpc.assignments.assign.mutationOptions(useAfterChange(keys, onDone)));
   const options = resources.data ?? [];
 
   return (
-    <SaveForm
-      save={(form) =>
-        assign.mutate({
-          departureId: departure.id,
-          resourceId: text(form, 'resourceId'),
-          role: text(form, 'role'),
-        })
-      }
-      error={assign.error}
-      pending={assign.isPending}
-      submit={t('Assign')}
-    >
-      <div className="grid gap-3 md:grid-cols-2">
+    <PanelSection title={t('Assign')}>
+      <SaveForm
+        onCancel={onDone}
+        save={(form) =>
+          assign.mutate({
+            departureId: departure.id,
+            resourceId: text(form, 'resourceId'),
+            role: text(form, 'role'),
+          })
+        }
+        error={assign.error}
+        pending={assign.isPending}
+        submit={t('Assign')}
+      >
         <FormSelect
           label={t('Guide, driver or vehicle')}
           name="resourceId"
@@ -71,8 +83,8 @@ const Assign = ({ departure }: { departure: Departure }) => {
           )}
         />
         <FormInput label={t('Role')} name="role" placeholder={t('Lead guide')} />
-      </div>
-    </SaveForm>
+      </SaveForm>
+    </PanelSection>
   );
 };
 
@@ -90,8 +102,22 @@ export const Assignments = ({ departure }: { departure: Departure }) => {
     orpc.assignments.list.queryOptions({ input: { departureId: departure.id } }),
   );
 
+  const [adding, setAdding] = useState(false);
+
+  if (adding) return <Assign departure={departure} onDone={() => setAdding(false)} />;
+
   return (
-    <Section title={t('Team and vehicles')}>
+    <Section
+      title={t('Team and vehicles')}
+      actions={
+        manage && (
+          <Button variant="outline" onClick={() => setAdding(true)}>
+            <IconPlus />
+            {t('Assign')}
+          </Button>
+        )
+      }
+    >
       <ErrorText error={assignments.error} />
       <DataList
         rows={assignments.data ?? []}
@@ -99,7 +125,6 @@ export const Assignments = ({ departure }: { departure: Departure }) => {
         columns={manage ? [...COLUMNS, ACTIONS] : COLUMNS}
         empty={assignments.isPending ? t('Loading…') : t('Nobody assigned yet')}
       />
-      {manage && <Assign departure={departure} />}
     </Section>
   );
 };

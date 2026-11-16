@@ -1,36 +1,74 @@
-import { Button, Input, Select, Sheet, Textarea } from 'erxes-ui';
-import { type ComponentProps, type ReactNode, useEffect, useId, useRef } from 'react';
+import type { Icon } from '@tabler/icons-react';
+import {
+  Checkbox,
+  Input,
+  PanelFormLayout,
+  PanelFormRow,
+  PanelSection,
+  Select,
+  Textarea,
+} from 'erxes-ui';
+import { type ComponentProps, type ReactNode, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { text } from '../lib/form.ts';
 import { label as labelOf } from '../lib/format.ts';
-import { ErrorText, Field } from './Page.tsx';
+import { ErrorText } from './Page.tsx';
 
-type Named = { label: string; name: string };
+type Named = { label: string; name: string; icon?: Icon; hint?: string };
 
-/** A labelled input in a native form: `name` is the form field. */
-export const FormInput = ({ label, ...props }: Named & ComponentProps<typeof Input>) => {
+/** One field of a native form, as a row of core's side panel: `name` is the form field. */
+export const FormInput = ({
+  label,
+  icon,
+  hint,
+  ...props
+}: Named & ComponentProps<typeof Input>) => {
   const id = useId();
 
   return (
-    <Field label={label} htmlFor={id}>
-      <Input id={id} {...props} />
-    </Field>
+    <PanelFormRow label={label} icon={icon} hint={hint} htmlFor={id} required={props.required}>
+      <Input id={id} variant="bordered" text="sm" {...props} />
+    </PanelFormRow>
   );
 };
 
-export const FormTextarea = ({ label, ...props }: Named & ComponentProps<typeof Textarea>) => {
+export const FormTextarea = ({
+  label,
+  icon,
+  hint,
+  ...props
+}: Named & ComponentProps<typeof Textarea>) => {
   const id = useId();
 
   return (
-    <Field label={label} htmlFor={id}>
+    <PanelFormRow label={label} icon={icon} hint={hint} htmlFor={id} required={props.required}>
       <Textarea id={id} {...props} />
-    </Field>
+    </PanelFormRow>
   );
 };
 
-/** A labelled choice; `options` are values, shown as labels unless `names` gives one. */
+/** A yes or no; the form gets `on` when it is ticked. */
+export const FormCheck = ({
+  label,
+  icon,
+  hint,
+  name,
+  defaultChecked,
+}: Named & { defaultChecked?: boolean }) => {
+  const id = useId();
+
+  return (
+    <PanelFormRow label={label} icon={icon} hint={hint} htmlFor={id}>
+      <Checkbox id={id} name={name} defaultChecked={defaultChecked} />
+    </PanelFormRow>
+  );
+};
+
+/** A choice; `options` are values, shown as labels unless `names` gives one. */
 export const FormSelect = ({
   label,
+  icon,
+  hint,
   name,
   options,
   names,
@@ -47,7 +85,7 @@ export const FormSelect = ({
   const id = useId();
 
   return (
-    <Field label={label} htmlFor={id}>
+    <PanelFormRow label={label} icon={icon} hint={hint} htmlFor={id} required={required}>
       <Select
         name={name}
         defaultValue={defaultValue ?? ''}
@@ -65,32 +103,31 @@ export const FormSelect = ({
           ))}
         </Select.Content>
       </Select>
-    </Field>
+    </PanelFormRow>
   );
 };
 
-/** A native form with its error and a submit button. */
+/**
+ * A native form in core's panel layout: its rows, the API's refusal, then Cancel and Save.
+ * Without `onCancel`, Cancel puts the fields back.
+ */
 export const SaveForm = ({
   save,
   error,
   pending,
   submit,
+  onCancel,
   children,
 }: {
   save: (form: FormData) => void;
   error: { message: string } | null;
   pending: boolean;
   submit?: string;
+  onCancel?: () => void;
   children: ReactNode;
 }) => {
   const { t } = useTranslation('tms');
   const form = useRef<HTMLFormElement>(null);
-  const wasPending = useRef(pending);
-
-  useEffect(() => {
-    if (wasPending.current && !pending && !error) form.current?.reset();
-    wasPending.current = pending;
-  }, [pending, error]);
 
   return (
     <form
@@ -99,76 +136,50 @@ export const SaveForm = ({
         event.preventDefault();
         save(new FormData(event.currentTarget));
       }}
-      className="flex flex-col gap-4"
+      className="flex min-h-0 flex-1 flex-col"
     >
-      {children}
-      <ErrorText error={error} />
-      <div>
-        <Button type="submit" disabled={pending}>
-          {submit ?? t('Save')}
-        </Button>
-      </div>
+      <PanelFormLayout
+        onCancel={onCancel ?? (() => form.current?.reset())}
+        saving={pending}
+        saveLabel={submit ?? t('Save')}
+      >
+        {children}
+        <ErrorText error={error} />
+      </PanelFormLayout>
     </form>
   );
 };
 
-/** A side sheet holding one form; the form unmounts when it closes. `wide` fits a table. */
-export const FormSheet = ({
-  open,
-  onClose,
-  title,
-  wide = false,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  wide?: boolean;
-  children: ReactNode;
-}) => (
-  <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-    <Sheet.View className={wide ? 'sm:max-w-3xl lg:w-4/6' : 'sm:max-w-lg'}>
-      <Sheet.Header>
-        <Sheet.Title>{title}</Sheet.Title>
-        <Sheet.Description className="sr-only">{title}</Sheet.Description>
-        <Sheet.Close />
-      </Sheet.Header>
-      <Sheet.Content className="overflow-y-auto">{open && children}</Sheet.Content>
-    </Sheet.View>
-  </Sheet>
-);
-
-/** Asks why before a cancellation; `onSubmit` gets the reason. */
-export const ReasonSheet = ({
-  open,
-  onClose,
+/** Asks why, then `onSubmit` gets the reason. */
+export const ReasonForm = ({
   title,
   submit,
   mutation,
   onSubmit,
+  onCancel,
   children,
 }: {
-  open: boolean;
-  onClose: () => void;
   title: string;
   submit: string;
   mutation: { error: { message: string } | null; isPending: boolean };
   onSubmit: (reason: string) => void;
+  onCancel: () => void;
   children?: ReactNode;
 }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <FormSheet open={open} onClose={onClose} title={title}>
+    <PanelSection title={title}>
       <SaveForm
         save={(form) => onSubmit(text(form, 'reason'))}
         error={mutation.error}
         pending={mutation.isPending}
         submit={submit}
+        onCancel={onCancel}
       >
         {children}
         <FormTextarea label={t('Reason')} name="reason" required rows={3} />
       </SaveForm>
-    </FormSheet>
+    </PanelSection>
   );
 };

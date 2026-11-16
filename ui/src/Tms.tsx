@@ -9,11 +9,28 @@ import {
   IconTicket,
   IconUsersGroup,
 } from '@tabler/icons-react';
-import { AppLayout, AppLayoutFooterLink, NavigationMenuLinkItem, Sidebar, Spinner } from 'erxes-ui';
+import {
+  AppLayout,
+  AppLayoutFooterLink,
+  NavigationMenuLinkItem,
+  RecordPage,
+  Sidebar,
+  Spinner,
+} from 'erxes-ui';
 import { type ComponentType, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { type Action, AccessGuard, useAccess } from './lib/access.tsx';
+import {
+  BOOKING,
+  CHANNEL,
+  DEPARTURE,
+  LIST_PATHS,
+  RESOURCE,
+  type RecordType,
+  SUPPLIER,
+  TOUR,
+} from './lib/records.ts';
 
 /** Loads a page's named export on first visit, so each page ships as its own chunk. */
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
@@ -30,7 +47,20 @@ const NAV = [
   { name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' },
 ] as const satisfies { name: string; path: string; icon: ComponentType; action: Action }[];
 
+/** A record's own page, where the panel's expand button leads (`detailPath`). */
+const recordPage = (contentType: RecordType, action: Action) => {
+  const Component = () => <RecordPage contentType={contentType} contentId={useParams().id ?? ''} />;
+
+  return { path: `${LIST_PATHS[contentType]}/:id`, action, Component };
+};
+
 const ROUTES: { path: string; action: Action; Component: ComponentType }[] = [
+  recordPage(BOOKING, 'tms.booking.view'),
+  recordPage(DEPARTURE, 'tms.tour.view'),
+  recordPage(TOUR, 'tms.tour.view'),
+  recordPage(SUPPLIER, 'tms.tour.view'),
+  recordPage(RESOURCE, 'tms.tour.view'),
+  recordPage(CHANNEL, 'tms.tour.view'),
   {
     path: 'overview',
     action: 'tms.tour.view',
@@ -42,29 +72,14 @@ const ROUTES: { path: string; action: Action; Component: ComponentType }[] = [
     Component: page(() => import('./tours/ToursPage.tsx'), 'ToursPage'),
   },
   {
-    path: 'tours/:id',
-    action: 'tms.tour.view',
-    Component: page(() => import('./tours/TourPage.tsx'), 'TourPage'),
-  },
-  {
     path: 'departures',
     action: 'tms.tour.view',
     Component: page(() => import('./departures/DeparturesPage.tsx'), 'DeparturesPage'),
   },
   {
-    path: 'departures/:id',
-    action: 'tms.tour.view',
-    Component: page(() => import('./departures/DeparturePage.tsx'), 'DeparturePage'),
-  },
-  {
     path: 'bookings',
     action: 'tms.booking.view',
     Component: page(() => import('./bookings/BookingsPage.tsx'), 'BookingsPage'),
-  },
-  {
-    path: 'bookings/:id',
-    action: 'tms.booking.view',
-    Component: page(() => import('./bookings/BookingPage.tsx'), 'BookingPage'),
   },
   {
     path: 'resources',

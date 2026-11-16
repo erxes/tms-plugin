@@ -8,7 +8,7 @@ import type { Outputs } from '../lib/api.ts';
 import { int, text } from '../lib/form.ts';
 import { useAfterChange } from '../lib/mutate.ts';
 import { orpc } from '../orpc.ts';
-import { PolicyInput, policyOf, policyText } from '../tours/TourSheet.tsx';
+import { PolicyInput, policyOf, policyText } from '../tours/TourForm.tsx';
 
 const SettingsForm = ({ settings }: { settings: Outputs['settings']['get'] }) => {
   const { t } = useTranslation('tms');
@@ -28,33 +28,31 @@ const SettingsForm = ({ settings }: { settings: Outputs['settings']['get'] }) =>
   return (
     <div className="mx-auto w-full max-w-2xl">
       <SaveForm save={save} error={update.error} pending={update.isPending}>
-        <div className="grid gap-3 md:grid-cols-2">
-          <FormInput
-            label={t('Booking number prefix')}
-            name="bookingPrefix"
-            required
-            maxLength={8}
-            defaultValue={settings.bookingPrefix}
-          />
-          <FormInput
-            label={t('Minutes a hold keeps seats')}
-            name="holdMinutes"
-            type="number"
-            min={1}
-            required
-            defaultValue={settings.holdMinutes}
-          />
-          <CurrencyInput
-            label={t('Default currency')}
-            name="defaultCurrency"
-            defaultValue={settings.defaultCurrency ?? ''}
-          />
-          <PolicyInput
-            label={t('Default refunds (days:percent)')}
-            name="defaultCancellationPolicy"
-            defaultValue={policyText(settings.defaultCancellationPolicy)}
-          />
-        </div>
+        <FormInput
+          label={t('Booking number prefix')}
+          name="bookingPrefix"
+          required
+          maxLength={8}
+          defaultValue={settings.bookingPrefix}
+        />
+        <FormInput
+          label={t('Minutes a hold keeps seats')}
+          name="holdMinutes"
+          type="number"
+          min={1}
+          required
+          defaultValue={settings.holdMinutes}
+        />
+        <CurrencyInput
+          label={t('Default currency')}
+          name="defaultCurrency"
+          defaultValue={settings.defaultCurrency ?? ''}
+        />
+        <PolicyInput
+          label={t('Default refunds (days:percent)')}
+          name="defaultCancellationPolicy"
+          defaultValue={policyText(settings.defaultCancellationPolicy)}
+        />
       </SaveForm>
     </div>
   );

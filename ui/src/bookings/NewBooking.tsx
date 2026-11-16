@@ -1,10 +1,9 @@
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { Button, PanelSection, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { FormInput, FormSelect, FormSheet, FormTextarea, SaveForm } from '../components/Forms.tsx';
+import { FormCheck, FormInput, FormSelect, FormTextarea, SaveForm } from '../components/Forms.tsx';
 import { channelOf, ChannelSelect } from '../channels/ChannelSelect.tsx';
 import { checked, optionalNumber, text } from '../lib/form.ts';
 import { day, isoDay } from '../lib/format.ts';
@@ -33,8 +32,7 @@ const PassengerRow = ({
   const { t } = useTranslation('tms');
 
   return (
-    <fieldset className="grid grid-cols-2 gap-3 rounded-lg border p-3">
-      <legend className="px-1 text-sm font-medium">{t('Passenger {{n}}', { n: number })}</legend>
+    <PanelSection title={t('Passenger {{n}}', { n: number })} nested>
       <FormInput label={t('First name')} name={`firstName-${id}`} required />
       <FormInput label={t('Last name')} name={`lastName-${id}`} />
       <FormInput label={t('Phone')} name={`phone-${id}`} type="tel" />
@@ -45,19 +43,16 @@ const PassengerRow = ({
         options={PASSENGER_TYPES}
         defaultValue="adult"
       />
-      <label className="flex items-center gap-2 self-end text-sm">
-        <input type="checkbox" name={`singleRoom-${id}`} />
-        {t('Single room')}
-      </label>
+      <FormCheck label={t('Single room')} name={`singleRoom-${id}`} />
       {onRemove && (
-        <div className="col-span-2">
+        <div>
           <Button type="button" size="sm" variant="ghost" onClick={onRemove}>
             <IconTrash />
             {t('Remove passenger')}
           </Button>
         </div>
       )}
-    </fieldset>
+    </PanelSection>
   );
 };
 
@@ -90,7 +85,7 @@ const ContactFields = () => {
   const { t } = useTranslation('tms');
 
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <>
       <FormInput label={t('Contact name')} name="contactName" required />
       <FormInput label={t('Phone')} name="contactPhone" type="tel" />
       <FormInput label={t('Email')} name="contactEmail" type="email" />
@@ -110,28 +105,23 @@ const ContactFields = () => {
         min={0}
         max={100}
       />
-    </div>
+    </>
   );
 };
 
-const NewBookingForm = ({
-  departureId,
-  onClose,
-}: {
-  departureId?: string;
-  onClose: () => void;
-}) => {
+/** A booking on an open departure, under core's "New booking" header. It holds its seats until confirmed. */
+export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
-  const navigate = useNavigate();
   const [rows, setRows] = useState([0]);
-  const after = useAfterChange([orpc.bookings.key(), orpc.departures.key()], onClose);
+  const after = useAfterChange([orpc.bookings.key(), orpc.departures.key()]);
+  const departureId = typeof defaults.departureId === 'string' ? defaults.departureId : undefined;
 
   const create = useMutation(
     orpc.bookings.create.mutationOptions({
       ...after,
       onSuccess: (booking) => {
         after.onSuccess();
-        void navigate(`/tms/bookings/${booking.id}`);
+        onCreated(booking.id);
       },
     }),
   );
@@ -156,6 +146,7 @@ const NewBookingForm = ({
       error={create.error}
       pending={create.isPending}
       submit={t('Create booking')}
+      onCancel={onCancel}
     >
       {!departureId && <DeparturePicker />}
       <ContactFields />
@@ -181,24 +172,5 @@ const NewBookingForm = ({
       </div>
       <FormTextarea label={t('Notes')} name="notes" rows={2} />
     </SaveForm>
-  );
-};
-
-/** A booking on an open departure. It holds its seats until confirmed. */
-export const NewBookingSheet = ({
-  departureId,
-  open,
-  onClose,
-}: {
-  departureId?: string;
-  open: boolean;
-  onClose: () => void;
-}) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <FormSheet open={open} onClose={onClose} title={t('New booking')}>
-      <NewBookingForm departureId={departureId} onClose={onClose} />
-    </FormSheet>
   );
 };

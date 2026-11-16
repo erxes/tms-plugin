@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencyInput } from '../components/CurrencyInput.tsx';
 import { FormInput, FormSelect, SaveForm } from '../components/Forms.tsx';
@@ -31,7 +31,7 @@ const ServicePicker = ({
   const services = supplier.data?.services.filter((service) => service.active) ?? [];
 
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <>
       <FormSelect
         label={t('Supplier (approved only)')}
         name="supplierId"
@@ -52,17 +52,25 @@ const ServicePicker = ({
         )}
         onChange={(id) => onPick(services.find((service) => service.id === id))}
       />
-    </div>
+    </>
   );
 };
 
 /** A planned line: from a supplier's service (its rate and currency), or typed in. */
-export const PlanCost = ({ departure, currency }: { departure: Departure; currency: string }) => {
+export const PlanCost = ({
+  departure,
+  currency,
+  onDone,
+}: {
+  departure: Departure;
+  currency: string;
+  onDone: () => void;
+}) => {
   const { t } = useTranslation('tms');
   const [service, setService] = useState<Outputs['suppliers']['get']['services'][number]>();
 
   const add = useMutation(
-    orpc.costs.addPlanned.mutationOptions(useAfterChange([orpc.costs.key()])),
+    orpc.costs.addPlanned.mutationOptions(useAfterChange([orpc.costs.key()], onDone)),
   );
 
   const fallback = service?.currency ?? currency;
@@ -84,9 +92,15 @@ export const PlanCost = ({ departure, currency }: { departure: Departure; curren
   };
 
   return (
-    <SaveForm save={save} error={add.error} pending={add.isPending} submit={t('Add planned cost')}>
+    <SaveForm
+      save={save}
+      error={add.error}
+      pending={add.isPending}
+      submit={t('Add planned cost')}
+      onCancel={onDone}
+    >
       <ServicePicker onPick={setService} />
-      <div key={service?.id ?? 'typed'} className="grid gap-3 md:grid-cols-3">
+      <Fragment key={service?.id ?? 'typed'}>
         <FormSelect
           label={t('Category')}
           name="category"
@@ -120,7 +134,7 @@ export const PlanCost = ({ departure, currency }: { departure: Departure; curren
           min={0}
           placeholder="1"
         />
-      </div>
+      </Fragment>
     </SaveForm>
   );
 };
@@ -146,6 +160,7 @@ export const RecordActual = ({ cost, onDone }: { cost: Cost; onDone: () => void 
       error={record.error}
       pending={record.isPending}
       submit={t('Record actual cost')}
+      onCancel={onDone}
     >
       <FormInput
         label={t('Quantity')}

@@ -1,48 +1,38 @@
-import { useMutation } from '@tanstack/react-query';
-import { Button, DropdownMenu } from 'erxes-ui';
-import { useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormSheet, ReasonSheet, SaveForm } from '../components/Forms.tsx';
+import { FormInput, ReasonForm, SaveForm } from '../components/Forms.tsx';
+import { type MenuItem, MoreMenu } from '../components/MoreMenu.tsx';
 import { useAccess } from '../lib/access.tsx';
 import type { Departure } from '../lib/api.ts';
 import { int } from '../lib/form.ts';
 import { useAfterChange } from '../lib/mutate.ts';
+import { usePanelForm } from '../lib/panelForm.ts';
+import { DEPARTURE } from '../lib/records.ts';
 import { orpc } from '../orpc.ts';
-import { DepartureSheet } from './DepartureSheet.tsx';
 
-type Sheet = 'edit' | 'capacity' | 'cancel' | null;
+const ACTIONS = ['capacity', 'cancel'] as const;
 
-const CapacitySheet = ({
-  departure,
-  open,
-  onClose,
-}: {
-  departure: Departure;
-  open: boolean;
-  onClose: () => void;
-}) => {
+type Action = (typeof ACTIONS)[number];
+
+export const isAction = (form: string | null): form is Action =>
+  ACTIONS.some((action) => action === form);
+
+const CapacityForm = ({ departure, onDone }: { departure: Departure; onDone: () => void }) => {
   const { t } = useTranslation('tms');
 
   const setCapacity = useMutation(
-    orpc.departures.setCapacity.mutationOptions(useAfterChange([orpc.departures.key()], onClose)),
+    orpc.departures.setCapacity.mutationOptions(useAfterChange([orpc.departures.key()], onDone)),
   );
 
   return (
-    <FormSheet
-      open={open}
-      onClose={onClose}
-      title={t('Seats on {{code}}', { code: departure.code })}
-    >
+    <PanelSection title={t('Seats on {{code}}', { code: departure.code })}>
       <SaveForm
         save={(form) => setCapacity.mutate({ id: departure.id, capacity: int(form, 'capacity') })}
         error={setCapacity.error}
         pending={setCapacity.isPending}
+        onCancel={onDone}
       >
-        <p className="text-sm text-muted-foreground">
-          {t('{{taken}} seats are taken; fewer seats than that are refused.', {
-            taken: departure.confirmedSeats + departure.heldSeats,
-          })}
-        </p>
         <FormInput
           label={t('Seats')}
           name="capacity"
@@ -50,14 +40,53 @@ const CapacitySheet = ({
           min={0}
           required
           defaultValue={departure.capacity}
+          hint={t('{{taken}} seats are taken; fewer seats than that are refused.', {
+            taken: departure.confirmedSeats + departure.heldSeats,
+          })}
         />
       </SaveForm>
-    </FormSheet>
+    </PanelSection>
   );
 };
 
-/** The next status the departure can move to, as one button. */
-const NextStep = ({ departure }: { departure: Departure }) => {
+const CancelForm = ({ departure, onDone }: { departure: Departure; onDone: () => void }) => {
+  const { t } = useTranslation('tms');
+
+  const cancel = useMutation(
+    orpc.departures.cancel.mutationOptions(
+      useAfterChange([orpc.departures.key(), orpc.bookings.key()], onDone),
+    ),
+  );
+
+  return (
+    <ReasonForm
+      title={t('Cancel {{code}}', { code: departure.code })}
+      submit={t('Cancel departure and its bookings')}
+      mutation={cancel}
+      onSubmit={(reason) => cancel.mutate({ id: departure.id, reason })}
+      onCancel={onDone}
+    />
+  );
+};
+
+/** The form the header's menu opened, in place of the Detail tab's fields. */
+export const DepartureForm = ({
+  departure,
+  action,
+  onDone,
+}: {
+  departure: Departure;
+  action: Action;
+  onDone: () => void;
+}) =>
+  action === 'capacity' ? (
+    <CapacityForm departure={departure} onDone={onDone} />
+  ) : (
+    <CancelForm departure={departure} onDone={onDone} />
+  );
+
+/** Open, close, reopen, start, complete: the moves the departure's status allows. */
+const useSteps = (departure: Departure): MenuItem[] => {
   const { t } = useTranslation('tms');
   const after = useAfterChange([orpc.departures.key(), orpc.operations.key(), orpc.bookings.key()]);
   const open = useMutation(orpc.departures.open.mutationOptions(after));
@@ -65,78 +94,44 @@ const NextStep = ({ departure }: { departure: Departure }) => {
   const start = useMutation(orpc.departures.start.mutationOptions(after));
   const complete = useMutation(orpc.departures.complete.mutationOptions(after));
   const input = { id: departure.id };
+  const { status } = departure;
 
-  const steps: Partial<Record<Departure['status'], { name: string; run: () => void }>> = {
-    draft: { name: t('Open for sale'), run: () => open.mutate(input) },
-    open: { name: t('Close sales'), run: () => close.mutate(input) },
-    closed: { name: t('Start'), run: () => start.mutate(input) },
-    in_progress: { name: t('Complete'), run: () => complete.mutate(input) },
-  };
+  return [
+    { label: t('Open for sale'), shown: status === 'draft', run: () => open.mutate(input) },
+    { label: t('Close sales'), shown: status === 'open', run: () => close.mutate(input) },
+    { label: t('Reopen sales'), shown: status === 'closed', run: () => open.mutate(input) },
+    { label: t('Start'), shown: status === 'closed', run: () => start.mutate(input) },
+    { label: t('Complete'), shown: status === 'in_progress', run: () => complete.mutate(input) },
+  ];
+};
 
-  const step = steps[departure.status];
-  const pending = [open, close, start, complete].some((mutation) => mutation.isPending);
+const Menu = ({ departure }: { departure: Departure }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const form = usePanelForm(DEPARTURE, departure.id);
+  const steps = useSteps(departure);
+  const manage = can('tms.departure.manage');
+  const live = departure.status !== 'completed' && departure.status !== 'cancelled';
 
   return (
-    <>
-      {departure.status === 'closed' && (
-        <Button variant="outline" disabled={pending} onClick={() => open.mutate(input)}>
-          {t('Reopen sales')}
-        </Button>
-      )}
-      {step && (
-        <Button disabled={pending} onClick={step.run}>
-          {step.name}
-        </Button>
-      )}
-    </>
+    <MoreMenu
+      items={[
+        ...steps.map((step) => ({ ...step, shown: step.shown && manage })),
+        { label: t('Change seats'), shown: manage && live, run: () => form.open('capacity') },
+        {
+          label: t('Cancel departure'),
+          shown: live && can('tms.departure.cancel'),
+          run: () => form.open('cancel'),
+          destructive: true,
+        },
+      ]}
+    />
   );
 };
 
-export const DepartureActions = ({ departure }: { departure: Departure }) => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const [sheet, setSheet] = useState<Sheet>(null);
-  const close = () => setSheet(null);
+/** The panel header's menu: the next status, seats and cancelling. */
+export const DepartureActions = ({ contentId }: TRecordSlotProps) => {
+  const departure = useQuery(orpc.departures.get.queryOptions({ input: { id: contentId } }));
 
-  const cancel = useMutation(
-    orpc.departures.cancel.mutationOptions(
-      useAfterChange([orpc.departures.key(), orpc.bookings.key()], close),
-    ),
-  );
-
-  const finished = departure.status === 'completed' || departure.status === 'cancelled';
-
-  if (!can('tms.departure.manage') || finished) return null;
-
-  return (
-    <>
-      <NextStep departure={departure} />
-      <DropdownMenu>
-        <DropdownMenu.Trigger render={<Button variant="outline" />}>
-          {t('More')}
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Content align="end">
-          <DropdownMenu.Item onClick={() => setSheet('edit')}>{t('Edit')}</DropdownMenu.Item>
-          <DropdownMenu.Item onClick={() => setSheet('capacity')}>
-            {t('Change seats')}
-          </DropdownMenu.Item>
-          {can('tms.departure.cancel') && (
-            <DropdownMenu.Item variant="destructive" onClick={() => setSheet('cancel')}>
-              {t('Cancel departure')}
-            </DropdownMenu.Item>
-          )}
-        </DropdownMenu.Content>
-      </DropdownMenu>
-      <DepartureSheet departure={departure} open={sheet === 'edit'} onClose={close} />
-      <CapacitySheet departure={departure} open={sheet === 'capacity'} onClose={close} />
-      <ReasonSheet
-        open={sheet === 'cancel'}
-        onClose={close}
-        title={t('Cancel {{code}}', { code: departure.code })}
-        submit={t('Cancel departure and its bookings')}
-        mutation={cancel}
-        onSubmit={(reason) => cancel.mutate({ id: departure.id, reason })}
-      />
-    </>
-  );
+  return departure.data ? <Menu departure={departure.data} /> : null;
 };
