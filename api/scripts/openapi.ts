@@ -23,10 +23,12 @@ try {
   const documents = {
     'openapi.json': await generator.generate(router, { info: { title: PLUGIN, version: 'v1' } }),
     'openapi.v1.json': await generator.generate(publicRouter, {
-      info: { title: `${PLUGIN} public API`, version: 'v1' },
+      info: { title: `${PLUGIN} website API`, version: 'v1' },
       servers: [{ url: PUBLIC_PREFIX }],
-      security: [{ apiKey: [] }],
-      components: { securitySchemes: { apiKey: { type: 'http', scheme: 'bearer' } } },
+      security: [{ websiteKey: [] }],
+      components: {
+        securitySchemes: { websiteKey: { type: 'apiKey', in: 'header', name: 'x-api-key' } },
+      },
     }),
   };
 

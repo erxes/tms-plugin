@@ -1,23 +1,24 @@
 {
   "info": {
-    "title": "tms public API",
+    "title": "tms website API",
     "version": "v1"
   },
   "servers": [
     {
-      "url": "/api/v1"
+      "url": "/public/v1"
     }
   ],
   "security": [
     {
-      "apiKey": []
+      "websiteKey": []
     }
   ],
   "components": {
     "securitySchemes": {
-      "apiKey": {
-        "type": "http",
-        "scheme": "bearer"
+      "websiteKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key"
       }
     }
   },

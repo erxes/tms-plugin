@@ -37,8 +37,8 @@ afterAll(() => {
 });
 
 const refusal = async (key?: string) => {
-  const response = await fetch(`${base}/api/v1/tours`, {
-    headers: key ? { authorization: `Bearer ${key}` } : {},
+  const response = await fetch(`${base}/public/v1/tours`, {
+    headers: key ? { 'x-api-key': key } : {},
   });
 
   const body: unknown = await response.json();
@@ -108,7 +108,7 @@ describe('server', () => {
 
     expect(await refusal()).toMatchObject({
       status: 401,
-      body: { message: 'Send an API key as a Bearer token' },
+      body: { message: 'Send the API key in the x-api-key header' },
     });
     expect(await refusal('nonsense')).toMatchObject(notValid);
     expect(await refusal(forged)).toMatchObject(notValid);

@@ -54,8 +54,8 @@ step "the plugin's API refuses a call without a session"
 code="$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' "$PLUGIN/api/rpc/tours/list" -d '{"json":{}}')"
 [ "$code" = 401 ] || fail "no session returned $code"
 
-step "the sales-channel API refuses a call without a key"
-code="$(curl -s -o /dev/null -w '%{http_code}' "$PLUGIN/api/v1/tours")"
+step "the website API refuses a call without a key"
+code="$(curl -s -o /dev/null -w '%{http_code}' "$PLUGIN/public/v1/tours")"
 [ "$code" = 401 ] || fail "no key returned $code"
 
 printf '\nsmoke test passed\n'

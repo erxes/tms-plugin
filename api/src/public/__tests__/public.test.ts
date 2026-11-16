@@ -1,86 +1,15 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
-import type { ApiScope } from '#/db/schema/distribution.ts';
-import type { Plan } from '#/public/caller.ts';
-import { createApp } from '#/server.ts';
-import { type Client, clientAs, eventsOf, newOrg, openDeparture, people } from '#/test/helpers.ts';
+import { describe, expect, it } from 'vite-plus/test';
+import { eventsOf, newOrg, openDeparture, people } from '#/test/helpers.ts';
+import { channelWithKey, shop, text, useWebsiteApi } from './website.ts';
 
-const ALL_SCOPES: ApiScope[] = [
-  'catalog:read',
-  'bookings:read',
-  'bookings:write',
-  'bookings:confirm',
-];
-
-const plans = new Map<string, Plan>();
-let base = '';
-let server: ReturnType<ReturnType<typeof createApp>['listen']>;
-
-beforeAll(async () => {
-  const app = createApp({
-    planOf: async (orgId) => plans.get(orgId) ?? { tier: 'pro', access: 'full' },
-  });
-
-  await new Promise<void>((resolve) => {
-    server = app.listen(0, () => resolve());
-  });
-
-  const address = server.address();
-
-  if (!address || typeof address === 'string') throw new Error('not listening on a port');
-
-  base = `http://127.0.0.1:${address.port}/api/v1`;
-});
-
-afterAll(() => {
-  server.close();
-});
-
-interface Answer {
-  status: number;
-  body: Record<string, unknown>;
-}
-
-const call = async (key: string, method: string, path: string, body?: unknown): Promise<Answer> => {
-  const response = await fetch(`${base}${path}`, {
-    method,
-    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  const parsed: unknown = await response.json().catch(() => ({}));
-
-  return {
-    status: response.status,
-    body: typeof parsed === 'object' && parsed !== null ? { ...parsed } : {},
-  };
-};
-
-const text = (value: unknown) => (typeof value === 'string' ? value : '');
-
-const channelWithKey = async (client: Client, name: string, scopes = ALL_SCOPES) => {
-  const channel = await client.channels.create({ name, kind: 'website', commissionPercent: 5 });
-  const { key, id } = await client.apiKeys.create({ channelId: channel.id, name, scopes });
-
-  return { channel, key, keyId: id };
-};
-
-const shop = async (capacity = 10, allocation: number | null = null) => {
-  const org = newOrg();
-  const client = clientAs(org);
-  const { tour, departure } = await openDeparture(client, capacity);
-  const { channel, key, keyId } = await channelWithKey(client, 'Website');
-
-  await client.listings.save({ channelId: channel.id, tourId: tour.id, allocation });
-
-  return { org, client, tour, departure, channel, key, keyId };
-};
+const { at, plans, call } = useWebsiteApi();
 
 describe('public API', () => {
   it('lets in only a live key of an active channel', async () => {
     const { client, channel, key, keyId, org } = await shop();
     const forged = `tmsk.${Buffer.from(newOrg()).toString('base64url')}.${key.split('.')[2] ?? ''}`;
 
-    expect((await fetch(`${base}/tours`)).status).toBe(401);
+    expect((await fetch(`${at.base}/tours`)).status).toBe(401);
     expect((await call('nonsense', 'GET', '/tours')).status).toBe(401);
     expect((await call(forged, 'GET', '/tours')).status).toBe(401);
     expect((await call(key, 'GET', '/tours')).status).toBe(200);
