@@ -6,8 +6,9 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
+import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
 import { channels, departures, tours } from '#/db/schema/catalog.ts';
-import { BOOKING_STATUSES, bookings, payments } from '#/db/schema/bookings.ts';
+import { BOOKING_STATUSES, bookings, passengers, payments } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { callsCore, reads } from '#/orpc.ts';
 import { linkCustomer, resolveCustomer, splitName } from '../customers/link.ts';
@@ -71,6 +72,13 @@ const selectListed = (tx: Tx) =>
     .leftJoin(channels, eq(channels.id, bookings.channelId))
     .leftJoin(customers, eq(customers.customerId, bookings.customerId));
 
+/** Bookings the customer made or travels on. */
+const onBooking = (customerId: string) =>
+  or(
+    eq(bookings.customerId, customerId),
+    sql`exists (select 1 from ${passengers} where ${passengers.bookingId} = ${bookings.id} and ${passengers.customerId} = ${customerId})`,
+  );
+
 const list = reads(PERMISSIONS.bookingView)
   .input(
     Page.extend({
@@ -98,7 +106,7 @@ const list = reads(PERMISSIONS.bookingView)
             : undefined,
           input.status ? eq(bookings.status, input.status) : undefined,
           input.departureId ? eq(bookings.departureId, input.departureId) : undefined,
-          input.customerId ? eq(bookings.customerId, input.customerId) : undefined,
+          input.customerId ? onBooking(input.customerId) : undefined,
           input.cursor
             ? sql`(${bookings.createdAt}, ${bookings.id}) < (select created_at, id from ${bookings} where id = ${input.cursor})`
             : undefined,
@@ -214,6 +222,25 @@ export const updateBooking = async (
       { ...booking, price: { ...booking.price, discount } },
       found(departure, 'No such departure').startDate,
     );
+  }
+
+  const changed = [
+    ...(booker && booker.id !== booking.customerId ? ['booker'] : []),
+    ...changedFields(booking, { agentName, depositAmount, externalReference, notes }),
+    ...(discount !== undefined && discount !== booking.price.discount ? ['discount'] : []),
+  ];
+
+  if (changed.length) {
+    await publishEvent(tx, {
+      orgId: member.orgId,
+      type: 'tms.booking.updated',
+      entityType: 'booking',
+      entityId: id,
+      customerId: booker?.id ?? booking.customerId,
+      payload: { bookingId: id, number: booking.number, changed },
+      summary: changedSummary(changed, `booking ${booking.number}`),
+      actorUserId: member.userId,
+    });
   }
 
   return found(

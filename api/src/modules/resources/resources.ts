@@ -3,6 +3,9 @@ import { and, asc, eq, getTableColumns, ilike } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
+import type { PluginMember } from '@erxes/plugin-sdk';
+import type { Tx } from '#/db/client.ts';
+import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
 import { RESOURCE_STATUSES, RESOURCE_TYPES, resources } from '#/db/schema/operations.ts';
 import { reads, writes } from '#/orpc.ts';
 import { Currency, escapeLike, found, Id, Money, Name, Short, Tags, Text } from '../shared.ts';
@@ -57,29 +60,64 @@ const list = reads(PERMISSIONS.view)
       .limit(1000),
   );
 
+const loadResource = async (tx: Tx, id: string) =>
+  found(
+    (await tx.select(columns).from(resources).where(eq(resources.id, id)))[0],
+    'No such resource',
+  );
+
+const get = reads(PERMISSIONS.view)
+  .input(z.object({ id: Id }))
+  .output(Resource)
+  .handler(async ({ input, context: { tx } }) => loadResource(tx, input.id));
+
+type ResourceRow = z.infer<typeof Resource>;
+
+const announce = (tx: Tx, member: PluginMember, resource: ResourceRow, changed?: string[]) =>
+  publishEvent(tx, {
+    orgId: member.orgId,
+    type: changed ? 'tms.resource.updated' : 'tms.resource.created',
+    entityType: 'resource',
+    entityId: resource.id,
+    payload: { resourceId: resource.id, type: resource.type, name: resource.name, changed },
+    summary: changed ? changedSummary(changed, resource.name) : `Added ${resource.name}`,
+    actorUserId: member.userId,
+  });
+
 const create = writes(PERMISSIONS.resourceManage)
   .input(Fields)
   .output(Resource)
   .handler(async ({ input, context: { tx, member } }) => {
-    const [resource] = await tx
+    const [saved] = await tx
       .insert(resources)
       .values({ ...input, orgId: member.orgId })
       .returning(columns);
 
-    return priced(found(resource, 'The resource was not saved'));
+    const resource = priced(found(saved, 'The resource was not saved'));
+
+    await announce(tx, member, resource);
+
+    return resource;
   });
 
 const update = writes(PERMISSIONS.resourceManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(Resource)
-  .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
-    const [resource] = await tx
+  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+    const before = await loadResource(tx, id);
+
+    const [saved] = await tx
       .update(resources)
       .set(fields)
       .where(eq(resources.id, id))
       .returning(columns);
 
-    return priced(found(resource, 'No such resource'));
+    const resource = priced(found(saved, 'No such resource'));
+    const changed = changedFields(before, fields);
+
+    if (changed.length) await announce(tx, member, resource, changed);
+
+    return resource;
   });
 
-export const resourceProcedures = { list, create, update };
+export const resourceProcedures = { list, get, create, update };

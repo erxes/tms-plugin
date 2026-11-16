@@ -48,12 +48,19 @@ const setStatus = async (
     .where(eq(departures.id, id));
 };
 
+const SUMMARIES = {
+  'tms.departure.started': 'Started',
+  'tms.departure.completed': 'Completed',
+  'tms.departure.cancelled': 'Cancelled',
+} as const;
+
 const announce = (
   tx: Tx,
   member: PluginMember,
   departure: DepartureRow,
-  type: 'tms.departure.started' | 'tms.departure.completed' | 'tms.departure.cancelled',
+  type: keyof typeof SUMMARIES,
   extra: Record<string, unknown> = {},
+  why = '',
 ) =>
   publishEvent(tx, {
     orgId: member.orgId,
@@ -66,6 +73,7 @@ const announce = (
       startDate: departure.startDate,
       ...extra,
     },
+    summary: `${SUMMARIES[type]} ${departure.code}${why ? `: ${why}` : ''}`,
     actorUserId: member.userId,
   });
 
@@ -164,10 +172,14 @@ const cancel = writes(PERMISSIONS.departureCancel)
       .set({ status: 'released' })
       .where(and(eq(holds.departureId, departure.id), eq(holds.status, 'active')));
     await setStatus(tx, departure.id, 'cancelled', { cancelReason: input.reason });
-    await announce(tx, member, departure, 'tms.departure.cancelled', {
-      reason: input.reason,
-      bookings: live.length,
-    });
+    await announce(
+      tx,
+      member,
+      departure,
+      'tms.departure.cancelled',
+      { reason: input.reason, bookings: live.length },
+      input.reason,
+    );
     await recordAudit(tx, {
       orgId: member.orgId,
       userId: member.userId,

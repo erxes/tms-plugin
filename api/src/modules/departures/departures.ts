@@ -3,7 +3,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { publishEvent } from '#/db/outbox.ts';
+import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
 import { DEPARTURE_STATUSES, departures, itineraries } from '#/db/schema/catalog.ts';
 import { bookings, holds } from '#/db/schema/bookings.ts';
 import { reads, writes } from '#/orpc.ts';
@@ -233,6 +233,10 @@ const update = writes(PERMISSIONS.departureManage)
         to: { startDate, endDate },
         rescheduled: startDate !== departure.startDate || endDate !== departure.endDate,
       },
+      summary:
+        startDate === departure.startDate
+          ? changedSummary(changedFields(departure, fields), departure.code)
+          : `Moved ${departure.code} to ${startDate}`,
       actorUserId: member.userId,
     });
 
@@ -265,6 +269,7 @@ const setCapacity = writes(PERMISSIONS.departureManage)
       entityType: 'departure',
       entityId: departure.id,
       payload: { departureId: departure.id, from: departure.capacity, to: input.capacity },
+      summary: `Seats on ${departure.code}: ${departure.capacity} to ${input.capacity}`,
       actorUserId: member.userId,
     });
 

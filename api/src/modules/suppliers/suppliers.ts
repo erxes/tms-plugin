@@ -3,7 +3,9 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { uniqueViolation, withOrg } from '#/db/client.ts';
-import { recordAudit } from '#/db/outbox.ts';
+import type { PluginMember } from '@erxes/plugin-sdk';
+import type { Tx } from '#/db/client.ts';
+import { changedFields, changedSummary, publishEvent, recordAudit } from '#/db/outbox.ts';
 import {
   COST_CATEGORIES,
   SERVICE_UNITS,
@@ -75,8 +77,46 @@ const assertNotSupplier = (orgOf: string, choice: CompanyChoice) =>
     if (known) throw conflict(ALREADY, { supplierId: known.id });
   });
 
+type SupplierRow = z.infer<typeof Supplier>;
+
+const STATUS_WORDS = {
+  pending: 'Sent back for approval:',
+  approved: 'Approved',
+  inactive: 'Deactivated',
+} as const;
+
+const announce = (
+  tx: Tx,
+  member: PluginMember,
+  supplier: SupplierRow,
+  type: 'tms.supplier.created' | 'tms.supplier.updated' | 'tms.supplier.status_changed',
+  summary: string,
+) =>
+  publishEvent(tx, {
+    orgId: member.orgId,
+    type,
+    entityType: 'supplier',
+    entityId: supplier.id,
+    companyId: supplier.companyId,
+    payload: { supplierId: supplier.id, companyId: supplier.companyId, status: supplier.status },
+    summary,
+    actorUserId: member.userId,
+  });
+
+const loadSupplier = async (tx: Tx, id: string) =>
+  found(
+    (await tx.select(columns).from(suppliers).where(eq(suppliers.id, id)))[0],
+    'No such supplier',
+  );
+
 const list = reads(PERMISSIONS.view)
-  .input(z.object({ status: z.enum(SUPPLIER_STATUSES).optional(), search: Short.optional() }))
+  .input(
+    z.object({
+      status: z.enum(SUPPLIER_STATUSES).optional(),
+      search: Short.optional(),
+      companyId: Id.optional(),
+    }),
+  )
   .output(z.array(Supplier))
   .handler(async ({ input, context: { tx } }) =>
     tx
@@ -86,6 +126,7 @@ const list = reads(PERMISSIONS.view)
         and(
           input.status ? eq(suppliers.status, input.status) : undefined,
           input.search ? ilike(suppliers.name, `%${escapeLike(input.search)}%`) : undefined,
+          input.companyId ? eq(suppliers.companyId, input.companyId) : undefined,
         ),
       )
       .orderBy(asc(suppliers.name))
@@ -96,10 +137,7 @@ const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
   .output(Supplier.extend({ services: z.array(Service) }))
   .handler(async ({ input, context: { tx } }) => ({
-    ...found(
-      (await tx.select(columns).from(suppliers).where(eq(suppliers.id, input.id)))[0],
-      'No such supplier',
-    ),
+    ...(await loadSupplier(tx, input.id)),
     services: await tx
       .select(serviceColumns)
       .from(supplierServices)
@@ -125,21 +163,40 @@ const create = callsCore(PERMISSIONS.supplierManage)
         .returning(columns)
         .catch(alreadySupplier);
 
-      return found(supplier, 'The supplier was not saved');
+      const saved = found(supplier, 'The supplier was not saved');
+
+      await announce(tx, member, saved, 'tms.supplier.created', `Added supplier ${saved.name}`);
+
+      return saved;
     });
   });
 
 const update = writes(PERMISSIONS.supplierManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(Supplier)
-  .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
+  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+    const before = await loadSupplier(tx, id);
+
     const [supplier] = await tx
       .update(suppliers)
       .set(fields)
       .where(eq(suppliers.id, id))
       .returning(columns);
 
-    return found(supplier, 'No such supplier');
+    const saved = found(supplier, 'No such supplier');
+    const changed = changedFields(before, fields);
+
+    if (changed.length) {
+      await announce(
+        tx,
+        member,
+        saved,
+        'tms.supplier.updated',
+        changedSummary(changed, saved.name),
+      );
+    }
+
+    return saved;
   });
 
 const setStatus = writes(PERMISSIONS.supplierApprove)
@@ -162,6 +219,13 @@ const setStatus = writes(PERMISSIONS.supplierApprove)
       targetId: saved.id,
       targetLabel: saved.name,
     });
+    await announce(
+      tx,
+      member,
+      saved,
+      'tms.supplier.status_changed',
+      `${STATUS_WORDS[saved.status]} ${saved.name}`,
+    );
 
     return saved;
   });

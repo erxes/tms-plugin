@@ -202,6 +202,7 @@ const recordActual = writes(PERMISSIONS.costManage)
         planned: line.plannedTotal,
         actual: line.actualTotal,
       },
+      summary: `Recorded the actual cost of ${line.description || line.category}`,
       actorUserId: member.userId,
     });
 

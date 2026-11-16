@@ -9097,6 +9097,222 @@
         }
       }
     },
+    "/customers/travel": {
+      "post": {
+        "operationId": "customers.travel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "customerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "customerId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "customerId": {
+                      "type": "string"
+                    },
+                    "birthDate": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "nationality": {
+                      "type": "string"
+                    },
+                    "documentType": {
+                      "type": "string"
+                    },
+                    "documentNumber": {
+                      "type": "string"
+                    },
+                    "documentExpiry": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "emergencyContact": {
+                      "type": "string"
+                    },
+                    "dietaryRequirements": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "customerId",
+                    "birthDate",
+                    "nationality",
+                    "documentType",
+                    "documentNumber",
+                    "documentExpiry",
+                    "emergencyContact",
+                    "dietaryRequirements"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers/saveTravel": {
+      "post": {
+        "operationId": "customers.saveTravel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "customerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "birthDate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nationality": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "documentType": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "documentNumber": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "documentExpiry": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "emergencyContact": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "dietaryRequirements": {
+                    "type": "string",
+                    "maxLength": 5000
+                  }
+                },
+                "required": [
+                  "customerId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "customerId": {
+                      "type": "string"
+                    },
+                    "birthDate": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "nationality": {
+                      "type": "string"
+                    },
+                    "documentType": {
+                      "type": "string"
+                    },
+                    "documentNumber": {
+                      "type": "string"
+                    },
+                    "documentExpiry": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "emergencyContact": {
+                      "type": "string"
+                    },
+                    "dietaryRequirements": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "customerId",
+                    "birthDate",
+                    "nationality",
+                    "documentType",
+                    "documentNumber",
+                    "documentExpiry",
+                    "emergencyContact",
+                    "dietaryRequirements"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/payments/request": {
       "post": {
         "operationId": "payments.request",
@@ -11285,6 +11501,158 @@
         }
       }
     },
+    "/resources/get": {
+      "post": {
+        "operationId": "resources.get",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "type": {
+                      "enum": [
+                        "guide",
+                        "driver",
+                        "vehicle",
+                        "equipment",
+                        "staff",
+                        "other"
+                      ],
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "capacity": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "skills": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "languages": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "license": {
+                      "type": "string"
+                    },
+                    "costRate": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "currency": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "blocked",
+                        "inactive"
+                      ],
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "type",
+                    "name",
+                    "userId",
+                    "capacity",
+                    "skills",
+                    "languages",
+                    "license",
+                    "costRate",
+                    "currency",
+                    "status",
+                    "notes"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/resources/create": {
       "post": {
         "operationId": "resources.create",
@@ -12088,6 +12456,11 @@
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "companyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }

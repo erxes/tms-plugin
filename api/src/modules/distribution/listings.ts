@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
+import type { PluginMember } from '@erxes/plugin-sdk';
 import { departures, tours } from '#/db/schema/catalog.ts';
 import { listings } from '#/db/schema/distribution.ts';
 import { reads, writes } from '#/orpc.ts';
@@ -76,6 +77,35 @@ const list = reads(PERMISSIONS.view)
       .orderBy(asc(tours.name), asc(departures.startDate), asc(listings.id)),
   );
 
+type ListingRow = z.infer<typeof Listing>;
+
+/** A listing put on or taken off sale, on its channel's timeline. */
+const announce = async (tx: Tx, member: PluginMember, listing: ListingRow, published: boolean) => {
+  const [target] = await tx
+    .select({ tourName: tours.name, departureCode: departures.code })
+    .from(tours)
+    .leftJoin(departures, eq(departures.id, listing.departureId ?? ''))
+    .where(eq(tours.id, listing.tourId));
+
+  const what = [target?.tourName, target?.departureCode].filter(Boolean).join(' ');
+
+  await publishEvent(tx, {
+    orgId: member.orgId,
+    type: published ? 'tms.listing.published' : 'tms.listing.unpublished',
+    entityType: 'channel',
+    entityId: listing.channelId,
+    payload: {
+      listingId: listing.id,
+      channelId: listing.channelId,
+      tourId: listing.tourId,
+      departureId: listing.departureId,
+      externalProductId: listing.externalProductId,
+    },
+    summary: published ? `Listed ${what}` : `Took ${what} off sale`,
+    actorUserId: member.userId,
+  });
+};
+
 const save = writes(PERMISSIONS.channelPublish)
   .input(Target.extend(Fields.shape))
   .output(Listing)
@@ -100,20 +130,7 @@ const save = writes(PERMISSIONS.channelPublish)
     const listing = found(saved, 'The listing was not saved');
 
     if ((before?.published ?? false) !== listing.published) {
-      await publishEvent(tx, {
-        orgId: member.orgId,
-        type: listing.published ? 'tms.listing.published' : 'tms.listing.unpublished',
-        entityType: 'tour',
-        entityId: tourId,
-        payload: {
-          listingId: listing.id,
-          channelId,
-          tourId,
-          departureId,
-          externalProductId: listing.externalProductId,
-        },
-        actorUserId: member.userId,
-      });
+      await announce(tx, member, listing, listing.published);
     }
 
     return listing;
@@ -130,22 +147,7 @@ const remove = writes(PERMISSIONS.channelPublish)
 
     const listing = found(removed, 'No such listing');
 
-    if (listing.published) {
-      await publishEvent(tx, {
-        orgId: member.orgId,
-        type: 'tms.listing.unpublished',
-        entityType: 'tour',
-        entityId: listing.tourId,
-        payload: {
-          listingId: listing.id,
-          channelId: listing.channelId,
-          tourId: listing.tourId,
-          departureId: listing.departureId,
-          externalProductId: listing.externalProductId,
-        },
-        actorUserId: member.userId,
-      });
-    }
+    if (listing.published) await announce(tx, member, listing, false);
 
     return { id: listing.id };
   });

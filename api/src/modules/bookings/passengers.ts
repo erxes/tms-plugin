@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
-import { publishEvent } from '#/db/outbox.ts';
+import { publishEvent, type TmsEvent } from '#/db/outbox.ts';
 import { passengers } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { callsCore, writes } from '#/orpc.ts';
@@ -19,6 +19,7 @@ import {
   lockBooking,
   Passenger,
   PassengerInput,
+  type PassengerRow,
   passengersOf,
   reprice,
   selectPassengers,
@@ -68,19 +69,29 @@ const fitSeats = async (
 const passengerEvent = (
   member: PluginMember,
   booking: BookingRow,
-  passengerId: string,
+  passenger: PassengerRow,
   added: boolean,
-) => ({
-  orgId: member.orgId,
-  type: added
-    ? ('tms.booking.passenger_added' as const)
-    : ('tms.booking.passenger_removed' as const),
-  entityType: 'booking',
-  entityId: booking.id,
-  customerId: booking.customerId,
-  payload: { bookingId: booking.id, passengerId, departureId: booking.departureId },
-  actorUserId: member.userId,
-});
+): TmsEvent => {
+  const name = `${passenger.firstName} ${passenger.lastName}`.trim();
+
+  return {
+    orgId: member.orgId,
+    type: added ? 'tms.booking.passenger_added' : 'tms.booking.passenger_removed',
+    entityType: 'booking',
+    entityId: booking.id,
+    customerId: booking.customerId,
+    payload: {
+      bookingId: booking.id,
+      passengerId: passenger.id,
+      customerId: passenger.customerId,
+      departureId: booking.departureId,
+    },
+    summary: added
+      ? `Added ${name} to booking ${booking.number}`
+      : `Removed ${name} from booking ${booking.number}`,
+    actorUserId: member.userId,
+  };
+};
 
 const loadPassenger = async (tx: Tx, id: string) =>
   found((await selectPassengers(tx).where(eq(passengers.id, id)))[0], 'No such passenger');
@@ -116,9 +127,12 @@ const add = callsCore(PERMISSIONS.bookingManage)
       const passenger = found(saved, 'The passenger was not saved');
 
       await reprice(tx, booking, departure.startDate);
-      await publishEvent(tx, passengerEvent(member, booking, passenger.id, true));
 
-      return visible(member)(await loadPassenger(tx, passenger.id));
+      const row = await loadPassenger(tx, passenger.id);
+
+      await publishEvent(tx, passengerEvent(member, booking, row, true));
+
+      return visible(member)(row);
     });
   });
 
@@ -173,7 +187,7 @@ const remove = writes(PERMISSIONS.bookingManage)
 
     await tx.delete(passengers).where(eq(passengers.id, current.id));
     await reprice(tx, booking, departure.startDate);
-    await publishEvent(tx, passengerEvent(member, booking, current.id, false));
+    await publishEvent(tx, passengerEvent(member, booking, current, false));
 
     return { id: current.id };
   });
