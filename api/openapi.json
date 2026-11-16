@@ -9550,6 +9550,9 @@
                   "consumerNo": {
                     "type": "string",
                     "pattern": "^\\d{8}$"
+                  },
+                  "taxReceipt": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -10143,6 +10146,9 @@
                   "consumerNo": {
                     "type": "string",
                     "pattern": "^\\d{8}$"
+                  },
+                  "taxReceipt": {
+                    "type": "boolean"
                   }
                 },
                 "required": [

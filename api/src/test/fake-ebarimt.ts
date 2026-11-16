@@ -87,6 +87,29 @@ interface ReceiptQuery {
   limit?: number;
 }
 
+interface BuyerChange {
+  invoiceId: string;
+  taxBuyer?: TaxBuyer;
+  taxReceipt?: boolean;
+}
+
+/** Brings the paid invoice's receipt in line: returns it, replaces it, or issues one. */
+const resync = (state: FakeEbarimt, invoice: Invoice) => {
+  const issued = state.receipts.find(
+    (receipt) => receipt.invoiceId === invoice.id && receipt.kind === 'put' && !receipt.inactiveAt,
+  );
+
+  if (issued) issued.inactiveAt = now();
+
+  if (!invoice.taxReceipt) {
+    if (issued) putReceipt(state, invoice, { kind: 'return', previousId: issued.id });
+
+    return;
+  }
+
+  putReceipt(state, invoice, { previousId: issued?.id ?? null });
+};
+
 export const ebarimtOf = (state: FakeEbarimt, invoices: Invoice[]) => ({
   receipts: async ({ invoiceId, referenceId, limit = 30 }: ReceiptQuery) => {
     const rows = state.receipts
@@ -99,27 +122,19 @@ export const ebarimtOf = (state: FakeEbarimt, invoices: Invoice[]) => ({
       totalCount: rows.length,
     };
   },
-  setBuyer: async ({ invoiceId, taxBuyer }: { invoiceId: string; taxBuyer: TaxBuyer }) => {
+  setBuyer: async ({ invoiceId, ...change }: BuyerChange) => {
     if (!state.on) throw coreError('EBARIMT_NOT_SET_UP', 409);
 
     const invoice = invoices.find((row) => row.id === invoiceId);
 
     if (!invoice) throw coreError('NOT_FOUND', 404);
 
-    if (taxBuyer.companyNo && !state.companies.has(taxBuyer.companyNo)) {
+    if (change.taxBuyer?.companyNo && !state.companies.has(change.taxBuyer.companyNo)) {
       throw coreError('COMPANY_NOT_FOUND', 404);
     }
 
-    invoice.taxBuyer = taxBuyer;
-
-    const issued = state.receipts.find(
-      (receipt) => receipt.invoiceId === invoiceId && receipt.kind === 'put' && !receipt.inactiveAt,
-    );
-
-    if (issued) {
-      issued.inactiveAt = now();
-      putReceipt(state, invoice, { previousId: issued.id });
-    }
+    Object.assign(invoice, change);
+    resync(state, invoice);
 
     return { ok: true as const };
   },

@@ -26,6 +26,7 @@ interface NewInvoice {
   metadata?: Record<string, unknown>;
   lines?: InvoiceLineInput[];
   taxBuyer?: TaxBuyer;
+  taxReceipt?: boolean;
 }
 
 export const paymentsOf = (orgId: string) => {
@@ -60,6 +61,7 @@ export const paymentsOf = (orgId: string) => {
         metadata: input.metadata ?? {},
         lines,
         taxBuyer: input.taxBuyer ?? null,
+        taxReceipt: input.taxReceipt ?? true,
         paidAmount: null,
         refundedAmount: 0,
         expiresAt: later(),
@@ -83,7 +85,7 @@ export const paymentsOf = (orgId: string) => {
   };
 };
 
-/** The customer pays the invoice in full; core issues its tax receipt when eBarimt is on. */
+/** The customer pays the invoice in full; core issues its tax receipt when eBarimt is on and the invoice wants one. */
 export const payInvoice = (orgId: string, id: string, receipt: Partial<EbarimtReceipt> = {}) => {
   const invoice = coreInvoices(orgId).find((row) => row.id === id);
 
@@ -93,5 +95,5 @@ export const payInvoice = (orgId: string, id: string, receipt: Partial<EbarimtRe
 
   const state = ebarimtState(orgId);
 
-  return state.on ? putReceipt(state, invoice, receipt) : null;
+  return state.on && invoice.taxReceipt ? putReceipt(state, invoice, receipt) : null;
 };

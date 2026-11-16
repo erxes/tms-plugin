@@ -8,15 +8,16 @@ import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 
-const BUYERS = ['person', 'company'] as const;
+const BUYERS = ['person', 'company', 'none'] as const;
 
-/** The form's `companyNo` and `consumerNo`, leaving out the empty one. */
+/** The form's receipt choice: `taxReceipt` and the number given, leaving out the empty one. */
 export const buyerOf = (form: FormData) => ({
+  taxReceipt: text(form, 'buyer') !== 'none',
   companyNo: text(form, 'companyNo') || undefined,
   consumerNo: text(form, 'consumerNo') || undefined,
 });
 
-/** Who the eBarimt receipt is for: a person, by default, or a company by its registration number. */
+/** Who the eBarimt receipt is for: a person, by default, a company by its registration number, or no receipt. */
 export const BuyerFields = () => {
   const { t } = useTranslation('tms');
   const [buyer, setBuyer] = useState<string>('person');
@@ -28,12 +29,12 @@ export const BuyerFields = () => {
         label={t('Receipt for')}
         name="buyer"
         options={BUYERS}
-        names={{ person: t('A person'), company: t('A company') }}
+        names={{ person: t('A person'), company: t('A company'), none: t('No receipt') }}
         defaultValue="person"
         required
         onChange={setBuyer}
       />
-      {buyer === 'company' ? (
+      {buyer === 'company' && (
         <FormInput
           key="companyNo"
           icon={IconBuilding}
@@ -43,7 +44,8 @@ export const BuyerFields = () => {
           required
           pattern="\d{7}|\d{11}|\d{12}|\d{14}|[А-ЯЁӨҮа-яёөү]{2}\d{8}"
         />
-      ) : (
+      )}
+      {buyer === 'person' && (
         <FormInput
           key="consumerNo"
           icon={IconUser}
@@ -58,7 +60,7 @@ export const BuyerFields = () => {
   );
 };
 
-/** Changes who a paid payment's receipt is for; core replaces a receipt already issued. */
+/** Changes who a paid payment's receipt is for, or whether it has one; core replaces or returns a receipt already issued. */
 export const BuyerForm = ({
   paymentId,
   bookingId,
@@ -77,7 +79,7 @@ export const BuyerForm = ({
   );
 
   return (
-    <PanelSection title={t('Change the receipt buyer')}>
+    <PanelSection title={t('Change the receipt')}>
       <SaveForm
         save={(form) => change.mutate({ paymentId, ...buyerOf(form) })}
         error={change.error}

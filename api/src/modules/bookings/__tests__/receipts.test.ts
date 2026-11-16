@@ -54,6 +54,18 @@ describe('who the tax receipt is for', () => {
     ]);
   });
 
+  it('asks core for no receipt, which then issues none', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { booking } = await paidPayment(org, client, { taxReceipt: false });
+
+    expect(coreInvoices(org)).toMatchObject([{ taxReceipt: false, taxBuyer: null }]);
+    await expect(client.receipts.list({ bookingId: booking.id })).resolves.toEqual([]);
+    await expect(
+      client.payments.request({ bookingId: booking.id, taxReceipt: false, consumerNo: '12345678' }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
   it('refuses a malformed number, or a company and a person at once', async () => {
     const client = clientAs(newOrg());
     const booking = await bookingIn(client);
@@ -133,6 +145,36 @@ describe('changing the buyer', () => {
       inactiveAt: null,
     });
     expect(replaced?.inactiveAt).toEqual(expect.any(String));
+  });
+
+  it('returns the receipt for no receipt, and issues one again', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { booking, payment } = await paidPayment(org, client);
+
+    await client.receipts.setBuyer({ paymentId: payment.id, taxReceipt: false });
+
+    expect(coreInvoices(org)).toMatchObject([{ taxReceipt: false }]);
+
+    const [returned, issued] = await client.receipts.list({ bookingId: booking.id });
+
+    expect(returned).toMatchObject({ kind: 'return', previousId: issued?.id });
+    expect(issued?.inactiveAt).toEqual(expect.any(String));
+
+    await client.receipts.setBuyer({
+      paymentId: payment.id,
+      taxReceipt: true,
+      consumerNo: '12345678',
+    });
+
+    expect(coreInvoices(org)).toMatchObject([
+      { taxReceipt: true, taxBuyer: { consumerNo: '12345678' } },
+    ]);
+    await expect(client.receipts.list({ bookingId: booking.id })).resolves.toMatchObject([
+      { kind: 'put', consumerNo: '12345678', inactiveAt: null },
+      { kind: 'return' },
+      { kind: 'put' },
+    ]);
   });
 
   it("says when the tax office doesn't know the company, or eBarimt is off", async () => {

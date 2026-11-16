@@ -7,7 +7,7 @@ import { withOrg } from '#/db/client.ts';
 import { bookings, payments } from '#/db/schema/bookings.ts';
 import { callsCore, readsCore } from '#/orpc.ts';
 import { conflict, found, Id } from '../shared.ts';
-import { BuyerFields, ONE_BUYER, oneBuyer, taxBuyerOf } from './buyer.ts';
+import { BuyerFields, checkBuyer, taxBuyerOf } from './buyer.ts';
 import { INVOICE_REFERENCE } from './payments.ts';
 
 // Core issues eBarimt tax receipts for paid invoices, when the organisation
@@ -73,9 +73,12 @@ const list = readsCore(PERMISSIONS.bookingView)
 
 const { orgId, ...paymentColumns } = getTableColumns(payments);
 
-/** Changes who a paid payment's receipt is for; core replaces an issued one. */
+/**
+ * Changes who a paid payment's receipt is for; core replaces an issued one.
+ * `taxReceipt: false` returns an issued receipt; `true` issues one again.
+ */
 const setBuyer = callsCore(PERMISSIONS.paymentManage)
-  .input(z.object({ paymentId: Id, ...BuyerFields.shape }).refine(oneBuyer, ONE_BUYER))
+  .input(checkBuyer(z.object({ paymentId: Id, ...BuyerFields.shape })))
   .output(z.object({ ok: z.literal(true) }))
   .handler(async ({ input, context: { member } }) => {
     const payment = await withOrg(member.orgId, async (tx) =>
@@ -89,7 +92,11 @@ const setBuyer = callsCore(PERMISSIONS.paymentManage)
 
     return core
       .forOrg(member.orgId)
-      .ebarimt.setBuyer({ invoiceId: payment.invoiceId, taxBuyer: taxBuyerOf(input) ?? {} })
+      .ebarimt.setBuyer({
+        invoiceId: payment.invoiceId,
+        taxBuyer: input.taxReceipt === false ? undefined : (taxBuyerOf(input) ?? {}),
+        taxReceipt: input.taxReceipt,
+      })
       .catch(explained);
   });
 

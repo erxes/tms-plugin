@@ -133,7 +133,7 @@ const PaymentButtons = ({ payment, onRefund, onBuyer }: PaymentActions & { payme
       {payment.status === 'paid' && (
         <>
           <Button size="sm" variant="ghost" onClick={() => onBuyer(payment)}>
-            {t('Receipt buyer')}
+            {t('Receipt')}
           </Button>
           <Button size="sm" variant="outline" onClick={() => onRefund(payment)}>
             {t('Refund')}
