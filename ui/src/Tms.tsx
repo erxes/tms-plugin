@@ -166,7 +166,7 @@ export const Tms = () => {
       title={t('Tours')}
       sidebar={<TmsSidebar />}
       footer={
-        can(SETTINGS.action) && (
+        (failed !== null || can(SETTINGS.action)) && (
           <AppLayoutFooterLink
             to={`/tms/${SETTINGS.path}`}
             name={t(SETTINGS.name)}
