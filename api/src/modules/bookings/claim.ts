@@ -54,13 +54,15 @@ export const whilePaying = async <T>(
   let renewing = Promise.resolve();
 
   const renew = setInterval(() => {
-    renewing = (async () => {
+    renewing = renewing.then(async () => {
+      if (!held) return;
+
       try {
         held = await restamp(orgId, bookingId, held);
       } catch (error) {
         logger.warn({ err: error, orgId, bookingId }, 'payment claim not renewed');
       }
-    })();
+    });
   }, RENEW_MS);
 
   try {
