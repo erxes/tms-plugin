@@ -46,7 +46,7 @@ const page = <T>(data: T[]) => ({
   totalCount: data.length,
 });
 
-export const teamFor = (orgId: string) => {
+export const teamFor = (orgId: string, knows: (customerId: string) => boolean) => {
   const team = teamOf(orgId);
 
   return {
@@ -86,6 +86,9 @@ export const teamFor = (orgId: string) => {
         if (team.down) throw new ORPCError('SERVICE_UNAVAILABLE', { status: 503 });
 
         const ids = input.customerIds ?? [];
+
+        if (!ids.every(knows)) throw new ORPCError('INVALID_RECIPIENT', { status: 400 });
+
         const fresh = ids.filter((id) => !team.seen.has(`customer:${id}:${input.dedupeKey}`));
 
         for (const id of fresh) team.seen.add(`customer:${id}:${input.dedupeKey}`);

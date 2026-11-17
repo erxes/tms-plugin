@@ -185,7 +185,7 @@ const defaultOf = (notice: NoticeKey): NoticeRule => {
     roles: [...roles],
     responsible: toResponsible,
     travellerOn: traveller,
-    travellerChannels: traveller ? ['email'] : [],
+    travellerChannels: [],
   };
 };
 

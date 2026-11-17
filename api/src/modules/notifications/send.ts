@@ -1,4 +1,3 @@
-import { ORPCError } from '@orpc/server';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { PLUGIN } from '#/config.ts';
@@ -18,7 +17,12 @@ import {
   tellsTravellers,
 } from './notices.ts';
 import { savedRules } from './queue.ts';
-import { type TravellerMessage, tellTravellers, travellerMessageOf } from './travellers.ts';
+import {
+  refused,
+  type TravellerMessage,
+  tellTravellers,
+  travellerMessageOf,
+} from './travellers.ts';
 
 const MAX_RECIPIENTS = 500;
 
@@ -184,8 +188,8 @@ export const sendNotices = async (orgId: string, payload: Record<string, unknown
   const { due, travellers } = await dueNotices(orgId, event, notices);
   let sent = 0;
 
-  const refused = (notice: NoticeKey) => (error: unknown) => {
-    if (!(error instanceof ORPCError) || error.status !== 400) throw error;
+  const skipRefused = (notice: NoticeKey) => (error: unknown) => {
+    if (!refused(error)) throw error;
 
     logger.warn({ err: error, orgId, notice }, 'core refused the notification');
 
@@ -193,11 +197,11 @@ export const sendNotices = async (orgId: string, payload: Record<string, unknown
   };
 
   await inOrder(due, async (item) => {
-    sent += await send(orgId, event, item).catch(refused(item.notice));
+    sent += await send(orgId, event, item).catch(skipRefused(item.notice));
   });
   await inOrder(travellers, async ({ notice, rule, message }) => {
     sent += await tellTravellers(orgId, notice, message, rule.travellerChannels).catch(
-      refused(notice),
+      skipRefused(notice),
     );
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { runQueuedJobs, serveApi } from '#/test/core-http.ts';
-import { addCustomer } from '#/test/fake-core.ts';
+import { addCustomer, removeCustomer } from '#/test/fake-core.ts';
 import { addMember, sentNotifications, sentToCustomers } from '#/test/fake-team.ts';
 import { clientAs, daysFromNow, newOrg, openDeparture, people } from '#/test/helpers.ts';
 
@@ -24,7 +24,7 @@ const bookedBy = async (org: string, firstName: string) => {
 };
 
 describe('traveller messages', () => {
-  it('emails the traveller once when their booking is confirmed', async () => {
+  it('tells the traveller once, in their inbox only, when their booking is confirmed', async () => {
     const org = newOrg();
     const { client, customer, booking } = await bookedBy(org, 'saraa');
 
@@ -36,7 +36,7 @@ describe('traveller messages', () => {
       expect.objectContaining({
         customerIds: [customer.id],
         title: `Your booking ${booking.number} is confirmed`,
-        channels: ['email'],
+        channels: [],
         entityType: 'tms.booking',
         entityId: booking.id,
       }),
@@ -125,6 +125,25 @@ describe('traveller messages', () => {
 
     expect(told(org, 'tms.departure.rescheduled')).toEqual([
       expect.objectContaining({ customerIds: [customer.id], entityId: departure.id }),
+    ]);
+  });
+
+  it('still tells the others when one traveller was deleted in core', async () => {
+    const org = newOrg();
+    const { client, departure, customer } = await bookedBy(org, 'oyun');
+    const deleted = addCustomer(org, { firstName: 'Deleted' });
+
+    await client.bookings.create({
+      departureId: departure.id,
+      customerId: deleted.id,
+      passengers: people(1),
+    });
+    removeCustomer(org, deleted.id);
+    await client.departures.update({ id: departure.id, startDate: daysFromNow(40) });
+    await runQueuedJobs(org);
+
+    expect(told(org, 'tms.departure.rescheduled').map(({ customerIds }) => customerIds)).toEqual([
+      [customer.id],
     ]);
   });
 });
