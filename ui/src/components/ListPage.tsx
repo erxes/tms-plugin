@@ -23,6 +23,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Action, useAccess } from '~/lib/access.tsx';
 import { label } from '~/lib/format.ts';
+import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { MoreOnScroll } from './MoreOnScroll.tsx';
@@ -61,11 +62,7 @@ export const useListInput = <S extends string>(sortable: readonly S[]) => {
   const by = oneOf(sortable, sort?.by ?? null);
   const sorted = sort && by ? { by, direction: sort.direction } : undefined;
 
-  return {
-    input: (cursor: string | undefined) => ({ cursor, ...params, sort: sorted }),
-    initialPageParam: undefined,
-    getNextPageParam: (page: { nextCursor: string | null }) => page.nextCursor ?? undefined,
-  };
+  return pagesOf({ ...params, sort: sorted });
 };
 
 const DISPLAYS = ['table', 'list'] as const;
@@ -188,7 +185,7 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
-  const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const rows = rowsOf(query.data);
   const recordType = `${PLUGIN}:${spec.name}` as const;
   const canAdd = can(spec.permission);
 

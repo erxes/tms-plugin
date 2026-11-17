@@ -1,5 +1,5 @@
 import { IconLayoutDashboard } from '@tabler/icons-react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DayRange } from '~/components/DayRange.tsx';
@@ -8,6 +8,7 @@ import { DEPARTURE_COLUMNS } from '@/departures/columns.tsx';
 import { ErrorText, Page, Section, Stat } from '~/components/Page.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { isoDay, label, money } from '~/lib/format.ts';
+import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import { orpc } from '~/orpc.ts';
 
 const Figures = ({ data }: { data: Outputs['reports']['overview'] }) => {
@@ -64,8 +65,8 @@ export const OverviewPage = () => {
   const settled = { enabled: Boolean(range.from && range.to), placeholderData: keepPreviousData };
   const overview = useQuery(orpc.reports.overview.queryOptions({ input: range, ...settled }));
 
-  const departures = useQuery(
-    orpc.departures.list.queryOptions({ input: { ...range, limit: 20 }, ...settled }),
+  const departures = useInfiniteQuery(
+    orpc.departures.list.infiniteOptions({ ...pagesOf({ ...range, limit: 20 }), ...settled }),
   );
 
   return (
@@ -76,7 +77,8 @@ export const OverviewPage = () => {
         {overview.data && <Figures data={overview.data} />}
         <Section title={t('Departures in this period')}>
           <DataList
-            rows={departures.data?.items ?? []}
+            rows={rowsOf(departures.data)}
+            more={departures}
             pending={departures.isPending}
             error={departures.error}
             rowKey={(row) => row.id}

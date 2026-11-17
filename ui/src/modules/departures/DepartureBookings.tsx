@@ -1,5 +1,5 @@
 import { IconPlus } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { BOOKING_COLUMNS } from '@/bookings/columns.tsx';
@@ -8,6 +8,7 @@ import { Section } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure } from '~/lib/api.ts';
 import { BOOKING } from '~/lib/records.ts';
+import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import { orpc } from '~/orpc.ts';
 
 export const DepartureBookings = ({ departure }: { departure: Departure }) => {
@@ -15,8 +16,8 @@ export const DepartureBookings = ({ departure }: { departure: Departure }) => {
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
 
-  const bookings = useQuery(
-    orpc.bookings.list.queryOptions({ input: { departureId: departure.id, limit: 200 } }),
+  const bookings = useInfiniteQuery(
+    orpc.bookings.list.infiniteOptions(pagesOf({ departureId: departure.id })),
   );
 
   return (
@@ -33,7 +34,8 @@ export const DepartureBookings = ({ departure }: { departure: Departure }) => {
       }
     >
       <DataList
-        rows={bookings.data?.items ?? []}
+        rows={rowsOf(bookings.data)}
+        more={bookings}
         rowKey={(row) => row.id}
         columns={BOOKING_COLUMNS}
         pending={bookings.isPending}

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Button, PanelSection, type TRelationTabProps, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { BOOKING_COLUMNS } from '@/bookings/columns.tsx';
@@ -7,18 +7,20 @@ import { ErrorText } from '~/components/Page.tsx';
 import { TabBody } from '~/components/Panel.tsx';
 import type { Supplier } from '~/lib/api.ts';
 import { SUPPLIER } from '~/lib/records.ts';
+import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import { orpc } from '~/orpc.ts';
 import { SupplierTerms } from '@/suppliers/SupplierPanel.tsx';
 
 const CustomerBookings = ({ customerId }: { customerId: string }) => {
   const { t } = useTranslation('tms');
 
-  const bookings = useQuery(orpc.bookings.list.queryOptions({ input: { customerId, limit: 100 } }));
+  const bookings = useInfiniteQuery(orpc.bookings.list.infiniteOptions(pagesOf({ customerId })));
 
   return (
     <>
       <DataList
-        rows={bookings.data?.items ?? []}
+        rows={rowsOf(bookings.data)}
+        more={bookings}
         rowKey={(row) => row.id}
         columns={BOOKING_COLUMNS}
         pending={bookings.isPending}
