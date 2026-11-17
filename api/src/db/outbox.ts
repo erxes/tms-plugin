@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { sql } from 'drizzle-orm';
 import { PLUGIN } from '#/config.ts';
-import { type EventType, type Timeline, TIMELINES } from '#/timelines.ts';
+import { type EventType, type PayloadOf, type Timeline, TIMELINES } from '#/timelines.ts';
 import type { Tx } from './client.ts';
 
 // Core's functions for plugins on its database. They run in the plugin's own
@@ -15,12 +15,10 @@ export const CUSTOMER_ACTOR = 'customer:';
 const userOf = (actor: string | null | undefined) =>
   actor && !actor.startsWith(CHANNEL_ACTOR) && !actor.startsWith(CUSTOMER_ACTOR) ? actor : null;
 
-export interface TmsEvent {
+interface EventBase {
   orgId: string;
-  type: EventType;
   entityType: Timeline;
   entityId: string;
-  payload: Record<string, unknown>;
   /** The booking customer: the event then shows on their timeline. */
   customerId?: string | null;
   companyId?: string | null;
@@ -29,6 +27,8 @@ export interface TmsEvent {
   /** Retries with the same key publish once. */
   dedupeKey?: string;
 }
+
+export type TmsEvent<Type extends EventType> = EventBase & { type: Type; payload: PayloadOf<Type> };
 
 export const changedFields = (before: Record<string, unknown>, fields: Record<string, unknown>) =>
   Object.keys(fields).filter(
@@ -45,7 +45,7 @@ export const changedSummary = (changed: string[], what: string) => {
   return `Changed ${words.length ? `${words.join(', ')} and ${last}` : last} of ${what}`;
 };
 
-const subjectOf = (event: TmsEvent) => {
+const subjectOf = (event: EventBase) => {
   if (event.customerId) return { type: 'customer', id: event.customerId };
 
   if (event.companyId) return { type: 'company', id: event.companyId };
@@ -53,7 +53,7 @@ const subjectOf = (event: TmsEvent) => {
   return { type: null, id: null };
 };
 
-export const publishEvent = async (tx: Tx, event: TmsEvent) => {
+export const publishEvent = async <Type extends EventType>(tx: Tx, event: TmsEvent<Type>) => {
   const subject = subjectOf(event);
 
   await tx.execute(sql`

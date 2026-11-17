@@ -115,6 +115,7 @@ export const releaseHold = async (tx: Tx, member: PluginMember, id: string) => {
         departureId: released.departureId,
         channelId: released.channelId,
         seats: released.seats,
+        lapsed: false,
       },
       summary: `Released ${released.seats} held ${released.seats === 1 ? 'seat' : 'seats'}`,
       actorUserId: member.userId,
