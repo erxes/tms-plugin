@@ -7,7 +7,7 @@ import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormInput, SaveForm } from '~/components/Forms.tsx';
 import { FormChecks } from '~/components/CheckFields.tsx';
 import { FormDateTime } from '~/components/DateFields.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
+import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { ApiKey, Channel } from '~/lib/api.ts';
 import { optionalInstant, text } from '~/lib/form.ts';
@@ -204,12 +204,13 @@ export const ApiKeys = ({ channel }: { channel: Channel }) => {
           "The channel's website or system sends its key in the x-api-key header, from its server.",
         )}
       </p>
-      <ErrorText error={keys.error} />
       <DataList
         rows={keys.data ?? []}
         rowKey={(row) => row.id}
         columns={columnsOf(setForm)}
-        empty={keys.isPending ? t('Loading…') : t('No keys yet')}
+        pending={keys.isPending}
+        error={keys.error}
+        empty={t('No keys yet')}
       />
     </Section>
   );

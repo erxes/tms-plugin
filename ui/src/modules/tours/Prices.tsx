@@ -15,7 +15,7 @@ import { RowButton } from '~/components/Cells.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormGroup, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
+import { Section } from '~/components/Page.tsx';
 import { channelOf, ChannelSelect, useChannelNames } from '@/channels/ChannelSelect.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure, Outputs, Tour } from '~/lib/api.ts';
@@ -314,12 +314,13 @@ export const Prices = ({ tour }: { tour: Tour }) => {
         )
       }
     >
-      <ErrorText error={rules.error} />
       <DataList
         rows={rules.data ?? []}
         rowKey={(row) => row.id}
         columns={columnsOf(tour.currency, channels, codes, manage ? setEditing : undefined)}
-        empty={rules.isPending ? t('Loading…') : t('No prices yet')}
+        pending={rules.isPending}
+        error={rules.error}
+        empty={t('No prices yet')}
       />
     </Section>
   );

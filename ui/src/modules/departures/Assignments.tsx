@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
+import { Section } from '~/components/Page.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
 import { RESOURCE } from '~/lib/records.ts';
 import { useAccess } from '~/lib/access.tsx';
@@ -124,12 +124,13 @@ export const Assignments = ({ departure }: { departure: Departure }) => {
         )
       }
     >
-      <ErrorText error={assignments.error} />
       <DataList
         rows={assignments.data ?? []}
         rowKey={(row) => row.id}
         columns={manage ? [...COLUMNS, ACTIONS] : COLUMNS}
-        empty={assignments.isPending ? t('Loading…') : t('Nobody assigned yet')}
+        pending={assignments.isPending}
+        error={assignments.error}
+        empty={t('Nobody assigned yet')}
       />
     </Section>
   );

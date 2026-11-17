@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { DataList } from '~/components/DataList.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
+import { Section } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { DEPARTURE } from '~/lib/records.ts';
@@ -29,12 +29,13 @@ export const TourDepartures = ({ tour }: { tour: Tour }) => {
         )
       }
     >
-      <ErrorText error={departures.error} />
       <DataList
         rows={departures.data?.items ?? []}
         rowKey={(row) => row.id}
         columns={DEPARTURE_COLUMNS}
-        empty={departures.isPending ? t('Loading…') : t('No departures yet')}
+        pending={departures.isPending}
+        error={departures.error}
+        empty={t('No departures yet')}
       />
     </Section>
   );

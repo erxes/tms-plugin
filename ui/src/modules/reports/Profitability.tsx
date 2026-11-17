@@ -145,7 +145,8 @@ export const Profitability = ({
         rows={rows}
         rowKey={(row) => row.departureId}
         columns={COLUMNS}
-        empty={pending ? t('Loading…') : t('No departures in this period')}
+        pending={pending}
+        empty={t('No departures in this period')}
       />
     </Section>
   );

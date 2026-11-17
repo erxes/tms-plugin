@@ -17,12 +17,13 @@ const CustomerBookings = ({ customerId }: { customerId: string }) => {
 
   return (
     <>
-      <ErrorText error={bookings.error} />
       <DataList
         rows={bookings.data?.items ?? []}
         rowKey={(row) => row.id}
         columns={BOOKING_COLUMNS}
-        empty={bookings.isPending ? t('Loading…') : t('No bookings yet')}
+        pending={bookings.isPending}
+        error={bookings.error}
+        empty={t('No bookings yet')}
       />
     </>
   );
@@ -63,16 +64,21 @@ const SupplierCard = ({ supplier }: { supplier: Supplier }) => {
 };
 
 const CompanySuppliers = ({ companyId }: { companyId: string }) => {
+  const { t } = useTranslation('tms');
   const suppliers = useQuery(orpc.suppliers.list.queryOptions({ input: { companyId } }));
+  const found = suppliers.data?.items ?? [];
 
-  return (
-    <>
-      <ErrorText error={suppliers.error} />
-      {(suppliers.data?.items ?? []).map((supplier) => (
-        <SupplierCard key={supplier.id} supplier={supplier} />
-      ))}
-    </>
-  );
+  if (suppliers.error) return <ErrorText error={suppliers.error} />;
+
+  if (!found.length) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {suppliers.isPending ? t('Loading…') : t('Not a supplier')}
+      </p>
+    );
+  }
+
+  return found.map((supplier) => <SupplierCard key={supplier.id} supplier={supplier} />);
 };
 
 export const SupplierTab = ({ companyIds }: TRelationTabProps) => {

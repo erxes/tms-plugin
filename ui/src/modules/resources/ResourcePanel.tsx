@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import type { TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { ErrorText } from '~/components/Page.tsx';
 import { Loaded, PanelTitle, RecordLink, TabBody } from '~/components/Panel.tsx';
 import type { Outputs, Resource } from '~/lib/api.ts';
 import { dateTime } from '~/lib/format.ts';
@@ -54,12 +53,13 @@ export const ResourceAssignments = ({ contentId }: TRecordSlotProps) => {
 
   return (
     <TabBody>
-      <ErrorText error={assignments.error} />
       <DataList
         rows={assignments.data ?? []}
         rowKey={(row) => row.id}
         columns={COLUMNS}
-        empty={assignments.isPending ? t('Loading…') : t('Not assigned to any departure')}
+        pending={assignments.isPending}
+        error={assignments.error}
+        empty={t('Not assigned to any departure')}
       />
     </TabBody>
   );

@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
+import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Channel, Listing } from '~/lib/api.ts';
@@ -200,12 +200,13 @@ export const Listings = ({ channel }: { channel: Channel }) => {
         )
       }
     >
-      <ErrorText error={listings.error} />
       <DataList
         rows={listings.data ?? []}
         rowKey={(row) => row.id}
         columns={publish ? [...COLUMNS, ACTIONS] : COLUMNS}
-        empty={listings.isPending ? t('Loading…') : t('Nothing is listed for this channel yet')}
+        pending={listings.isPending}
+        error={listings.error}
+        empty={t('Nothing is listed for this channel yet')}
       />
     </Section>
   );

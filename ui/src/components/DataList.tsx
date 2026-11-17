@@ -1,6 +1,7 @@
 import { Table } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ErrorText } from './Page.tsx';
 
 /** Define columns at module level: cells are rendered, not components made each render. */
 export interface Column<T> {
@@ -9,19 +10,28 @@ export interface Column<T> {
   cell: (row: T) => ReactNode;
 }
 
-/** A plain table of rows; `empty` shows instead when there are none. */
+/**
+ * A plain table of rows; `empty` shows instead when there are none, once they have loaded
+ * (`pending`) without an `error`.
+ */
 export const DataList = <T,>({
   columns,
   rows,
   rowKey,
   empty,
+  pending = false,
+  error,
 }: {
   columns: Column<T>[];
   rows: T[];
   rowKey: (row: T) => string;
   empty: string;
+  pending?: boolean;
+  error?: { message: string } | null;
 }) => {
   const { t } = useTranslation('tms');
+
+  if (error) return <ErrorText error={error} />;
 
   return rows.length ? (
     <div className="grid grid-cols-1">
@@ -51,6 +61,8 @@ export const DataList = <T,>({
       </div>
     </div>
   ) : (
-    <p className="rounded-lg border p-6 text-center text-sm text-muted-foreground">{empty}</p>
+    <p className="rounded-lg border p-6 text-center text-sm text-muted-foreground">
+      {pending ? t('Loading…') : empty}
+    </p>
   );
 };

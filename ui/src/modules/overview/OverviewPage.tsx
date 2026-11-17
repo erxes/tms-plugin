@@ -77,6 +77,8 @@ export const OverviewPage = () => {
         <Section title={t('Departures in this period')}>
           <DataList
             rows={departures.data?.items ?? []}
+            pending={departures.isPending}
+            error={departures.error}
             rowKey={(row) => row.id}
             columns={DEPARTURE_COLUMNS}
             empty={t('No departures in this period')}

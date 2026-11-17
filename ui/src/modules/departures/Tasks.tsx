@@ -15,7 +15,7 @@ import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
 import { FormDateTime } from '~/components/DateFields.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
+import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
@@ -223,12 +223,13 @@ export const Tasks = ({ departure }: { departure: Departure }) => {
         )
       }
     >
-      <ErrorText error={tasks.error} />
       <DataList
         rows={tasks.data ?? []}
         rowKey={(row) => row.id}
         columns={columnsFor(manage)}
-        empty={tasks.isPending ? t('Loading…') : t('No tasks yet')}
+        pending={tasks.isPending}
+        error={tasks.error}
+        empty={t('No tasks yet')}
       />
     </Section>
   );

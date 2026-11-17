@@ -3,7 +3,7 @@ import { cn } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
+import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { dateTime, money } from '~/lib/format.ts';
@@ -63,9 +63,10 @@ export const Receipts = ({ bookingId }: { bookingId: string }) => {
 
   return (
     <Section title={t('eBarimt')}>
-      <ErrorText error={receipts.error} />
       <DataList
         rows={receipts.data ?? []}
+        pending={receipts.isPending}
+        error={receipts.error}
         rowKey={(row) => row.id}
         columns={COLUMNS}
         empty={t('No receipts. erxes issues one for each paid payment when eBarimt is on.')}

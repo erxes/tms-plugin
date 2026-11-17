@@ -14,11 +14,11 @@ const Departures = () => {
     orpc.departures.list.queryOptions({ input: { from: isoDay(0), to: isoDay(14), limit: 10 } }),
   );
 
-  if (departures.error) return <ErrorText error={departures.error} />;
-
   return (
     <DataList
       rows={departures.data?.items ?? []}
+      pending={departures.isPending}
+      error={departures.error}
       rowKey={(row) => row.id}
       columns={DEPARTURE_COLUMNS}
       empty={t('No departures in the next two weeks')}
