@@ -17427,7 +17427,7 @@
                     "defaultCancellationPolicy": {},
                     "notifications": {
                       "type": "array",
-                      "maxItems": 12,
+                      "maxItems": 15,
                       "items": {
                         "type": "object",
                         "properties": {
@@ -17444,7 +17444,10 @@
                               "tms.departure.cancelled",
                               "tms.task.assigned",
                               "tms.resource.assigned",
-                              "tms.cost.actual_recorded"
+                              "tms.cost.actual_recorded",
+                              "tms.booking.balance_due",
+                              "tms.departure.starting_soon",
+                              "tms.departure.below_minimum"
                             ],
                             "type": "string"
                           },
@@ -17484,6 +17487,18 @@
                               ],
                               "type": "string"
                             }
+                          },
+                          "days": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 90
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -17493,7 +17508,8 @@
                           "roles",
                           "responsible",
                           "travellerOn",
-                          "travellerChannels"
+                          "travellerChannels",
+                          "days"
                         ]
                       }
                     }
@@ -17647,7 +17663,7 @@
                   },
                   "notifications": {
                     "type": "array",
-                    "maxItems": 12,
+                    "maxItems": 15,
                     "items": {
                       "type": "object",
                       "properties": {
@@ -17664,7 +17680,10 @@
                             "tms.departure.cancelled",
                             "tms.task.assigned",
                             "tms.resource.assigned",
-                            "tms.cost.actual_recorded"
+                            "tms.cost.actual_recorded",
+                            "tms.booking.balance_due",
+                            "tms.departure.starting_soon",
+                            "tms.departure.below_minimum"
                           ],
                           "type": "string"
                         },
@@ -17704,6 +17723,18 @@
                             ],
                             "type": "string"
                           }
+                        },
+                        "days": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 90
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -17713,7 +17744,8 @@
                         "roles",
                         "responsible",
                         "travellerOn",
-                        "travellerChannels"
+                        "travellerChannels",
+                        "days"
                       ]
                     }
                   }
@@ -17811,7 +17843,7 @@
                     "defaultCancellationPolicy": {},
                     "notifications": {
                       "type": "array",
-                      "maxItems": 12,
+                      "maxItems": 15,
                       "items": {
                         "type": "object",
                         "properties": {
@@ -17828,7 +17860,10 @@
                               "tms.departure.cancelled",
                               "tms.task.assigned",
                               "tms.resource.assigned",
-                              "tms.cost.actual_recorded"
+                              "tms.cost.actual_recorded",
+                              "tms.booking.balance_due",
+                              "tms.departure.starting_soon",
+                              "tms.departure.below_minimum"
                             ],
                             "type": "string"
                           },
@@ -17868,6 +17903,18 @@
                               ],
                               "type": "string"
                             }
+                          },
+                          "days": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 90
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -17877,7 +17924,8 @@
                           "roles",
                           "responsible",
                           "travellerOn",
-                          "travellerChannels"
+                          "travellerChannels",
+                          "days"
                         ]
                       }
                     }

@@ -7,7 +7,16 @@ import type { Tx } from '#/db/client.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { logger } from '#/logger.ts';
-import { amount, bookingFacts, day, departureFacts, type NoticeEvent } from './messages.ts';
+import {
+  ahead,
+  amount,
+  bookingFacts,
+  day,
+  departureFacts,
+  leftToPay,
+  type NoticeEvent,
+  owes,
+} from './messages.ts';
 import type { NoticeKey, NoticeRule } from './notices.ts';
 
 export interface TravellerMessage {
@@ -31,7 +40,11 @@ type Departure = NonNullable<Awaited<ReturnType<typeof departureFacts>>>;
 
 const trip = (departure: Departure) => `${departure.tour} · ${day(departure.startDate)}`;
 
-const travellersOn = async (tx: Tx, departureId: string) =>
+const travellersOn = async (
+  tx: Tx,
+  departureId: string,
+  statuses: readonly (typeof TRAVELLING)[number][] = TRAVELLING,
+) =>
   (
     await tx
       .selectDistinct({ customerId: bookings.customerId })
@@ -39,7 +52,7 @@ const travellersOn = async (tx: Tx, departureId: string) =>
       .where(
         and(
           eq(bookings.departureId, departureId),
-          inArray(bookings.status, TRAVELLING),
+          inArray(bookings.status, statuses),
           isNotNull(bookings.customerId),
         ),
       )
@@ -52,6 +65,7 @@ const BOOKING_TITLES: Partial<Record<NoticeKey, (number: string, departure: Depa
     'tms.booking.paid': (number) => `Booking ${number} is paid in full`,
     'tms.booking.moved': (number, departure) =>
       `Your booking ${number} moved to ${day(departure.startDate)}`,
+    'tms.booking.balance_due': (number) => `Balance due for booking ${number}`,
   };
 
 const bookingMessage = async (
@@ -64,15 +78,19 @@ const bookingMessage = async (
 
   if (!title || !booking?.customerId) return null;
 
+  if (notice === 'tms.booking.balance_due' && !owes(booking)) return null;
+
   const received = Paid.parse(event.payload).paid ?? booking.total;
 
   const paid =
     notice === 'tms.booking.paid' ? [`${amount(received, booking.currency)} received`] : [];
 
+  const balance = notice === 'tms.booking.balance_due' ? [leftToPay(booking)] : [];
+
   return {
     customerIds: [booking.customerId],
     title: title(booking.number, booking.departure),
-    body: [...paid, trip(booking.departure)].join(' · '),
+    body: [...paid, ...balance, trip(booking.departure)].join(' · '),
     entityType: `${PLUGIN}.booking`,
     entityId: booking.id,
     dedupeKey: `${notice}:${event.key}`,
@@ -98,10 +116,32 @@ const rescheduledMessage = async (
   };
 };
 
-export const travellerMessageOf = (tx: Tx, notice: NoticeKey, event: NoticeEvent) =>
-  notice === 'tms.departure.rescheduled'
-    ? rescheduledMessage(tx, notice, event)
-    : bookingMessage(tx, notice, event);
+const startingSoonMessage = async (
+  tx: Tx,
+  notice: NoticeKey,
+  event: NoticeEvent,
+): Promise<TravellerMessage | null> => {
+  const departure = await departureFacts(tx, event.entityId);
+
+  if (!departure || !ahead(departure)) return null;
+
+  return {
+    customerIds: await travellersOn(tx, departure.id, ['confirmed']),
+    title: `Your trip starts ${day(departure.startDate)}`,
+    body: trip(departure),
+    entityType: `${PLUGIN}.departure`,
+    entityId: departure.id,
+    dedupeKey: `${notice}:${event.key}`,
+  };
+};
+
+export const travellerMessageOf = (tx: Tx, notice: NoticeKey, event: NoticeEvent) => {
+  if (notice === 'tms.departure.rescheduled') return rescheduledMessage(tx, notice, event);
+
+  if (notice === 'tms.departure.starting_soon') return startingSoonMessage(tx, notice, event);
+
+  return bookingMessage(tx, notice, event);
+};
 
 export const tellTravellers = async (
   orgId: string,

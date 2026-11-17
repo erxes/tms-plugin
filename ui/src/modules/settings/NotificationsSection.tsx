@@ -14,6 +14,7 @@ import {
 import { useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { ReminderDays } from './ReminderDays.tsx';
 import { SectionAnchor, useDisabled } from './SectionAnchor.tsx';
 import { GROUPS, META } from './noticeTexts.ts';
 import { TravellerPicker } from './TravellerPicker.tsx';
@@ -154,6 +155,11 @@ const Row = ({
             {t(meta.label)}
           </label>
           <span className="text-xs text-muted-foreground">{t(meta.hint)}</span>
+          <ReminderDays
+            rule={rule}
+            disabled={disabled || !(rule.on || rule.travellerOn)}
+            onChange={onChange}
+          />
         </div>
       </div>
       <div className="flex flex-wrap gap-2 pl-12 sm:flex-nowrap sm:pl-0">
@@ -161,7 +167,7 @@ const Row = ({
         {meta.traveller ? (
           <TravellerPicker rule={rule} disabled={disabled} onChange={onChange} />
         ) : (
-          <div className="hidden sm:block sm:w-44" />
+          <div className="hidden sm:block sm:w-52" />
         )}
       </div>
     </li>

@@ -67,6 +67,22 @@ export const META: Record<NoticeKey, Meta> = {
     label: 'Cost to approve',
     hint: 'An actual cost is entered and waits for approval.',
   },
+  'tms.booking.balance_due': {
+    label: 'Balance due',
+    hint: 'A confirmed booking still owes money as its trip gets close.',
+    responsible: 'Who made the booking',
+    traveller: 'How much is left to pay before the trip.',
+  },
+  'tms.departure.starting_soon': {
+    label: 'Departure soon',
+    hint: 'A departure is about to start.',
+    responsible: 'Its guides and drivers',
+    traveller: 'Your trip starts soon.',
+  },
+  'tms.departure.below_minimum': {
+    label: 'Below minimum',
+    hint: 'A departure close to its date has fewer confirmed travellers than it needs.',
+  },
 };
 
 export const GROUPS: { title: string; notices: NoticeKey[] }[] = [
@@ -92,5 +108,13 @@ export const GROUPS: { title: string; notices: NoticeKey[] }[] = [
   {
     title: 'Operations',
     notices: ['tms.task.assigned', 'tms.resource.assigned', 'tms.cost.actual_recorded'],
+  },
+  {
+    title: 'Reminders',
+    notices: [
+      'tms.booking.balance_due',
+      'tms.departure.starting_soon',
+      'tms.departure.below_minimum',
+    ],
   },
 ];

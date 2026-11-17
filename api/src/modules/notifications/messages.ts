@@ -55,6 +55,7 @@ export const departureFacts = async (tx: Tx, id: string) => {
       code: departures.code,
       startDate: departures.startDate,
       capacity: departures.capacity,
+      minParticipants: departures.minParticipants,
       status: departures.status,
       tour: tours.name,
     })
@@ -75,6 +76,8 @@ export const bookingFacts = async (tx: Tx, id: string) => {
       currency: bookings.currency,
       channelId: bookings.channelId,
       customerId: bookings.customerId,
+      status: bookings.status,
+      paid: bookings.paidAmount,
     })
     .from(bookings)
     .where(eq(bookings.id, id));
@@ -88,6 +91,18 @@ export const bookingFacts = async (tx: Tx, id: string) => {
 
 type Departure = NonNullable<Awaited<ReturnType<typeof departureFacts>>>;
 
+type Booking = NonNullable<Awaited<ReturnType<typeof bookingFacts>>>;
+
+export const AHEAD = ['open', 'closed'] as const;
+
+export const ahead = (departure: Departure) => AHEAD.some((status) => status === departure.status);
+
+export const owes = (booking: Booking) =>
+  booking.status === 'confirmed' && booking.paid < booking.total && ahead(booking.departure);
+
+export const leftToPay = (booking: Booking) =>
+  `${amount(booking.total - booking.paid, booking.currency)} left to pay`;
+
 const trip = (departure: Departure) =>
   `${departure.tour} · ${departure.code} · ${day(departure.startDate)}`;
 
@@ -97,6 +112,7 @@ const BOOKING_TITLES: Partial<Record<NoticeKey, (number: string) => string>> = {
   'tms.booking.cancelled': (number) => `Booking ${number} cancelled`,
   'tms.booking.paid': (number) => `Booking ${number} paid in full`,
   'tms.booking.moved': (number) => `Booking ${number} moved`,
+  'tms.booking.balance_due': (number) => `Balance due on ${number}`,
 };
 
 const bookingMessage = async (
@@ -120,6 +136,12 @@ const bookingMessage = async (
   }
 
   if (notice === 'tms.booking.cancelled' && facts.reason) details.push(facts.reason);
+
+  if (notice === 'tms.booking.balance_due') {
+    if (!owes(booking)) return null;
+
+    details.push(leftToPay(booking));
+  }
 
   return {
     title: title(booking.number),
@@ -196,6 +218,21 @@ const departureMessage = async (
       return facts.userId ? { ...base, title: `You are on ${departure.code}` } : null;
     case 'tms.cost.actual_recorded':
       return { ...base, title: `Cost to approve on ${departure.code}` };
+    case 'tms.departure.starting_soon':
+      return ahead(departure)
+        ? { ...base, title: `${departure.code} starts ${day(departure.startDate)}` }
+        : null;
+    case 'tms.departure.below_minimum': {
+      const { confirmed } = await seatsOf(tx, departure.id);
+
+      return ahead(departure) && confirmed < departure.minParticipants
+        ? {
+            ...base,
+            title: `${departure.code} is below its minimum: ${confirmed} of ${departure.minParticipants} travellers`,
+          }
+        : null;
+    }
+
     default:
       return null;
   }
