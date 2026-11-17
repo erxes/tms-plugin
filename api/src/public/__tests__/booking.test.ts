@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { holds } from '#/db/schema/bookings.ts';
 import { LIMITS } from '#/public/limits.ts';
-import { channelWithKey, shop, text, useWebsiteApi } from './website.ts';
+import { channelWithKey, inBatches, shop, text, useWebsiteApi } from './website.ts';
 
 const { call, book } = useWebsiteApi();
 
@@ -109,9 +109,11 @@ describe('website bookings', () => {
     const { departure, key } = await shop(10);
     const made = await book(key, departure.id);
 
-    const guesses = await Promise.all(
-      Array.from({ length: LIMITS.changes + 1 }, (_, at) =>
-        call(key, 'POST', '/bookings/find', { number: `TB-${at}`, email: 'x@example.mn' }),
+    const guesses = await inBatches(
+      Array.from(
+        { length: LIMITS.changes + 1 },
+        (_, at) => async () =>
+          call(key, 'POST', '/bookings/find', { number: `TB-${at}`, email: 'x@example.mn' }),
       ),
     );
 
