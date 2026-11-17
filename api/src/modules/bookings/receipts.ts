@@ -6,7 +6,7 @@ import { core, PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { bookings, payments } from '#/db/schema/bookings.ts';
 import { callsCore, readsCore } from '#/orpc.ts';
-import { conflict, found, Id } from '../shared.ts';
+import { conflict, found, Id, refuse } from '../shared.ts';
 import { BuyerFields, checkBuyer, taxBuyerOf } from './buyer.ts';
 import { INVOICE_REFERENCE } from './payments.ts';
 
@@ -28,14 +28,15 @@ const CoreError = z.object({
 });
 
 /** Core's eBarimt errors, in words a member can act on. */
-const MESSAGES: Record<z.infer<typeof CoreError>['code'], [string, string]> = {
-  COMPANY_NOT_FOUND: ['NOT_FOUND', 'The tax office has no company with this number'],
-  TAX_OFFICE_UNAVAILABLE: [
-    'SERVICE_UNAVAILABLE',
-    'The tax office is not answering; try again soon',
-  ],
-  EBARIMT_NOT_SET_UP: ['CONFLICT', 'eBarimt is not set up in erxes settings'],
-};
+const MESSAGES: Record<z.infer<typeof CoreError>['code'], [Parameters<typeof refuse>[0], string]> =
+  {
+    COMPANY_NOT_FOUND: ['NOT_FOUND', 'The tax office has no company with this number'],
+    TAX_OFFICE_UNAVAILABLE: [
+      'SERVICE_UNAVAILABLE',
+      'The tax office is not answering; try again soon',
+    ],
+    EBARIMT_NOT_SET_UP: ['CONFLICT', 'eBarimt is not set up in erxes settings'],
+  };
 
 const explained = (error: unknown): never => {
   const parsed = error instanceof ORPCError ? CoreError.safeParse(error) : undefined;
@@ -44,7 +45,7 @@ const explained = (error: unknown): never => {
 
   const [code, message] = MESSAGES[parsed.data.code];
 
-  throw new ORPCError(code, { message, cause: error });
+  throw refuse(code, message, {}, { cause: error });
 };
 
 /** The booking's tax receipts, newest first: issued, returned and replaced ones. */

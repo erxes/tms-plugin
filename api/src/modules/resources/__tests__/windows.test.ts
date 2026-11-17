@@ -16,7 +16,7 @@ describe('readiness and resource windows', () => {
 
     await expect(client.departures.start({ id: departure.id })).rejects.toMatchObject({
       code: 'CONFLICT',
-      data: { blocking: ['1 of 1 checklist tasks is open'] },
+      message: 'Not ready: 1 of 1 checklist tasks is open',
     });
 
     await client.tasks.update({ id: permits.id, status: 'completed' });

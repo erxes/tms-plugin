@@ -32,9 +32,7 @@ type Move = keyof typeof MOVES;
 
 const assertMove = (departure: DepartureRow, move: Move) => {
   if (!(MOVES[move] as readonly Status[]).includes(departure.status)) {
-    throw conflict(`A ${departure.status.replace('_', ' ')} departure can't ${move}`, {
-      status: departure.status,
-    });
+    throw conflict(`A {{status}} departure can't ${move}`, { status: departure.status });
   }
 };
 
@@ -121,7 +119,7 @@ const start = moveTo(PERMISSIONS.operationManage, 'start', async (tx, member, de
 
   const { blocking } = await readinessOf(tx, departure.id);
 
-  if (blocking.length) throw conflict(`Not ready: ${blocking.join('; ')}`, { blocking });
+  if (blocking.length) throw conflict('Not ready: {{blocking}}', { blocking });
 
   const unconfirmed = await tx
     .select(bookingColumns)

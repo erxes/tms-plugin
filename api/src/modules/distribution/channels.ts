@@ -38,7 +38,7 @@ const NAME_INDEX = 'tms_channels_org_name_key';
 
 const nameTaken = (name: string) => (error: unknown) => {
   if (uniqueViolation(error) === NAME_INDEX) {
-    throw conflict('Another channel has this name', { name });
+    throw conflict('Another channel has this name', {}, { name });
   }
 
   throw error;

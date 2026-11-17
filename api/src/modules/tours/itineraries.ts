@@ -6,7 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import { itineraries, itineraryDays } from '#/db/schema/catalog.ts';
 import { suppliers } from '#/db/schema/operations.ts';
 import { reads, writes } from '#/orpc.ts';
-import { conflict, found, Id, Name, Short, Tags, Text, TimeOfDay } from '../shared.ts';
+import { conflict, found, Id, Name, say, Short, Tags, Text, TimeOfDay } from '../shared.ts';
 import { copyDays, loadTour } from './tours.ts';
 
 const { orgId, ...columns } = getTableColumns(itineraries);
@@ -119,7 +119,8 @@ const createDraft = writes(PERMISSIONS.tourManage)
       .from(itineraries)
       .where(and(eq(itineraries.tourId, input.tourId), eq(itineraries.status, 'draft')));
 
-    if (open) throw conflict('This tour already has a draft itinerary', { itineraryId: open.id });
+    if (open)
+      throw conflict('This tour already has a draft itinerary', {}, { itineraryId: open.id });
 
     const [latest] = await tx
       .select({ id: itineraries.id, version: itineraries.version })
@@ -184,9 +185,16 @@ const checkDays = (days: { dayNumber: number }[], durationDays: number) => {
 
   if (missing.length || beyond.length) {
     throw conflict(
-      `The itinerary must cover days 1 to ${durationDays}` +
-        (missing.length ? `; missing ${missing.join(', ')}` : '') +
-        (beyond.length ? `; past the end: ${beyond.join(', ')}` : ''),
+      'The itinerary must cover days 1 to {{days}}: {{problems}}',
+      {
+        days: durationDays,
+        problems: [
+          ...(missing.length ? [say('days missing: {{days}}', { days: missing.join(', ') })] : []),
+          ...(beyond.length
+            ? [say('days past the end: {{days}}', { days: beyond.join(', ') })]
+            : []),
+        ],
+      },
       { missing, beyond },
     );
   }

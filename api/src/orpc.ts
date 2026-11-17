@@ -1,18 +1,19 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { ORPCError, os } from '@orpc/server';
+import { os } from '@orpc/server';
 import type { Permission } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
+import { refuse } from '#/modules/shared.ts';
 
 /** server.ts has verified the session token: `context.member` is the signed-in member. */
 const base = os.$context<{ member: PluginMember }>();
 
 export const allowed = (member: PluginMember, action: Permission, change: boolean) => {
   if (!member.can(action)) {
-    throw new ORPCError('FORBIDDEN', { message: `You need the ${action} permission` });
+    throw refuse('FORBIDDEN', 'You need the {{action}} permission', { action });
   }
 
   if (change && !member.canChange()) {
-    throw new ORPCError('FORBIDDEN', { message: 'Read-only: this plugin left your plan' });
+    throw refuse('FORBIDDEN', 'Read-only: this plugin left your plan');
   }
 };
 

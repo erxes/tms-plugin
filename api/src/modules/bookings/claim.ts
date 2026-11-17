@@ -46,9 +46,13 @@ export const whilePaying = async <T>(
       'No such booking',
     );
 
-    throw conflict('A payment for this booking is being prepared: try again in a moment', {
-      busy: true,
-    });
+    throw conflict(
+      'A payment for this booking is being prepared: try again in a moment',
+      {},
+      {
+        busy: true,
+      },
+    );
   }
 
   let renewing = Promise.resolve();

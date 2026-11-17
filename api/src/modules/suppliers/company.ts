@@ -2,6 +2,7 @@ import type { Company } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { core } from '#/core.ts';
+import { refuse } from '../shared.ts';
 
 export interface CompanyChoice {
   companyId?: string;
@@ -14,19 +15,26 @@ const Taken = z.object({ field: z.string(), id: z.string().optional() });
 
 const refused = (error: unknown): never => {
   if (error instanceof ORPCError && error.status < 500) {
-    throw new ORPCError('BAD_REQUEST', {
-      message:
-        error.code === 'NOT_FOUND'
-          ? 'No such company in erxes'
-          : `erxes refused this company: ${error.message}`,
-      cause: error,
-    });
+    throw error.code === 'NOT_FOUND'
+      ? refuse('BAD_REQUEST', 'No such company in erxes', {}, { cause: error })
+      : refuse(
+          'BAD_REQUEST',
+          'erxes refused this company: {{message}}',
+          { message: error.message },
+          {
+            cause: error,
+          },
+        );
   }
 
-  throw new ORPCError('SERVICE_UNAVAILABLE', {
-    message: 'erxes companies could not be reached. Try again shortly.',
-    cause: error,
-  });
+  throw refuse(
+    'SERVICE_UNAVAILABLE',
+    'erxes companies could not be reached. Try again shortly.',
+    {},
+    {
+      cause: error,
+    },
+  );
 };
 
 const companiesOf = (orgId: string) => core.forOrg(orgId).companies;
@@ -69,7 +77,7 @@ export const resolveCompany = (orgId: string, choice: CompanyChoice): Promise<Co
 
   const name = choice.name?.trim();
 
-  if (!name) throw new ORPCError('BAD_REQUEST', { message: 'Pick a company or type its name' });
+  if (!name) throw refuse('BAD_REQUEST', 'Pick a company or type its name');
 
   return createCompany(orgId, name, choice);
 };

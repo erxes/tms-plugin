@@ -1,5 +1,4 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { ORPCError } from '@orpc/server';
 import { asc, eq, getTableColumns, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { createSelectSchema } from 'drizzle-zod';
@@ -12,7 +11,7 @@ import { customers } from '#/db/schema/customers.ts';
 import { PriceSnapshot } from '../pricing/rules.ts';
 import { quote } from '../pricing/quote.ts';
 import { depositShare } from '../settings/settings.ts';
-import { CancellationPolicy, Day, found, Short, Text } from '../shared.ts';
+import { CancellationPolicy, Day, found, refuse, Short, Text } from '../shared.ts';
 
 const { orgId, idempotencyKey, typedName, typedEmail, typedPhone, payingSince, ...columns } =
   getTableColumns(bookings);
@@ -160,8 +159,9 @@ export const assertPersonalAllowed = (
   );
 
   if (sent.length) {
-    throw new ORPCError('FORBIDDEN', {
-      message: `You need the ${PERSONAL_PERMISSION} permission to set ${sent.join(', ')}`,
+    throw refuse('FORBIDDEN', 'You need the {{action}} permission to set {{fields}}', {
+      action: PERSONAL_PERMISSION,
+      fields: sent.join(', '),
     });
   }
 };

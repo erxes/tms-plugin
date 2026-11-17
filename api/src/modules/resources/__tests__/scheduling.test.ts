@@ -19,7 +19,7 @@ describe('vehicles and rescheduling', () => {
     await client.assignments.assign({ departureId: departure.id, resourceId: first.id });
     await expect(client.operations.markReady({ id: departure.id })).rejects.toMatchObject({
       code: 'CONFLICT',
-      data: { blocking: ['Vehicles seat 2 for 3 passengers'] },
+      message: 'Not ready: Vehicles seat 2 for 3 passengers',
     });
     await client.assignments.assign({ departureId: departure.id, resourceId: second.id });
     await expect(client.operations.markReady({ id: departure.id })).resolves.toMatchObject({

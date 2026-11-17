@@ -1,6 +1,5 @@
 import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { ORPCError } from '@orpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -22,7 +21,7 @@ import { assertOnSale, type DepartureRow, lockDeparture } from '../departures/ca
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { quote } from '../pricing/quote.ts';
 import { depositShare, nextBookingNumber, settingsOf } from '../settings/settings.ts';
-import { conflict, found, Id, Money, Percent, Short, Text } from '../shared.ts';
+import { conflict, found, Id, Money, Percent, refuse, Short, Text } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { IdempotencyKey, isLive, loadHold, placeHold, resizeHold } from './holds.ts';
 import { assertPersonalAllowed, Booking, bookingColumns, PassengerInput } from './model.ts';
@@ -225,8 +224,8 @@ export const createBooking = async (
   }
 
   if (input.discount && !member.can(PERMISSIONS.priceOverride)) {
-    throw new ORPCError('FORBIDDEN', {
-      message: `You need the ${PERMISSIONS.priceOverride} permission to give a discount`,
+    throw refuse('FORBIDDEN', 'You need the {{action}} permission to give a discount', {
+      action: PERMISSIONS.priceOverride,
     });
   }
 

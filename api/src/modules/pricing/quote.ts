@@ -56,8 +56,7 @@ export const priceOf = (rules: Rule[], request: QuoteRequest): PriceSnapshot => 
 
     const rule = ruleFor(rules, request, type);
 
-    if (!rule)
-      throw conflict(`No ${type} price applies to this departure`, { passengerType: type });
+    if (!rule) throw conflict('No {{type}} price applies to this departure', { type });
 
     lines.push({
       label: rule.label || `${type[0]?.toUpperCase()}${type.slice(1)}`,

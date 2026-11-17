@@ -3,12 +3,14 @@ import { Button } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import type { Departure } from '~/lib/api.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import type { Departure, Outputs } from '~/lib/api.ts';
+import { sayOf, useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { Tasks } from './Tasks.tsx';
 
-const Notes = ({ items, tone }: { items: string[]; tone: 'blocking' | 'warning' }) =>
+type Note = Outputs['operations']['readiness']['blocking'][number];
+
+const Notes = ({ items, tone }: { items: Note[]; tone: 'blocking' | 'warning' }) =>
   items.length ? (
     <ul
       className={
@@ -18,7 +20,7 @@ const Notes = ({ items, tone }: { items: string[]; tone: 'blocking' | 'warning' 
       }
     >
       {items.map((item) => (
-        <li key={item}>{item}</li>
+        <li key={item.reason}>{sayOf(item)}</li>
       ))}
     </ul>
   ) : null;

@@ -3,7 +3,7 @@ import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import type { PASSENGER_DETAILS } from '#/db/schema/catalog.ts';
 import { settingsOf } from '../settings/settings.ts';
-import { conflict } from '../shared.ts';
+import { conflict, say } from '../shared.ts';
 import type { BookingRow, PassengerRow } from './model.ts';
 
 type Detail = (typeof PASSENGER_DETAILS)[number];
@@ -39,10 +39,14 @@ export const assertStaffCanConfirm = async (
   const paid = booking.paidAmount - booking.refundedAmount;
 
   if (confirmNeedsDeposit && paid < booking.depositAmount) {
-    throw conflict('Take the deposit before confirming this booking', {
-      depositAmount: booking.depositAmount,
-      paidAmount: paid,
-    });
+    throw conflict(
+      'Take the deposit before confirming this booking',
+      {},
+      {
+        depositAmount: booking.depositAmount,
+        paidAmount: paid,
+      },
+    );
   }
 
   const seesPersonal = member.can(PERMISSIONS.passengerPersonal);
@@ -50,7 +54,7 @@ export const assertStaffCanConfirm = async (
   const missing = people
     .map((person) => ({
       passengerId: person.id,
-      name: `${person.firstName} ${person.lastName}`.trim() || 'A passenger',
+      name: `${person.firstName} ${person.lastName}`.trim(),
       details: shownOf(
         confirmNeedsDetails.filter((detail) => lacks(person, detail)),
         seesPersonal,
@@ -59,14 +63,17 @@ export const assertStaffCanConfirm = async (
     .filter((person) => person.details.length);
 
   if (missing.length) {
-    const list = missing
-      .map(
-        (person) => `${person.name} (${person.details.map((detail) => NAMES[detail]).join(', ')})`,
-      )
-      .join('; ');
+    const passengers = missing.map((person) =>
+      say('{{name}} ({{details}})', {
+        name: person.name || [say('A passenger')],
+        details: person.details.map((detail) => say(NAMES[detail])),
+      }),
+    );
 
-    throw conflict(`Add the missing passenger details first: ${list}`, {
-      missing: missing.map(({ passengerId, details }) => ({ passengerId, details })),
-    });
+    throw conflict(
+      'Add the missing passenger details first: {{passengers}}',
+      { passengers },
+      { missing: missing.map(({ passengerId, details }) => ({ passengerId, details })) },
+    );
   }
 };

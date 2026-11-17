@@ -59,24 +59,75 @@ export const Page = z.object({
   limit: z.int().min(1).max(200).default(50),
 });
 
+type Value = string | number | Reason[];
+
+/**
+ * A sentence the UI shows in its language: `reason` is the English text with `{{name}}` slots,
+ * `params` their values. A list of reasons fills one slot, `status` and `type` hold a code
+ * (`in_progress`) that the UI names, and `due` is an amount in minor units of `currency`.
+ */
+export interface Reason {
+  reason: string;
+  params: Record<string, Value>;
+}
+
+/** A reason as an API output returns it: its slots hold text and numbers. */
+export const Notice = z.object({
+  reason: z.string(),
+  params: z.record(z.string(), z.union([z.string(), z.number()])),
+});
+
+const CODES = new Set(['status', 'type']);
+
+export const say = (reason: string, params: Reason['params'] = {}): Reason => ({ reason, params });
+
+/** The reason in English, as the error message scripts read. A nested list joins with commas. */
+export const english = ({ reason, params }: Reason, depth = 0): string =>
+  reason.replaceAll(/\{\{(\w+)\}\}/g, (_slot, name: string) => {
+    const value = params[name] ?? '';
+
+    if (Array.isArray(value)) {
+      return value.map((item) => english(item, depth + 1)).join(depth ? ', ' : '; ');
+    }
+
+    return CODES.has(name) ? String(value).replaceAll('_', ' ') : String(value);
+  });
+
+/** An error whose message is the reason in English, and whose data carries the reason. */
+export const refuse = (
+  code: 'BAD_REQUEST' | 'CONFLICT' | 'FORBIDDEN' | 'NOT_FOUND' | 'SERVICE_UNAVAILABLE',
+  reason: string,
+  params: Reason['params'] = {},
+  { data = {}, cause }: { data?: Record<string, unknown>; cause?: unknown } = {},
+) =>
+  new ORPCError(code, {
+    message: english({ reason, params }),
+    data: { ...data, reason, params },
+    cause,
+  });
+
 export const assertMay = (member: PluginMember, action: string, sent: boolean, what: string) => {
   if (sent && !member.can(action)) {
-    throw new ORPCError('FORBIDDEN', {
-      message: `You need the ${action} permission to set ${what}`,
+    throw refuse('FORBIDDEN', 'You need the {{action}} permission to set {{what}}', {
+      action,
+      what: [say(what)],
     });
   }
 };
 
-/** The row, or NOT_FOUND with `message`. */
-export const found = <T>(row: T | undefined, message: string): T => {
-  if (row === undefined) throw new ORPCError('NOT_FOUND', { message });
+/** The row, or NOT_FOUND with `reason`. */
+export const found = <T>(row: T | undefined, reason: string): T => {
+  if (row === undefined) throw refuse('NOT_FOUND', reason);
 
   return row;
 };
 
-/** CONFLICT with a message the UI shows. */
-export const conflict = (message: string, data?: Record<string, unknown>) =>
-  new ORPCError('CONFLICT', { message, data });
+/** CONFLICT with a reason the UI shows; `data` adds facts a script can act on. */
+export const conflict = (
+  reason: string,
+  params: Reason['params'] = {},
+  data: Record<string, unknown> = {},
+) => refuse('CONFLICT', reason, params, { data });
 
 export const keyset = (
   from: Table,

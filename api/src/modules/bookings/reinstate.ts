@@ -16,7 +16,7 @@ const reinstate = writes(PERMISSIONS.bookingCancel)
     const booking = await lockBooking(tx, input.id);
 
     if (booking.status !== 'cancelled') {
-      throw conflict(`A ${booking.status.replace('_', ' ')} booking can't be reinstated`);
+      throw conflict("A {{status}} booking can't be reinstated", { status: booking.status });
     }
 
     const departure = await lockDeparture(tx, booking.departureId);

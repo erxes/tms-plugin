@@ -168,13 +168,17 @@ export const withSeats = (departure: DepartureRow, seats: Seats) => {
 /** Whether new seats may be sold now: open for sale and before the cutoff. */
 export const assertOnSale = (departure: DepartureRow) => {
   if (departure.status !== 'open') {
-    throw conflict(`Departure ${departure.code} is not open for sale`, {
-      status: departure.status,
-    });
+    throw conflict(
+      'Departure {{code}} is not open for sale',
+      { code: departure.code },
+      {
+        status: departure.status,
+      },
+    );
   }
 
   if (departure.bookingCutoff && departure.bookingCutoff.getTime() <= Date.now()) {
-    throw conflict(`Bookings for ${departure.code} closed at its cutoff`);
+    throw conflict('Bookings for {{code}} closed at its cutoff', { code: departure.code });
   }
 };
 
@@ -193,9 +197,12 @@ export const assertSeats = async (
 
   if (seats > available) {
     throw conflict(
-      available > 0
-        ? `Only ${available === 1 ? '1 seat is' : `${available} seats are`} left on ${departure.code}`
-        : `Departure ${departure.code} is sold out`,
+      available === 1
+        ? 'Only 1 seat is left on {{code}}'
+        : available > 0
+          ? 'Only {{available}} seats are left on {{code}}'
+          : 'Departure {{code}} is sold out',
+      { code: departure.code, available: Math.max(available, 0) },
       { code: 'SOLD_OUT', available: Math.max(available, 0), requested: seats },
     );
   }

@@ -4,6 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { MemberLink, PanelField, Skeleton, Spinner, useOpenRecord } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { reasonsOf } from '~/lib/mutate.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { RowButton } from './Cells.tsx';
 import { ErrorText } from './Page.tsx';
@@ -43,7 +44,11 @@ export const PanelTitle = <T,>({
 }) => {
   if (query.isPending) return <Skeleton className="h-4 w-32" />;
 
-  return <span className="truncate">{query.data ? title(query.data) : query.error?.message}</span>;
+  return (
+    <span className="truncate">
+      {query.data ? title(query.data) : query.error && reasonsOf(query.error).join('; ')}
+    </span>
+  );
 };
 
 export const Loaded = <T,>({

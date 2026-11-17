@@ -6,7 +6,7 @@ import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { itineraries, priceRules, TOUR_STATUSES, tours } from '#/db/schema/catalog.ts';
 import { callsCore } from '#/orpc.ts';
-import { conflict, found, Id, Name } from '../shared.ts';
+import { conflict, found, Id, Name, say } from '../shared.ts';
 import { withTourCode } from './code.ts';
 import { createProduct, productCopy, setProductArchived } from './product.ts';
 import {
@@ -129,9 +129,9 @@ const missingToPublish = async (tx: Tx, tour: TourRow) => {
     .limit(1);
 
   return [
-    tour.description ? null : 'a description',
-    itinerary ? null : 'a published itinerary',
-    price ? null : 'an adult price',
+    tour.description ? null : say('a description'),
+    itinerary ? null : say('a published itinerary'),
+    price ? null : say('an adult price'),
   ].filter((item) => item !== null);
 };
 
@@ -142,8 +142,7 @@ const tourToSet = (member: PluginMember, id: string, status: TourRow['status']) 
     if (status === 'published') {
       const missing = await missingToPublish(tx, tour);
 
-      if (missing.length)
-        throw conflict(`To publish, the tour needs ${missing.join(', ')}`, { missing });
+      if (missing.length) throw conflict('To publish, the tour needs {{missing}}', { missing });
     }
 
     return tour;

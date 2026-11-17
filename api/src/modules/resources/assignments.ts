@@ -58,11 +58,15 @@ const assertFree = async (tx: Tx, resourceName: string, slot: Slot) => {
   );
 
   if (clash) {
-    throw conflict(`${resourceName} is already on ${clash.departureCode} at that time`, {
-      code: 'RESOURCE_CONFLICT',
-      assignmentId: clash.id,
-      departureId: clash.departureId,
-    });
+    throw conflict(
+      '{{resource}} is already on {{code}} at that time',
+      { resource: resourceName, code: clash.departureCode },
+      {
+        code: 'RESOURCE_CONFLICT',
+        assignmentId: clash.id,
+        departureId: clash.departureId,
+      },
+    );
   }
 };
 
@@ -101,7 +105,9 @@ export const moveAssignments = async (tx: Tx, departureId: string, from: Dates, 
         : shiftDays(assignment.endsAt, days, zone);
 
     if (startsAt >= endsAt) {
-      throw conflict(`${resource.name}'s time falls outside the new dates: release it first`);
+      throw conflict("{{resource}}'s time falls outside the new dates: release it first", {
+        resource: resource.name,
+      });
     }
 
     await assertFree(tx, resource.name, {
@@ -156,7 +162,7 @@ const assign = writes(PERMISSIONS.resourceManage)
     const departure = await lockDeparture(tx, input.departureId);
 
     if (departure.status === 'completed' || departure.status === 'cancelled') {
-      throw conflict(`The departure is ${departure.status}`);
+      throw conflict('The departure is {{status}}', { status: departure.status });
     }
 
     const resource = await lockResource(tx, input.resourceId);
@@ -167,7 +173,12 @@ const assign = writes(PERMISSIONS.resourceManage)
     // Checked once the departure's dates fill in a missing end.
     if (startsAt >= endsAt) throw conflict('An assignment ends after it starts');
 
-    if (resource.status !== 'active') throw conflict(`${resource.name} is ${resource.status}`);
+    if (resource.status !== 'active') {
+      throw conflict('{{resource}} is {{status}}', {
+        resource: resource.name,
+        status: resource.status,
+      });
+    }
 
     await assertFree(tx, resource.name, { resourceId: resource.id, startsAt, endsAt });
 

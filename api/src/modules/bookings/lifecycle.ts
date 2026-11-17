@@ -64,7 +64,7 @@ export const confirmBooking = async (
   const booking = await lockBooking(tx, id);
 
   if (!isOpen(booking))
-    throw conflict(`A ${booking.status.replace('_', ' ')} booking can't be confirmed`);
+    throw conflict("A {{status}} booking can't be confirmed", { status: booking.status });
 
   const departure = await lockDeparture(tx, booking.departureId);
   const people = await passengersOf(tx, booking.id);
@@ -72,7 +72,10 @@ export const confirmBooking = async (
   const live = hold && isLive(hold) ? hold : null;
 
   if (!['open', 'closed'].includes(departure.status)) {
-    throw conflict(`Departure ${departure.code} is ${departure.status.replace('_', ' ')}`);
+    throw conflict('Departure {{code}} is {{status}}', {
+      code: departure.code,
+      status: departure.status,
+    });
   }
 
   if (!fromChannel) await assertStaffCanConfirm(tx, member, booking, people);
@@ -195,7 +198,7 @@ export const cancelBooking = async (tx: Tx, member: PluginMember, id: string, re
   const booking = await lockBooking(tx, id);
 
   if (!CANCELLABLE.has(booking.status))
-    throw conflict(`A ${booking.status.replace('_', ' ')} booking can't be cancelled`);
+    throw conflict("A {{status}} booking can't be cancelled", { status: booking.status });
 
   const departure = await lockDeparture(tx, booking.departureId);
 
@@ -227,7 +230,7 @@ const changeDeparture = writes(PERMISSIONS.bookingManage)
     const booking = await lockBooking(tx, input.id);
 
     if (!CANCELLABLE.has(booking.status))
-      throw conflict(`A ${booking.status.replace('_', ' ')} booking can't move`);
+      throw conflict("A {{status}} booking can't move", { status: booking.status });
 
     if (booking.departureId === input.departureId) return booking;
 

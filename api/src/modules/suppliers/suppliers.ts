@@ -93,7 +93,7 @@ const assertNotSupplier = (orgOf: string, choice: CompanyChoice) =>
       )
       .limit(1);
 
-    if (known) throw conflict(ALREADY, { supplierId: known.id });
+    if (known) throw conflict(ALREADY, {}, { supplierId: known.id });
   });
 
 type SupplierRow = z.infer<typeof Supplier>;

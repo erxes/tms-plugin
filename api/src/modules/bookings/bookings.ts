@@ -1,7 +1,6 @@
 import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
-import { ORPCError } from '@orpc/server';
 import { type AnyColumn, and, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
@@ -21,6 +20,7 @@ import {
   Money,
   Page,
   pageOf,
+  refuse,
   searchSql,
   Short,
   sortedKeyset,
@@ -253,8 +253,8 @@ export const updateBooking = async (
 
   if (discount !== undefined && discount !== booking.price.discount) {
     if (!member.can(PERMISSIONS.priceOverride)) {
-      throw new ORPCError('FORBIDDEN', {
-        message: `You need the ${PERMISSIONS.priceOverride} permission to give a discount`,
+      throw refuse('FORBIDDEN', 'You need the {{action}} permission to give a discount', {
+        action: PERMISSIONS.priceOverride,
       });
     }
 

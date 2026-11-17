@@ -6,7 +6,7 @@ import { core } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { tours } from '#/db/schema/catalog.ts';
 import { PLUGIN } from '#/config.ts';
-import { conflict } from '../shared.ts';
+import { conflict, refuse } from '../shared.ts';
 
 export interface ProductFields {
   name: string;
@@ -29,19 +29,26 @@ const productRefused = (error: unknown): never => {
   if (takenProduct(error)?.field === 'code') throw conflict(CODE_TAKEN);
 
   if (error instanceof ORPCError && error.status < 500) {
-    throw new ORPCError('BAD_REQUEST', {
-      message:
-        error.code === 'NOT_FOUND'
-          ? 'This tour has no product in erxes'
-          : `erxes refused this tour's product: ${error.message}`,
-      cause: error,
-    });
+    throw error.code === 'NOT_FOUND'
+      ? refuse('BAD_REQUEST', 'This tour has no product in erxes', {}, { cause: error })
+      : refuse(
+          'BAD_REQUEST',
+          "erxes refused this tour's product: {{message}}",
+          { message: error.message },
+          {
+            cause: error,
+          },
+        );
   }
 
-  throw new ORPCError('SERVICE_UNAVAILABLE', {
-    message: 'erxes products could not be reached. Try again shortly.',
-    cause: error,
-  });
+  throw refuse(
+    'SERVICE_UNAVAILABLE',
+    'erxes products could not be reached. Try again shortly.',
+    {},
+    {
+      cause: error,
+    },
+  );
 };
 
 const productOf = (orgId: string) => core.forOrg(orgId).products;
@@ -65,7 +72,7 @@ const adopt = async (orgId: string, error: unknown, fields: ProductFields) => {
   const product = await productOf(orgId).get({ id: taken.id }).catch(productRefused);
 
   if (!product.plugins.includes(PLUGIN) || (await tourOfProduct(orgId, product.id))) {
-    throw conflict(CODE_TAKEN, { productId: product.id });
+    throw conflict(CODE_TAKEN, {}, { productId: product.id });
   }
 
   return productOf(orgId)

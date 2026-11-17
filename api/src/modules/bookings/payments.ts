@@ -194,7 +194,7 @@ export const invoiceFor = async (
   if (invoice.status !== 'pending') {
     await syncInvoice(member.orgId, invoice);
 
-    throw conflict('That invoice is no longer open: ask again', { status: invoice.status });
+    throw conflict('That invoice is no longer open: ask again', {}, { status: invoice.status });
   }
 
   return shownWith(saved, invoice);
@@ -255,8 +255,9 @@ const request = callsCore(PERMISSIONS.paymentManage)
       const amount = input.amount ?? due;
 
       if (amount < 1 || amount > due) {
-        throw conflict(`Up to ${Math.max(due, 0)} is left to pay, after the open invoices`, {
+        throw conflict('Up to {{due}} is left to pay, after the open invoices', {
           due: Math.max(due, 0),
+          currency: booking.currency,
         });
       }
 

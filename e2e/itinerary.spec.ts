@@ -61,3 +61,24 @@ test('a member plans two entries on one day, books a supplier and drops an entry
   await expect(page.getByText('2-р хөтөлбөр')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('a refused publish says why in Mongolian', async ({ page, tms, errors }) => {
+  const code = `E2E${unique()}`.toUpperCase();
+
+  const tour = await tms.tours.create({
+    code,
+    name: `Хөвсгөлийн аялал ${code}`,
+    durationDays: 2,
+    currency: 'MNT',
+  });
+
+  await tms.itineraries.createDraft({ tourId: tour.id });
+  await page.goto(`/tms/tours/${tour.id}`);
+  await page.getByRole('tab', { name: 'Маршрут' }).click();
+  await page.getByRole('button', { name: 'Хувилбар нийтлэх' }).click();
+
+  await expect(
+    page.getByText('Маршрут 1-ээс 2 хүртэлх өдрийг хамарна: дутуу өдөр: 1, 2'),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});

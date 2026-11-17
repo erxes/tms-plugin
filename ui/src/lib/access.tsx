@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { orpc } from '~/orpc.ts';
+import { reasonsOf } from './mutate.ts';
 
 /** A TMS action: `tms.booking.confirm`. */
 export type Action = `tms.${string}`;
@@ -63,7 +64,7 @@ export const AccessFailed = ({ error, retry }: { error: Error; retry: () => void
           <IconRefresh />
           {t('Retry')}
         </Button>
-        <p className="text-xs text-muted-foreground">{error.message}</p>
+        <p className="text-xs text-muted-foreground">{reasonsOf(error).join('; ')}</p>
       </Empty.Content>
     </Empty>
   );
