@@ -20,12 +20,12 @@ test('a member books two travellers on an open departure from the bookings page'
   await page.getByRole('textbox', { name: 'Нэр' }).last().fill('Ариун');
   await page.getByRole('button', { name: 'Захиалга үүсгэх' }).click();
 
-  await expect
-    .poll(async () => (await tms.bookings.list({ departureId: departure.id })).items)
-    .toMatchObject([{ customerName: contact, status: 'on_hold' }]);
   // The new booking opens in the panel.
   await openTab(page, 'Аялагчид');
   await expect(page.getByText('Аялагчид (2)')).toBeVisible();
+  expect((await tms.bookings.list({ departureId: departure.id })).items).toMatchObject([
+    { customerName: contact, status: 'on_hold' },
+  ]);
   await expectAccessible(page);
   expect((await tms.departures.get({ id: departure.id })).heldSeats).toBe(2);
 });

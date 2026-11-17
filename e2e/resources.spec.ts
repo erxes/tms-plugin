@@ -38,6 +38,11 @@ test('a guide on the team keeps the skills typed before the member was picked', 
   page,
   tms,
 }) => {
+  // A member is one resource at most, so free the owner from the guide an earlier run made.
+  for (const guide of (await tms.resources.list({ search: 'Oyun Owner' })).items) {
+    await tms.resources.update({ id: guide.id, userId: null, name: `Хуучин хөтөч ${unique()}` });
+  }
+
   await page.goto('/tms/resources');
   await page.getByRole('button', { name: 'Шинэ нөөц' }).first().click();
   await page.getByRole('textbox', { name: 'Ур чадвар' }).fill('Морь, Уулын аялал');
