@@ -9,6 +9,8 @@ import {
 import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
+import { customerRouter } from '#/public/customer.ts';
+import { publicRouter } from '#/public/router.ts';
 import { router } from '#/router.ts';
 import { newOrg } from '#/test/helpers.ts';
 
@@ -23,11 +25,42 @@ const member = (): PluginMember => ({
   canChange: () => true,
 });
 
-const procedures: [string, AnyProcedure][] = [];
+const PLAN = { tier: 'pro', access: 'full' } as const;
 
-await resolveContractProcedures({ router, path: [] }, ({ contract, path }) => {
-  if (isProcedure(contract)) procedures.push([path.join('.'), contract]);
-});
+/** Each API's procedures, with the context a caller of it brings, in an organisation of its own. */
+const APIS = {
+  member: { router, context: () => ({ member: member() }) },
+  website: {
+    router: publicRouter,
+    context: () => ({
+      caller: {
+        orgId: newOrg(),
+        keyId: 'walker',
+        channelId: 'walker',
+        scopes: ['catalog:read', 'bookings:read', 'bookings:write', 'bookings:confirm'] as const,
+      },
+      plan: PLAN,
+      customer: null,
+    }),
+  },
+  customer: {
+    router: customerRouter,
+    context: () => ({
+      customer: { orgId: newOrg(), customerId: 'walker', clientId: 'walker' },
+      plan: PLAN,
+    }),
+  },
+};
+
+const procedures: [string, AnyProcedure, () => object][] = [];
+
+await Promise.all(
+  Object.entries(APIS).map(async ([api, { router: walked, context }]) =>
+    resolveContractProcedures({ router: walked, path: [] }, ({ contract, path }) => {
+      if (isProcedure(contract)) procedures.push([`${api} ${path.join('.')}`, contract, context]);
+    }),
+  ),
+);
 
 type Json = Record<string, unknown>;
 
@@ -89,8 +122,8 @@ const inputOf = (procedure: AnyProcedure) => {
 };
 
 /** `answered` when the procedure answered or refused with a 4xx; otherwise what went wrong. */
-const verdict = async (procedure: AnyProcedure, input: unknown) =>
-  call(procedure, input, { context: { member: member() } }).then(
+const verdict = async (procedure: AnyProcedure, context: () => object, input: unknown) =>
+  call(procedure, input, { context: context() }).then(
     () => 'answered',
     (error: unknown) =>
       error instanceof ORPCError
@@ -101,15 +134,15 @@ const verdict = async (procedure: AnyProcedure, input: unknown) =>
   );
 
 describe('every procedure', () => {
-  for (const [path, procedure] of procedures) {
+  for (const [path, procedure, context] of procedures) {
     it(`${path} answers input about records that don't exist with a 4xx, never a 5xx`, async () => {
-      await expect(verdict(procedure, inputOf(procedure))).resolves.toBe('answered');
+      await expect(verdict(procedure, context, inputOf(procedure))).resolves.toBe('answered');
     });
 
     it(`${path} refuses missing and wrongly typed input with a 4xx`, async () => {
       const verdicts = await Promise.all(
         [{}, { id: 42, limit: 'many', from: 'yesterday' }].map(async (input) =>
-          verdict(procedure, input),
+          verdict(procedure, context, input),
         ),
       );
 
