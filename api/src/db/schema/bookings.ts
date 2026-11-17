@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   foreignKey,
   index,
@@ -44,7 +45,7 @@ export const PAYMENT_STATUSES = [
   'failed',
 ] as const;
 
-/** Booking statuses whose passengers take seats. */
+/** Booking statuses whose passengers take seats. drizzle/0014's seat trigger lists them too. */
 export const SEAT_TAKING = ['confirmed', 'in_progress', 'completed', 'no_show'] as const;
 
 /** What a booking's price was made of when it was quoted. */
@@ -85,6 +86,7 @@ export const holds = table(
   },
   (t) => [
     index('tms_holds_org_departure_idx').on(t.orgId, t.departureId, t.status),
+    check('tms_holds_seats_check', sql`${t.seats} > 0`),
     uniqueIndex('tms_holds_org_idempotency_key')
       .on(t.orgId, t.idempotencyKey)
       .where(sql`${t.idempotencyKey} is not null`),
@@ -138,6 +140,11 @@ export const bookings = table(
   },
   (t) => [
     uniqueIndex('tms_bookings_org_number_key').on(t.orgId, t.number),
+    check(
+      'tms_bookings_amounts_check',
+      sql`${t.totalAmount} >= 0 and ${t.depositAmount} >= 0 and ${t.paidAmount} >= 0 and ${t.refundedAmount} >= 0`,
+    ),
+    check('tms_bookings_refund_percent_check', sql`${t.refundPercent} between 0 and 100`),
     uniqueIndex('tms_bookings_org_idempotency_key')
       .on(t.orgId, t.idempotencyKey)
       .where(sql`${t.idempotencyKey} is not null`),
@@ -220,6 +227,10 @@ export const payments = table(
   },
   (t) => [
     uniqueIndex('tms_payments_org_invoice_key').on(t.orgId, t.invoiceId),
+    check(
+      'tms_payments_amounts_check',
+      sql`${t.amount} > 0 and ${t.paidAmount} >= 0 and ${t.refundedAmount} >= 0`,
+    ),
     index('tms_payments_org_booking_idx').on(t.orgId, t.bookingId),
     foreignKey({
       name: 'tms_payments_booking_fk',

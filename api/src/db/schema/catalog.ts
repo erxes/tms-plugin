@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   foreignKey,
   index,
@@ -190,6 +191,10 @@ export const departures = table(
   },
   (t) => [
     uniqueIndex('tms_departures_org_code_key').on(t.orgId, sql`lower(${t.code})`),
+    check(
+      'tms_departures_capacity_check',
+      sql`${t.capacity} > 0 and ${t.minParticipants} between 0 and ${t.capacity}`,
+    ),
     index('tms_departures_org_start_idx').on(t.orgId, t.startDate, t.id),
     index('tms_departures_org_tour_idx').on(t.orgId, t.tourId, t.startDate),
     unique('tms_departures_org_id_key').on(t.orgId, t.id),

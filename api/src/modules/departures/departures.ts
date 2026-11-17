@@ -168,10 +168,13 @@ const create = writes(PERMISSIONS.departureManage)
       itineraryId: Id.nullable().optional(),
       code: z.string().trim().min(1).max(60).optional(),
       capacity: z.int().min(1).max(100_000),
+      minParticipants: z.int().min(1).max(10_000).default(1),
     }),
   )
   .output(Departure)
   .handler(async ({ input, context: { tx, member } }) => {
+    checkParticipants(input.minParticipants, input.capacity);
+
     const tour = await loadTour(tx, input.tourId);
 
     if (tour.status === 'archived') throw conflict('This tour is archived');
@@ -196,7 +199,6 @@ const create = writes(PERMISSIONS.departureManage)
 
     const departure = found(saved, 'The departure was not saved');
 
-    checkParticipants(departure.minParticipants, departure.capacity);
     await publishEvent(tx, {
       orgId: member.orgId,
       type: 'tms.departure.created',
