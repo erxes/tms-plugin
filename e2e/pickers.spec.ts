@@ -1,4 +1,5 @@
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { openTab } from './records.ts';
 import { openDeparture } from './tours.ts';
 
 test('a member finds a guide by name in the picker and puts them on a departure', async ({
@@ -11,9 +12,7 @@ test('a member finds a guide by name in the picker and puts them on a departure'
 
   await tms.resources.create({ type: 'guide', name });
   await page.goto(`/tms/departures/${departure.id}`);
-  // The record's later tabs sit under "+N бусад".
-  await page.getByRole('button', { name: /бусад/ }).click();
-  await page.getByRole('menuitem', { name: 'Баг' }).click();
+  await openTab(page, 'Баг');
   await page.getByRole('button', { name: 'Томилох' }).first().click();
 
   // The picker asks the server for what was typed, so any guide can be found.

@@ -1,7 +1,8 @@
 import type { Client } from '@tms/api';
 import { unique } from './fixtures.ts';
 
-const inDays = (days: number) => {
+/** The day `days` from today, as YYYY-MM-DD. */
+export const inDays = (days: number) => {
   const date = new Date();
 
   date.setUTCDate(date.getUTCDate() + days);

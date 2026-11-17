@@ -1,4 +1,5 @@
 import { expect, expectAccessible, expectRefused, test, unique } from './fixtures.ts';
+import { act } from './records.ts';
 import { openDeparture } from './tours.ts';
 
 const travellers = (count: number) =>
@@ -22,8 +23,7 @@ test('a member confirms a booking from its page and the departure counts its sea
   await expect(page.getByText(booking.number).first()).toBeVisible();
   await expectAccessible(page);
 
-  await page.getByRole('button', { name: 'Бусад үйлдэл' }).first().click();
-  await page.getByRole('menuitem', { name: 'Батлах' }).click();
+  await act(page, 'Батлах');
   await expect(page.getByText('Баталгаажсан').first()).toBeVisible();
 
   await expect
@@ -53,8 +53,7 @@ test('a booking past the seats left is refused, and the departure keeps its seat
   });
 
   await page.goto(`/tms/bookings/${late.id}`);
-  await page.getByRole('button', { name: 'Бусад үйлдэл' }).first().click();
-  await page.getByRole('menuitem', { name: 'Батлах' }).click();
+  await act(page, 'Батлах');
 
   // The refusal shows in Mongolian, and the booking stays unconfirmed.
   await expect(page.getByText(`${departure.code} хуваарийн суудал дууссан`)).toBeVisible();

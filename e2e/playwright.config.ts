@@ -19,6 +19,8 @@ export default defineConfig<StackOptions>({
   forbidOnly: Boolean(CI),
   workers: CI ? 4 : 2,
   reporter: CI ? [['github'], ['list']] : 'list',
+  // A worker's first page loads web and every plugin's remote before it shows anything.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: E2E_BASE_URL ?? 'http://localhost:8080',
     // The plugin as this host reaches it (the stack publishes TMS_PORT).
