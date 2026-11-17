@@ -620,5 +620,9 @@
   "Your trip has new dates.": "Таны аялал шинэ огноотой боллоо.",
   "Your trip starts soon.": "Таны аялал удахгүй эхэлнэ.",
   "YYYY/MM/DD": "ЖЖЖЖ/СС/ӨӨ",
-  "Show more": "Цааш үзэх"
+  "Show more": "Цааш үзэх",
+  "Add entry": "Хөтөлбөр нэмэх",
+  "Entry {{n}}": "{{n}}-р хөтөлбөр",
+  "Remove entry {{n}} of day {{day}}": "{{day}}-р өдрийн {{n}}-р хөтөлбөрийг хасах",
+  "No plan for this day": "Энэ өдөр хөтөлбөргүй"
 }

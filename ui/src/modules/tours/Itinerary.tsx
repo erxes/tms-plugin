@@ -13,12 +13,20 @@ import { dateTime } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { withSaved } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
-import { DayFields, dayOf } from './ItineraryDays.tsx';
+import { DayEntries, entriesOf, entryOf, newEntry } from './ItineraryDays.tsx';
 
 type Version = Outputs['itineraries']['get'];
 
-/** All days of one version; a draft saves, a published version only shows. */
-const VersionDays = ({ version, tour }: { version: Version; tour: Tour }) => {
+/** Every day of one version, each with its entries; a draft saves, a published version only shows. */
+const VersionDays = ({
+  version,
+  tour,
+  onCancel,
+}: {
+  version: Version;
+  tour: Tour;
+  onCancel: () => void;
+}) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const editable = version.status === 'draft' && can('tms.tour.manage');
@@ -37,8 +45,10 @@ const VersionDays = ({ version, tour }: { version: Version; tour: Tour }) => {
     saved.map((query) => query.data),
   );
 
+  const [entries, setEntries] = useState(() => entriesOf(version.days, tour.durationDays));
+
   const numbers = Array.from(
-    { length: Math.max(tour.durationDays, version.days.length) },
+    { length: Math.max(tour.durationDays, ...entries.map((entry) => entry.dayNumber)) },
     (_, i) => i + 1,
   );
 
@@ -48,9 +58,12 @@ const VersionDays = ({ version, tour }: { version: Version; tour: Tour }) => {
         save.mutate({
           id: version.id,
           notes: text(form, 'notes'),
-          days: numbers.map((dayNumber) => dayOf(form, dayNumber)),
+          days: entries
+            .toSorted((a, b) => a.dayNumber - b.dayNumber)
+            .map((entry) => entryOf(form, entry)),
         })
       }
+      onCancel={onCancel}
       error={save.error}
       pending={save.isPending || !editable}
       submit={t('Save days')}
@@ -64,12 +77,14 @@ const VersionDays = ({ version, tour }: { version: Version; tour: Tour }) => {
         disabled={!editable}
       />
       {numbers.map((dayNumber) => (
-        <DayFields
+        <DayEntries
           key={dayNumber}
           dayNumber={dayNumber}
-          day={version.days.find((day) => day.dayNumber === dayNumber)}
+          entries={entries.filter((entry) => entry.dayNumber === dayNumber)}
           disabled={!editable}
           suppliers={choices}
+          onAdd={() => setEntries([...entries, newEntry(dayNumber)])}
+          onRemove={(key) => setEntries(entries.filter((entry) => entry.key !== key))}
         />
       ))}
     </SaveForm>
@@ -109,6 +124,8 @@ const VersionView = ({ id, tour }: { id: string; tour: Tour }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const version = useQuery(orpc.itineraries.get.queryOptions({ input: { id } }));
+  // Cancel starts the days over, dropping entries added or removed since the last save.
+  const [round, setRound] = useState(0);
 
   if (!version.data) return <ErrorText error={version.error} />;
 
@@ -118,9 +135,10 @@ const VersionView = ({ id, tour }: { id: string; tour: Tour }) => {
       actions={can('tms.tour.manage') && <VersionActions version={version.data} />}
     >
       <VersionDays
-        key={`${version.data.id}-${version.data.updatedAt.valueOf()}`}
+        key={`${version.data.id}-${version.data.updatedAt.valueOf()}-${round}`}
         version={version.data}
         tour={tour}
+        onCancel={() => setRound(round + 1)}
       />
     </Section>
   );
