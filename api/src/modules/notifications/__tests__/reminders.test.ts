@@ -70,11 +70,13 @@ describe('reminders', () => {
     expect(told(org, 'tms.booking.balance_due')[0]?.body).toContain('left to pay');
   });
 
-  it('sends nothing before nine in the morning, local time, and nothing for a cancelled booking', async () => {
+  it('sends only between 9:00 and 20:00 local time, and nothing for a cancelled booking', async () => {
     const org = newOrg();
     const { manager, booking } = await confirmedBooking(org, 10);
 
     at(6);
+    await remind(org);
+    at(21);
     await remind(org);
 
     expect(told(org, 'tms.booking.balance_due')).toEqual([]);

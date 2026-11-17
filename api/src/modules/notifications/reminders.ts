@@ -19,7 +19,7 @@ interface Due {
   startDate: string;
 }
 
-const SEND_FROM_HOUR = 9;
+const SEND_HOURS = { from: 9, until: 20 };
 
 const departuresBetween = (tx: Tx, from: string, to: string) =>
   tx
@@ -71,7 +71,9 @@ export const sendReminders = (orgId: string) =>
   withOrg(orgId, async (tx) => {
     const zone = await timezoneOf(tx);
 
-    if (hourIn(zone) < SEND_FROM_HOUR) return 0;
+    const hour = hourIn(zone);
+
+    if (hour < SEND_HOURS.from || hour >= SEND_HOURS.until) return 0;
 
     const rules = await savedRules(tx);
     const today = dayIn(zone);

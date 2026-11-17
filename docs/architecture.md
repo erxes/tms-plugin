@@ -235,11 +235,11 @@ hears when a departure gets new dates. Each of these rows also says whether the
 traveller is told and how: always their inbox, and email or SMS if picked. The
 same job sends them through core's customer notifications, keyed per event.
 
-Reminders run from an hourly `remind` job and go out from 9:00 in the
-organisation's time zone. Each row sets how many days before the departure it
-fires: a confirmed booking that still owes money (the seller and the traveller),
-a departure about to start (its guides and drivers, and its confirmed
-travellers), and an open departure below its minimum (managers). Each fires once
+Reminders run from an hourly `remind` job and go out between 9:00 and 20:00 in
+the organisation's time zone. Each row sets how many days before the departure
+it fires: a confirmed booking that still owes money (the seller and the
+traveller), a departure about to start (its guides and drivers, and its
+confirmed travellers), and a departure below its minimum (managers). Each fires once
 per booking or departure, kept in `tms_reminders_sent`, and again only if its
 dates change.
 
