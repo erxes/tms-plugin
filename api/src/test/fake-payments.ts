@@ -65,6 +65,7 @@ export const paymentsOf = (orgId: string) => {
       const invoice: Invoice = {
         id: randomUUID(),
         gatewayId: 'gateway',
+        method: 'gateway',
         source: 'tms',
         referenceType: input.referenceType,
         referenceId: input.referenceId,

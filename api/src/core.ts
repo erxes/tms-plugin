@@ -2,6 +2,7 @@ import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
 import { config, PLUGIN } from '#/config.ts';
 import { NOTIFICATION_KINDS } from '#/modules/notifications/notices.ts';
+import { RELATIONS } from '#/relations.ts';
 import { TIMELINE_MANIFEST } from '#/timelines.ts';
 
 /**
@@ -114,6 +115,8 @@ export const manifest = {
     { name: CLOSE_INVOICES_JOB, retry: { attempts: 25, delay: 30, maxDelay: 3600 } },
     { name: NOTIFY_JOB, retry: { attempts: 10, delay: 30, maxDelay: 3600 } },
   ],
+  // Bookings and trips in core's customer filter (`relations.ts`).
+  relations: RELATIONS,
   ...TIMELINE_MANIFEST,
   notificationKinds: NOTIFICATION_KINDS,
   permissions: [
