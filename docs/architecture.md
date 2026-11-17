@@ -215,6 +215,20 @@ A supplier's contract, payment terms and service rates show and change only
 with `tms.supplier.contract`; a resource's day rate only with
 `tms.cost.view`.
 
+## Notifications
+
+Settings › Notifications lists what the team can hear about: new, confirmed,
+cancelled, paid and moved bookings; departures almost full, sold out,
+rescheduled or cancelled; tasks given, people put on a departure, costs to
+approve. Each is on or off and goes to picked members, roles and, where it
+fits, the person responsible (who made the booking, the departure's guides
+and drivers, the assignee). A notice not saved there keeps its default.
+
+The event queues a `notify` job in the same transaction. The job reads the
+rule, finds active members through core and sends core's notification, keyed
+so a retry sends once. A failed send retries the job and never undoes the
+change. Core's own settings let each member also get them by email.
+
 ## Out of scope
 
 TMS doesn't use the PMS or sales plugins. Accommodation is a supplier

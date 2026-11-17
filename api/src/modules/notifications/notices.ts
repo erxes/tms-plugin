@@ -1,0 +1,186 @@
+import { RoleKey } from '@erxes/core-contract';
+import { z } from 'zod';
+import type { EventType } from '#/timelines.ts';
+import { Id } from '../shared.ts';
+
+type Responsible = 'booker' | 'crew' | 'assignee' | 'assigned';
+
+interface Notice {
+  label: string;
+  triggers: readonly EventType[];
+  when?: (payload: Record<string, unknown>) => boolean;
+  responsible?: Responsible;
+  on: boolean;
+  roles: readonly string[];
+  toResponsible: boolean;
+}
+
+const MANAGERS = ['owner', 'admin'] as const;
+
+const SEATS_TAKEN = [
+  'tms.booking.confirmed',
+  'tms.booking.moved',
+  'tms.booking.passenger_added',
+  'tms.departure.capacity_changed',
+] as const;
+
+const KEYS = [
+  'tms.booking.created',
+  'tms.booking.confirmed',
+  'tms.booking.cancelled',
+  'tms.booking.paid',
+  'tms.booking.moved',
+  'tms.departure.almost_full',
+  'tms.departure.sold_out',
+  'tms.departure.rescheduled',
+  'tms.departure.cancelled',
+  'tms.task.assigned',
+  'tms.resource.assigned',
+  'tms.cost.actual_recorded',
+] as const;
+
+export type NoticeKey = (typeof KEYS)[number];
+
+const NOTICES: Record<NoticeKey, Notice> = {
+  'tms.booking.created': {
+    label: 'New booking',
+    triggers: ['tms.booking.created'],
+    responsible: 'booker',
+    on: true,
+    roles: MANAGERS,
+    toResponsible: true,
+  },
+  'tms.booking.confirmed': {
+    label: 'Booking confirmed',
+    triggers: ['tms.booking.confirmed'],
+    responsible: 'booker',
+    on: false,
+    roles: [],
+    toResponsible: true,
+  },
+  'tms.booking.cancelled': {
+    label: 'Booking cancelled',
+    triggers: ['tms.booking.cancelled'],
+    responsible: 'booker',
+    on: true,
+    roles: MANAGERS,
+    toResponsible: true,
+  },
+  'tms.booking.paid': {
+    label: 'Booking paid in full',
+    triggers: ['tms.booking.paid'],
+    responsible: 'booker',
+    on: true,
+    roles: [],
+    toResponsible: true,
+  },
+  'tms.booking.moved': {
+    label: 'Booking moved to another departure',
+    triggers: ['tms.booking.moved'],
+    responsible: 'booker',
+    on: true,
+    roles: [],
+    toResponsible: true,
+  },
+  'tms.departure.almost_full': {
+    label: 'Departure almost full',
+    triggers: SEATS_TAKEN,
+    on: true,
+    roles: MANAGERS,
+    toResponsible: false,
+  },
+  'tms.departure.sold_out': {
+    label: 'Departure sold out',
+    triggers: SEATS_TAKEN,
+    on: true,
+    roles: MANAGERS,
+    toResponsible: false,
+  },
+  'tms.departure.rescheduled': {
+    label: 'Departure rescheduled',
+    triggers: ['tms.departure.updated'],
+    when: (payload) => payload.rescheduled === true,
+    responsible: 'crew',
+    on: true,
+    roles: [],
+    toResponsible: true,
+  },
+  'tms.departure.cancelled': {
+    label: 'Departure cancelled',
+    triggers: ['tms.departure.cancelled'],
+    responsible: 'crew',
+    on: true,
+    roles: MANAGERS,
+    toResponsible: true,
+  },
+  'tms.task.assigned': {
+    label: 'Task assigned',
+    triggers: ['tms.task.assigned'],
+    responsible: 'assignee',
+    on: true,
+    roles: [],
+    toResponsible: true,
+  },
+  'tms.resource.assigned': {
+    label: 'Put on a departure',
+    triggers: ['tms.resource.assigned'],
+    responsible: 'assigned',
+    on: true,
+    roles: [],
+    toResponsible: true,
+  },
+  'tms.cost.actual_recorded': {
+    label: 'Cost to approve',
+    triggers: ['tms.cost.actual_recorded'],
+    on: true,
+    roles: MANAGERS,
+    toResponsible: false,
+  },
+};
+
+export const NoticeRule = z.object({
+  notice: z.enum(KEYS),
+  on: z.boolean(),
+  userIds: z.array(Id).max(100),
+  roles: z.array(RoleKey).max(20),
+  responsible: z.boolean(),
+});
+
+export type NoticeRule = z.infer<typeof NoticeRule>;
+
+export const NoticeRules = z
+  .array(NoticeRule)
+  .max(KEYS.length)
+  .refine((rules) => new Set(rules.map((rule) => rule.notice)).size === rules.length, 'each once');
+
+const defaultOf = (notice: NoticeKey): NoticeRule => {
+  const { on, roles, toResponsible } = NOTICES[notice];
+
+  return { notice, on, userIds: [], roles: [...roles], responsible: toResponsible };
+};
+
+export const rulesOf = (saved: unknown): NoticeRule[] => {
+  const rows = z.array(z.unknown()).safeParse(saved);
+  const parsed = rows.success ? rows.data : [];
+
+  const known = new Map(
+    parsed.flatMap((row) => {
+      const rule = NoticeRule.safeParse(row);
+
+      return rule.success ? [[rule.data.notice, rule.data] as const] : [];
+    }),
+  );
+
+  return KEYS.map((key) => known.get(key) ?? defaultOf(key));
+};
+
+export const responsibleOf = (key: NoticeKey) => NOTICES[key].responsible;
+
+export const noticesFor = (type: string, payload: Record<string, unknown>) =>
+  KEYS.filter(
+    (key) =>
+      NOTICES[key].triggers.some((trigger) => trigger === type) &&
+      (NOTICES[key].when?.(payload) ?? true),
+  );
+
+export const NOTIFICATION_KINDS = KEYS.map((kind) => ({ kind, label: NOTICES[kind].label }));

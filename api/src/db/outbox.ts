@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { sql } from 'drizzle-orm';
 import { PLUGIN } from '#/config.ts';
 import { type EventType, type PayloadOf, type Timeline, TIMELINES } from '#/timelines.ts';
+import { queueNotices } from '#/modules/notifications/queue.ts';
 import type { Tx } from './client.ts';
 
 // Core's functions for plugins on its database. They run in the plugin's own
@@ -12,7 +13,7 @@ export const CHANNEL_ACTOR = 'channel:';
 
 export const CUSTOMER_ACTOR = 'customer:';
 
-const userOf = (actor: string | null | undefined) =>
+export const staffUserOf = (actor: string | null | undefined) =>
   actor && !actor.startsWith(CHANNEL_ACTOR) && !actor.startsWith(CUSTOMER_ACTOR) ? actor : null;
 
 interface EventBase {
@@ -67,11 +68,12 @@ export const publishEvent = async <Type extends EventType>(tx: Tx, event: TmsEve
       p_summary => ${event.summary},
       p_link => ${`/${PLUGIN}/${TIMELINES[event.entityType].path}/${event.entityId}`},
       p_dedupe_key => ${event.dedupeKey ?? null},
-      p_actor_user_id => ${userOf(event.actorUserId)},
+      p_actor_user_id => ${staffUserOf(event.actorUserId)},
       p_entity_type => ${`${PLUGIN}.${event.entityType}`},
       p_entity_id => ${event.entityId}
     )
   `);
+  await queueNotices(tx, event);
 };
 
 export interface AuditEntry {
@@ -92,7 +94,7 @@ export const recordAudit = async (tx: Tx, entry: AuditEntry) => {
       p_org_id => ${entry.orgId},
       p_source => ${PLUGIN},
       p_action => ${entry.action},
-      p_actor_user_id => ${userOf(entry.userId)},
+      p_actor_user_id => ${staffUserOf(entry.userId)},
       p_target_type => ${entry.targetType},
       p_target_id => ${entry.targetId},
       p_target_label => ${entry.targetLabel ?? null},

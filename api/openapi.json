@@ -17424,7 +17424,63 @@
                     "timezone": {
                       "type": "string"
                     },
-                    "defaultCancellationPolicy": {}
+                    "defaultCancellationPolicy": {},
+                    "notifications": {
+                      "type": "array",
+                      "maxItems": 12,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "notice": {
+                            "enum": [
+                              "tms.booking.created",
+                              "tms.booking.confirmed",
+                              "tms.booking.cancelled",
+                              "tms.booking.paid",
+                              "tms.booking.moved",
+                              "tms.departure.almost_full",
+                              "tms.departure.sold_out",
+                              "tms.departure.rescheduled",
+                              "tms.departure.cancelled",
+                              "tms.task.assigned",
+                              "tms.resource.assigned",
+                              "tms.cost.actual_recorded"
+                            ],
+                            "type": "string"
+                          },
+                          "on": {
+                            "type": "boolean"
+                          },
+                          "userIds": {
+                            "type": "array",
+                            "maxItems": 100,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            }
+                          },
+                          "roles": {
+                            "type": "array",
+                            "maxItems": 20,
+                            "items": {
+                              "type": "string",
+                              "pattern": "^(owner|admin|member|r_[A-Za-z0-9]{6,40})$"
+                            }
+                          },
+                          "responsible": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "notice",
+                          "on",
+                          "userIds",
+                          "roles",
+                          "responsible"
+                        ]
+                      }
+                    }
                   },
                   "required": [
                     "bookingPrefix",
@@ -17438,7 +17494,8 @@
                     "bookingCancelReasons",
                     "departureCancelReasons",
                     "defaultCurrency",
-                    "timezone"
+                    "timezone",
+                    "notifications"
                   ]
                 }
               }
@@ -17571,6 +17628,62 @@
                         "refundPercent"
                       ]
                     }
+                  },
+                  "notifications": {
+                    "type": "array",
+                    "maxItems": 12,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "notice": {
+                          "enum": [
+                            "tms.booking.created",
+                            "tms.booking.confirmed",
+                            "tms.booking.cancelled",
+                            "tms.booking.paid",
+                            "tms.booking.moved",
+                            "tms.departure.almost_full",
+                            "tms.departure.sold_out",
+                            "tms.departure.rescheduled",
+                            "tms.departure.cancelled",
+                            "tms.task.assigned",
+                            "tms.resource.assigned",
+                            "tms.cost.actual_recorded"
+                          ],
+                          "type": "string"
+                        },
+                        "on": {
+                          "type": "boolean"
+                        },
+                        "userIds": {
+                          "type": "array",
+                          "maxItems": 100,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "roles": {
+                          "type": "array",
+                          "maxItems": 20,
+                          "items": {
+                            "type": "string",
+                            "pattern": "^(owner|admin|member|r_[A-Za-z0-9]{6,40})$"
+                          }
+                        },
+                        "responsible": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "notice",
+                        "on",
+                        "userIds",
+                        "roles",
+                        "responsible"
+                      ]
+                    }
                   }
                 }
               }
@@ -17663,7 +17776,63 @@
                     "timezone": {
                       "type": "string"
                     },
-                    "defaultCancellationPolicy": {}
+                    "defaultCancellationPolicy": {},
+                    "notifications": {
+                      "type": "array",
+                      "maxItems": 12,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "notice": {
+                            "enum": [
+                              "tms.booking.created",
+                              "tms.booking.confirmed",
+                              "tms.booking.cancelled",
+                              "tms.booking.paid",
+                              "tms.booking.moved",
+                              "tms.departure.almost_full",
+                              "tms.departure.sold_out",
+                              "tms.departure.rescheduled",
+                              "tms.departure.cancelled",
+                              "tms.task.assigned",
+                              "tms.resource.assigned",
+                              "tms.cost.actual_recorded"
+                            ],
+                            "type": "string"
+                          },
+                          "on": {
+                            "type": "boolean"
+                          },
+                          "userIds": {
+                            "type": "array",
+                            "maxItems": 100,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            }
+                          },
+                          "roles": {
+                            "type": "array",
+                            "maxItems": 20,
+                            "items": {
+                              "type": "string",
+                              "pattern": "^(owner|admin|member|r_[A-Za-z0-9]{6,40})$"
+                            }
+                          },
+                          "responsible": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "notice",
+                          "on",
+                          "userIds",
+                          "roles",
+                          "responsible"
+                        ]
+                      }
+                    }
                   },
                   "required": [
                     "bookingPrefix",
@@ -17677,7 +17846,8 @@
                     "bookingCancelReasons",
                     "departureCancelReasons",
                     "defaultCurrency",
-                    "timezone"
+                    "timezone",
+                    "notifications"
                   ]
                 }
               }

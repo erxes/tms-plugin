@@ -83,8 +83,8 @@ export const deliver = (
   );
 };
 
-/** Delivers each job the plugin queued for the organisation once, as core would; their answers. */
-export const runQueuedJobs = async (orgId: string) => {
+/** Delivers each job the plugin queued for the organisation once, as core would (`again`: every one again, as a retry); their answers. */
+export const runQueuedJobs = async (orgId: string, again = false) => {
   const { rows } = await db.execute<{
     id: number;
     org_id: string;
@@ -95,7 +95,7 @@ export const runQueuedJobs = async (orgId: string) => {
   const answers: { name: string; payload: Record<string, unknown>; status: number }[] = [];
 
   await inOrder(
-    rows.filter((row) => row.org_id === orgId && !delivered.has(row.id)),
+    rows.filter((row) => row.org_id === orgId && (again || !delivered.has(row.id))),
     async ({ id, name, payload }) => {
       delivered.add(id);
 

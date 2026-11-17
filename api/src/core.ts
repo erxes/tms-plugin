@@ -1,6 +1,7 @@
 import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
 import { config, PLUGIN } from '#/config.ts';
+import { NOTIFICATION_KINDS } from '#/modules/notifications/notices.ts';
 import { TIMELINE_MANIFEST } from '#/timelines.ts';
 
 /**
@@ -18,6 +19,8 @@ export const LINK_JOB = 'core.link';
 
 /** Cancels a cancelled booking's open invoices in core, so nobody pays them. */
 export const CLOSE_INVOICES_JOB = 'booking.close-invoices';
+
+export const NOTIFY_JOB = 'notify';
 
 /** The actions members can be granted in core's roles. */
 export const PERMISSIONS = {
@@ -91,10 +94,12 @@ export const manifest = {
   scopes: [
     'customers:read',
     'customers:write',
+    'notifications:write',
     'payments:read',
     'payments:write',
     'products:read',
     'products:write',
+    'users:read',
   ],
   subscriptions: [
     'core.payment.*',
@@ -107,8 +112,10 @@ export const manifest = {
   jobs: [
     { name: LINK_JOB, cron: '17 * * * *', onInstall: true },
     { name: CLOSE_INVOICES_JOB, retry: { attempts: 25, delay: 30, maxDelay: 3600 } },
+    { name: NOTIFY_JOB, retry: { attempts: 10, delay: 30, maxDelay: 3600 } },
   ],
   ...TIMELINE_MANIFEST,
+  notificationKinds: NOTIFICATION_KINDS,
   permissions: [
     permission(PERMISSIONS.view, 'View tours, itineraries and departures'),
     permission(PERMISSIONS.tourManage, 'Create and change tours and itineraries'),
