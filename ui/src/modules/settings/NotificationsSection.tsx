@@ -69,6 +69,7 @@ const Recipients = ({
             type="button"
             variant="outline"
             size="sm"
+            title={summary}
             className="max-w-full justify-start sm:w-48"
           />
         }
