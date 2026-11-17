@@ -21,7 +21,7 @@ export const ReminderDays = ({
   if (rule.days === null) return null;
 
   return (
-    <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+    <div className="mt-1 flex items-center gap-2 whitespace-nowrap text-xs text-muted-foreground">
       <Input
         id={id}
         type="number"
@@ -39,7 +39,7 @@ export const ReminderDays = ({
         }}
         onBlur={() => setDraft(null)}
       />
-      <label htmlFor={id}>{t('days before the departure')}</label>
+      <label htmlFor={id}>{t('days before')}</label>
     </div>
   );
 };

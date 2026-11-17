@@ -76,7 +76,7 @@ export const TravellerPicker = ({
             type="button"
             variant="outline"
             size="sm"
-            className="max-w-full justify-start sm:w-52"
+            className="max-w-full justify-start sm:w-44"
           />
         }
       >

@@ -69,7 +69,7 @@ const Recipients = ({
             type="button"
             variant="outline"
             size="sm"
-            className="max-w-full justify-start sm:w-60"
+            className="max-w-full justify-start sm:w-48"
           />
         }
       >
@@ -167,7 +167,7 @@ const Row = ({
         {meta.traveller ? (
           <TravellerPicker rule={rule} disabled={disabled} onChange={onChange} />
         ) : (
-          <div className="hidden sm:block sm:w-52" />
+          <div className="hidden sm:block sm:w-44" />
         )}
       </div>
     </li>
