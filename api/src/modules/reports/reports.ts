@@ -100,8 +100,8 @@ export const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
         ne(departures.status, 'cancelled'),
       ),
     )
-    .orderBy(asc(departures.startDate), asc(departures.id))
-    .limit(1000);
+    // Every departure in the range: the totals and the CSV export add them all up.
+    .orderBy(asc(departures.startDate), asc(departures.id));
 
   const seats = await seatCounts(
     tx,
