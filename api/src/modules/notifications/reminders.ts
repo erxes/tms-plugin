@@ -4,7 +4,8 @@ import { NOTIFY_JOB } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { departures } from '#/db/schema/catalog.ts';
-import { addDays, dayIn } from '#/lib/days.ts';
+import { remindersSent } from '#/db/schema/notifications.ts';
+import { addDays, dayIn, hourIn } from '#/lib/days.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { seatCounts } from '../departures/capacity.ts';
 import { timezoneOf } from '../settings/settings.ts';
@@ -17,6 +18,8 @@ interface Due {
   departureId: string;
   startDate: string;
 }
+
+const SEND_FROM_HOUR = 9;
 
 const departuresBetween = (tx: Tx, from: string, to: string) =>
   tx
@@ -66,8 +69,12 @@ const FINDERS: Record<ReminderKey, (tx: Tx, from: string, to: string) => Promise
 
 export const sendReminders = (orgId: string) =>
   withOrg(orgId, async (tx) => {
+    const zone = await timezoneOf(tx);
+
+    if (hourIn(zone) < SEND_FROM_HOUR) return 0;
+
     const rules = await savedRules(tx);
-    const today = dayIn(await timezoneOf(tx));
+    const today = dayIn(zone);
     let queued = 0;
 
     await inOrder(REMINDERS, async (notice) => {
@@ -78,7 +85,15 @@ export const sendReminders = (orgId: string) =>
       const due = await FINDERS[notice](tx, today, addDays(today, rule.days));
 
       await inOrder(due, async ({ entityId, departureId, startDate }) => {
-        const key = `${notice}:${entityId}:${startDate}:${rule.days}`;
+        const [fresh] = await tx
+          .insert(remindersSent)
+          .values({ orgId, notice, recordId: entityId, startDate })
+          .onConflictDoNothing()
+          .returning({ id: remindersSent.id });
+
+        if (!fresh) return;
+
+        const key = `${notice}:${entityId}:${startDate}`;
 
         await enqueueJob(tx, {
           orgId,

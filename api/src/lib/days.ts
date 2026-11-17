@@ -18,6 +18,8 @@ export const TimeZone = z
 const zoned = (instant: Date, zone: string) =>
   Temporal.Instant.fromEpochMilliseconds(instant.getTime()).toZonedDateTimeISO(zone);
 
+export const hourIn = (zone: string, instant: Date = new Date()) => zoned(instant, zone).hour;
+
 export const dayIn = (zone: string, instant: Date = new Date()) =>
   zoned(instant, zone).toPlainDate().toString();
 

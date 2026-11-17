@@ -1,5 +1,5 @@
 import { Input } from 'erxes-ui';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NoticeRule } from './values.ts';
 
@@ -16,6 +16,7 @@ export const ReminderDays = ({
 }) => {
   const { t } = useTranslation('tms');
   const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
 
   if (rule.days === null) return null;
 
@@ -26,14 +27,17 @@ export const ReminderDays = ({
         type="number"
         min={1}
         max={MAX_DAYS}
-        value={rule.days}
+        value={draft ?? rule.days}
         disabled={disabled}
         className="h-7 w-16"
         onChange={(event) => {
           const days = Math.trunc(Number(event.target.value));
 
+          setDraft(event.target.value);
+
           if (days >= 1 && days <= MAX_DAYS) onChange({ ...rule, days });
         }}
+        onBlur={() => setDraft(null)}
       />
       <label htmlFor={id}>{t('days before the departure')}</label>
     </div>

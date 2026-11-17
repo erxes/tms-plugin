@@ -1,15 +1,28 @@
-import { describe, expect, it } from 'vite-plus/test';
-import { REMIND_JOB } from '#/core.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { NOTIFY_JOB, REMIND_JOB } from '#/core.ts';
 import { runCronJob, runQueuedJobs, serveApi } from '#/test/core-http.ts';
 import { addCustomer } from '#/test/fake-core.ts';
 import { addMember, sentNotifications, sentToCustomers } from '#/test/fake-team.ts';
-import { clientAs, newOrg, openDeparture, people } from '#/test/helpers.ts';
+import { clientAs, daysFromNow, newOrg, openDeparture, people } from '#/test/helpers.ts';
 
 serveApi();
 
+const at = (hour: number) =>
+  vi.setSystemTime(new Date(`${daysFromNow(0)}T${String(hour).padStart(2, '0')}:00:00Z`));
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  at(12);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const remind = async (org: string) => {
   await runCronJob(org, REMIND_JOB);
-  await runQueuedJobs(org);
+
+  return (await runQueuedJobs(org)).filter((job) => job.name === NOTIFY_JOB);
 };
 
 const sent = (org: string, kind: string) =>
@@ -43,8 +56,8 @@ describe('reminders', () => {
     const { customer, booking, sales } = await confirmedBooking(org, 10);
 
     await remind(org);
-    await remind(org);
 
+    expect(await remind(org)).toEqual([]);
     expect(sent(org, 'tms.booking.balance_due')).toEqual([
       expect.objectContaining({ userIds: [sales], title: `Balance due on ${booking.number}` }),
     ]);
@@ -55,6 +68,40 @@ describe('reminders', () => {
       }),
     ]);
     expect(told(org, 'tms.booking.balance_due')[0]?.body).toContain('left to pay');
+  });
+
+  it('sends nothing before nine in the morning, local time, and nothing for a cancelled booking', async () => {
+    const org = newOrg();
+    const { manager, booking } = await confirmedBooking(org, 10);
+
+    at(6);
+    await remind(org);
+
+    expect(told(org, 'tms.booking.balance_due')).toEqual([]);
+
+    await manager.bookings.cancel({ id: booking.id, reason: 'Changed plans' });
+    at(10);
+    await remind(org);
+
+    expect(told(org, 'tms.booking.balance_due')).toEqual([]);
+  });
+
+  it('does not send again when the day count changes', async () => {
+    const org = newOrg();
+    const { manager } = await confirmedBooking(org, 10);
+
+    await remind(org);
+
+    const { notifications } = await manager.settings.get();
+
+    await manager.settings.update({
+      notifications: notifications.map((rule) =>
+        rule.notice === 'tms.booking.balance_due' ? { ...rule, days: 12 } : rule,
+      ),
+    });
+    await remind(org);
+
+    expect(told(org, 'tms.booking.balance_due')).toHaveLength(1);
   });
 
   it('waits until the trip is within the chosen number of days', async () => {
