@@ -14,6 +14,7 @@ interface Notice {
   roles: readonly string[];
   toResponsible: boolean;
   traveller?: true;
+  days?: number;
 }
 
 const MANAGERS = ['owner', 'admin'] as const;
@@ -38,9 +39,20 @@ const KEYS = [
   'tms.task.assigned',
   'tms.resource.assigned',
   'tms.cost.actual_recorded',
+  'tms.booking.balance_due',
+  'tms.departure.starting_soon',
+  'tms.departure.below_minimum',
 ] as const;
 
 export type NoticeKey = (typeof KEYS)[number];
+
+export const REMINDERS = [
+  'tms.booking.balance_due',
+  'tms.departure.starting_soon',
+  'tms.departure.below_minimum',
+] as const satisfies readonly NoticeKey[];
+
+export type ReminderKey = (typeof REMINDERS)[number];
 
 const NOTICES: Record<NoticeKey, Notice> = {
   'tms.booking.created': {
@@ -142,6 +154,34 @@ const NOTICES: Record<NoticeKey, Notice> = {
     roles: MANAGERS,
     toResponsible: false,
   },
+  'tms.booking.balance_due': {
+    label: 'Balance due',
+    triggers: [],
+    responsible: 'booker',
+    on: true,
+    roles: [],
+    toResponsible: true,
+    traveller: true,
+    days: 14,
+  },
+  'tms.departure.starting_soon': {
+    label: 'Departure starting soon',
+    triggers: [],
+    responsible: 'crew',
+    on: true,
+    roles: [],
+    toResponsible: true,
+    traveller: true,
+    days: 3,
+  },
+  'tms.departure.below_minimum': {
+    label: 'Below minimum travellers',
+    triggers: [],
+    on: true,
+    roles: MANAGERS,
+    toResponsible: false,
+    days: 7,
+  },
 };
 
 export const NoticeRule = z.object({
@@ -155,6 +195,7 @@ export const NoticeRule = z.object({
     .array(CustomerNotificationChannel)
     .max(2)
     .refine((channels) => new Set(channels).size === channels.length, 'each once'),
+  days: z.int().min(1).max(90).nullable(),
 });
 
 export type NoticeRule = z.infer<typeof NoticeRule>;
@@ -172,6 +213,11 @@ export const NoticeRules = z
           tellsTravellers(rule.notice) || (!rule.travellerOn && !rule.travellerChannels.length),
       ),
     'travellers hear only about their bookings and trips',
+  )
+  .refine(
+    (rules) =>
+      rules.every((rule) => (rule.days === null) === (NOTICES[rule.notice].days === undefined)),
+    'only reminders have days',
   );
 
 const defaultOf = (notice: NoticeKey): NoticeRule => {
@@ -186,6 +232,7 @@ const defaultOf = (notice: NoticeKey): NoticeRule => {
     responsible: toResponsible,
     travellerOn: traveller,
     travellerChannels: [],
+    days: NOTICES[notice].days ?? null,
   };
 };
 
@@ -215,7 +262,9 @@ export const responsibleOf = (key: NoticeKey) => NOTICES[key].responsible;
 export const noticesFor = (type: string, payload: Record<string, unknown>) =>
   KEYS.filter(
     (key) =>
-      NOTICES[key].triggers.some((trigger) => trigger === type) &&
+      (NOTICES[key].days === undefined
+        ? NOTICES[key].triggers.some((trigger) => trigger === type)
+        : key === type) &&
       (NOTICES[key].when?.(payload) ?? true),
   );
 

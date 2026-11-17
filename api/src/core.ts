@@ -23,6 +23,8 @@ export const CLOSE_INVOICES_JOB = 'booking.close-invoices';
 
 export const NOTIFY_JOB = 'notify';
 
+export const REMIND_JOB = 'remind';
+
 /** The actions members can be granted in core's roles. */
 export const PERMISSIONS = {
   view: 'tms.tour.view',
@@ -114,6 +116,7 @@ export const manifest = {
     { name: LINK_JOB, cron: '17 * * * *', onInstall: true },
     { name: CLOSE_INVOICES_JOB, retry: { attempts: 25, delay: 30, maxDelay: 3600 } },
     { name: NOTIFY_JOB, retry: { attempts: 10, delay: 30, maxDelay: 3600 } },
+    { name: REMIND_JOB, cron: '23 * * * *', onInstall: true },
   ],
   // Bookings and trips in core's customer filter (`relations.ts`).
   relations: RELATIONS,

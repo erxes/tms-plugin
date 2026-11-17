@@ -114,9 +114,7 @@ export const runQueuedJobs = async (orgId: string, again = false) => {
 
 const delivered = new Set<number>();
 
-export const runLinkJob = (orgId: string, token = 'core') =>
-  post(
-    `/jobs/${LINK_JOB}`,
-    { jobId: `job-${orgId}`, orgId, name: LINK_JOB, attempt: 1, payload: {} },
-    token,
-  );
+export const runCronJob = (orgId: string, name: string, token = 'core') =>
+  post(`/jobs/${name}`, { jobId: `job-${orgId}`, orgId, name, attempt: 1, payload: {} }, token);
+
+export const runLinkJob = (orgId: string, token = 'core') => runCronJob(orgId, LINK_JOB, token);
