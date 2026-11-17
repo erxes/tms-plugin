@@ -1,6 +1,6 @@
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
 
-test('a member plans two entries on one day and drops one they added by mistake', async ({
+test('a member plans two entries on one day, books a supplier and drops an entry', async ({
   page,
   tms,
   errors,
@@ -15,6 +15,9 @@ test('a member plans two entries on one day and drops one they added by mistake'
   });
 
   const draft = await tms.itineraries.createDraft({ tourId: tour.id });
+  const camp = await tms.suppliers.create({ name: `Орхон бааз ${code}` });
+
+  await tms.suppliers.setStatus({ id: camp.id, status: 'approved' });
 
   await page.goto(`/tms/tours/${tour.id}`);
   await page.getByRole('tab', { name: 'Маршрут' }).click();
@@ -33,14 +36,20 @@ test('a member plans two entries on one day and drops one they added by mistake'
   await titles.nth(0).fill('Хархорин');
   await titles.nth(1).fill('Эрдэнэ зуу хийд');
   await titles.nth(2).fill('Орхоны хүрхрээ');
+  await page
+    .getByRole('button', { name: /^Нийлүүлэгч/ })
+    .first()
+    .click();
+  await page.getByPlaceholder('Хайх').fill(code);
+  await page.getByRole('option', { name: camp.name }).click();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Өдрүүдийг хадгалах' }).click();
 
   await expect
     .poll(async () => (await tms.itineraries.get({ id: draft.id })).days)
     .toMatchObject([
-      { dayNumber: 1, title: 'Хархорин' },
-      { dayNumber: 1, title: 'Эрдэнэ зуу хийд' },
+      { dayNumber: 1, title: 'Хархорин', supplierId: camp.id },
+      { dayNumber: 1, title: 'Эрдэнэ зуу хийд', supplierId: null },
       { dayNumber: 2, title: 'Орхоны хүрхрээ' },
     ]);
   // The saved entries come back in the editor, in order.
@@ -48,6 +57,7 @@ test('a member plans two entries on one day and drops one they added by mistake'
   await page.getByRole('tab', { name: 'Маршрут' }).click();
   await expect(titles).toHaveCount(3);
   await expect(titles.nth(1)).toHaveValue('Эрдэнэ зуу хийд');
+  await expect(page.getByRole('button', { name: /^Нийлүүлэгч/ }).first()).toContainText(camp.name);
   await expect(page.getByText('2-р хөтөлбөр')).toBeVisible();
   expect(errors).toEqual([]);
 });

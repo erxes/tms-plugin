@@ -44,13 +44,11 @@ export const DeparturePicker = ({
   filter,
   keep = () => true,
   nameOf = departureName,
-  none,
   ...props
 }: PickerProps & {
   filter: DepartureFilter;
   keep?: (departure: Departure) => boolean;
   nameOf?: (departure: Departure) => string;
-  none?: { value: string; label: string };
 }) => {
   const { t } = useTranslation('tms');
   const search = usePickerSearch();
@@ -67,7 +65,6 @@ export const DeparturePicker = ({
       label={t('Departure')}
       icon={IconCalendarEvent}
       {...props}
-      none={none}
       search={search}
       rows={(departures.data?.items ?? []).filter(keep)}
       nameOf={nameOf}

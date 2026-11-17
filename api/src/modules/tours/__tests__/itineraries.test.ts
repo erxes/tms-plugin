@@ -31,4 +31,29 @@ describe('itinerary versions', () => {
 
     expect((await client.itineraries.get({ id: draft.id })).days).toHaveLength(2);
   });
+
+  it('keeps several entries on one day in order and names each supplier', async () => {
+    const client = clientAs(newOrg());
+    const tour = await client.tours.create({ name: 'Khangai', durationDays: 2, currency: 'MNT' });
+    const draft = await client.itineraries.createDraft({ tourId: tour.id });
+    const camp = await client.suppliers.create({ name: 'Orkhon Camp' });
+
+    const saved = await client.itineraries.saveDays({
+      id: draft.id,
+      days: [
+        { dayNumber: 1, title: 'Kharkhorin', supplierId: camp.id },
+        { dayNumber: 1, title: 'Erdene Zuu' },
+        { dayNumber: 2, title: 'Orkhon falls' },
+      ],
+    });
+
+    expect(saved.days).toMatchObject([
+      { dayNumber: 1, title: 'Kharkhorin', supplierName: 'Orkhon Camp' },
+      { dayNumber: 1, title: 'Erdene Zuu', supplierName: null },
+      { dayNumber: 2, title: 'Orkhon falls' },
+    ]);
+    await expect(client.itineraries.publish({ id: draft.id })).resolves.toMatchObject({
+      status: 'published',
+    });
+  });
 });

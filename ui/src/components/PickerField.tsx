@@ -28,11 +28,13 @@ export interface PickerProps {
   required?: boolean;
   defaultValue?: Picked | null;
   onChange?: (picked: Picked | null) => void;
+  /** A first row that picks no record; the form then sends `value`. */
+  none?: { value: string; label: string };
 }
 
 /**
  * A form field that picks one record from a list the server searches as the member types, so
- * every record can be found however many there are. `none` is a first row that picks no record.
+ * every record can be found however many there are.
  */
 export const PickerField = <T extends { id: string }>({
   label,
@@ -51,7 +53,6 @@ export const PickerField = <T extends { id: string }>({
 }: PickerProps & {
   label: string;
   icon: Icon;
-  none?: { value: string; label: string };
   search: Search;
   rows: T[];
   nameOf: (row: T) => string;

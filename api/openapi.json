@@ -1448,6 +1448,16 @@
                           },
                           "notes": {
                             "type": "string"
+                          },
+                          "supplierName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -1464,7 +1474,8 @@
                           "accommodation",
                           "transport",
                           "supplierId",
-                          "notes"
+                          "notes",
+                          "supplierName"
                         ]
                       }
                     }
@@ -1845,6 +1856,16 @@
                           },
                           "notes": {
                             "type": "string"
+                          },
+                          "supplierName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -1861,7 +1882,8 @@
                           "accommodation",
                           "transport",
                           "supplierId",
-                          "notes"
+                          "notes",
+                          "supplierName"
                         ]
                       }
                     }

@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { IconNotes } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import { useState } from 'react';
@@ -11,7 +11,6 @@ import type { Outputs, Tour } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { dateTime } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { withSaved } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 import { DayEntries, entriesOf, entryOf, newEntry } from './ItineraryDays.tsx';
 
@@ -32,19 +31,6 @@ const VersionDays = ({
   const editable = version.status === 'draft' && can('tms.tour.manage');
   const after = useAfterChange([orpc.itineraries.key()]);
   const save = useMutation(orpc.itineraries.saveDays.mutationOptions(after));
-  const suppliers = useQuery(orpc.suppliers.list.queryOptions({ input: { limit: 200 } }));
-
-  const saved = useQueries({
-    queries: [
-      ...new Set(version.days.flatMap((day) => (day.supplierId ? [day.supplierId] : []))),
-    ].map((id) => orpc.suppliers.get.queryOptions({ input: { id } })),
-  });
-
-  const choices = withSaved(
-    suppliers.data?.items ?? [],
-    saved.map((query) => query.data),
-  );
-
   const [entries, setEntries] = useState(() => entriesOf(version.days, tour.durationDays));
 
   const numbers = Array.from(
@@ -82,7 +68,6 @@ const VersionDays = ({
           dayNumber={dayNumber}
           entries={entries.filter((entry) => entry.dayNumber === dayNumber)}
           disabled={!editable}
-          suppliers={choices}
           onAdd={() => setEntries([...entries, newEntry(dayNumber)])}
           onRemove={(key) => setEntries(entries.filter((entry) => entry.key !== key))}
         />

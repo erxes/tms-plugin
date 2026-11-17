@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { itineraries, itineraryDays } from '#/db/schema/catalog.ts';
+import { suppliers } from '#/db/schema/operations.ts';
 import { reads, writes } from '#/orpc.ts';
 import { conflict, found, Id, Name, Short, Tags, Text, TimeOfDay } from '../shared.ts';
 import { copyDays, loadTour } from './tours.ts';
@@ -74,6 +75,17 @@ export const daysOf = (tx: Tx, id: string) =>
     .where(eq(itineraryDays.itineraryId, id))
     .orderBy(asc(itineraryDays.dayNumber), asc(itineraryDays.position));
 
+/** A member's view of the days: each with the name of its supplier. */
+const EditedDay = ItineraryDay.extend({ supplierName: z.string().nullable() });
+
+const editedDaysOf = (tx: Tx, id: string) =>
+  tx
+    .select({ ...dayColumns, supplierName: suppliers.name })
+    .from(itineraryDays)
+    .leftJoin(suppliers, eq(suppliers.id, itineraryDays.supplierId))
+    .where(eq(itineraryDays.itineraryId, id))
+    .orderBy(asc(itineraryDays.dayNumber), asc(itineraryDays.position));
+
 const list = reads(PERMISSIONS.view)
   .input(z.object({ tourId: Id }))
   .output(z.array(Itinerary.extend({ dayCount: z.int() })))
@@ -89,10 +101,10 @@ const list = reads(PERMISSIONS.view)
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
-  .output(Itinerary.extend({ days: z.array(ItineraryDay) }))
+  .output(Itinerary.extend({ days: z.array(EditedDay) }))
   .handler(async ({ input, context: { tx } }) => ({
     ...(await loadItinerary(tx, input.id)),
-    days: await daysOf(tx, input.id),
+    days: await editedDaysOf(tx, input.id),
   }));
 
 /** The next version as a draft, starting from the latest version's days. */
@@ -136,7 +148,7 @@ const createDraft = writes(PERMISSIONS.tourManage)
 /** Replaces a draft's days with these, in this order. */
 const saveDays = writes(PERMISSIONS.tourManage)
   .input(z.object({ id: Id, notes: Text.optional(), days: z.array(DayInput).max(500) }))
-  .output(Itinerary.extend({ days: z.array(ItineraryDay) }))
+  .output(Itinerary.extend({ days: z.array(EditedDay) }))
   .handler(async ({ input, context: { tx, member } }) => {
     const draft = await loadDraft(tx, input.id);
 
@@ -157,7 +169,7 @@ const saveDays = writes(PERMISSIONS.tourManage)
       await tx.update(itineraries).set({ notes: input.notes }).where(eq(itineraries.id, draft.id));
     }
 
-    return { ...(await loadItinerary(tx, draft.id)), days: await daysOf(tx, draft.id) };
+    return { ...(await loadItinerary(tx, draft.id)), days: await editedDaysOf(tx, draft.id) };
   });
 
 /** Every day of the tour has a plan, and no plan falls after the last day. */

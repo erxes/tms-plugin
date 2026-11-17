@@ -1,7 +1,6 @@
 import {
   IconActivity,
   IconBed,
-  IconBuildingStore,
   IconBus,
   IconClock,
   IconMapPin,
@@ -14,8 +13,9 @@ import {
 import { Button } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormTime } from '~/components/DateFields.tsx';
-import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
-import type { Outputs, Supplier } from '~/lib/api.ts';
+import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { SupplierPicker } from '~/components/RecordPickers.tsx';
+import type { Outputs } from '~/lib/api.ts';
 import { itemsOf, text } from '~/lib/form.ts';
 
 type Day = Outputs['itineraries']['get']['days'][number];
@@ -65,15 +65,7 @@ export const entryOf = (form: FormData, { key, dayNumber }: Entry) => {
 
 const NO_SUPPLIER = 'none';
 
-const DayExtras = ({
-  day,
-  name,
-  suppliers,
-}: {
-  day?: Day;
-  name: (field: string) => string;
-  suppliers: Supplier[];
-}) => {
+const DayExtras = ({ day, name }: { day?: Day; name: (field: string) => string }) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -92,30 +84,16 @@ const DayExtras = ({
         name={name('activities')}
         defaultValue={day?.activities.join(', ')}
       />
-      <FormSelect
-        icon={IconBuildingStore}
-        label={t('Supplier')}
+      <SupplierPicker
         name={name('supplierId')}
-        options={[NO_SUPPLIER, ...suppliers.map((row) => row.id)]}
-        names={{
-          [NO_SUPPLIER]: t('None'),
-          ...Object.fromEntries(suppliers.map((row) => [row.id, row.name])),
-        }}
-        defaultValue={day?.supplierId ?? NO_SUPPLIER}
+        none={{ value: NO_SUPPLIER, label: t('None') }}
+        defaultValue={day?.supplierId ? { id: day.supplierId, name: day.supplierName ?? '' } : null}
       />
     </>
   );
 };
 
-const EntryFields = ({
-  entry: { key, day },
-  disabled,
-  suppliers,
-}: {
-  entry: Entry;
-  disabled: boolean;
-  suppliers: Supplier[];
-}) => {
+const EntryFields = ({ entry: { key, day }, disabled }: { entry: Entry; disabled: boolean }) => {
   const { t } = useTranslation('tms');
   const name = (field: string) => `${field}-${key}`;
 
@@ -165,7 +143,7 @@ const EntryFields = ({
         name={name('transport')}
         defaultValue={day?.transport}
       />
-      <DayExtras day={day} name={name} suppliers={suppliers} />
+      <DayExtras day={day} name={name} />
       <FormTextarea
         icon={IconNotes}
         label={t('Notes')}
@@ -182,14 +160,12 @@ export const DayEntries = ({
   dayNumber,
   entries,
   disabled,
-  suppliers,
   onAdd,
   onRemove,
 }: {
   dayNumber: number;
   entries: Entry[];
   disabled: boolean;
-  suppliers: Supplier[];
   onAdd: () => void;
   onRemove: (key: string) => void;
 }) => {
@@ -224,7 +200,7 @@ export const DayEntries = ({
               )}
             </div>
           )}
-          <EntryFields entry={entry} disabled={disabled} suppliers={suppliers} />
+          <EntryFields entry={entry} disabled={disabled} />
         </div>
       ))}
       {!entries.length && (
