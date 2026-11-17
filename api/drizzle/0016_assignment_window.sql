@@ -1,0 +1,1 @@
+ALTER TABLE "tms_assignments" ADD CONSTRAINT "tms_assignments_window_check" CHECK ("tms_assignments"."starts_at" < "tms_assignments"."ends_at");

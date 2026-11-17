@@ -6,7 +6,7 @@ import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { assignments, resources } from '#/db/schema/operations.ts';
-import { endOfDay, shiftDays, startOfDay } from '#/lib/days.ts';
+import { daysBetween, endOfDay, shiftDays, startOfDay } from '#/lib/days.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { reads, writes } from '#/orpc.ts';
 import { lockDeparture } from '../departures/capacity.ts';
@@ -51,6 +51,8 @@ const assertFree = async (tx: Tx, resourceName: string, slot: Slot) => {
       eq(assignments.resourceId, slot.resourceId),
       lt(assignments.startsAt, slot.endsAt),
       gt(assignments.endsAt, slot.startsAt),
+      // A cancelled departure keeps its assignments as history, but frees the resource.
+      ne(departures.status, 'cancelled'),
       slot.exceptDepartureId ? ne(assignments.departureId, slot.exceptDepartureId) : undefined,
     ),
   );
@@ -64,8 +66,19 @@ const assertFree = async (tx: Tx, resourceName: string, slot: Slot) => {
   }
 };
 
-export const moveAssignments = async (tx: Tx, departureId: string, days: number) => {
+interface Dates {
+  startDate: string;
+  endDate: string;
+}
+
+/**
+ * Moves a departure's assignments with its dates: each by the days its start moved, and one
+ * that ran to its last day ends on the new last day, so extending it keeps them on.
+ */
+export const moveAssignments = async (tx: Tx, departureId: string, from: Dates, to: Dates) => {
   const zone = await timezoneOf(tx);
+  const days = daysBetween(from.startDate, to.startDate);
+  const lastEnd = endOfDay(from.endDate, zone).getTime();
 
   const own = await tx
     .select({
@@ -81,7 +94,15 @@ export const moveAssignments = async (tx: Tx, departureId: string, days: number)
   await inOrder(own, async (assignment) => {
     const resource = await lockResource(tx, assignment.resourceId);
     const startsAt = shiftDays(assignment.startsAt, days, zone);
-    const endsAt = shiftDays(assignment.endsAt, days, zone);
+
+    const endsAt =
+      assignment.endsAt.getTime() === lastEnd
+        ? endOfDay(to.endDate, zone)
+        : shiftDays(assignment.endsAt, days, zone);
+
+    if (startsAt >= endsAt) {
+      throw conflict(`${resource.name}'s time falls outside the new dates: release it first`);
+    }
 
     await assertFree(tx, resource.name, {
       resourceId: resource.id,
@@ -121,19 +142,14 @@ const list = reads(PERMISSIONS.view)
 
 const assign = writes(PERMISSIONS.resourceManage)
   .input(
-    z
-      .object({
-        departureId: Id,
-        resourceId: Id,
-        role: Short.default(''),
-        startsAt: z.coerce.date().optional(),
-        endsAt: z.coerce.date().optional(),
-        notes: Text.default(''),
-      })
-      .refine(
-        (input) => !input.startsAt || !input.endsAt || input.startsAt < input.endsAt,
-        'An assignment ends after it starts',
-      ),
+    z.object({
+      departureId: Id,
+      resourceId: Id,
+      role: Short.default(''),
+      startsAt: z.coerce.date().optional(),
+      endsAt: z.coerce.date().optional(),
+      notes: Text.default(''),
+    }),
   )
   .output(Assignment)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -147,6 +163,9 @@ const assign = writes(PERMISSIONS.resourceManage)
     const zone = await timezoneOf(tx);
     const startsAt = input.startsAt ?? startOfDay(departure.startDate, zone);
     const endsAt = input.endsAt ?? endOfDay(departure.endDate, zone);
+
+    // Checked once the departure's dates fill in a missing end.
+    if (startsAt >= endsAt) throw conflict('An assignment ends after it starts');
 
     if (resource.status !== 'active') throw conflict(`${resource.name} is ${resource.status}`);
 

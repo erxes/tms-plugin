@@ -239,7 +239,11 @@ const update = writes(PERMISSIONS.departureManage)
     checkParticipants(fields.minParticipants ?? departure.minParticipants, departure.capacity);
 
     const shift = daysBetween(departure.startDate, startDate);
-    const movedAssignments = shift ? await moveAssignments(tx, id, shift) : 0;
+
+    const movedAssignments =
+      shift || endDate !== departure.endDate
+        ? await moveAssignments(tx, id, departure, { startDate, endDate })
+        : 0;
 
     await tx
       .update(departures)

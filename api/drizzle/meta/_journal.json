@@ -113,6 +113,13 @@
       "when": 1794908823297,
       "tag": "0015_bookings_total_sort",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1794909451354,
+      "tag": "0016_assignment_window",
+      "breakpoints": true
     }
   ]
 }
