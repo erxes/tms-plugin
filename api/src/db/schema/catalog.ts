@@ -40,11 +40,11 @@ export const PASSENGER_DETAILS = [
 ] as const;
 
 export const STANDARD_CHECKLIST = [
-  'Assign the guide',
-  'Assign the vehicle and driver',
-  'Confirm supplier services',
-  'Check the final passenger list',
-  'Brief the guide',
+  'Хөтөч томилох',
+  'Тээврийн хэрэгсэл, жолооч томилох',
+  'Нийлүүлэгчийн үйлчилгээг баталгаажуулах',
+  'Аялагчдын эцсийн жагсаалтыг шалгах',
+  'Хөтөчид зааварчилгаа өгөх',
 ];
 
 /** Refund share by how many days before the start a booking is cancelled, most days first. */
@@ -287,15 +287,20 @@ export const settings = table(
     bookingCancelReasons: text()
       .array()
       .notNull()
-      .default(['Guest changed plans', 'Illness', 'Visa refused', 'Booked by mistake']),
+      .default([
+        'Аялагч төлөвлөгөөгөө өөрчилсөн',
+        'Өвчтэй болсон',
+        'Виз олгоогүй',
+        'Андуурч захиалсан',
+      ]),
     departureCancelReasons: text()
       .array()
       .notNull()
       .default([
-        'Too few guests',
-        'Weather',
-        'Guide or vehicle unavailable',
-        'Road or park closed',
+        'Аялагч хүрэлцээгүй',
+        'Цаг агаар',
+        'Хөтөч эсвэл тээврийн хэрэгсэл боломжгүй',
+        'Зам эсвэл байгалийн цогцолбор хаалттай',
       ]),
     defaultCurrency: text(),
     timezone: text().notNull().default('UTC'),
