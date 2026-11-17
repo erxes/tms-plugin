@@ -48,15 +48,15 @@ const gatesOf = async (path: string, procedure: AnyProcedure) => {
     }
   }
 
-  return gates;
+  return gates.toSorted();
 };
 
 const P = PERMISSIONS;
-const read = (needs: string) => ({ needs, changes: false });
-const change = (needs: string) => ({ needs, changes: true });
+const read = (...needs: string[]) => ({ needs, changes: false });
+const change = (...needs: string[]) => ({ needs, changes: true });
 
 /** Each procedure's permission, and whether a read-only organisation is refused it. */
-const EXPECTED: Record<string, { needs: string; changes: boolean }> = {
+const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'tours.list': read(P.view),
   'tours.get': read(P.view),
   'tours.create': change(P.tourManage),
@@ -130,11 +130,11 @@ const EXPECTED: Record<string, { needs: string; changes: boolean }> = {
   'suppliers.addService': change(P.supplierManage),
   'suppliers.updateService': change(P.supplierManage),
   'costs.list': read(P.costView),
-  'costs.addPlanned': change(P.costManage),
-  'costs.updatePlanned': change(P.costManage),
-  'costs.recordActual': change(P.costManage),
-  'costs.approve': change(P.costApprove),
-  'costs.remove': change(P.costManage),
+  'costs.addPlanned': change(P.costManage, P.costView),
+  'costs.updatePlanned': change(P.costManage, P.costView),
+  'costs.recordActual': change(P.costManage, P.costView),
+  'costs.approve': change(P.costApprove, P.costView),
+  'costs.remove': change(P.costManage, P.costView),
   'reports.profitability': read(P.costView),
   'reports.overview': read(P.view),
   'reports.channelSales': read(P.costView),
@@ -178,7 +178,7 @@ describe('every procedure', () => {
 
       expect({ path, gates, readOnly }).toEqual({
         path,
-        gates: expected ? [expected.needs] : [],
+        gates: expected?.needs.toSorted() ?? [],
         readOnly: expected?.changes ?? false,
       });
     },

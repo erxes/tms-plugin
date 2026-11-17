@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { createRouterClient } from '@orpc/server';
 import { sql } from 'drizzle-orm';
 import { PERMISSIONS } from '#/core.ts';
-import { db } from '#/db/client.ts';
+import { db, type Tx, withOrg } from '#/db/client.ts';
 import { router } from '#/router.ts';
 
 export const ALL = Object.values(PERMISSIONS);
@@ -124,3 +125,45 @@ export const people = (count: number, type: 'adult' | 'child' = 'adult') =>
     firstName: `Traveller ${index + 1}`,
     passengerType: type,
   }));
+
+/** Resolves once a session in this database waits on another's row locks, or after `ms`. */
+const someoneWaits = async (ms: number): Promise<void> => {
+  const { rows } = await db.execute<{ waiting: boolean }>(
+    sql`select exists (select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock') as waiting`,
+  );
+
+  if (rows[0]?.waiting || ms <= 0) return;
+
+  await sleep(25);
+  await someoneWaits(ms - 25);
+};
+
+/**
+ * `request` racing a change that commits while it runs: the change is made in an open
+ * transaction, `request` starts, and the change commits once `request` waits on its locks (or
+ * after two seconds, when `request` never waits). Answers what `request` answered.
+ */
+export const racing = async <T>(
+  orgId: string,
+  change: (tx: Tx) => Promise<unknown>,
+  request: () => Promise<T>,
+): Promise<T> => {
+  const { outcome } = await withOrg(orgId, async (tx) => {
+    await change(tx);
+
+    const settled = request().then(
+      (value) => ({ value }),
+      (error: unknown) => ({ error }),
+    );
+
+    await someoneWaits(2000);
+
+    return { outcome: settled };
+  });
+
+  const answer = await outcome;
+
+  if ('error' in answer) throw answer.error;
+
+  return answer.value;
+};

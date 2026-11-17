@@ -167,13 +167,8 @@ const EVENT_FIELDS = {
   ],
   'tms.task.assigned': [TASK, DEPARTURE, TITLE, field('assigneeUserId', 'Assignee', 'member')],
   'tms.task.completed': [TASK, DEPARTURE, TITLE, field('kind', 'Task type')],
-  'tms.cost.actual_recorded': [
-    field('costId', 'Cost'),
-    DEPARTURE,
-    field('category', 'Category'),
-    field('planned', 'Planned', 'number'),
-    field('actual', 'Actual', 'number'),
-  ],
+  // No amounts: anyone who sees the departure sees its timeline, and costs need tms.cost.view.
+  'tms.cost.actual_recorded': [field('costId', 'Cost'), DEPARTURE, field('category', 'Category')],
   'tms.supplier.created': SUPPLIER_FIELDS,
   'tms.supplier.updated': SUPPLIER_FIELDS,
   'tms.supplier.status_changed': SUPPLIER_FIELDS,

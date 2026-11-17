@@ -16,18 +16,18 @@ export const allowed = (member: PluginMember, action: Permission, change: boolea
   }
 };
 
-const inOrg = (action: Permission, change: boolean) =>
+const inOrg = (actions: Permission[], change: boolean) =>
   base.middleware(({ context: { member }, next }) => {
-    allowed(member, action, change);
+    for (const action of actions) allowed(member, action, change);
 
     return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
   });
 
-/** A read: the member holds `action`; `context.tx` is their organisation's transaction. */
-export const reads = (action: Permission) => base.use(inOrg(action, false));
+/** A read: the member holds every action; `context.tx` is their organisation's transaction. */
+export const reads = (...actions: [Permission, ...Permission[]]) => base.use(inOrg(actions, false));
 
 /** A change: like `reads`, and refused while the organisation is read-only. */
-export const writes = (action: Permission) => base.use(inOrg(action, true));
+export const writes = (...actions: [Permission, ...Permission[]]) => base.use(inOrg(actions, true));
 
 /** Any signed-in member, with no transaction: for what the member may do. */
 export const signedIn = base;
