@@ -1,5 +1,6 @@
 import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
+import { ORPCError } from '@orpc/server';
 import { config, PLUGIN } from '#/config.ts';
 import { NOTIFICATION_KINDS } from '#/modules/notifications/notices.ts';
 import { RELATIONS } from '#/relations.ts';
@@ -15,6 +16,14 @@ export const core = createCoreClient({
   plugin: PLUGIN,
   clientSecret: config.pluginSecret,
 });
+
+/** What a core read returned, or null when core no longer has the record; other failures throw. */
+export const unlessGone = async <T>(read: Promise<T>): Promise<T | null> =>
+  read.catch((error: unknown) => {
+    if (error instanceof ORPCError && error.code === 'NOT_FOUND') return null;
+
+    throw error;
+  });
 
 export const LINK_JOB = 'core.link';
 

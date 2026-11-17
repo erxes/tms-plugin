@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { tours } from '#/db/schema/catalog.ts';
 import { deliver, runLinkJob, serveApi } from '#/test/core-http.ts';
-import { addProduct, coreProducts, editProduct, setCoreDown } from '#/test/fake-core.ts';
+import {
+  addProduct,
+  coreProducts,
+  editProduct,
+  removeProduct,
+  setCoreDown,
+} from '#/test/fake-core.ts';
 import { coreInvoices } from '#/test/fake-payments.ts';
 import { clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
 
@@ -117,6 +123,19 @@ describe('each tour is a core product', () => {
 
     expect(copy.productId).not.toBe(tour.productId);
     expect(productOf(copy.productId)).toMatchObject({ name: 'Copy', code: 'K1C' });
+  });
+
+  it('takes an update about a product core has since deleted as nothing to do', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const tour = await client.tours.create({ ...lake, code: 'K1' });
+
+    removeProduct(org, tour.productId ?? '');
+
+    expect((await deliver(org, 'core.product.updated', tour.productId ?? '')).status).toBe(204);
+    await expect(client.tours.get({ id: tour.id })).resolves.toMatchObject({
+      name: 'Lake Khuvsgul',
+    });
   });
 
   it('keeps the tour unchanged when core refuses the new code', async () => {

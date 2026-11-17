@@ -288,6 +288,10 @@ export const editProduct = (orgId: string, id: string, fields: Partial<Product>)
   data.products.set(id, { ...product, ...fields, updatedAt: later() });
 };
 
+export const removeProduct = (orgId: string, id: string) => {
+  dataOf(orgId).products.delete(id);
+};
+
 export const coreProducts = (orgId: string) => [...dataOf(orgId).products.values()];
 
 export const addCompany = (orgId: string, fields: Partial<Company>) => {

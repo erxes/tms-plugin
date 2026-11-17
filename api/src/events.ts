@@ -2,7 +2,7 @@ import { type DeliveredEvent, verifyCoreEvent, verifyCoreJob } from '@erxes/plug
 import express, { type Router } from 'express';
 import { z } from 'zod';
 import { config, PLUGIN } from '#/config.ts';
-import { CLOSE_INVOICES_JOB, core, LINK_JOB, NOTIFY_JOB, REMIND_JOB } from '#/core.ts';
+import { CLOSE_INVOICES_JOB, core, LINK_JOB, NOTIFY_JOB, REMIND_JOB, unlessGone } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
 import { closeInvoices } from '#/modules/bookings/close.ts';
@@ -26,15 +26,17 @@ const applyPayment = async (orgId: string, payload: unknown) => {
 
   if (!parsed.success || parsed.data.referenceType !== INVOICE_REFERENCE) return;
 
-  const invoice = await core.forOrg(orgId).payments.getInvoice({ id: parsed.data.invoiceId });
+  const invoice = await unlessGone(
+    core.forOrg(orgId).payments.getInvoice({ id: parsed.data.invoiceId }),
+  );
 
-  await syncInvoice(orgId, invoice);
+  if (invoice) await syncInvoice(orgId, invoice);
 };
 
 const updateSupplier = async (orgId: string, companyId: string) => {
-  const company = await core.forOrg(orgId).companies.get({ id: companyId });
+  const company = await unlessGone(core.forOrg(orgId).companies.get({ id: companyId }));
 
-  await withOrg(orgId, (tx) => refreshSupplier(tx, company));
+  if (company) await withOrg(orgId, (tx) => refreshSupplier(tx, company));
 };
 
 type Data = DeliveredEvent['data'];
@@ -54,9 +56,9 @@ const HANDLERS = new Map<string, Handler>([
     async (orgId, { subjectId }) => {
       if (!subjectId) return;
 
-      const customer = await core.forOrg(orgId).customers.get({ id: subjectId });
+      const customer = await unlessGone(core.forOrg(orgId).customers.get({ id: subjectId }));
 
-      await withOrg(orgId, (tx) => refreshCustomer(tx, customer));
+      if (customer) await withOrg(orgId, (tx) => refreshCustomer(tx, customer));
     },
   ],
   [
@@ -81,7 +83,10 @@ const HANDLERS = new Map<string, Handler>([
   ],
 ]);
 
-/** Brings TMS in line with what an event says changed in core; the record is read from core, so order and repeats don't matter. */
+/**
+ * Brings TMS in line with what an event says changed in core; the record is read from core, so
+ * order and repeats don't matter, and an event about a record core has since deleted does nothing.
+ */
 export const applyEvent = async (event: DeliveredEvent) => {
   const orgId = event.organizationId;
   const { type, payload } = event.data;
