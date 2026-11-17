@@ -1,6 +1,6 @@
 {
-  "id": "676a7c75-c3a9-43a3-a3e0-788f9eae9d2d",
-  "prevId": "13b81542-1b0e-41b7-8489-13d111b70453",
+  "id": "add7572d-1c09-46ff-b7cc-74d37e80f7d2",
+  "prevId": "1a804f1a-ac27-46a6-9de6-625f44fcaaa8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3997,29 +3997,42 @@
       "name": "tms_rate_limits",
       "schema": "",
       "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "key": {
           "name": "key",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "points": {
           "name": "points",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
-          "default": 0
+          "notNull": true
         },
-        "expire": {
-          "name": "expire",
-          "type": "bigint",
+        "window_ends": {
+          "name": "window_ends",
+          "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         }
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "tms_rate_limits_pkey": {
+          "name": "tms_rate_limits_pkey",
+          "columns": [
+            "org_id",
+            "key"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

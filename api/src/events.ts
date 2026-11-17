@@ -2,7 +2,14 @@ import { type DeliveredEvent, verifyCoreEvent, verifyCoreJob } from '@erxes/plug
 import express, { type Router } from 'express';
 import { z } from 'zod';
 import { config, PLUGIN } from '#/config.ts';
-import { CLOSE_INVOICES_JOB, core, LINK_JOB, NOTIFY_JOB, REMIND_JOB } from '#/core.ts';
+import {
+  CLOSE_INVOICES_JOB,
+  core,
+  LINK_JOB,
+  NOTIFY_JOB,
+  REMIND_JOB,
+  SWEEP_LIMITS_JOB,
+} from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
 import { closeInvoices } from '#/modules/bookings/close.ts';
@@ -11,6 +18,7 @@ import { mergeCustomers, refreshCustomer } from '#/modules/customers/sync.ts';
 import { linkAll } from '#/modules/link.ts';
 import { sendReminders } from '#/modules/notifications/reminders.ts';
 import { sendNotices } from '#/modules/notifications/send.ts';
+import { sweepLimits } from '#/public/limits.ts';
 import { mergeSuppliers, refreshSupplier, supplierOfCompany } from '#/modules/suppliers/sync.ts';
 import { refreshTour } from '#/modules/tours/sync.ts';
 
@@ -103,6 +111,7 @@ const JOBS: Record<string, (orgId: string, payload: Record<string, unknown>) => 
   [CLOSE_INVOICES_JOB]: closeInvoices,
   [NOTIFY_JOB]: sendNotices,
   [REMIND_JOB]: sendReminders,
+  [SWEEP_LIMITS_JOB]: sweepLimits,
 };
 
 const raw = express.text({ type: '*/*', limit: '256kb' });
