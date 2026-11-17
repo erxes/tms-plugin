@@ -237,7 +237,6 @@
   "Fees": "Хураамж",
   "First name": "Нэр",
   "First name is always required. Tick nothing to need only a first name.": "Нэр үргэлж шаардлагатай. Зөвхөн нэр шаардах бол юуг ч бүү сонго.",
-  "Fix the marked fields to save": "Хадгалахын тулд тэмдэглэсэн талбаруудыг засна уу",
   "For bookings": "Захиалгад",
   "For departures": "Хуваарьт",
   "From": "Эхлэх",
@@ -798,5 +797,17 @@
   "must be {{max}} characters or fewer": "{{max}} тэмдэгтээс хэтрэхгүй",
   "is required": "заавал бөглөнө",
   "must be at least {{min}} characters": "дор хаяж {{min}} тэмдэгт байна",
-  "is not valid": "буруу байна"
+  "is not valid": "буруу байна",
+  "Fill this in": "Энэ талбарыг бөглөнө үү",
+  "Enter a number": "Тоо оруулна уу",
+  "Enter an email address": "Имэйл хаяг оруулна уу",
+  "Enter a web address": "Вэб хаяг оруулна уу",
+  "At least {{min}}": "Хамгийн багадаа {{min}}",
+  "At most {{max}}": "Хамгийн ихдээ {{max}}",
+  "Enter a whole number": "Бүхэл тоо оруулна уу",
+  "At most {{max}} characters": "Хамгийн ихдээ {{max}} тэмдэгт",
+  "Check the format": "Хэлбэрийг шалгана уу",
+  "Pick a member": "Гишүүн сонгох",
+  "Clear": "Цэвэрлэх",
+  "Leave empty to keep its length.": "Хоосон бол хуваарийн үргэлжлэх хугацаа хэвээр үлдэнэ."
 }

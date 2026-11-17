@@ -152,10 +152,9 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
     ),
   );
 
-  const submit = form.handleSubmit(
-    (values) =>
-      update.mutate(changesOf(values, Boolean(form.formState.dirtyFields.nextBookingNumber))),
-    () => toast({ variant: 'destructive', title: t('Fix the marked fields to save') }),
+  // A wrong value is marked under its field, which takes the focus.
+  const submit = form.handleSubmit((values) =>
+    update.mutate(changesOf(values, Boolean(form.formState.dirtyFields.nextBookingNumber))),
   );
 
   return (

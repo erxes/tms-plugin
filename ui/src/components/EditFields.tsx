@@ -111,6 +111,7 @@ export const EditDay = ({ label, icon, scope, value, onSave }: Row<string | null
         <PanelFieldTrigger>{value ? day(value) : ''}</PanelFieldTrigger>
         <RecordTableInlineCell.Content className="w-auto">
           <DatePicker
+            clearLabel={t('Clear')}
             value={value ? new Date(`${value}T00:00:00`) : undefined}
             defaultMonth={value ? new Date(`${value}T00:00:00`) : undefined}
             onChange={(date) => {
@@ -182,6 +183,7 @@ export const EditMember = ({
         members={memberQueries}
         noneLabel={t('No one')}
         addLabel={t('Add')}
+        emptyLabel={t('No one')}
         changeLabel={t('Change {{label}}', { label: t(label).toLowerCase() })}
         onValueChange={(next) => {
           if (next !== value) onSave(next);

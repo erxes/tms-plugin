@@ -27,10 +27,10 @@ const fieldsOf = (form: FormData) => ({
   notes: text(form, 'notes'),
 });
 
-const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: Tour }) => {
+/** The start and end. A new start empties the end, so the departure keeps its length unless one is picked. */
+const Dates = ({ departure }: { departure?: Departure }) => {
   const { t } = useTranslation('tms');
-  const settings = useQuery({ ...orpc.settings.get.queryOptions(), enabled: !departure });
-  const closeHours = departure ? null : settings.data?.salesCloseHours;
+  const [moves, setMoves] = useState(0);
 
   return (
     <>
@@ -40,25 +40,52 @@ const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: To
         name="startDate"
         required
         defaultValue={departure?.startDate}
+        onChange={() => setMoves(moves + 1)}
       />
       <FormDate
+        key={moves}
         label={t('Ends')}
         icon={IconCalendarEvent}
         name="endDate"
-        hint={departure ? undefined : t('Leave empty to use the tour length.')}
-        defaultValue={departure?.endDate}
+        hint={
+          departure
+            ? t('Leave empty to keep its length.')
+            : t('Leave empty to use the tour length.')
+        }
+        defaultValue={moves ? '' : departure?.endDate}
       />
-      {!departure && (
-        <FormInput
-          label={t('Seats')}
-          icon={IconUsers}
-          name="capacity"
-          type="number"
-          min={1}
-          required
-          defaultValue={tour?.maxGroupSize ?? ''}
-        />
-      )}
+    </>
+  );
+};
+
+/** A new departure's seats: the tour's group size until the member types them. */
+const NewSeats = ({ tour }: { tour?: Tour }) => {
+  const { t } = useTranslation('tms');
+  const [seats, setSeats] = useState<string | null>(null);
+
+  return (
+    <FormInput
+      label={t('Seats')}
+      icon={IconUsers}
+      name="capacity"
+      type="number"
+      min={1}
+      required
+      value={seats ?? tour?.maxGroupSize ?? ''}
+      onChange={(event) => setSeats(event.target.value)}
+    />
+  );
+};
+
+const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: Tour }) => {
+  const { t } = useTranslation('tms');
+  const settings = useQuery({ ...orpc.settings.get.queryOptions(), enabled: !departure });
+  const closeHours = departure ? null : settings.data?.salesCloseHours;
+
+  return (
+    <>
+      <Dates departure={departure} />
+      {!departure && <NewSeats tour={tour} />}
       <FormTime
         label={t('Leaves at')}
         icon={IconClock}
@@ -174,7 +201,7 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
       {!given && (
         <TourPicker name="tourId" required onChange={(choice) => setPicked(choice?.id ?? '')} />
       )}
-      <DepartureFields key={tour.data?.id ?? 'none'} tour={tour.data} />
+      <DepartureFields tour={tour.data} />
     </SaveForm>
   );
 };

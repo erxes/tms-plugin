@@ -16,17 +16,22 @@ const DayPicker = ({
   value: string;
   required?: boolean;
   onChange: (value: string) => void;
-}) => (
-  <>
-    <input type="hidden" name={name} value={value} {...{ [PICKED]: required ? '' : undefined }} />
-    <DatePicker
-      placeholder="YYYY/MM/DD"
-      value={dayOf(value)}
-      defaultMonth={dayOf(value)}
-      onChange={(date) => onChange(date instanceof Date ? toIsoDay(date) : '')}
-    />
-  </>
-);
+}) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <>
+      <input type="hidden" name={name} value={value} {...{ [PICKED]: required ? '' : undefined }} />
+      <DatePicker
+        placeholder="YYYY/MM/DD"
+        clearLabel={t('Clear')}
+        value={dayOf(value)}
+        defaultMonth={dayOf(value)}
+        onChange={(date) => onChange(date instanceof Date ? toIsoDay(date) : '')}
+      />
+    </>
+  );
+};
 
 export const FormDate = ({
   label,

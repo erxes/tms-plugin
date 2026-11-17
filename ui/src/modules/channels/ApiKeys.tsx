@@ -74,10 +74,17 @@ const RevokeButton = ({ onClick }: { onClick: () => void }) => {
   );
 };
 
+/** What a key may do, in the member's words. */
+const Scopes = ({ scopes }: { scopes: ApiKey['scopes'] }) => {
+  const { t } = useTranslation('tms');
+
+  return scopes.map((scope) => t(SCOPE_NAMES[scope])).join(', ');
+};
+
 const COLUMNS: Column<ApiKey>[] = [
   { header: 'Name', cell: (row) => row.name },
   { header: 'Key', cell: (row) => <code className="text-xs">{`tmsk…${row.prefix}…`}</code> },
-  { header: 'May', cell: (row) => row.scopes.join(', ') },
+  { header: 'May', cell: (row) => <Scopes scopes={row.scopes} /> },
   { header: 'Expires', cell: (row) => (row.expiresAt ? dateTime(row.expiresAt) : '') },
   { header: 'Last used', cell: (row) => (row.lastUsedAt ? dateTime(row.lastUsedAt) : '') },
   { header: 'Status', cell: (row) => <StatusBadge status={statusOf(row)} /> },

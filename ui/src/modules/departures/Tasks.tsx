@@ -177,6 +177,7 @@ const NewTask = ({ departure, onDone }: { departure: Departure; onDone: () => vo
             onValueChange={setAssignee}
             members={memberQueries}
             noneLabel={t('No one')}
+            placeholder={t('Pick a member')}
           />
         </PanelFormRow>
         <FormDateTime icon={IconCalendar} label={t('Due')} name="dueAt" />

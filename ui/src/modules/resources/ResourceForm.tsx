@@ -60,7 +60,14 @@ const ResourceFields = ({
 
   return (
     <>
-      <FormInput icon={IconUser} label={t('Name')} name="name" required defaultValue={name} />
+      <FormInput
+        key={name}
+        icon={IconUser}
+        label={t('Name')}
+        name="name"
+        required
+        defaultValue={name}
+      />
       {type === 'vehicle' && (
         <FormInput icon={IconUsers} label={t('Seats')} name="capacity" type="number" min={1} />
       )}
@@ -143,15 +150,11 @@ export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
             onValueChange={setMember}
             members={memberQueries}
             noneLabel={t('Not on the team')}
+            placeholder={t('Pick a member')}
           />
         </PanelFormRow>
       )}
-      <ResourceFields
-        type={type}
-        key={`${member ?? ''}|${currency ?? ''}`}
-        name={member ? nameOf(member) : undefined}
-        currency={currency}
-      />
+      <ResourceFields type={type} name={member ? nameOf(member) : undefined} currency={currency} />
     </SaveForm>
   );
 };
