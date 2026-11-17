@@ -25,6 +25,7 @@ import { type Action, useAccess } from '~/lib/access.tsx';
 import { label } from '~/lib/format.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
+import { MoreOnScroll } from './MoreOnScroll.tsx';
 import { ErrorText, Page } from './Page.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
 
@@ -143,7 +144,14 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
   const [sort, setSort] = useListSort();
 
   if (display === 'list') {
-    return query.isPending ? <RecordList.Skeleton /> : <Groups spec={spec} rows={rows} />;
+    return query.isPending ? (
+      <RecordList.Skeleton />
+    ) : (
+      <>
+        <Groups spec={spec} rows={rows} />
+        <MoreOnScroll query={query} />
+      </>
+    );
   }
 
   return (
