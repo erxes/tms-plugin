@@ -2,7 +2,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   IconBed,
   IconCalendar,
-  IconCalendarEvent,
   IconCoins,
   IconPlus,
   IconTag,
@@ -15,19 +14,26 @@ import { RowButton } from '~/components/Cells.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormGroup, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
+import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { Section } from '~/components/Page.tsx';
 import { channelOf, ChannelSelect, useChannelNames } from '@/channels/ChannelSelect.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import type { Departure, Outputs, Tour } from '~/lib/api.ts';
+import type { Outputs, Tour } from '~/lib/api.ts';
 import { int, optional, text } from '~/lib/form.ts';
 import { day, label, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { oneOf, PASSENGER_TYPES, withSaved } from '~/lib/options.ts';
+import { oneOf, PASSENGER_TYPES } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 
 type Rule = Outputs['prices']['list'][number];
 
 const EVERY_DEPARTURE = 'all';
+
+/** A departure-level rule's departure, as `TB-0412 · 12 Jun`. */
+const departureOf = (rule: Rule) =>
+  rule.departureCode && rule.departureStartDate
+    ? `${rule.departureCode} · ${day(rule.departureStartDate)}`
+    : '';
 
 const validity = (rule: Rule) =>
   rule.validFrom || rule.validUntil
@@ -56,7 +62,6 @@ const RemoveRule = ({ rule }: { rule: Rule }) => {
 const columnsOf = (
   currency: string,
   channels: Map<string, string>,
-  departures: Map<string, string>,
   edit?: (rule: Rule) => void,
 ): Column<Rule>[] => [
   {
@@ -77,7 +82,7 @@ const columnsOf = (
   { header: 'Valid', cell: validity },
   {
     header: 'Departure only',
-    cell: (row) => (row.departureId ? (departures.get(row.departureId) ?? '✓') : ''),
+    cell: departureOf,
   },
   {
     header: 'Channel only',
@@ -113,33 +118,16 @@ const limitedBy = (rule?: Rule) =>
       rule.minPassengers > 1),
   );
 
-const RuleLimits = ({ departures: listed, rule }: { departures: Departure[]; rule?: Rule }) => {
+const RuleLimits = ({ tourId, rule }: { tourId: string; rule?: Rule }) => {
   const { t } = useTranslation('tms');
-
-  const saved = useQuery({
-    ...orpc.departures.get.queryOptions({ input: { id: rule?.departureId ?? '' } }),
-    enabled: Boolean(rule?.departureId),
-  });
-
-  const departures = withSaved(listed, [saved.data]);
 
   return (
     <FormGroup title={t('Only for')}>
-      <FormSelect
-        icon={IconCalendarEvent}
-        label={t('Departure')}
+      <DeparturePicker
         name="departureId"
-        options={[EVERY_DEPARTURE, ...departures.map((departure) => departure.id)]}
-        names={{
-          [EVERY_DEPARTURE]: t('Every departure'),
-          ...Object.fromEntries(
-            departures.map((departure) => [
-              departure.id,
-              `${departure.code} · ${day(departure.startDate)}`,
-            ]),
-          ),
-        }}
-        defaultValue={rule?.departureId ?? EVERY_DEPARTURE}
+        filter={{ tourId }}
+        none={{ value: EVERY_DEPARTURE, label: t('Every departure') }}
+        defaultValue={rule?.departureId ? { id: rule.departureId, name: departureOf(rule) } : null}
       />
       <FormDate
         icon={IconCalendar}
@@ -171,15 +159,7 @@ const RuleLimits = ({ departures: listed, rule }: { departures: Departure[]; rul
   );
 };
 
-const RuleFields = ({
-  tour,
-  departures,
-  rule,
-}: {
-  tour: Tour;
-  departures: Departure[];
-  rule?: Rule;
-}) => {
+const RuleFields = ({ tour, rule }: { tour: Tour; rule?: Rule }) => {
   const { t } = useTranslation('tms');
   const [limited, setLimited] = useState(() => limitedBy(rule));
 
@@ -219,7 +199,7 @@ const RuleFields = ({
       />
       <FormInput icon={IconTag} label={t('Label')} name="label" defaultValue={rule?.label} />
       {limited ? (
-        <RuleLimits departures={departures} rule={rule} />
+        <RuleLimits tourId={tour.id} rule={rule} />
       ) : (
         <div>
           <Button type="button" size="sm" variant="ghost" onClick={() => setLimited(true)}>
@@ -232,17 +212,7 @@ const RuleFields = ({
   );
 };
 
-const RuleForm = ({
-  tour,
-  departures,
-  rule,
-  onDone,
-}: {
-  tour: Tour;
-  departures: Departure[];
-  rule?: Rule;
-  onDone: () => void;
-}) => {
+const RuleForm = ({ tour, rule, onDone }: { tour: Tour; rule?: Rule; onDone: () => void }) => {
   const { t } = useTranslation('tms');
   const after = useAfterChange([orpc.prices.key()], onDone);
   const create = useMutation(orpc.prices.create.mutationOptions(after));
@@ -265,7 +235,7 @@ const RuleForm = ({
         submit={rule ? t('Save price') : t('Add price')}
         onCancel={onDone}
       >
-        <RuleFields tour={tour} departures={departures} rule={rule} />
+        <RuleFields tour={tour} rule={rule} />
       </SaveForm>
     </PanelSection>
   );
@@ -281,26 +251,18 @@ export const Prices = ({ tour }: { tour: Tour }) => {
   const manage = can('tms.price.manage');
   const rules = useQuery(orpc.prices.list.queryOptions({ input: { tourId: tour.id } }));
 
-  const departures = useQuery(
-    orpc.departures.list.queryOptions({ input: { tourId: tour.id, limit: 200 } }),
-  );
-
   const channels = useChannelNames();
   const [editing, setEditing] = useState<Rule | 'new' | null>(null);
-  const rows = departures.data?.items ?? [];
 
   if (editing) {
     return (
       <RuleForm
         tour={tour}
-        departures={rows}
         rule={editing === 'new' ? undefined : editing}
         onDone={() => setEditing(null)}
       />
     );
   }
-
-  const codes = new Map(rows.map((row) => [row.id, row.code]));
 
   return (
     <Section
@@ -317,7 +279,7 @@ export const Prices = ({ tour }: { tour: Tour }) => {
       <DataList
         rows={rules.data ?? []}
         rowKey={(row) => row.id}
-        columns={columnsOf(tour.currency, channels, codes, manage ? setEditing : undefined)}
+        columns={columnsOf(tour.currency, channels, manage ? setEditing : undefined)}
         pending={rules.isPending}
         error={rules.error}
         empty={t('No prices yet')}

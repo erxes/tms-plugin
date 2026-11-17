@@ -3,15 +3,15 @@ import {
   IconCalendarEvent,
   IconCalendarX,
   IconClock,
-  IconMap2,
   IconNotes,
   IconUsers,
 } from '@tabler/icons-react';
 import type { TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
+import { FormInput, FormTextarea, SaveForm } from '~/components/Forms.tsx';
 import { FormDate, FormDateTime, FormTime } from '~/components/DateFields.tsx';
+import { TourPicker } from '~/components/RecordPickers.tsx';
 import type { Departure, Tour } from '~/lib/api.ts';
 import { int, optional, optionalInstant, text } from '~/lib/form.ts';
 import { localInput } from '~/lib/format.ts';
@@ -137,46 +137,11 @@ export const DepartureEdit = ({
   );
 };
 
-const TourPicker = ({
-  rows,
-  value,
-  onPick,
-}: {
-  rows: Tour[];
-  value: string;
-  onPick: (tourId: string) => void;
-}) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <FormSelect
-      label={t('Tour')}
-      icon={IconMap2}
-      name="tourId"
-      required
-      defaultValue={value}
-      onChange={onPick}
-      options={rows.map((row) => row.id)}
-      names={Object.fromEntries(rows.map((row) => [row.id, `${row.code} · ${row.name}`]))}
-    />
-  );
-};
-
-const useTours = () => {
-  const tours = useQuery(orpc.tours.list.queryOptions({ input: { limit: 200 } }));
-
-  return {
-    loaded: !tours.isPending,
-    rows: (tours.data?.items ?? []).filter((tour) => tour.status !== 'archived'),
-  };
-};
-
 export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const given = typeof defaults.tourId === 'string' ? defaults.tourId : '';
-  const tours = useTours();
   const [picked, setPicked] = useState('');
-  const tourId = given || picked || (tours.rows[0]?.id ?? '');
+  const tourId = given || picked;
 
   const tour = useQuery({
     ...orpc.tours.get.queryOptions({ input: { id: tourId } }),
@@ -206,7 +171,9 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
       submit={t('Create departure')}
       onCancel={onCancel}
     >
-      {!given && tours.loaded && <TourPicker rows={tours.rows} value={tourId} onPick={setPicked} />}
+      {!given && (
+        <TourPicker name="tourId" required onChange={(choice) => setPicked(choice?.id ?? '')} />
+      )}
       <DepartureFields key={tour.data?.id ?? 'none'} tour={tour.data} />
     </SaveForm>
   );

@@ -1,24 +1,16 @@
-import {
-  IconCalendar,
-  IconCalendarEvent,
-  IconMap2,
-  IconPercentage,
-  IconHash,
-  IconPlus,
-  IconUsers,
-} from '@tabler/icons-react';
+import { IconCalendar, IconPercentage, IconHash, IconPlus, IconUsers } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormInput, SaveForm } from '~/components/Forms.tsx';
+import { DeparturePicker, TourPicker } from '~/components/RecordPickers.tsx';
 import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Channel, Listing } from '~/lib/api.ts';
 import { optional, optionalInt, optionalNumber, text } from '~/lib/form.ts';
-import { day } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 
@@ -77,24 +69,12 @@ const ACTIONS: Column<Listing> = {
 const DepartureChoice = ({ tourId }: { tourId: string }) => {
   const { t } = useTranslation('tms');
 
-  const departures = useQuery(
-    orpc.departures.list.queryOptions({ input: { tourId, limit: 200 }, enabled: Boolean(tourId) }),
-  );
-
-  const rows = departures.data?.items ?? [];
-
   return (
-    <FormSelect
-      icon={IconCalendarEvent}
+    <DeparturePicker
       key={tourId}
-      label={t('Departure')}
       name="departureId"
-      defaultValue={ALL_DEPARTURES}
-      options={[ALL_DEPARTURES, ...rows.map((row) => row.id)]}
-      names={{
-        [ALL_DEPARTURES]: t('Every departure'),
-        ...Object.fromEntries(rows.map((row) => [row.id, `${row.code} · ${day(row.startDate)}`])),
-      }}
+      filter={{ tourId }}
+      none={{ value: ALL_DEPARTURES, label: t('Every departure') }}
     />
   );
 };
@@ -102,8 +82,6 @@ const DepartureChoice = ({ tourId }: { tourId: string }) => {
 const NewListing = ({ channel, onDone }: { channel: Channel; onDone: () => void }) => {
   const { t } = useTranslation('tms');
   const [tourId, setTourId] = useState('');
-  const tours = useQuery(orpc.tours.list.queryOptions({ input: { limit: 200 } }));
-  const rows = tours.data?.items ?? [];
 
   const save = useMutation(
     orpc.listings.save.mutationOptions(useAfterChange([orpc.listings.key()], onDone)),
@@ -132,16 +110,8 @@ const NewListing = ({ channel, onDone }: { channel: Channel; onDone: () => void 
         submit={t('List it')}
         onCancel={onDone}
       >
-        <FormSelect
-          icon={IconMap2}
-          label={t('Tour')}
-          name="tourId"
-          required
-          onChange={setTourId}
-          options={rows.map((row) => row.id)}
-          names={Object.fromEntries(rows.map((row) => [row.id, `${row.code} · ${row.name}`]))}
-        />
-        <DepartureChoice tourId={tourId} />
+        <TourPicker name="tourId" required onChange={(choice) => setTourId(choice?.id ?? '')} />
+        {tourId && <DepartureChoice tourId={tourId} />}
         <FormInput
           icon={IconUsers}
           label={t('Seats')}

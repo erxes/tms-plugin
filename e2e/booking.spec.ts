@@ -1,46 +1,5 @@
-import type { Client } from '@tms/api';
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
-
-const inDays = (days: number) => {
-  const date = new Date();
-
-  date.setUTCDate(date.getUTCDate() + days);
-
-  return date.toISOString().slice(0, 10);
-};
-
-/** A published two-day tour, priced for adults, with one open departure of `seats`. */
-const openDeparture = async (tms: Client, seats: number) => {
-  const code = `E2E${unique()}`.toUpperCase();
-
-  const tour = await tms.tours.create({
-    code,
-    name: `Говийн аялал ${code}`,
-    durationDays: 2,
-    description: 'Элсэн манхан, хавцал, гэрт хоноглох.',
-    currency: 'MNT',
-  });
-
-  const draft = await tms.itineraries.createDraft({ tourId: tour.id });
-
-  await tms.itineraries.saveDays({
-    id: draft.id,
-    days: [1, 2].map((dayNumber) => ({ dayNumber, title: `${dayNumber}-р өдөр` })),
-  });
-  await tms.itineraries.publish({ id: draft.id });
-  await tms.prices.create({ tourId: tour.id, passengerType: 'adult', amount: 1_000_000 });
-  await tms.tours.setStatus({ id: tour.id, status: 'published' });
-
-  const departure = await tms.departures.create({
-    tourId: tour.id,
-    startDate: inDays(30),
-    capacity: seats,
-  });
-
-  await tms.departures.open({ id: departure.id });
-
-  return departure;
-};
+import { openDeparture } from './tours.ts';
 
 const travellers = (count: number) =>
   Array.from({ length: count }, (_, at) => ({ firstName: `Аялагч ${at + 1}`, lastName: 'Бат' }));

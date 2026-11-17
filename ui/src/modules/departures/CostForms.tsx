@@ -1,6 +1,5 @@
 import {
   IconArrowsExchange,
-  IconBuildingStore,
   IconCategory,
   IconCoins,
   IconNotes,
@@ -13,6 +12,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { SupplierPicker } from '~/components/RecordPickers.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { label, money } from '~/lib/format.ts';
@@ -31,7 +31,6 @@ const ServicePicker = ({
 }) => {
   const { t } = useTranslation('tms');
   const [supplierId, setSupplierId] = useState('');
-  const suppliers = useQuery(orpc.suppliers.list.queryOptions({ input: { status: 'approved' } }));
 
   const supplier = useQuery({
     ...orpc.suppliers.get.queryOptions({ input: { id: supplierId } }),
@@ -42,15 +41,11 @@ const ServicePicker = ({
 
   return (
     <>
-      <FormSelect
-        icon={IconBuildingStore}
-        label={t('Supplier')}
+      <SupplierPicker
         name="supplierId"
-        options={(suppliers.data?.items ?? []).map((row) => row.id)}
-        names={Object.fromEntries((suppliers.data?.items ?? []).map((row) => [row.id, row.name]))}
-        onChange={(id) => {
+        onChange={(picked) => {
           // Another supplier's services: the one picked before no longer applies.
-          setSupplierId(id);
+          setSupplierId(picked?.id ?? '');
           onPick(undefined);
         }}
       />

@@ -4499,6 +4499,26 @@
                       },
                       "label": {
                         "type": "string"
+                      },
+                      "departureCode": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "departureStartDate": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -4515,7 +4535,9 @@
                       "validFrom",
                       "validUntil",
                       "active",
-                      "label"
+                      "label",
+                      "departureCode",
+                      "departureStartDate"
                     ]
                   }
                 }

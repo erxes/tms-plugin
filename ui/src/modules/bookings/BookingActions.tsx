@@ -1,14 +1,14 @@
-import { IconCalendarEvent } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps, toast } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { DeparturePicker, departureName } from '~/components/RecordPickers.tsx';
+import { SaveForm } from '~/components/Forms.tsx';
 import { ReasonForm } from '~/components/ReasonForm.tsx';
 import { type MenuItem, MoreMenu } from '~/components/MoreMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { BookingDetail } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
-import { day, isoDay, money } from '~/lib/format.ts';
+import { isoDay, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { usePanelForm } from '~/lib/panelForm.ts';
 import { BOOKING } from '~/lib/records.ts';
@@ -30,14 +30,6 @@ const MoveForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () => v
     orpc.bookings.changeDeparture.mutationOptions(useAfterChange(keys, onDone)),
   );
 
-  const departures = useQuery(
-    orpc.departures.list.queryOptions({
-      input: { tourId: booking.tourId, status: 'open', from: isoDay(0) },
-    }),
-  );
-
-  const rows = (departures.data?.items ?? []).filter((row) => row.id !== booking.departureId);
-
   return (
     <PanelSection title={t('Move {{number}}', { number: booking.number })}>
       <SaveForm
@@ -47,23 +39,15 @@ const MoveForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () => v
         submit={t('Move')}
         onCancel={onDone}
       >
-        <FormSelect
-          icon={IconCalendarEvent}
-          label={t('Departure')}
+        <DeparturePicker
           name="departureId"
           required
-          hint={
-            departures.isSuccess && rows.length === 0
-              ? t('This tour has no other open departure.')
-              : t('The price is quoted again for the new departure.')
+          hint={t('The price is quoted again for the new departure.')}
+          filter={{ tourId: booking.tourId, status: 'open', from: isoDay(0) }}
+          keep={(row) => row.id !== booking.departureId}
+          nameOf={(row) =>
+            `${departureName(row)} · ${t('{{seats}} free', { seats: row.availableSeats })}`
           }
-          options={rows.map((row) => row.id)}
-          names={Object.fromEntries(
-            rows.map((row) => [
-              row.id,
-              `${row.code} · ${day(row.startDate)} · ${t('{{seats}} free', { seats: row.availableSeats })}`,
-            ]),
-          )}
         />
       </SaveForm>
     </PanelSection>
