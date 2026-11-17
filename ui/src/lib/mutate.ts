@@ -1,4 +1,4 @@
-import { type QueryKey, useQueryClient } from '@tanstack/react-query';
+import { matchQuery, type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'erxes-ui';
 import { getI18n } from 'react-i18next';
 import { label, money } from './format.ts';
@@ -104,13 +104,24 @@ export const reasonsOf = (error: { message: string }) => {
 /**
  * What every change does after it lands: refetch what it touched, and show
  * the API's message when it is refused. `onDone` gets what the API returned.
+ * A deleted record's own query is `gone`: it isn't refetched, which would answer 404.
  */
-export const useAfterChange = <T>(keys: QueryKey[], onDone?: (saved: T) => void) => {
+export const useAfterChange = <T>(
+  keys: QueryKey[],
+  onDone?: (saved: T) => void,
+  gone?: QueryKey,
+) => {
   const queryClient = useQueryClient();
 
   return {
     onSuccess: (saved: T) => {
-      for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
+      for (const queryKey of keys) {
+        void queryClient.invalidateQueries({
+          queryKey,
+          predicate: (query) => !gone || !matchQuery({ queryKey: gone }, query),
+        });
+      }
+
       onDone?.(saved);
     },
     onError: (error: Error) => {

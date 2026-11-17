@@ -127,7 +127,11 @@ const useRemove = (departure: Departure) => {
 
   const remove = useMutation(
     orpc.departures.remove.mutationOptions(
-      useAfterChange([orpc.departures.key(), orpc.tours.key()], () => panel?.dismiss()),
+      useAfterChange(
+        [orpc.departures.key(), orpc.tours.key()],
+        () => panel?.dismiss(),
+        orpc.departures.get.queryKey({ input: { id: departure.id } }),
+      ),
     ),
   );
 
