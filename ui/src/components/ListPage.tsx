@@ -96,13 +96,12 @@ const Groups = <T extends { id: string }, P extends string, S extends string>({
   spec: ListSpec<T, P, S>;
   rows: T[];
 }) => {
-  const { t } = useTranslation('tms');
   const { open } = useOpenRecord();
 
   const groups = spec.statuses
     .map((status) => ({
       id: status,
-      label: t(label(status)),
+      label: label(status),
       icon: <StatusBadge status={status} />,
       rows: rows.filter((row) => spec.status(row) === status),
     }))
@@ -205,7 +204,7 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
             fields={spec.fields.map((field) => ({
               ...field,
               label: t(field.label),
-              options: field.options?.map((value) => ({ value, label: t(label(value)) })),
+              options: field.options?.map((value) => ({ value, label: label(value) })),
             }))}
             members={memberQueries}
             contacts={contactSearchQueries}
