@@ -13,15 +13,9 @@ import { useTranslation } from 'react-i18next';
 import { FormTime } from '~/components/DateFields.tsx';
 import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import type { Outputs, Supplier } from '~/lib/api.ts';
-import { text } from '~/lib/form.ts';
+import { itemsOf, text } from '~/lib/form.ts';
 
 type Day = Outputs['itineraries']['get']['days'][number];
-
-const listOf = (value: string) =>
-  value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
 
 export const dayOf = (form: FormData, dayNumber: number) => {
   const field = (name: string) => text(form, `${name}-${dayNumber}`);
@@ -36,8 +30,8 @@ export const dayOf = (form: FormData, dayNumber: number) => {
     accommodation: field('accommodation'),
     transport: field('transport'),
     supplierId: field('supplierId') === NO_SUPPLIER ? null : field('supplierId') || null,
-    activities: listOf(field('activities')),
-    meals: listOf(field('meals')),
+    activities: itemsOf(field('activities')),
+    meals: itemsOf(field('meals')),
     notes: field('notes'),
   };
 };

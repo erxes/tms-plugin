@@ -18,6 +18,7 @@ import {
 } from 'erxes-ui';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { itemsOf } from '~/lib/form.ts';
 import { day, label as labelOf, money } from '~/lib/format.ts';
 import {
   RefundRules,
@@ -67,18 +68,7 @@ export const EditText = ({ label, icon, scope, value, onSave }: Row<string>) => 
 };
 
 export const EditList = ({ value, onSave, ...row }: Row<string[]>) => (
-  <EditText
-    {...row}
-    value={value.join(', ')}
-    onSave={(next) =>
-      onSave(
-        next
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean),
-      )
-    }
-  />
+  <EditText {...row} value={value.join(', ')} onSave={(next) => onSave(itemsOf(next))} />
 );
 
 export const EditNumber = ({
@@ -150,7 +140,7 @@ export const EditChoice = <T extends string>({
   return (
     <PanelField label={t(label)} icon={icon}>
       <PopoverScoped scope={scope} open={open} onOpenChange={setOpen}>
-        <PanelFieldTrigger>{t(labelOf(value))}</PanelFieldTrigger>
+        <PanelFieldTrigger>{labelOf(value)}</PanelFieldTrigger>
         <RecordTableInlineCell.Content>
           <Command>
             <Command.List>
@@ -163,7 +153,7 @@ export const EditChoice = <T extends string>({
                     setOpen(false);
                   }}
                 >
-                  {t(labelOf(option))}
+                  {labelOf(option)}
                   <Combobox.Check checked={option === value} />
                 </Command.Item>
               ))}

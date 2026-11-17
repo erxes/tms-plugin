@@ -45,7 +45,7 @@ export const allocationOf = (
     ? null
     : Math.max(listing.allocation - taken.confirmed - taken.held, 0);
 
-export const allocationLeft = async (
+const allocationLeft = async (
   tx: Tx,
   channelId: string,
   departure: Target,

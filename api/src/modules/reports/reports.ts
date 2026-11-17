@@ -62,7 +62,7 @@ const fromCosts = (aggregate: SQL) =>
   );
 
 /** Revenue, cost and margin per departure starting in the range. */
-export const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
+const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
   const rows = await tx
     .select({
       departureId: departures.id,
