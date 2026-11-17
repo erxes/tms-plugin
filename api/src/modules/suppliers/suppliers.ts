@@ -331,11 +331,14 @@ const updateService = writes(PERMISSIONS.supplierManage)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
     assertMay(member, CONTRACT, fields.unitCost !== undefined, 'a service rate');
 
-    const [service] = await tx
-      .update(supplierServices)
-      .set(fields)
-      .where(eq(supplierServices.id, id))
-      .returning(serviceColumns);
+    // The table has no updatedAt to bump, so an edit that sends nothing only reads.
+    const [service] = Object.keys(fields).length
+      ? await tx
+          .update(supplierServices)
+          .set(fields)
+          .where(eq(supplierServices.id, id))
+          .returning(serviceColumns)
+      : await tx.select(serviceColumns).from(supplierServices).where(eq(supplierServices.id, id));
 
     return shownService(member)(found(service, 'No such service'));
   });

@@ -69,4 +69,21 @@ describe('contracts and rates', () => {
       services: [{ unitCost: 80_000 }],
     });
   });
+
+  it('saves a service edit that sends nothing as no change', async () => {
+    const client = clientAs(newOrg());
+    const supplier = await client.suppliers.create({ name: 'Gobi Camp' });
+
+    const service = await client.suppliers.addService({
+      supplierId: supplier.id,
+      name: 'Ger night',
+      unitCost: 80_000,
+      currency: 'MNT',
+    });
+
+    await expect(client.suppliers.updateService({ id: service.id })).resolves.toMatchObject({
+      name: 'Ger night',
+      unitCost: 80_000,
+    });
+  });
 });

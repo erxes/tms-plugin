@@ -132,6 +132,9 @@ const update = writes(PERMISSIONS.settingsManage)
       });
     }
 
+    // An edit that sends nothing changes nothing.
+    if (!Object.keys(input).length) return shown(before);
+
     const [saved] = await tx.update(settings).set(input).returning(columns);
 
     await recordAudit(tx, {
