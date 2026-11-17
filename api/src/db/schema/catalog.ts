@@ -157,6 +157,8 @@ export const itineraryDays = table(
       t.dayNumber,
       t.position,
     ),
+    // A supplier merge moves its itinerary entries to the kept supplier.
+    index('tms_itinerary_days_org_supplier_idx').on(t.orgId, t.supplierId),
     foreignKey({
       name: 'tms_itinerary_days_itinerary_fk',
       columns: [t.orgId, t.itineraryId],

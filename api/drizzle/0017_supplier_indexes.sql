@@ -1,0 +1,2 @@
+CREATE INDEX "tms_itinerary_days_org_supplier_idx" ON "tms_itinerary_days" USING btree ("org_id","supplier_id");--> statement-breakpoint
+CREATE INDEX "tms_costs_org_supplier_idx" ON "tms_costs" USING btree ("org_id","supplier_id");

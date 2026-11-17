@@ -120,6 +120,13 @@
       "when": 1794909451354,
       "tag": "0016_assignment_window",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794909451770,
+      "tag": "0017_supplier_indexes",
+      "breakpoints": true
     }
   ]
 }

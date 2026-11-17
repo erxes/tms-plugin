@@ -234,6 +234,8 @@ export const costs = table(
   },
   (t) => [
     index('tms_costs_org_departure_idx').on(t.orgId, t.departureId),
+    // A supplier merge moves its cost lines to the kept supplier.
+    index('tms_costs_org_supplier_idx').on(t.orgId, t.supplierId),
     foreignKey({
       name: 'tms_costs_departure_fk',
       columns: [t.orgId, t.departureId],
