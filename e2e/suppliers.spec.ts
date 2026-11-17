@@ -1,13 +1,14 @@
-import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { expect, expectAccessible, seeSettings, test, unique } from './fixtures.ts';
 import { act, openTab } from './records.ts';
 
 test('a member adds a supplier as a new erxes company, prices a service, approves it and turns it off', async ({
   page,
+  pluginURL,
   tms,
 }) => {
   const name = `Хустай бааз ${unique()}`;
 
-  await tms.settings.update({ defaultCurrency: 'MNT' });
+  await seeSettings(page, pluginURL, { defaultCurrency: 'MNT' });
   await page.goto('/tms/suppliers');
   await page.getByRole('button', { name: 'Шинэ нийлүүлэгч' }).first().click();
   await page.getByRole('button', { name: /^Байгууллага/ }).click();

@@ -1,36 +1,41 @@
 import { expect, expectAccessible, test } from './fixtures.ts';
 
-test('a member changes the booking prefix and the deposit, and a wrong value is marked in Mongolian', async ({
-  page,
-  tms,
-}) => {
-  const before = await tms.settings.get();
+test.describe.configure({ mode: 'serial' });
 
-  await page.goto('/tms/settings');
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`a member changes the booking prefix and the deposit, and a wrong value is marked in Mongolian [${colorScheme}]`, async ({
+    page,
+    tms,
+  }) => {
+    const before = await tms.settings.get();
 
-  const deposit = page.getByRole('textbox', { name: 'Урьдчилгаа' });
-  const save = page.getByRole('button', { name: 'Тохиргоо хадгалах' });
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/tms/settings');
 
-  // A deposit over 100% is marked, the field takes the focus, and nothing is saved.
-  await deposit.fill('150');
-  await save.click();
-  await expect(page.getByText('0-ээс 100 хүртэлх бүхэл хувь оруулна уу')).toBeVisible();
-  await expect(deposit).toBeFocused();
-  expect((await tms.settings.get()).depositPercent).toBe(before.depositPercent);
+    const deposit = page.getByRole('textbox', { name: 'Урьдчилгаа' });
+    const save = page.getByRole('button', { name: 'Тохиргоо хадгалах' });
 
-  // The prefix is typed in capitals whatever the member types.
-  await page.getByRole('textbox', { name: 'Угтвар' }).fill('tour');
-  await expect(page.getByRole('textbox', { name: 'Угтвар' })).toHaveValue('TOUR');
-  await deposit.fill('30');
-  await expectAccessible(page);
-  await save.click();
+    // A deposit over 100% is marked, the field takes the focus, and nothing is saved.
+    await deposit.fill('150');
+    await save.click();
+    await expect(page.getByText('0-ээс 100 хүртэлх бүхэл хувь оруулна уу')).toBeVisible();
+    await expect(deposit).toBeFocused();
+    expect((await tms.settings.get()).depositPercent).toBe(before.depositPercent);
 
-  await expect(page.getByText('Тохиргоо хадгалагдлаа')).toBeVisible();
-  expect(await tms.settings.get()).toMatchObject({ bookingPrefix: 'TOUR', depositPercent: 30 });
+    // The prefix is typed in capitals whatever the member types.
+    await page.getByRole('textbox', { name: 'Угтвар' }).fill('tour');
+    await expect(page.getByRole('textbox', { name: 'Угтвар' })).toHaveValue('TOUR');
+    await deposit.fill('30');
+    await expectAccessible(page);
+    await save.click();
 
-  // Put back what the other specs book with.
-  await tms.settings.update({
-    bookingPrefix: before.bookingPrefix,
-    depositPercent: before.depositPercent,
+    await expect(page.getByText('Тохиргоо хадгалагдлаа')).toBeVisible();
+    expect(await tms.settings.get()).toMatchObject({ bookingPrefix: 'TOUR', depositPercent: 30 });
+
+    // Put back what the other specs book with.
+    await tms.settings.update({
+      bookingPrefix: before.bookingPrefix,
+      depositPercent: before.depositPercent,
+    });
   });
-});
+}

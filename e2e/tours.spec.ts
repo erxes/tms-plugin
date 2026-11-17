@@ -1,13 +1,14 @@
-import { expect, expectRefused, test, unique } from './fixtures.ts';
+import { expect, expectRefused, seeSettings, test, unique } from './fixtures.ts';
 import { act, openTab } from './records.ts';
 
 test('a member creates a tour, and picks its currency instead of getting the first one', async ({
   page,
+  pluginURL,
   tms,
 }) => {
   const name = `Алтайн аялал ${unique()}`;
 
-  await tms.settings.update({ defaultCurrency: null });
+  await seeSettings(page, pluginURL, { defaultCurrency: null });
   await page.goto('/tms/tours');
   await page.getByRole('button', { name: 'Шинэ аялал' }).first().click();
   await page.getByRole('textbox', { name: 'Нэр' }).fill(name);
@@ -90,18 +91,12 @@ test('a member prices a tour, publishes it, duplicates it and archives it', asyn
 
 test('what a member types in a new tour stays when the settings arrive late', async ({
   page,
-  tms,
+  pluginURL,
 }) => {
   const name = `Хөвсгөлийн аялал ${unique()}`;
 
-  await tms.settings.update({ defaultCurrency: 'MNT' });
   // The organisation's currency answers only after the member has typed.
-  await page.route('**/api/rpc/settings/get**', async (route) => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 3000);
-    });
-    await route.continue();
-  });
+  await seeSettings(page, pluginURL, { defaultCurrency: 'MNT' }, 3000);
   await page.goto('/tms/tours');
   await page.getByRole('button', { name: 'Шинэ аялал' }).first().click();
   await page.getByRole('textbox', { name: 'Нэр' }).fill(name);

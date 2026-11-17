@@ -6,6 +6,14 @@ const { CI, E2E_BASE_URL, E2E_PLUGIN_URL } = process.env;
 
 const pluginURL = E2E_PLUGIN_URL ?? 'http://localhost:3399';
 
+const member = {
+  ...devices['Desktop Chrome'],
+  storageState: OWNER_STATE,
+  // The manifest gives browsers the plugin as http://tms:<port>, its name on the
+  // stack's network; the stack publishes that port on this host.
+  launchOptions: { args: ['--host-resolver-rules=MAP tms 127.0.0.1'] },
+};
+
 /**
  * Daily flows in Chromium against core's web with this plugin installed, on a fresh
  * database. The setup project creates the organisation through core's API; every spec
@@ -21,6 +29,8 @@ export default defineConfig<StackOptions>({
   reporter: CI ? [['github'], ['list']] : 'list',
   // A worker's first page loads web and every plugin's remote before it shows anything.
   expect: { timeout: 15_000 },
+  // Four flows at once share one stack: a flow takes up to half a minute when they overlap.
+  timeout: 60_000,
   use: {
     baseURL: E2E_BASE_URL ?? 'http://localhost:8080',
     // The plugin as this host reaches it (the stack publishes TMS_PORT).
@@ -33,14 +43,10 @@ export default defineConfig<StackOptions>({
     ...(['light', 'dark'] as const).map((colorScheme) => ({
       name: colorScheme,
       dependencies: ['setup'],
-      use: {
-        ...devices['Desktop Chrome'],
-        colorScheme,
-        storageState: OWNER_STATE,
-        // The manifest gives browsers the plugin as http://tms:<port>, its name on the
-        // stack's network; the stack publishes that port on this host.
-        launchOptions: { args: ['--host-resolver-rules=MAP tms 127.0.0.1'] },
-      },
+      testIgnore: 'settings.spec.ts',
+      use: { ...member, colorScheme },
     })),
+    // The organisation has one settings row: its spec takes both themes in turn on its own.
+    { name: 'settings', dependencies: ['setup'], testMatch: 'settings.spec.ts', use: member },
   ],
 });

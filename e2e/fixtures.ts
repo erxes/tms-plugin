@@ -172,4 +172,32 @@ export const expectRefused = (errors: string[], status: number) => {
   errors.splice(0);
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/**
+ * The organisation's settings as this page reads them: the stored ones with `changes`, answered
+ * after `delay` ms. Specs run side by side, so they don't write the one settings row.
+ * The browser's `tms` host is the stack's network name, so the read goes to `pluginURL`.
+ */
+export const seeSettings = (
+  page: Page,
+  pluginURL: string,
+  changes: Record<string, unknown>,
+  delay = 0,
+) =>
+  page.route('**/api/rpc/settings/get**', async (route) => {
+    const { pathname, search } = new URL(route.request().url());
+    const response = await route.fetch({ url: `${pluginURL}${pathname}${search}` });
+    const body: unknown = await response.json();
+
+    await new Promise((done) => {
+      setTimeout(done, delay);
+    });
+
+    if (!isRecord(body) || !isRecord(body.json)) throw new Error('settings.get answered no row');
+
+    await route.fulfill({ response, json: { ...body, json: { ...body.json, ...changes } } });
+  });
+
 export { expect };
