@@ -45,7 +45,7 @@ export const LeaveGuard = ({ dirty }: { dirty: boolean }) => {
         options: {
           description: t('Your changes on this page will be lost.'),
           okLabel: t('Leave'),
-          cancelLabel: t('Stay'),
+          cancelLabel: t('stay-here', 'Stay'),
           variants: { ok: 'destructive' },
         },
       }).then(() => navigate(path));

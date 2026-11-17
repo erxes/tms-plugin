@@ -20,6 +20,7 @@ import {
 } from '@tabler/icons-react';
 import type { IUIConfig, TRecordProperties } from 'erxes-ui';
 import { type ComponentType, lazy } from 'react';
+import { getI18n } from 'react-i18next';
 import { RECORD_CONTACTS } from '~/lib/recordContacts.ts';
 import {
   BOOKING,
@@ -33,8 +34,52 @@ import {
 } from '~/lib/records.ts';
 import { client, orpc, PLUGIN } from './orpc.ts';
 
+// The config's words, which core shows in the member's language: the English is the key.
+getI18n()?.addResourceBundle(
+  'mn',
+  PLUGIN,
+  {
+    Tms: 'Аялал жуулчлал',
+    'API keys': 'API түлхүүр',
+    Assignments: 'Томилгоо',
+    Booking: 'Захиалга',
+    Bookings: 'Захиалга',
+    Channel: 'Суваг',
+    Costs: 'Зардал',
+    Departure: 'Хуваарь',
+    Departures: 'Хуваарь',
+    'Departures in the next two weeks, with their seats and readiness.':
+      'Ойрын хоёр долоо хоногийн хуваарь, суудал ба бэлэн байдлын хамт.',
+    Itinerary: 'Маршрут',
+    Listings: 'Борлуулах аялал',
+    Manifest: 'Аялагчдын жагсаалт',
+    'Next departures': 'Дараагийн хуваарь',
+    Passengers: 'Аялагчид',
+    Payments: 'Төлбөр',
+    Prices: 'Үнэ',
+    Readiness: 'Бэлэн байдал',
+    Resource: 'Нөөц',
+    Services: 'Үйлчилгээ',
+    Settings: 'Тохиргоо',
+    Supplier: 'Нийлүүлэгч',
+    Team: 'Баг',
+    Tour: 'Аялал',
+    'Travel details': 'Аяллын мэдээлэл',
+  },
+  true,
+  false,
+);
+
+// Each slot loads when a record or tab first shows it: web loads `./config` for every page.
+// The Mongolian text comes with the first of them, so `./config` stays small.
 const later = <P extends object>(load: () => Promise<ComponentType<P>>) =>
-  lazy(async () => ({ default: await load() }));
+  lazy(async () => {
+    const [component, text] = await Promise.all([load(), import('~/i18n/i18n.ts')]);
+
+    text.registerTranslations();
+
+    return { default: component };
+  });
 
 type PropertyType = Parameters<typeof client.properties.save>[0]['type'];
 

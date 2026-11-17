@@ -33,9 +33,12 @@ import {
   TOUR,
 } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
+import { registerTranslations } from '~/i18n/i18n.ts';
 import css from './styles.css?inline';
 
 addPluginStyles(PLUGIN, css);
+
+registerTranslations();
 
 /** Loads a page's named export on first visit, so each page ships as its own chunk. */
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
