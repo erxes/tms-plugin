@@ -131,14 +131,42 @@ export const test = base.extend<
   tms: async ({ page, baseURL, pluginURL }, use) => {
     await use(await pluginClient(page.request, baseURL, pluginURL));
   },
-  // Uncaught errors in the page: a spec that ends with any fails.
+  // What went wrong in the page: uncaught errors, console errors and warnings, failed requests
+  // and answers of 400 or more. A spec that ends with any fails; one that expects a refusal
+  // takes it off with `expectRefused`.
   errors: async ({ page }, use) => {
     const errors: string[] = [];
 
-    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
+    page.on('console', (message) => {
+      // The browser logs every answer of 400 or more; the response handler names them.
+      if (message.text().startsWith('Failed to load resource')) return;
+
+      if (message.type() === 'error' || message.type() === 'warning') {
+        errors.push(`console ${message.type()}: ${message.text()}`);
+      }
+    });
+    page.on('requestfailed', (request) => {
+      // Leaving a page cancels what it was still loading.
+      if (request.failure()?.errorText === 'net::ERR_ABORTED') return;
+
+      errors.push(`failed: ${request.method()} ${request.url()} ${request.failure()?.errorText}`);
+    });
+    page.on('response', (response) => {
+      if (response.status() >= 400) {
+        errors.push(`${response.status()}: ${response.request().method()} ${response.url()}`);
+      }
+    });
     await use(errors);
-    expect(errors, 'uncaught errors in the page').toEqual([]);
+    expect(errors, 'errors in the page').toEqual([]);
   },
 });
+
+/** The page's errors are exactly answers of `status`, the refusal the spec expects; clears them. */
+export const expectRefused = (errors: string[], status: number) => {
+  expect(errors.length).toBeGreaterThan(0);
+  expect(errors.filter((error) => !error.startsWith(`${status}: `))).toEqual([]);
+  errors.splice(0);
+};
 
 export { expect };

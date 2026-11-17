@@ -1,4 +1,4 @@
-import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { expect, expectAccessible, expectRefused, test, unique } from './fixtures.ts';
 
 test('a member plans two entries on one day, books a supplier and drops an entry', async ({
   page,
@@ -80,5 +80,5 @@ test('a refused publish says why in Mongolian', async ({ page, tms, errors }) =>
   await expect(
     page.getByText('Маршрут 1-ээс 2 хүртэлх өдрийг хамарна: дутуу өдөр: 1, 2'),
   ).toBeVisible();
-  expect(errors).toEqual([]);
+  expectRefused(errors, 409);
 });
