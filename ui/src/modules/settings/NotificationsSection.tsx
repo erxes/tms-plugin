@@ -45,6 +45,41 @@ const useSummary = (rule: NoticeRule) => {
   return parts.length ? parts.join(', ') : t('No one');
 };
 
+const RoleChecks = ({
+  rule,
+  onChange,
+}: {
+  rule: NoticeRule;
+  onChange: (next: NoticeRule) => void;
+}) => {
+  const { t } = useTranslation('tms');
+  const roles = useRoles();
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-xs font-medium text-muted-foreground">{t('Roles')}</p>
+      {roles.map((role) => (
+        <label key={role.key} className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={rule.roles.includes(role.key)}
+            onCheckedChange={(checked) =>
+              onChange({
+                ...rule,
+                roles: checked
+                  ? roles
+                      .map(({ key }) => key)
+                      .filter((key) => key === role.key || rule.roles.includes(key))
+                  : rule.roles.filter((key) => key !== role.key),
+              })
+            }
+          />
+          {role.name}
+        </label>
+      ))}
+    </div>
+  );
+};
+
 const Recipients = ({
   rule,
   disabled,
@@ -55,7 +90,6 @@ const Recipients = ({
   onChange: (next: NoticeRule) => void;
 }) => {
   const { t } = useTranslation('tms');
-  const roles = useRoles();
   const members = useMemberOptions(memberQueries, true, rule.userIds);
   const summary = useSummary(rule);
   const meta = META[rule.notice];
@@ -69,7 +103,8 @@ const Recipients = ({
             type="button"
             variant="outline"
             size="sm"
-            className="max-w-full justify-start sm:w-60"
+            title={summary}
+            className="max-w-full justify-start sm:w-48"
           />
         }
       >
@@ -81,27 +116,7 @@ const Recipients = ({
       </Popover.Trigger>
       <Popover.Content align="end" className="w-80">
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <p className="text-xs font-medium text-muted-foreground">{t('Roles')}</p>
-            {roles.map((role) => (
-              <label key={role.key} className="flex items-center gap-2 text-sm">
-                <Checkbox
-                  checked={rule.roles.includes(role.key)}
-                  onCheckedChange={(checked) =>
-                    onChange({
-                      ...rule,
-                      roles: checked
-                        ? roles
-                            .map(({ key }) => key)
-                            .filter((key) => key === role.key || rule.roles.includes(key))
-                        : rule.roles.filter((key) => key !== role.key),
-                    })
-                  }
-                />
-                {role.name}
-              </label>
-            ))}
-          </div>
+          <RoleChecks rule={rule} onChange={onChange} />
           <div className="flex flex-col gap-2">
             <p className="text-xs font-medium text-muted-foreground">{t('People')}</p>
             <LookupPicker
@@ -167,7 +182,7 @@ const Row = ({
         {meta.traveller ? (
           <TravellerPicker rule={rule} disabled={disabled} onChange={onChange} />
         ) : (
-          <div className="hidden sm:block sm:w-52" />
+          <div className="hidden sm:block sm:w-44" />
         )}
       </div>
     </li>

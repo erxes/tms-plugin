@@ -67,6 +67,10 @@ export const TravellerPicker = ({
     ),
   ];
 
+  const summary = rule.travellerOn
+    ? t('Traveller: {{ways}}', { ways: ways.join(', ') })
+    : t('Traveller not told');
+
   return (
     <Popover>
       <Popover.Trigger
@@ -76,7 +80,8 @@ export const TravellerPicker = ({
             type="button"
             variant="outline"
             size="sm"
-            className="max-w-full justify-start sm:w-52"
+            title={summary}
+            className="max-w-full justify-start sm:w-44"
           />
         }
       >
@@ -84,11 +89,7 @@ export const TravellerPicker = ({
         <span className="sr-only">
           {t('What the traveller gets for {{notice}}:', { notice: t(meta.label).toLowerCase() })}
         </span>
-        <span className="truncate">
-          {rule.travellerOn
-            ? t('Traveller: {{ways}}', { ways: ways.join(', ') })
-            : t('Traveller not told')}
-        </span>
+        <span className="truncate">{summary}</span>
       </Popover.Trigger>
       <Popover.Content align="end" className="w-72">
         <div className="flex flex-col gap-3">
