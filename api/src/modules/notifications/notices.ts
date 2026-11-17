@@ -1,4 +1,4 @@
-import { RoleKey } from '@erxes/core-contract';
+import { CustomerNotificationChannel, RoleKey } from '@erxes/core-contract';
 import { z } from 'zod';
 import type { EventType } from '#/timelines.ts';
 import { Id } from '../shared.ts';
@@ -13,6 +13,7 @@ interface Notice {
   on: boolean;
   roles: readonly string[];
   toResponsible: boolean;
+  traveller?: true;
 }
 
 const MANAGERS = ['owner', 'admin'] as const;
@@ -57,6 +58,7 @@ const NOTICES: Record<NoticeKey, Notice> = {
     on: false,
     roles: [],
     toResponsible: true,
+    traveller: true,
   },
   'tms.booking.cancelled': {
     label: 'Booking cancelled',
@@ -65,6 +67,7 @@ const NOTICES: Record<NoticeKey, Notice> = {
     on: true,
     roles: MANAGERS,
     toResponsible: true,
+    traveller: true,
   },
   'tms.booking.paid': {
     label: 'Booking paid in full',
@@ -73,6 +76,7 @@ const NOTICES: Record<NoticeKey, Notice> = {
     on: true,
     roles: [],
     toResponsible: true,
+    traveller: true,
   },
   'tms.booking.moved': {
     label: 'Booking moved to another departure',
@@ -81,6 +85,7 @@ const NOTICES: Record<NoticeKey, Notice> = {
     on: true,
     roles: [],
     toResponsible: true,
+    traveller: true,
   },
   'tms.departure.almost_full': {
     label: 'Departure almost full',
@@ -104,6 +109,7 @@ const NOTICES: Record<NoticeKey, Notice> = {
     on: true,
     roles: [],
     toResponsible: true,
+    traveller: true,
   },
   'tms.departure.cancelled': {
     label: 'Departure cancelled',
@@ -144,20 +150,46 @@ export const NoticeRule = z.object({
   userIds: z.array(Id).max(100),
   roles: z.array(RoleKey).max(20),
   responsible: z.boolean(),
+  travellerOn: z.boolean(),
+  travellerChannels: z
+    .array(CustomerNotificationChannel)
+    .max(2)
+    .refine((channels) => new Set(channels).size === channels.length, 'each once'),
 });
 
 export type NoticeRule = z.infer<typeof NoticeRule>;
 
+export const tellsTravellers = (key: NoticeKey) => NOTICES[key].traveller === true;
+
 export const NoticeRules = z
   .array(NoticeRule)
   .max(KEYS.length)
-  .refine((rules) => new Set(rules.map((rule) => rule.notice)).size === rules.length, 'each once');
+  .refine((rules) => new Set(rules.map((rule) => rule.notice)).size === rules.length, 'each once')
+  .refine(
+    (rules) =>
+      rules.every(
+        (rule) =>
+          tellsTravellers(rule.notice) || (!rule.travellerOn && !rule.travellerChannels.length),
+      ),
+    'travellers hear only about their bookings and trips',
+  );
 
 const defaultOf = (notice: NoticeKey): NoticeRule => {
   const { on, roles, toResponsible } = NOTICES[notice];
+  const traveller = tellsTravellers(notice);
 
-  return { notice, on, userIds: [], roles: [...roles], responsible: toResponsible };
+  return {
+    notice,
+    on,
+    userIds: [],
+    roles: [...roles],
+    responsible: toResponsible,
+    travellerOn: traveller,
+    travellerChannels: traveller ? ['email'] : [],
+  };
 };
+
+const SavedRule = z.looseObject({ notice: z.enum(KEYS) });
 
 export const rulesOf = (saved: unknown): NoticeRule[] => {
   const rows = z.array(z.unknown()).safeParse(saved);
@@ -165,7 +197,11 @@ export const rulesOf = (saved: unknown): NoticeRule[] => {
 
   const known = new Map(
     parsed.flatMap((row) => {
-      const rule = NoticeRule.safeParse(row);
+      const named = SavedRule.safeParse(row);
+
+      if (!named.success) return [];
+
+      const rule = NoticeRule.safeParse({ ...defaultOf(named.data.notice), ...named.data });
 
       return rule.success ? [[rule.data.notice, rule.data] as const] : [];
     }),

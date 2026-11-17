@@ -229,6 +229,12 @@ rule, finds active members through core and sends core's notification, keyed
 so a retry sends once. A failed send retries the job and never undoes the
 change. Core's own settings let each member also get them by email.
 
+The booking's customer hears when it is confirmed, cancelled (also when its
+departure is), paid in full or moved, and every customer still travelling
+hears when a departure gets new dates. Each of these rows also says whether the
+traveller is told and how: always their inbox, and email or SMS if picked. The
+same job sends them through core's customer notifications, keyed per event.
+
 ## Out of scope
 
 TMS doesn't use the PMS or sales plugins. Accommodation is a supplier
