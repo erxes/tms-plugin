@@ -123,7 +123,7 @@ passengers of its confirmed, in-progress, completed and no-show bookings plus
 its live holds. Every change that adds seats locks the departure row
 (`SELECT … FOR UPDATE`), counts, and only then writes, so two bookings can't
 both take the last seat. Two departures are locked in id order.
-The database checks the same rule again at commit (`drizzle/0014_seat_rules.sql`): a
+The database checks the same rule again at commit (`drizzle/0013_seat_rules.sql`): a
 constraint trigger counts the departure's seats under its lock and refuses a hold,
 passenger, confirmation or smaller capacity that would oversell it. CHECK constraints keep
 seats, capacity and money from going negative.

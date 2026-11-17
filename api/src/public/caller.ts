@@ -2,7 +2,7 @@ import type { PluginPlan } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { and, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { core, type Permission, PERMISSIONS } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
+import { withOrg } from '#/db/client.ts';
 import { CHANNEL_ACTOR } from '#/db/outbox.ts';
 import { channels } from '#/db/schema/catalog.ts';
 import { type ApiScope, apiKeys } from '#/db/schema/distribution.ts';
@@ -20,55 +20,55 @@ export type Plan = Pick<PluginPlan, 'tier' | 'access'>;
 
 export type PlanOf = (orgId: string) => Promise<Plan>;
 
-export interface Refused {
+interface Refused {
   refused: string;
 }
 
 const NOT_VALID: Refused = { refused: 'This API key is not valid' };
 
-/** The organisation a key names, read from the key itself; a key that names none is refused unread. */
-export const keyedOrg = (key: string | undefined): string | Refused => {
+export const callerOf = async (key: string | undefined): Promise<Caller | Refused> => {
   if (!key) return { refused: 'Send the API key in the x-api-key header' };
 
-  return orgOfKey(key) ?? NOT_VALID;
-};
+  const orgId = orgOfKey(key);
 
-/** The caller a key belongs to, looked up in its organisation's transaction. */
-export const callerIn = async (tx: Tx, orgId: string, key: string): Promise<Caller | Refused> => {
-  const [found] = await tx
-    .select({
-      keyId: apiKeys.id,
-      channelId: apiKeys.channelId,
-      scopes: apiKeys.scopes,
-      revoked: isNotNull(apiKeys.revokedAt).mapWith(Boolean),
-      expired: sql<boolean>`coalesce(${apiKeys.expiresAt} <= now(), false)`.mapWith(Boolean),
-      channelOn: channels.active,
-    })
-    .from(apiKeys)
-    .innerJoin(channels, eq(channels.id, apiKeys.channelId))
-    .where(eq(apiKeys.keyHash, hashKey(key)));
+  if (!orgId) return NOT_VALID;
 
-  if (!found) return NOT_VALID;
+  return withOrg(orgId, async (tx) => {
+    const [found] = await tx
+      .select({
+        keyId: apiKeys.id,
+        channelId: apiKeys.channelId,
+        scopes: apiKeys.scopes,
+        revoked: isNotNull(apiKeys.revokedAt).mapWith(Boolean),
+        expired: sql<boolean>`coalesce(${apiKeys.expiresAt} <= now(), false)`.mapWith(Boolean),
+        channelOn: channels.active,
+      })
+      .from(apiKeys)
+      .innerJoin(channels, eq(channels.id, apiKeys.channelId))
+      .where(eq(apiKeys.keyHash, hashKey(key)));
 
-  const { revoked, expired, channelOn, ...row } = found;
+    if (!found) return NOT_VALID;
 
-  if (revoked) return { refused: 'This API key is revoked' };
+    const { revoked, expired, channelOn, ...row } = found;
 
-  if (expired) return { refused: 'This API key has expired' };
+    if (revoked) return { refused: 'This API key is revoked' };
 
-  if (!channelOn) return { refused: 'This channel is switched off' };
+    if (expired) return { refused: 'This API key has expired' };
 
-  await tx
-    .update(apiKeys)
-    .set({ lastUsedAt: sql`now()` })
-    .where(
-      and(
-        eq(apiKeys.id, row.keyId),
-        or(isNull(apiKeys.lastUsedAt), lt(apiKeys.lastUsedAt, sql`now() - interval '1 minute'`)),
-      ),
-    );
+    if (!channelOn) return { refused: 'This channel is switched off' };
 
-  return { orgId, ...row };
+    await tx
+      .update(apiKeys)
+      .set({ lastUsedAt: sql`now()` })
+      .where(
+        and(
+          eq(apiKeys.id, row.keyId),
+          or(isNull(apiKeys.lastUsedAt), lt(apiKeys.lastUsedAt, sql`now() - interval '1 minute'`)),
+        ),
+      );
+
+    return { orgId, ...row };
+  });
 };
 
 const GRANTS: Record<ApiScope, Permission[]> = {

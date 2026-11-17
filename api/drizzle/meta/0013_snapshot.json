@@ -1,5 +1,5 @@
 {
-  "id": "1a804f1a-ac27-46a6-9de6-625f44fcaaa8",
+  "id": "f49165f7-2413-4f6f-9118-eee8ec7793ab",
   "prevId": "d64717d5-9946-4bea-838d-61d0fbb131e8",
   "version": "7",
   "dialect": "postgresql",
@@ -441,7 +441,16 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "tms_bookings_amounts_check": {
+          "name": "tms_bookings_amounts_check",
+          "value": "\"tms_bookings\".\"total_amount\" >= 0 and \"tms_bookings\".\"deposit_amount\" >= 0 and \"tms_bookings\".\"paid_amount\" >= 0 and \"tms_bookings\".\"refunded_amount\" >= 0"
+        },
+        "tms_bookings_refund_percent_check": {
+          "name": "tms_bookings_refund_percent_check",
+          "value": "\"tms_bookings\".\"refund_percent\" between 0 and 100"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.tms_holds": {
@@ -613,7 +622,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "tms_holds_seats_check": {
+          "name": "tms_holds_seats_check",
+          "value": "\"tms_holds\".\"seats\" > 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.tms_passengers": {
@@ -1008,7 +1022,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "tms_payments_amounts_check": {
+          "name": "tms_payments_amounts_check",
+          "value": "\"tms_payments\".\"amount\" > 0 and \"tms_payments\".\"paid_amount\" >= 0 and \"tms_payments\".\"refunded_amount\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.tms_channels": {
@@ -1372,7 +1391,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "tms_departures_capacity_check": {
+          "name": "tms_departures_capacity_check",
+          "value": "\"tms_departures\".\"capacity\" > 0 and \"tms_departures\".\"min_participants\" between 0 and \"tms_departures\".\"capacity\""
+        }
+      },
       "isRLSEnabled": false
     },
     "public.tms_itineraries": {
@@ -3961,51 +3985,6 @@
             "org_id",
             "record_type",
             "record_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.tms_rate_limits": {
-      "name": "tms_rate_limits",
-      "schema": "",
-      "columns": {
-        "org_id": {
-          "name": "org_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "points": {
-          "name": "points",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "window_ends": {
-          "name": "window_ends",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "tms_rate_limits_pkey": {
-          "name": "tms_rate_limits_pkey",
-          "columns": [
-            "org_id",
-            "key"
           ]
         }
       },

@@ -69,9 +69,6 @@ export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
   const app = express();
 
   app.disable('x-powered-by');
-  // A proxy on a private network (core's web, the stack's ingress) names the client address,
-  // which the public routes' rate limits count by; nobody else can set it.
-  app.set('trust proxy', 'loopback, linklocal, uniquelocal');
   app.use(
     pinoHttp({
       logger,

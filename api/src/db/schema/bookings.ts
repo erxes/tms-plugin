@@ -45,7 +45,7 @@ export const PAYMENT_STATUSES = [
   'failed',
 ] as const;
 
-/** Booking statuses whose passengers take seats. drizzle/0014's seat trigger lists them too. */
+/** Booking statuses whose passengers take seats. drizzle/0013's seat trigger lists them too. */
 export const SEAT_TAKING = ['confirmed', 'in_progress', 'completed', 'no_show'] as const;
 
 /** What a booking's price was made of when it was quoted. */
@@ -149,7 +149,6 @@ export const bookings = table(
       .on(t.orgId, t.idempotencyKey)
       .where(sql`${t.idempotencyKey} is not null`),
     index('tms_bookings_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id.desc()),
-    index('tms_bookings_org_total_idx').on(t.orgId, t.totalAmount, t.id),
     index('tms_bookings_org_departure_idx').on(t.orgId, t.departureId, t.status),
     index('tms_bookings_org_customer_idx').on(t.orgId, t.customerId),
     index('tms_bookings_org_channel_idx').on(t.orgId, t.channelId, t.departureId),

@@ -96,36 +96,15 @@
     {
       "idx": 13,
       "version": "7",
-      "when": 1794907493695,
-      "tag": "0013_rate_limits",
+      "when": 1794912500097,
+      "tag": "0013_seat_rules",
       "breakpoints": true
     },
     {
       "idx": 14,
       "version": "7",
-      "when": 1794907494160,
-      "tag": "0014_seat_rules",
-      "breakpoints": true
-    },
-    {
-      "idx": 15,
-      "version": "7",
-      "when": 1794908823297,
-      "tag": "0015_bookings_total_sort",
-      "breakpoints": true
-    },
-    {
-      "idx": 16,
-      "version": "7",
-      "when": 1794909451354,
-      "tag": "0016_assignment_window",
-      "breakpoints": true
-    },
-    {
-      "idx": 17,
-      "version": "7",
-      "when": 1794909451770,
-      "tag": "0017_supplier_indexes",
+      "when": 1794912509476,
+      "tag": "0014_assignment_window",
       "breakpoints": true
     }
   ]

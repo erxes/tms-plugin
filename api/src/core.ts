@@ -25,9 +25,6 @@ export const NOTIFY_JOB = 'notify';
 
 export const REMIND_JOB = 'remind';
 
-/** Deletes the public routes' rate-limit windows that ended. */
-export const SWEEP_LIMITS_JOB = 'limits.sweep';
-
 /** The actions members can be granted in core's roles. */
 export const PERMISSIONS = {
   view: 'tms.tour.view',
@@ -120,7 +117,6 @@ export const manifest = {
     { name: CLOSE_INVOICES_JOB, retry: { attempts: 25, delay: 30, maxDelay: 3600 } },
     { name: NOTIFY_JOB, retry: { attempts: 10, delay: 30, maxDelay: 3600 } },
     { name: REMIND_JOB, cron: '23 * * * *', onInstall: true },
-    { name: SWEEP_LIMITS_JOB, cron: '41 * * * *' },
   ],
   // Bookings and trips in core's customer filter (`relations.ts`).
   relations: RELATIONS,

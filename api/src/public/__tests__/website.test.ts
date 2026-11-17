@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
-import { LIMITS } from '#/public/limits.ts';
-import { inBatches, shop, useWebsiteApi } from './website.ts';
+import { LIMITS } from '#/public/http.ts';
+import { shop, useWebsiteApi } from './website.ts';
 
 const { at, call } = useWebsiteApi();
 
@@ -15,9 +15,7 @@ describe('website API', () => {
     expect((await call(key, 'GET', '/tours')).status).toBe(200);
   });
 
-  // Over 700 requests, each counted in Postgres on the same few rows: more than the default
-  // 5 seconds while every test file runs at once.
-  it('slows one key down without slowing another', { timeout: 20_000 }, async () => {
+  it('slows one key down without slowing another', async () => {
     const { client, channel, departure, key } = await shop(10);
 
     const other = await client.apiKeys.create({
@@ -28,11 +26,8 @@ describe('website API', () => {
 
     const quote = { departureId: departure.id, passengers: [{ passengerType: 'adult' }] };
 
-    const quotes = await inBatches(
-      Array.from(
-        { length: LIMITS.changes + 1 },
-        () => async () => call(key, 'POST', '/quotes', quote),
-      ),
+    const quotes = await Promise.all(
+      Array.from({ length: LIMITS.changes + 1 }, () => call(key, 'POST', '/quotes', quote)),
     );
 
     expect(quotes.filter((answer) => answer.status === 429)).toHaveLength(1);
@@ -41,11 +36,8 @@ describe('website API', () => {
     });
     expect((await call(other.key, 'POST', '/quotes', quote)).status).toBe(200);
 
-    const reads = await inBatches(
-      Array.from(
-        { length: LIMITS.calls - LIMITS.changes },
-        () => async () => call(key, 'GET', '/tours'),
-      ),
+    const reads = await Promise.all(
+      Array.from({ length: LIMITS.calls - LIMITS.changes }, () => call(key, 'GET', '/tours')),
     );
 
     expect(reads.filter((answer) => answer.status === 429)).toHaveLength(1);

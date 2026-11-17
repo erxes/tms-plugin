@@ -18,19 +18,6 @@ export interface Answer {
 
 export const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
-/** Sends the requests 100 at a time, as a busy client would, and keeps their answers in order. */
-export const inBatches = async <T>(requests: (() => Promise<T>)[]) => {
-  const answers: T[] = [];
-
-  for (let start = 0; start < requests.length; start += 100) {
-    answers.push(
-      ...(await Promise.all(requests.slice(start, start + 100).map(async (send) => send()))),
-    );
-  }
-
-  return answers;
-};
-
 export const channelWithKey = async (client: Client, name: string, scopes = ALL_SCOPES) => {
   const channel = await client.channels.create({ name, kind: 'website', commissionPercent: 5 });
   const { key, id } = await client.apiKeys.create({ channelId: channel.id, name, scopes });

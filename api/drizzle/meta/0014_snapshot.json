@@ -1,6 +1,6 @@
 {
-  "id": "add7572d-1c09-46ff-b7cc-74d37e80f7d2",
-  "prevId": "1a804f1a-ac27-46a6-9de6-625f44fcaaa8",
+  "id": "2ebae8e3-692b-4d60-9c53-aa09bb5d33b6",
+  "prevId": "f49165f7-2413-4f6f-9118-eee8ec7793ab",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3037,7 +3037,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "tms_assignments_window_check": {
+          "name": "tms_assignments_window_check",
+          "value": "\"tms_assignments\".\"starts_at\" < \"tms_assignments\".\"ends_at\""
+        }
+      },
       "isRLSEnabled": false
     },
     "public.tms_costs": {
@@ -3985,51 +3990,6 @@
             "org_id",
             "record_type",
             "record_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.tms_rate_limits": {
-      "name": "tms_rate_limits",
-      "schema": "",
-      "columns": {
-        "org_id": {
-          "name": "org_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "points": {
-          "name": "points",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "window_ends": {
-          "name": "window_ends",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "tms_rate_limits_pkey": {
-          "name": "tms_rate_limits_pkey",
-          "columns": [
-            "org_id",
-            "key"
           ]
         }
       },
