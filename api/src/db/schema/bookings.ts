@@ -149,6 +149,7 @@ export const bookings = table(
       .on(t.orgId, t.idempotencyKey)
       .where(sql`${t.idempotencyKey} is not null`),
     index('tms_bookings_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id.desc()),
+    index('tms_bookings_org_total_idx').on(t.orgId, t.totalAmount, t.id),
     index('tms_bookings_org_departure_idx').on(t.orgId, t.departureId, t.status),
     index('tms_bookings_org_customer_idx').on(t.orgId, t.customerId),
     index('tms_bookings_org_channel_idx').on(t.orgId, t.channelId, t.departureId),

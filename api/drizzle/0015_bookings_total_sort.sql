@@ -1,0 +1,1 @@
+CREATE INDEX "tms_bookings_org_total_idx" ON "tms_bookings" USING btree ("org_id","total_amount","id");
