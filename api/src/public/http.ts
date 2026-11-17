@@ -3,11 +3,11 @@ import { OpenAPIHandler } from '@orpc/openapi/node';
 import { onError, ORPCError } from '@orpc/server';
 import cors from 'cors';
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { config } from '#/config.ts';
 import { logger } from '#/logger.ts';
 import { type Caller, callerOf, type PlanOf } from './caller.ts';
 import { CUSTOMER_PREFIX, customerRouter } from './customer.ts';
+import { addressOf, LIMITS, perMinute } from './limits.ts';
 import { PUBLIC_PREFIX, publicRouter } from './router.ts';
 
 const failed = (error: unknown) => {
@@ -17,8 +17,6 @@ const failed = (error: unknown) => {
 const websiteRest = new OpenAPIHandler(publicRouter, { interceptors: [onError(failed)] });
 const customerRest = new OpenAPIHandler(customerRouter, { interceptors: [onError(failed)] });
 
-export const LIMITS = { calls: 600, changes: 120, lookups: 60 };
-
 const SIGN_IN_AGAIN = { code: 'UNAUTHORIZED', message: 'Sign in again' };
 
 const callers = new WeakMap<express.Request, Caller>();
@@ -27,31 +25,25 @@ const travellers = new WeakMap<express.Request, CustomerSignIn>();
 
 const lookups = new WeakSet<express.Request>();
 
-const perMinute = (
-  limit: number,
-  keyOf: (req: express.Request) => string | undefined,
-  skip?: (req: express.Request) => boolean,
-) =>
-  rateLimit({
-    windowMs: 60_000,
-    limit,
-    skip,
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: (req) => keyOf(req) ?? 'unknown',
-    validate: { keyGeneratorIpFallback: false },
-    message: { code: 'RATE_LIMITED', message: 'Too many requests, try again in a minute' },
-  });
+const keyOf = (kind: string) => (req: express.Request) => {
+  const caller = callers.get(req);
 
-const perKey = (limit: number, skip?: (req: express.Request) => boolean) =>
-  perMinute(limit, (req) => callers.get(req)?.keyId, skip);
+  return caller && `${kind}:${caller.keyId}`;
+};
 
-const perTraveller = (limit: number) =>
-  perMinute(limit, (req) => {
-    const customer = travellers.get(req);
+const travellerOf = (kind: string) => (req: express.Request) => {
+  const customer = travellers.get(req);
 
-    return customer && `${customer.orgId}:${customer.customerId}`;
-  });
+  return customer && `${kind}:${customer.orgId}:${customer.customerId}`;
+};
+
+/** Every request from one address, before its key or token is checked, so guessing them is slow. */
+const perAddress = (api: string) =>
+  perMinute(LIMITS.address, (req) => `${api}:address:${addressOf(req)}`);
+
+const travellerCalls = perMinute(LIMITS.travellerCalls, travellerOf('traveller'));
+
+const travellerChanges = perMinute(LIMITS.travellerChanges, travellerOf('traveller-change'));
 
 /** The traveller core signed in, or null without a valid customer token. */
 const customerOf = (authorization: string | undefined) =>
@@ -89,8 +81,12 @@ const planFor = async (planOf: PlanOf, orgId: string, res: express.Response) => 
 /** `/public/v1`: a channel's website with its API key, and the traveller's token if signed in. */
 export const websiteApi = (planOf: PlanOf) => {
   const router = express.Router();
-  const changes = perKey(LIMITS.changes, (req) => lookups.has(req));
 
+  const keyChanges = perMinute(LIMITS.changes, (req) =>
+    lookups.has(req) ? null : keyOf('key-change')(req),
+  );
+
+  router.use(perAddress('website'));
   router.use(async (req, res, next) => {
     const caller = await callerOf(req.header('x-api-key'));
 
@@ -115,13 +111,17 @@ export const websiteApi = (planOf: PlanOf) => {
     callers.set(req, caller);
     next();
   });
-  router.use(perKey(LIMITS.calls));
-  router.post('/bookings/find', perKey(LIMITS.lookups), (req, _res, next) => {
-    lookups.add(req);
-    next();
-  });
-  router.post('/*path', changes);
-  router.patch('/*path', changes);
+  router.use(perMinute(LIMITS.calls, keyOf('key')), travellerCalls);
+  router.post(
+    '/bookings/find',
+    perMinute(LIMITS.lookups, keyOf('key-lookup')),
+    (req, _res, next) => {
+      lookups.add(req);
+      next();
+    },
+  );
+  router.post('/*path', keyChanges, travellerChanges);
+  router.patch('/*path', keyChanges, travellerChanges);
   router.use(async (req, res, next) => {
     const caller = callers.get(req);
 
@@ -147,6 +147,7 @@ export const customerApi = (planOf: PlanOf) => {
   const router = express.Router();
 
   router.use(cors({ origin: config.customerAppOrigins.map(originPattern), maxAge: 600 }));
+  router.use(perAddress('customer'));
   router.use(async (req, res, next) => {
     const customer = await customerOf(req.headers.authorization);
 
@@ -159,8 +160,8 @@ export const customerApi = (planOf: PlanOf) => {
     travellers.set(req, customer);
     next();
   });
-  router.use(perTraveller(LIMITS.calls));
-  router.post('/*path', perTraveller(LIMITS.changes));
+  router.use(travellerCalls);
+  router.post('/*path', travellerChanges);
   router.use(async (req, res, next) => {
     const customer = travellers.get(req);
 

@@ -18,8 +18,11 @@ browser or app code.
 
 **Limits:** per key, 600 requests a minute. Of those, 60 may be `POST /bookings/find`, and
 120 may be other `POST` or `PATCH` calls, paying included. Look-ups don't count toward the
-120, so guessed look-ups never stop travellers paying. Past a limit, the answer is 429
-`RATE_LIMITED`.
+120, so guessed look-ups never stop travellers paying. A signed-in traveller (below) may make
+120 requests a minute, 30 of them `POST` or `PATCH`, on this API and the customer API
+together, so one traveller can't use up the key. One network address may make 3000 requests a
+minute in all, counted before the key is checked. Every replica shares the counts. Past a
+limit, the answer is 429 `RATE_LIMITED` with `Retry-After` in seconds.
 
 **Errors** of a known route carry `code` and `message`. 400: bad input. 401: no key, a
 wrong, revoked or expired key, or a switched-off channel. 403: the key lacks a scope, or Tours
@@ -107,5 +110,6 @@ documents and birth dates.
 | `GET /bookings/{number}`           | One booking by its number (any case), with passengers and payments |
 | `POST /bookings/{number}/payments` | Pay the `deposit` or the `balance`, as on the website API          |
 
-**Limits:** per traveller, 600 requests a minute, 120 of them `POST`. Errors are as on the
+**Limits:** per traveller, 120 requests a minute, 30 of them `POST`, shared with the website
+API. One address may make 3000 a minute. Errors are as on the
 website API; 401 means sign in again.

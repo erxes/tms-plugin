@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { holds } from '#/db/schema/bookings.ts';
-import { LIMITS } from '#/public/http.ts';
+import { LIMITS } from '#/public/limits.ts';
 import { channelWithKey, shop, text, useWebsiteApi } from './website.ts';
 
 const { call, book } = useWebsiteApi();
