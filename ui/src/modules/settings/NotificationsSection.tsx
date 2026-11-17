@@ -51,9 +51,9 @@ const META: Record<NoticeKey, Meta> = {
   },
   'tms.departure.almost_full': {
     label: 'Almost full',
-    hint: 'Only a few seats are left: 10% or 2, whichever is more.',
+    hint: 'Only a few seats are left unconfirmed: 10% or 2, whichever is more.',
   },
-  'tms.departure.sold_out': { label: 'Sold out', hint: 'The last seat is booked or held.' },
+  'tms.departure.sold_out': { label: 'Sold out', hint: 'Every seat is confirmed.' },
   'tms.departure.rescheduled': {
     label: 'Rescheduled',
     hint: 'A departure gets new dates.',
@@ -156,11 +156,13 @@ const Recipients = ({
             variant="outline"
             size="sm"
             className="max-w-full justify-start sm:w-60"
-            aria-label={t('Who gets {{notice}}', { notice: t(meta.label).toLowerCase() })}
           />
         }
       >
         <IconUsers />
+        <span className="sr-only">
+          {t('Who gets {{notice}}:', { notice: t(meta.label).toLowerCase() })}
+        </span>
         <span className="truncate">{summary}</span>
       </Popover.Trigger>
       <Popover.Content align="end" className="w-80">
@@ -175,7 +177,9 @@ const Recipients = ({
                     onChange({
                       ...rule,
                       roles: checked
-                        ? [...rule.roles, role.key]
+                        ? roles
+                            .map(({ key }) => key)
+                            .filter((key) => key === role.key || rule.roles.includes(key))
                         : rule.roles.filter((key) => key !== role.key),
                     })
                   }

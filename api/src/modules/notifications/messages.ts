@@ -142,7 +142,7 @@ const seatsMessage = async (
   if (!departure) return null;
 
   const seats = await seatsOf(tx, departure.id);
-  const left = Math.max(departure.capacity - seats.confirmed - seats.held, 0);
+  const left = Math.max(departure.capacity - seats.confirmed, 0);
   const few = Math.max(2, Math.ceil(departure.capacity / 10));
 
   if (notice === 'tms.departure.sold_out' ? left > 0 : left === 0 || left > few) return null;
@@ -154,7 +154,7 @@ const seatsMessage = async (
         : `${departure.code} is almost full: ${left} ${left === 1 ? 'seat' : 'seats'} left`,
     body: trip(departure),
     path: `departures/${departure.id}`,
-    dedupeKey: `${notice}:${departure.id}`,
+    dedupeKey: `${notice}:${departure.id}:${departure.capacity}`,
     departureId: departure.id,
   };
 };

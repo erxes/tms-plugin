@@ -121,14 +121,23 @@ describe('team notifications', () => {
     expect(sent(org, 'tms.booking.created')).toHaveLength(1);
   });
 
-  it('tells managers once when a departure sells out', async () => {
+  it('tells managers when confirmed seats fill a departure, and again after it grows', async () => {
     const org = newOrg();
     const ids = team(org);
     const client = clientAs(org);
     const { departure } = await openDeparture(client, 3);
 
-    await client.bookings.create({ departureId: departure.id, passengers: people(1) });
-    await runQueuedJobs(org);
+    const confirmed = async (count: number) => {
+      const booking = await client.bookings.create({
+        departureId: departure.id,
+        passengers: people(count),
+      });
+
+      await client.bookings.confirm({ id: booking.id });
+      await runQueuedJobs(org);
+    };
+
+    await confirmed(1);
 
     expect(sent(org, 'tms.departure.almost_full')).toEqual([
       expect.objectContaining({
@@ -137,13 +146,17 @@ describe('team notifications', () => {
       }),
     ]);
 
-    await client.bookings.create({ departureId: departure.id, passengers: people(2) });
-    await runQueuedJobs(org);
+    await confirmed(2);
 
     expect(sent(org, 'tms.departure.sold_out')).toEqual([
       expect.objectContaining({ title: `${departure.code} is sold out` }),
     ]);
     expect(sent(org, 'tms.departure.almost_full')).toHaveLength(1);
+
+    await client.departures.setCapacity({ id: departure.id, capacity: 4 });
+    await confirmed(1);
+
+    expect(sent(org, 'tms.departure.sold_out')).toHaveLength(2);
   });
 
   it('tells a member about the task given to them', async () => {

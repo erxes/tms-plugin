@@ -1,3 +1,4 @@
+import { RoleKey } from '@erxes/core-contract';
 import { z } from 'zod';
 import type { EventType } from '#/timelines.ts';
 import { Id } from '../shared.ts';
@@ -7,6 +8,7 @@ type Responsible = 'booker' | 'crew' | 'assignee' | 'assigned';
 interface Notice {
   label: string;
   triggers: readonly EventType[];
+  when?: (payload: Record<string, unknown>) => boolean;
   responsible?: Responsible;
   on: boolean;
   roles: readonly string[];
@@ -16,11 +18,9 @@ interface Notice {
 const MANAGERS = ['owner', 'admin'] as const;
 
 const SEATS_TAKEN = [
-  'tms.booking.created',
   'tms.booking.confirmed',
-  'tms.booking.reinstated',
   'tms.booking.moved',
-  'tms.hold.created',
+  'tms.booking.passenger_added',
   'tms.departure.capacity_changed',
 ] as const;
 
@@ -99,6 +99,7 @@ const NOTICES: Record<NoticeKey, Notice> = {
   'tms.departure.rescheduled': {
     label: 'Departure rescheduled',
     triggers: ['tms.departure.updated'],
+    when: (payload) => payload.rescheduled === true,
     responsible: 'crew',
     on: true,
     roles: [],
@@ -141,7 +142,7 @@ export const NoticeRule = z.object({
   notice: z.enum(KEYS),
   on: z.boolean(),
   userIds: z.array(Id).max(100),
-  roles: z.array(z.string().trim().min(1).max(60)).max(20),
+  roles: z.array(RoleKey).max(20),
   responsible: z.boolean(),
 });
 
@@ -175,7 +176,11 @@ export const rulesOf = (saved: unknown): NoticeRule[] => {
 
 export const responsibleOf = (key: NoticeKey) => NOTICES[key].responsible;
 
-export const noticesFor = (type: string) =>
-  KEYS.filter((key) => NOTICES[key].triggers.some((trigger) => trigger === type));
+export const noticesFor = (type: string, payload: Record<string, unknown>) =>
+  KEYS.filter(
+    (key) =>
+      NOTICES[key].triggers.some((trigger) => trigger === type) &&
+      (NOTICES[key].when?.(payload) ?? true),
+  );
 
 export const NOTIFICATION_KINDS = KEYS.map((kind) => ({ kind, label: NOTICES[kind].label }));

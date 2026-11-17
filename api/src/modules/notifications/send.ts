@@ -1,3 +1,4 @@
+import { ORPCError } from '@orpc/server';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { PLUGIN } from '#/config.ts';
@@ -7,6 +8,7 @@ import { staffUserOf } from '#/db/outbox.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { assignments, resources } from '#/db/schema/operations.ts';
 import { inOrder } from '#/lib/sequence.ts';
+import { logger } from '#/logger.ts';
 import { type Message, messageOf, NoticeEvent } from './messages.ts';
 import { type NoticeKey, type NoticeRule, noticesFor, responsibleOf } from './notices.ts';
 import { savedRules } from './queue.ts';
@@ -138,8 +140,8 @@ const send = async (orgId: string, event: NoticeEvent, due: Due) => {
   const { created } = await core.forOrg(orgId).notifications.create({
     userIds,
     kind: due.notice,
-    title: message.title,
-    body: message.body,
+    title: message.title.slice(0, 200),
+    body: message.body?.slice(0, 2000),
     link: `/${PLUGIN}/${message.path}`,
     dedupeKey: message.dedupeKey,
     ...entity,
@@ -151,7 +153,7 @@ const send = async (orgId: string, event: NoticeEvent, due: Due) => {
 
 export const sendNotices = async (orgId: string, payload: Record<string, unknown>) => {
   const event = NoticeEvent.parse(payload);
-  const notices = noticesFor(event.type);
+  const notices = noticesFor(event.type, event.payload);
 
   if (!notices.length) return 0;
 
@@ -159,7 +161,13 @@ export const sendNotices = async (orgId: string, payload: Record<string, unknown
   let sent = 0;
 
   await inOrder(due, async (item) => {
-    sent += await send(orgId, event, item);
+    sent += await send(orgId, event, item).catch((error: unknown) => {
+      if (!(error instanceof ORPCError) || error.status !== 400) throw error;
+
+      logger.warn({ err: error, orgId, notice: item.notice }, 'core refused the notification');
+
+      return 0;
+    });
   });
 
   return sent;

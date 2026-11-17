@@ -17465,8 +17465,7 @@
                             "maxItems": 20,
                             "items": {
                               "type": "string",
-                              "minLength": 1,
-                              "maxLength": 60
+                              "pattern": "^(owner|admin|member|r_[A-Za-z0-9]{6,40})$"
                             }
                           },
                           "responsible": {
@@ -17670,8 +17669,7 @@
                           "maxItems": 20,
                           "items": {
                             "type": "string",
-                            "minLength": 1,
-                            "maxLength": 60
+                            "pattern": "^(owner|admin|member|r_[A-Za-z0-9]{6,40})$"
                           }
                         },
                         "responsible": {
@@ -17819,8 +17817,7 @@
                             "maxItems": 20,
                             "items": {
                               "type": "string",
-                              "minLength": 1,
-                              "maxLength": 60
+                              "pattern": "^(owner|admin|member|r_[A-Za-z0-9]{6,40})$"
                             }
                           },
                           "responsible": {
