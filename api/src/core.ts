@@ -17,10 +17,13 @@ export const core = createCoreClient({
   clientSecret: config.pluginSecret,
 });
 
+/** Core answered that it has no such record. */
+export const isGone = (error: unknown) => error instanceof ORPCError && error.code === 'NOT_FOUND';
+
 /** What a core read returned, or null when core no longer has the record; other failures throw. */
 export const unlessGone = async <T>(read: Promise<T>): Promise<T | null> =>
   read.catch((error: unknown) => {
-    if (error instanceof ORPCError && error.code === 'NOT_FOUND') return null;
+    if (isGone(error)) return null;
 
     throw error;
   });
