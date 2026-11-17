@@ -76,9 +76,6 @@ export const blankProduct = (fields: Partial<Product>): Product => ({
   createdAt: now(),
   updatedAt: now(),
   archivedAt: null,
-  parentId: null,
-  variantOptions: {},
-  tagIds: [],
   ...fields,
 });
 
