@@ -89,10 +89,14 @@ interface Choice {
 
 const SEARCH_FROM = 8;
 
+/**
+ * A short required list starts on its first option; a long one starts empty, so the member picks
+ * (a tour's currency is never AED because AED sorts first).
+ */
 const startOf = ({ options, defaultValue, required }: Choice) => {
   if (defaultValue !== undefined && options.includes(defaultValue)) return defaultValue;
 
-  return required ? (options[0] ?? '') : '';
+  return required && options.length <= SEARCH_FROM ? (options[0] ?? '') : '';
 };
 
 export const SearchPicker = ({
