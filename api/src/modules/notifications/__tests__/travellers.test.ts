@@ -43,7 +43,7 @@ describe('traveller messages', () => {
     ]);
   });
 
-  it('texts instead when chosen, and tells no traveller once it is turned off', async () => {
+  it('also texts when SMS is picked, and tells no traveller once it is turned off', async () => {
     const org = newOrg();
     const { client, booking } = await bookedBy(org, 'bold');
     const { notifications } = await client.settings.get();
