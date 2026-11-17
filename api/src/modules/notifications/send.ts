@@ -1,4 +1,3 @@
-import { ORPCError } from '@orpc/server';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { PLUGIN } from '#/config.ts';
@@ -10,8 +9,20 @@ import { assignments, resources } from '#/db/schema/operations.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { logger } from '#/logger.ts';
 import { type Message, messageOf, NoticeEvent } from './messages.ts';
-import { type NoticeKey, type NoticeRule, noticesFor, responsibleOf } from './notices.ts';
+import {
+  type NoticeKey,
+  type NoticeRule,
+  noticesFor,
+  responsibleOf,
+  tellsTravellers,
+} from './notices.ts';
 import { savedRules } from './queue.ts';
+import {
+  refused,
+  type TravellerMessage,
+  tellTravellers,
+  travellerMessageOf,
+} from './travellers.ts';
 
 const MAX_RECIPIENTS = 500;
 
@@ -69,17 +80,34 @@ interface Due {
   people: string[];
 }
 
+interface TravellersDue {
+  notice: NoticeKey;
+  rule: NoticeRule;
+  message: TravellerMessage;
+}
+
+const travellersDue = async (tx: Tx, rule: NoticeRule, event: NoticeEvent) => {
+  if (!rule.travellerOn || !tellsTravellers(rule.notice)) return [];
+
+  const message = await travellerMessageOf(tx, rule.notice, event);
+
+  return message?.customerIds.length ? [{ notice: rule.notice, rule, message }] : [];
+};
+
 const dueNotices = (orgId: string, event: NoticeEvent, notices: NoticeKey[]) =>
   withOrg(orgId, async (tx) => {
     const rules = await savedRules(tx);
     const due: Due[] = [];
+    const travellers: TravellersDue[] = [];
 
     await inOrder(notices, async (notice) => {
       const rule = rules.find((row) => row.notice === notice);
 
-      if (!rule?.on) return;
+      if (!rule) return;
 
-      const message = await messageOf(tx, notice, event);
+      travellers.push(...(await travellersDue(tx, rule, event)));
+
+      const message = rule.on ? await messageOf(tx, notice, event) : null;
 
       if (!message) return;
 
@@ -88,7 +116,7 @@ const dueNotices = (orgId: string, event: NoticeEvent, notices: NoticeKey[]) =>
       due.push({ notice, rule, message, people });
     });
 
-    return due;
+    return { due, travellers };
   });
 
 const PAGE = 100;
@@ -157,17 +185,24 @@ export const sendNotices = async (orgId: string, payload: Record<string, unknown
 
   if (!notices.length) return 0;
 
-  const due = await dueNotices(orgId, event, notices);
+  const { due, travellers } = await dueNotices(orgId, event, notices);
   let sent = 0;
 
+  const skipRefused = (notice: NoticeKey) => (error: unknown) => {
+    if (!refused(error)) throw error;
+
+    logger.warn({ err: error, orgId, notice }, 'core refused the notification');
+
+    return 0;
+  };
+
   await inOrder(due, async (item) => {
-    sent += await send(orgId, event, item).catch((error: unknown) => {
-      if (!(error instanceof ORPCError) || error.status !== 400) throw error;
-
-      logger.warn({ err: error, orgId, notice: item.notice }, 'core refused the notification');
-
-      return 0;
-    });
+    sent += await send(orgId, event, item).catch(skipRefused(item.notice));
+  });
+  await inOrder(travellers, async ({ notice, rule, message }) => {
+    sent += await tellTravellers(orgId, notice, message, rule.travellerChannels).catch(
+      skipRefused(notice),
+    );
   });
 
   return sent;

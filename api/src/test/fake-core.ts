@@ -238,7 +238,7 @@ export const fakeCore = {
       payments: paymentsOf(orgId),
       ebarimt: ebarimtOf(ebarimtState(orgId), coreInvoices(orgId)),
       fields: fieldsOf(data.fields),
-      ...teamFor(orgId),
+      ...teamFor(orgId, (id) => data.customers.has(id)),
     };
   },
   registerManifest: async () => ({ ok: true as const }),
@@ -263,6 +263,10 @@ export const editCustomer = (orgId: string, id: string, fields: Partial<Customer
   data.customers.set(id, updated);
 
   return updated;
+};
+
+export const removeCustomer = (orgId: string, id: string) => {
+  dataOf(orgId).customers.delete(id);
 };
 
 export const coreCustomers = (orgId: string) => [...dataOf(orgId).customers.values()];

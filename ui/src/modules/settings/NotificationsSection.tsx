@@ -15,96 +15,9 @@ import { useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { SectionAnchor, useDisabled } from './SectionAnchor.tsx';
-import type { NoticeKey, NoticeRule, Values } from './values.ts';
-
-interface Meta {
-  label: string;
-  hint: string;
-  responsible?: string;
-}
-
-const META: Record<NoticeKey, Meta> = {
-  'tms.booking.created': {
-    label: 'New booking',
-    hint: 'Made online, by a sales channel or by staff.',
-    responsible: 'Who made the booking',
-  },
-  'tms.booking.confirmed': {
-    label: 'Booking confirmed',
-    hint: 'A booking is confirmed.',
-    responsible: 'Who made the booking',
-  },
-  'tms.booking.cancelled': {
-    label: 'Booking cancelled',
-    hint: 'One booking is cancelled. A cancelled departure sends its own notice instead.',
-    responsible: 'Who made the booking',
-  },
-  'tms.booking.paid': {
-    label: 'Paid in full',
-    hint: 'The last payment for a booking comes in.',
-    responsible: 'Who made the booking',
-  },
-  'tms.booking.moved': {
-    label: 'Booking moved',
-    hint: 'A booking moves to another departure.',
-    responsible: 'Who made the booking',
-  },
-  'tms.departure.almost_full': {
-    label: 'Almost full',
-    hint: 'Only a few seats are left unconfirmed: 10% or 2, whichever is more.',
-  },
-  'tms.departure.sold_out': { label: 'Sold out', hint: 'Every seat is confirmed.' },
-  'tms.departure.rescheduled': {
-    label: 'Rescheduled',
-    hint: 'A departure gets new dates.',
-    responsible: 'Its guides and drivers',
-  },
-  'tms.departure.cancelled': {
-    label: 'Departure cancelled',
-    hint: 'A departure is cancelled with all its bookings.',
-    responsible: 'Its guides and drivers',
-  },
-  'tms.task.assigned': {
-    label: 'Task given',
-    hint: 'Someone is given a task on a departure.',
-    responsible: 'The person given the task',
-  },
-  'tms.resource.assigned': {
-    label: 'Put on a departure',
-    hint: 'A guide, driver or staff member is put on a departure.',
-    responsible: 'The person put on it',
-  },
-  'tms.cost.actual_recorded': {
-    label: 'Cost to approve',
-    hint: 'An actual cost is entered and waits for approval.',
-  },
-};
-
-const GROUPS: { title: string; notices: NoticeKey[] }[] = [
-  {
-    title: 'Bookings',
-    notices: [
-      'tms.booking.created',
-      'tms.booking.confirmed',
-      'tms.booking.cancelled',
-      'tms.booking.paid',
-      'tms.booking.moved',
-    ],
-  },
-  {
-    title: 'Departures',
-    notices: [
-      'tms.departure.almost_full',
-      'tms.departure.sold_out',
-      'tms.departure.rescheduled',
-      'tms.departure.cancelled',
-    ],
-  },
-  {
-    title: 'Operations',
-    notices: ['tms.task.assigned', 'tms.resource.assigned', 'tms.cost.actual_recorded'],
-  },
-];
+import { GROUPS, META } from './noticeTexts.ts';
+import { TravellerPicker } from './TravellerPicker.tsx';
+import type { NoticeRule, Values } from './values.ts';
 
 const useRoles = () => {
   const roles = useQuery(coreOrpc.roles.list.queryOptions());
@@ -243,8 +156,13 @@ const Row = ({
           <span className="text-xs text-muted-foreground">{t(meta.hint)}</span>
         </div>
       </div>
-      <div className="pl-12 sm:pl-0">
+      <div className="flex flex-wrap gap-2 pl-12 sm:flex-nowrap sm:pl-0">
         <Recipients rule={rule} disabled={disabled || !rule.on} onChange={onChange} />
+        {meta.traveller ? (
+          <TravellerPicker rule={rule} disabled={disabled} onChange={onChange} />
+        ) : (
+          <div className="hidden sm:block sm:w-44" />
+        )}
       </div>
     </li>
   );
@@ -260,7 +178,7 @@ export const NotificationsSection = () => {
       <Form.Section
         title={t('Notifications')}
         description={t(
-          'Who on the team hears about what, in erxes. Each person can also get them by email in their own notification settings.',
+          'Who on the team hears about what, and what travellers are told. Team members can also get theirs by email in their own notification settings.',
         )}
       >
         <Form.Field

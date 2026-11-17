@@ -17470,6 +17470,20 @@
                           },
                           "responsible": {
                             "type": "boolean"
+                          },
+                          "travellerOn": {
+                            "type": "boolean"
+                          },
+                          "travellerChannels": {
+                            "type": "array",
+                            "maxItems": 2,
+                            "items": {
+                              "enum": [
+                                "email",
+                                "sms"
+                              ],
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -17477,7 +17491,9 @@
                           "on",
                           "userIds",
                           "roles",
-                          "responsible"
+                          "responsible",
+                          "travellerOn",
+                          "travellerChannels"
                         ]
                       }
                     }
@@ -17674,6 +17690,20 @@
                         },
                         "responsible": {
                           "type": "boolean"
+                        },
+                        "travellerOn": {
+                          "type": "boolean"
+                        },
+                        "travellerChannels": {
+                          "type": "array",
+                          "maxItems": 2,
+                          "items": {
+                            "enum": [
+                              "email",
+                              "sms"
+                            ],
+                            "type": "string"
+                          }
                         }
                       },
                       "required": [
@@ -17681,7 +17711,9 @@
                         "on",
                         "userIds",
                         "roles",
-                        "responsible"
+                        "responsible",
+                        "travellerOn",
+                        "travellerChannels"
                       ]
                     }
                   }
@@ -17822,6 +17854,20 @@
                           },
                           "responsible": {
                             "type": "boolean"
+                          },
+                          "travellerOn": {
+                            "type": "boolean"
+                          },
+                          "travellerChannels": {
+                            "type": "array",
+                            "maxItems": 2,
+                            "items": {
+                              "enum": [
+                                "email",
+                                "sms"
+                              ],
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -17829,7 +17875,9 @@
                           "on",
                           "userIds",
                           "roles",
-                          "responsible"
+                          "responsible",
+                          "travellerOn",
+                          "travellerChannels"
                         ]
                       }
                     }

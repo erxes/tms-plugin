@@ -1,4 +1,4 @@
-import type { NotificationInput } from '@erxes/core-contract';
+import type { CustomerNotificationInput, NotificationInput } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 
 interface Member {
@@ -10,6 +10,7 @@ interface Member {
 interface Team {
   members: Member[];
   sent: NotificationInput[];
+  told: CustomerNotificationInput[];
   seen: Set<string>;
   down: boolean;
 }
@@ -20,12 +21,14 @@ const teamOf = (orgId: string) => {
   let team = teams.get(orgId);
 
   if (!team) {
-    team = { members: [], sent: [], seen: new Set(), down: false };
+    team = { members: [], sent: [], told: [], seen: new Set(), down: false };
     teams.set(orgId, team);
   }
 
   return team;
 };
+
+export const sentToCustomers = (orgId: string) => teamOf(orgId).told;
 
 export const addMember = (orgId: string, id: string, role = 'member', isActive = true) => {
   teamOf(orgId).members.push({ id, role, isActive });
@@ -43,7 +46,7 @@ const page = <T>(data: T[]) => ({
   totalCount: data.length,
 });
 
-export const teamFor = (orgId: string) => {
+export const teamFor = (orgId: string, knows: (customerId: string) => boolean) => {
   const team = teamOf(orgId);
 
   return {
@@ -76,6 +79,23 @@ export const teamFor = (orgId: string) => {
         if (fresh.length) team.sent.push({ ...input, userIds: fresh });
 
         return { created: fresh.length, skipped: input.userIds.length - fresh.length };
+      },
+    },
+    customerNotifications: {
+      create: async (input: CustomerNotificationInput) => {
+        if (team.down) throw new ORPCError('SERVICE_UNAVAILABLE', { status: 503 });
+
+        const ids = input.customerIds ?? [];
+
+        if (!ids.every(knows)) throw new ORPCError('INVALID_RECIPIENT', { status: 400 });
+
+        const fresh = ids.filter((id) => !team.seen.has(`customer:${id}:${input.dedupeKey}`));
+
+        for (const id of fresh) team.seen.add(`customer:${id}:${input.dedupeKey}`);
+
+        if (fresh.length) team.told.push({ ...input, customerIds: fresh });
+
+        return { created: fresh.length, skipped: ids.length - fresh.length };
       },
     },
   };

@@ -17,7 +17,7 @@ export const queueNotices = async <Type extends EventType>(tx: Tx, event: TmsEve
 
   const rules = await savedRules(tx);
 
-  if (!rules.some((rule) => rule.on && notices.includes(rule.notice))) return;
+  if (!rules.some((rule) => (rule.on || rule.travellerOn) && notices.includes(rule.notice))) return;
 
   const key = event.dedupeKey ?? randomUUID();
 

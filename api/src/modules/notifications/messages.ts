@@ -38,17 +38,17 @@ const Facts = z.object({
   userId: z.string().nullable().optional(),
 });
 
-const amount = (minor: number, currency: string) =>
+export const amount = (minor: number, currency: string) =>
   new Intl.NumberFormat('en', { style: 'currency', currency }).format(
     minor / 10 ** digitsOf(currency),
   );
 
-const day = (date: string) =>
+export const day = (date: string) =>
   new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
     new Date(`${date}T00:00:00Z`),
   );
 
-const departureFacts = async (tx: Tx, id: string) => {
+export const departureFacts = async (tx: Tx, id: string) => {
   const [row] = await tx
     .select({
       id: departures.id,
@@ -65,7 +65,7 @@ const departureFacts = async (tx: Tx, id: string) => {
   return row;
 };
 
-const bookingFacts = async (tx: Tx, id: string) => {
+export const bookingFacts = async (tx: Tx, id: string) => {
   const [row] = await tx
     .select({
       id: bookings.id,
@@ -74,6 +74,7 @@ const bookingFacts = async (tx: Tx, id: string) => {
       total: bookings.totalAmount,
       currency: bookings.currency,
       channelId: bookings.channelId,
+      customerId: bookings.customerId,
     })
     .from(bookings)
     .where(eq(bookings.id, id));
