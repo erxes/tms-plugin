@@ -53,8 +53,12 @@ const loadItinerary = async (tx: Tx, id: string) =>
     'No such itinerary',
   );
 
+/** The draft, locked: saving, publishing and removing it each check it is still a draft. */
 const loadDraft = async (tx: Tx, id: string) => {
-  const itinerary = await loadItinerary(tx, id);
+  const itinerary = found(
+    (await tx.select(columns).from(itineraries).where(eq(itineraries.id, id)).for('update'))[0],
+    'No such itinerary',
+  );
 
   if (itinerary.status !== 'draft') {
     throw conflict('A published itinerary never changes: start a new version');
