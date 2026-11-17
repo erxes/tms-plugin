@@ -48,7 +48,11 @@ const ServicePicker = ({
         name="supplierId"
         options={(suppliers.data?.items ?? []).map((row) => row.id)}
         names={Object.fromEntries((suppliers.data?.items ?? []).map((row) => [row.id, row.name]))}
-        onChange={setSupplierId}
+        onChange={(id) => {
+          // Another supplier's services: the one picked before no longer applies.
+          setSupplierId(id);
+          onPick(undefined);
+        }}
       />
       {services.length > 0 && (
         <FormSelect
