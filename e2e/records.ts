@@ -6,13 +6,35 @@ export const act = async (page: Page, action: string) => {
   await page.getByRole('menuitem', { name: action }).click();
 };
 
+/** The tab row of the record shown last (the side panel over a page). */
+const tabRow = (page: Page) => page.getByRole('tablist', { name: 'Бичлэгийн навигаци' }).last();
+
+/** The tab names of the record shown last, with those "+N бусад" keeps. */
+export const tabsOf = async (page: Page) => {
+  const row = tabRow(page);
+
+  await row.waitFor();
+
+  const shown = await row.getByRole('tab').allTextContents();
+  const more = row.locator('xpath=..').getByRole('button', { name: /бусад/ });
+
+  if (!(await more.isVisible())) return shown;
+
+  await more.click();
+
+  const kept = await page.getByRole('menuitem').allTextContents();
+
+  await page.keyboard.press('Escape');
+
+  return [...shown, ...kept];
+};
+
 /**
- * Opens a tab of the record shown last (the side panel over a page), from its tab row or from
- * "+N бусад", where a narrow record keeps the rest.
+ * Opens a tab of the record shown last, from its tab row or from "+N бусад", where a narrow
+ * record keeps the rest.
  */
 export const openTab = async (page: Page, tab: string) => {
-  // Core names the row in English (a core gap).
-  const row = page.getByRole('tablist', { name: 'Record navigation' }).last();
+  const row = tabRow(page);
   const shown = row.getByRole('tab', { name: tab, exact: true });
 
   await row.waitFor();

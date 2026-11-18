@@ -1,11 +1,12 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { withOrg } from '#/db/client.ts';
-import { bookings, payments } from '#/db/schema/bookings.ts';
+import { bookings } from '#/db/schema/bookings.ts';
 import { bookingDetail } from '#/modules/bookings/bookings.ts';
 import {
+  attemptKey,
   dueOf,
   invoiceFor,
   loadToPay,
@@ -59,19 +60,6 @@ export const OnlinePayment = PublicPayment.extend(
 
 export const Part = z.enum(['balance', 'deposit']).default('balance');
 
-const ENDED = ['expired', 'cancelled', 'failed'] as const;
-
-const endedOf = async (orgId: string, bookingId: string) => {
-  const [ended] = await withOrg(orgId, (tx) =>
-    tx
-      .select({ n: count() })
-      .from(payments)
-      .where(and(eq(payments.bookingId, bookingId), inArray(payments.status, [...ENDED]))),
-  );
-
-  return ended?.n ?? 0;
-};
-
 /** An online invoice for the deposit or the rest; open invoices never add up to more than is due. */
 export const payPart = (member: PluginMember, bookingId: string, part: z.infer<typeof Part>) =>
   whilePaying(member.orgId, bookingId, async () => {
@@ -88,10 +76,8 @@ export const payPart = (member: PluginMember, bookingId: string, part: z.infer<t
     const amount = Math.min(wanted, due - openTotal);
 
     if (amount >= 1) {
-      const ended = await endedOf(member.orgId, booking.id);
-
       return invoiceFor(member, booking, tour, amount, {
-        dedupeKey: `${booking.id}:${booking.paidAmount}:${booking.refundedAmount}:${ended}:${open.length}:${amount}`,
+        dedupeKey: await attemptKey(member.orgId, booking, open.length, amount),
       });
     }
 

@@ -113,6 +113,8 @@ export const bookings = table(
     departureId: text().notNull(),
     itineraryId: text(),
     customerId: text(),
+    /** Core deleted the customer: the typed contact keeps their name, and the link job leaves it. */
+    customerDeletedAt: timestamp({ withTimezone: true }),
     typedName: text('contact_name').notNull().default(''),
     typedEmail: text('contact_email').notNull().default(''),
     typedPhone: text('contact_phone').notNull().default(''),
@@ -183,6 +185,8 @@ export const passengers = table(
     bookingId: text().notNull(),
     departureId: text().notNull(),
     customerId: text(),
+    /** Core deleted the customer: the typed details keep theirs, and the link job leaves them. */
+    customerDeletedAt: timestamp({ withTimezone: true }),
     typedFirstName: text('first_name').notNull().default(''),
     typedLastName: text('last_name').notNull().default(''),
     passengerType: text({ enum: PASSENGER_TYPES }).notNull().default('adult'),

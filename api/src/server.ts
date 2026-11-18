@@ -5,6 +5,7 @@ import { OpenAPIHandler } from '@orpc/openapi/node';
 import { RPCHandler } from '@orpc/server/node';
 import cors from 'cors';
 import express from 'express';
+import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { config, PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
@@ -65,16 +66,15 @@ const signedIn =
     if (!matched) next();
   };
 
-export const createApp = ({ planOf = corePlan }: { planOf?: PlanOf } = {}) => {
+/** The API; requests log to `log` (tests pass their own). */
+export const createApp = ({
+  planOf = corePlan,
+  log = logger,
+}: { planOf?: PlanOf; log?: Logger } = {}) => {
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(
-    pinoHttp({
-      logger,
-      redact: ['req.url', 'req.headers.authorization', 'req.headers["x-api-key"]'],
-    }),
-  );
+  app.use(pinoHttp({ logger: log }));
   // Core's API reference reads the documents from web at the organisation's own address.
   app.use(
     ['/api/rpc', '/api/member', '/api/openapi', '/ui'],

@@ -45,10 +45,14 @@ describe('custom fields on TMS records', () => {
 
     await expect(
       client.properties.save({ type: 'tour', id: tour.id, patch: { [rating.id]: 'C' } }),
-    ).rejects.toMatchObject({ code: 'BAD_REQUEST', data: { fieldId: rating.id } });
+    ).rejects.toMatchObject({
+      code: 'INVALID_FIELD_VALUE',
+      status: 400,
+      data: { fieldId: rating.id },
+    });
     await expect(
       client.properties.save({ type: 'departure', id: departure.id, patch: { [rating.id]: 'A' } }),
-    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    ).rejects.toMatchObject({ code: 'INVALID_FIELD', status: 400, data: { fieldId: rating.id } });
     await expect(
       client.properties.save({ type: 'tour', id: 'no-such-tour', patch: { [rating.id]: 'A' } }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });

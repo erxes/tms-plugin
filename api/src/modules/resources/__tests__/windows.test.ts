@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { withOrg } from '#/db/client.ts';
+import { assignments } from '#/db/schema/operations.ts';
 import { clientAs, daysFromNow, newOrg, openDeparture } from '#/test/helpers.ts';
 
 describe('readiness and resource windows', () => {
@@ -71,6 +73,40 @@ describe('readiness and resource windows', () => {
     ).resolves.toMatchObject({ resourceId: van.id });
     // The cancelled departure keeps its assignment as history.
     expect(await client.assignments.list({ departureId: departure.id })).toHaveLength(1);
+  });
+
+  it('keeps two overlapping windows of one resource out of the database itself', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { departure } = await openDeparture(client, 10);
+    const guide = await client.resources.create({ type: 'guide', name: 'Bold' });
+
+    const window = (startsAt: string, endsAt: string, freedAt: Date | null = null) => ({
+      orgId: org,
+      departureId: departure.id,
+      resourceId: guide.id,
+      startsAt: new Date(startsAt),
+      endsAt: new Date(endsAt),
+      freedAt,
+      createdBy: 'user-1',
+    });
+
+    const add = (...rows: ReturnType<typeof window>[]) =>
+      withOrg(org, (tx) => tx.insert(assignments).values(rows));
+
+    await add(window('2030-01-01T00:00:00Z', '2030-01-03T00:00:00Z'));
+
+    await expect(add(window('2030-01-02T00:00:00Z', '2030-01-04T00:00:00Z'))).rejects.toMatchObject(
+      {
+        cause: { code: '23P01', constraint: 'tms_assignments_no_overlap' },
+      },
+    );
+    // One that starts as the other ends, and one freed by a cancelled departure, are kept.
+    await add(
+      window('2030-01-03T00:00:00Z', '2030-01-05T00:00:00Z'),
+      window('2030-01-01T00:00:00Z', '2030-01-05T00:00:00Z', new Date()),
+    );
+    expect(await client.assignments.list({ resourceId: guide.id })).toHaveLength(3);
   });
 
   it('refuses a window that starts after the departure’s last day, with no end given', async () => {

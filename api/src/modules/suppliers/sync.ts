@@ -64,3 +64,13 @@ export const mergeSuppliers = async (tx: Tx, keepId: string, mergedIds: string[]
 
   return true;
 };
+
+/**
+ * Core deleted the company. Its supplier stays, with its own name and contact details; it no
+ * longer points at the company, and the link job leaves it. A repeat finds nothing to change.
+ */
+export const dropCompany = (tx: Tx, companyId: string) =>
+  tx
+    .update(suppliers)
+    .set({ companyId: null, companyDeletedAt: new Date() })
+    .where(eq(suppliers.companyId, companyId));

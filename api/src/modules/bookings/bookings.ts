@@ -243,6 +243,7 @@ export const updateBooking = async (
     .update(bookings)
     .set({
       customerId: booker?.id,
+      customerDeletedAt: booker ? null : undefined,
       agentName,
       depositAmount,
       externalReference,

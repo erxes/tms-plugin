@@ -1,5 +1,5 @@
 import { ORPCError } from '@orpc/server';
-import { asc, eq, isNull, or } from 'drizzle-orm';
+import { and, asc, eq, isNull, or } from 'drizzle-orm';
 import { uniqueViolation, withOrg } from '#/db/client.ts';
 import { SUPPLIER_COMPANY_INDEX, suppliers } from '#/db/schema/operations.ts';
 import { inOrder } from '#/lib/sequence.ts';
@@ -19,7 +19,12 @@ const unlinkedSuppliers = (orgId: string) =>
         phone: suppliers.phone,
       })
       .from(suppliers)
-      .where(or(isNull(suppliers.companyId), isNull(suppliers.syncedAt)))
+      .where(
+        and(
+          isNull(suppliers.companyDeletedAt),
+          or(isNull(suppliers.companyId), isNull(suppliers.syncedAt)),
+        ),
+      )
       .orderBy(asc(suppliers.createdAt), asc(suppliers.id))
       .limit(BATCH),
   );
@@ -34,7 +39,7 @@ const linkSupplier = async (orgId: string, supplier: Unlinked) => {
     email: supplier.email,
     phone: supplier.phone,
   }).catch((error: unknown) => {
-    if (error instanceof ORPCError && error.code === 'BAD_REQUEST') {
+    if (error instanceof ORPCError && error.status === 400) {
       return resolveCompany(orgId, choice);
     }
 

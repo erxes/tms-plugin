@@ -159,10 +159,25 @@ const update = writes(PERMISSIONS.bookingManage)
       .set({ passengerType, singleRoom, specialRequirements, updatedAt: new Date() })
       .where(eq(passengers.id, id));
 
-    if (Object.values(travel).some((value) => value !== undefined)) {
-      if (!current.customerId) throw conflict('This passenger is still being linked to erxes');
+    const changesTravel = Object.values(travel).some((value) => value !== undefined);
 
+    // A linked passenger's details are the customer's; one with no customer (core deleted it,
+    // or it waits for the link job) keeps its own.
+    if (changesTravel && current.customerId) {
       await tx.update(customers).set(travel).where(eq(customers.customerId, current.customerId));
+    } else if (changesTravel) {
+      await tx
+        .update(passengers)
+        .set({
+          typedBirthDate: travel.birthDate,
+          typedNationality: travel.nationality,
+          typedDocumentType: travel.documentType,
+          typedDocumentNumber: travel.documentNumber,
+          typedDocumentExpiry: travel.documentExpiry,
+          typedEmergencyContact: travel.emergencyContact,
+          typedDietaryRequirements: travel.dietaryRequirements,
+        })
+        .where(eq(passengers.id, id));
     }
 
     if (passengerType !== undefined || singleRoom !== undefined) {

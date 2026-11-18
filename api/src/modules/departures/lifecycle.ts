@@ -1,5 +1,5 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { type Permission, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -8,6 +8,7 @@ import type { PayloadOf } from '#/timelines.ts';
 import type { DEPARTURE_STATUSES } from '#/db/schema/catalog.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { bookings, holds } from '#/db/schema/bookings.ts';
+import { assignments } from '#/db/schema/operations.ts';
 import { writes } from '#/orpc.ts';
 import { cancelBookings } from '../bookings/lifecycle.ts';
 import { bookingColumns } from '../bookings/model.ts';
@@ -184,6 +185,11 @@ const cancel = writes(PERMISSIONS.departureCancel)
       .update(holds)
       .set({ status: 'released' })
       .where(and(eq(holds.departureId, departure.id), eq(holds.status, 'active')));
+    // Its assignments stay as history and free their resources.
+    await tx
+      .update(assignments)
+      .set({ freedAt: new Date() })
+      .where(and(eq(assignments.departureId, departure.id), isNull(assignments.freedAt)));
     await setStatus(tx, departure.id, 'cancelled', { cancelReason: input.reason });
     await announce(
       tx,

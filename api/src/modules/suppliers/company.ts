@@ -1,4 +1,5 @@
 import type { Company } from '@erxes/core-contract';
+import { passCoreError } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { core } from '#/core.ts';
@@ -13,29 +14,7 @@ export interface CompanyChoice {
 
 const Taken = z.object({ field: z.string(), id: z.string().optional() });
 
-const refused = (error: unknown): never => {
-  if (error instanceof ORPCError && error.status < 500) {
-    throw error.code === 'NOT_FOUND'
-      ? refuse('BAD_REQUEST', 'No such company in erxes', {}, { cause: error })
-      : refuse(
-          'BAD_REQUEST',
-          'erxes refused this company: {{message}}',
-          { message: error.message },
-          {
-            cause: error,
-          },
-        );
-  }
-
-  throw refuse(
-    'SERVICE_UNAVAILABLE',
-    'erxes companies could not be reached. Try again shortly.',
-    {},
-    {
-      cause: error,
-    },
-  );
-};
+const refused = passCoreError('companies');
 
 const companiesOf = (orgId: string) => core.forOrg(orgId).companies;
 

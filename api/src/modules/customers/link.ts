@@ -1,5 +1,5 @@
 import type { Customer } from '@erxes/core-contract';
-import { ORPCError } from '@orpc/server';
+import { passCoreError } from '@erxes/plugin-sdk';
 import { eq } from 'drizzle-orm';
 import { core } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
@@ -45,29 +45,7 @@ export const splitName = (name: string) => {
   return { firstName, lastName: rest.join(' ') };
 };
 
-const refused = (error: unknown): never => {
-  if (error instanceof ORPCError && error.status < 500) {
-    throw error.code === 'NOT_FOUND'
-      ? refuse('BAD_REQUEST', 'No such customer in erxes', {}, { cause: error })
-      : refuse(
-          'BAD_REQUEST',
-          'erxes refused this customer: {{message}}',
-          { message: error.message },
-          {
-            cause: error,
-          },
-        );
-  }
-
-  throw refuse(
-    'SERVICE_UNAVAILABLE',
-    'erxes customers could not be reached. Try again shortly.',
-    {},
-    {
-      cause: error,
-    },
-  );
-};
+const refused = passCoreError('customers');
 
 const getCustomer = (orgId: string, id: string): Promise<Customer> =>
   core.forOrg(orgId).customers.get({ id }).catch(refused);

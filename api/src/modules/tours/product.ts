@@ -1,4 +1,5 @@
 import type { Product } from '@erxes/core-contract';
+import { passCoreError } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -6,7 +7,7 @@ import { core } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { tours } from '#/db/schema/catalog.ts';
 import { PLUGIN } from '#/config.ts';
-import { conflict, refuse } from '../shared.ts';
+import { conflict } from '../shared.ts';
 
 export interface ProductFields {
   name: string;
@@ -25,30 +26,12 @@ const takenProduct = (error: unknown) => {
   return Taken.safeParse(error.data).data;
 };
 
+const passProductError = passCoreError('products');
+
 const productRefused = (error: unknown): never => {
   if (takenProduct(error)?.field === 'code') throw conflict(CODE_TAKEN);
 
-  if (error instanceof ORPCError && error.status < 500) {
-    throw error.code === 'NOT_FOUND'
-      ? refuse('BAD_REQUEST', 'This tour has no product in erxes', {}, { cause: error })
-      : refuse(
-          'BAD_REQUEST',
-          "erxes refused this tour's product: {{message}}",
-          { message: error.message },
-          {
-            cause: error,
-          },
-        );
-  }
-
-  throw refuse(
-    'SERVICE_UNAVAILABLE',
-    'erxes products could not be reached. Try again shortly.',
-    {},
-    {
-      cause: error,
-    },
-  );
+  return passProductError(error);
 };
 
 const productOf = (orgId: string) => core.forOrg(orgId).products;

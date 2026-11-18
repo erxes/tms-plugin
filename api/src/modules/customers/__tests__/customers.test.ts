@@ -178,6 +178,59 @@ describe('core customer events', () => {
     });
   });
 
+  it('keeps the bookings of a customer core deletes, with the names they showed, and makes no new customer', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { departure } = await openDeparture(client);
+
+    const saraa = addCustomer(org, {
+      firstName: 'Saraa',
+      lastName: 'Bold',
+      primaryPhone: '99445566',
+    });
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      customerId: saraa.id,
+      passengers: [{ customerId: saraa.id, documentNumber: 'E7654321', nationality: 'MN' }],
+    });
+
+    removeCustomer(org, saraa.id);
+
+    expect((await deliver(org, 'core.customer.deleted', saraa.id)).status).toBe(204);
+    expect((await deliver(org, 'core.customer.deleted', saraa.id)).status).toBe(204);
+    expect((await runLinkJob(org)).status).toBe(204);
+
+    expect(coreCustomers(org)).toEqual([]);
+
+    const kept = await client.bookings.get({ id: booking.id });
+
+    expect(kept).toMatchObject({
+      status: booking.status,
+      customerId: null,
+      customerName: 'Saraa Bold',
+      customerPhone: '99445566',
+      passengers: [
+        {
+          customerId: null,
+          firstName: 'Saraa',
+          lastName: 'Bold',
+          documentNumber: 'E7654321',
+          nationality: 'MN',
+        },
+      ],
+    });
+    await expect(client.bookings.list({ customerId: saraa.id })).resolves.toMatchObject({
+      items: [],
+    });
+
+    const passengerId = kept.passengers[0]?.id ?? '';
+
+    await expect(
+      client.passengers.update({ id: passengerId, documentNumber: 'E1111111' }),
+    ).resolves.toMatchObject({ customerId: null, documentNumber: 'E1111111' });
+  });
+
   it("moves a merged customer's bookings and passport to the kept one", async () => {
     const org = newOrg();
     const client = clientAs(org);

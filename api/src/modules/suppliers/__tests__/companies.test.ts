@@ -118,6 +118,29 @@ describe('core company events', () => {
     });
   });
 
+  it('keeps the supplier with its own details when core deletes its company, and links no new one', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const supplier = await client.suppliers.create({ name: 'Gobi Camp', phone: '88001122' });
+    const companyId = supplier.companyId ?? '';
+
+    await addNight(client, supplier.id, 'Ger night');
+    removeCompany(org, companyId);
+
+    expect((await deliver(org, 'core.company.deleted', companyId)).status).toBe(204);
+    expect((await deliver(org, 'core.company.deleted', companyId)).status).toBe(204);
+    expect((await runLinkJob(org)).status).toBe(204);
+
+    expect(coreCompanies(org)).toEqual([]);
+    await expect(client.suppliers.get({ id: supplier.id })).resolves.toMatchObject({
+      companyId: null,
+      name: 'Gobi Camp',
+      phone: '88001122',
+      services: [{ name: 'Ger night' }],
+    });
+    await expect(client.suppliers.list({ companyId })).resolves.toMatchObject({ items: [] });
+  });
+
   it("leaves one supplier with both suppliers' services when core merges them", async () => {
     const org = newOrg();
     const client = clientAs(org);
