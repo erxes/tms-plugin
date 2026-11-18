@@ -99,12 +99,13 @@ test('a member cancels a booking with a reason, then reinstates it', async ({ pa
   await page.getByRole('textbox', { name: 'Шалтгаан' }).fill('Аялагч өвдсөн');
   await page.getByRole('button', { name: 'Захиалга цуцлах' }).last().click();
 
-  await expect(page.getByText('Цуцлагдсан').first()).toBeVisible();
+  // The status reads exactly this; the timeline keeps "Аяллын захиалга цуцлагдсан" as history.
+  await expect(page.getByText('Цуцлагдсан', { exact: true }).first()).toBeVisible();
   expect((await tms.departures.get({ id: departure.id })).heldSeats).toBe(0);
 
   await act(page, 'Сэргээх');
   await expect
     .poll(async () => (await tms.bookings.get({ id: booking.id })).status)
     .not.toBe('cancelled');
-  await expect(page.getByText('Цуцлагдсан')).toHaveCount(0);
+  await expect(page.getByText('Цуцлагдсан', { exact: true })).toHaveCount(0);
 });
