@@ -10,7 +10,8 @@ const BATCH = 40;
 
 const resolveTyped = (orgId: string, person: Person): Promise<Customer> =>
   resolveCustomer(orgId, person).catch((error: unknown) => {
-    if (error instanceof ORPCError && error.code === 'BAD_REQUEST') {
+    // Core refused the phone or email, or nothing was typed: link by the name alone.
+    if (error instanceof ORPCError && error.status === 400) {
       return resolveCustomer(orgId, {
         firstName: person.firstName || 'Traveller',
         lastName: person.lastName,
@@ -25,7 +26,7 @@ const unlinkedPassengers = (tx: Tx) =>
   tx
     .select()
     .from(passengers)
-    .where(isNull(passengers.customerId))
+    .where(and(isNull(passengers.customerId), isNull(passengers.customerDeletedAt)))
     .orderBy(asc(passengers.createdAt), asc(passengers.id))
     .limit(BATCH);
 
@@ -43,7 +44,7 @@ const unlinkedBookings = (tx: Tx) =>
       )`,
     })
     .from(bookings)
-    .where(isNull(bookings.customerId))
+    .where(and(isNull(bookings.customerId), isNull(bookings.customerDeletedAt)))
     .orderBy(asc(bookings.createdAt), asc(bookings.id))
     .limit(BATCH);
 

@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, gt, lt, ne } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, gt, isNull, lt, ne } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -51,8 +51,7 @@ const assertFree = async (tx: Tx, resourceName: string, slot: Slot) => {
       eq(assignments.resourceId, slot.resourceId),
       lt(assignments.startsAt, slot.endsAt),
       gt(assignments.endsAt, slot.startsAt),
-      // A cancelled departure keeps its assignments as history, but frees the resource.
-      ne(departures.status, 'cancelled'),
+      isNull(assignments.freedAt),
       slot.exceptDepartureId ? ne(assignments.departureId, slot.exceptDepartureId) : undefined,
     ),
   );

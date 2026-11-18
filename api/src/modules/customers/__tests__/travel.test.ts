@@ -61,7 +61,7 @@ describe("a core customer's travel details", () => {
     });
     await expect(
       other.customers.saveTravel({ customerId: saraa.id, documentNumber: 'E2' }),
-    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    ).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
 
     const viewer = clientAs(org, withoutPersonal);
 

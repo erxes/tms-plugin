@@ -1,6 +1,6 @@
 import type { Invoice } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, desc, eq, getTableColumns, sql, sum } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, inArray, sql, sum } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { core, PERMISSIONS } from '#/core.ts';
@@ -142,8 +142,31 @@ export const dueOf = (booking: ToPay['booking']) =>
 
 type InvoiceExtras = Pick<
   Parameters<ReturnType<typeof core.forOrg>['payments']['createInvoice']>[0],
-  'expiresInMinutes' | 'taxBuyer' | 'taxReceipt' | 'dedupeKey'
->;
+  'expiresInMinutes' | 'taxBuyer' | 'taxReceipt'
+> & { dedupeKey: string };
+
+const ENDED = ['expired', 'cancelled', 'failed'] as const;
+
+/**
+ * The invoice's `dedupeKey`: the same while the booking's payments stand as they did, so a double
+ * press or a retry gets the invoice core made the first time; `open` invoices, an ended one or a
+ * payment make the next ask a new invoice.
+ */
+export const attemptKey = async (
+  orgOf: string,
+  booking: ToPay['booking'],
+  open: number,
+  amount: number,
+) => {
+  const [ended] = await withOrg(orgOf, (tx) =>
+    tx
+      .select({ n: count() })
+      .from(payments)
+      .where(and(eq(payments.bookingId, booking.id), inArray(payments.status, [...ENDED]))),
+  );
+
+  return `${booking.id}:${booking.paidAmount}:${booking.refundedAmount}:${ended?.n ?? 0}:${open}:${amount}`;
+};
 
 export const invoiceFor = async (
   member: Pick<PluginMember, 'orgId' | 'userId'>,
@@ -261,10 +284,13 @@ const request = callsCore(PERMISSIONS.paymentManage)
         });
       }
 
+      const buyer = input.taxReceipt === false ? 'none' : (input.companyNo ?? input.consumerNo);
+
       return invoiceFor(member, booking, tour, amount, {
         expiresInMinutes: input.expiresInMinutes,
         taxBuyer: taxBuyerOf(input),
         taxReceipt: input.taxReceipt,
+        dedupeKey: `${await attemptKey(member.orgId, booking, open.length, amount)}:${buyer ?? 'person'}`,
       });
     }),
   );

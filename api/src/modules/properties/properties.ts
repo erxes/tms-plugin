@@ -1,5 +1,4 @@
-import type { PluginMember } from '@erxes/plugin-sdk';
-import { ORPCError } from '@orpc/server';
+import { type PluginMember, passCoreError } from '@erxes/plugin-sdk';
 import { and, eq, inArray, sql, type Table } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, type Permission, PERMISSIONS } from '#/core.ts';
@@ -50,20 +49,7 @@ const valuesOf = async (tx: Tx, type: PropertyType, id: string) => {
   return row?.values ?? {};
 };
 
-const checked = (error: unknown): never => {
-  if (error instanceof ORPCError && error.status < 500) {
-    throw new ORPCError('BAD_REQUEST', { message: error.message, data: error.data, cause: error });
-  }
-
-  throw refuse(
-    'SERVICE_UNAVAILABLE',
-    'erxes could not check these fields. Try again shortly.',
-    {},
-    {
-      cause: error,
-    },
-  );
-};
+const checked = passCoreError('fields');
 
 const checkPatch = (
   member: PluginMember,

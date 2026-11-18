@@ -176,6 +176,18 @@
                           }
                         ]
                       },
+                      "customerDeletedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "channel": {
                         "enum": [
                           "direct",
@@ -394,6 +406,7 @@
                       "tourId",
                       "departureId",
                       "customerId",
+                      "customerDeletedAt",
                       "channel",
                       "status",
                       "holdId",
@@ -478,6 +491,18 @@
                       "anyOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "customerDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
                         },
                         {
                           "type": "null"
@@ -795,6 +820,7 @@
                     "tourId",
                     "departureId",
                     "customerId",
+                    "customerDeletedAt",
                     "channel",
                     "status",
                     "holdId",

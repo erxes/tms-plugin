@@ -5,6 +5,7 @@ import { config, PLUGIN } from '#/config.ts';
 import { NOTIFICATION_KINDS } from '#/modules/notifications/notices.ts';
 import { RELATIONS } from '#/relations.ts';
 import { TIMELINE_MANIFEST } from '#/timelines.ts';
+import { TRANSLATIONS } from '#/translations.ts';
 
 /**
  * Core, called as this plugin: `core.forOrg(orgId).payments.createInvoice(...)`.
@@ -93,6 +94,8 @@ const permission = (action: Permission, label: string, description?: string) => 
  */
 export const manifest = {
   title: 'Tours',
+  // Its words in Mongolian, which core shows in the member's language.
+  translations: TRANSLATIONS,
   description:
     'Tour products, departures, capacity, bookings, passengers, resources, suppliers and costing',
   version: config.version,
@@ -120,8 +123,10 @@ export const manifest = {
     'core.payment.*',
     'core.customer.updated',
     'core.customer.merged',
+    'core.customer.deleted',
     'core.company.updated',
     'core.company.merged',
+    'core.company.deleted',
     'core.product.updated',
   ],
   jobs: [

@@ -176,8 +176,9 @@ export const pageOf = <T extends { id: string }>(rows: T[], limit: number) => {
   return { items: page, nextCursor: rows.length > limit ? (page.at(-1)?.id ?? null) : null };
 };
 
+/** For a link job's `.catch()`: a record core refuses (a 4xx) is logged and skipped; anything else throws. */
 export const skipRefused = (facts: Record<string, unknown>) => (error: unknown) => {
-  if (error instanceof ORPCError && (error.code === 'CONFLICT' || error.code === 'BAD_REQUEST')) {
+  if (error instanceof ORPCError && error.status >= 400 && error.status < 500) {
     logger.warn({ ...facts, err: error }, 'not linked to core: core refused it');
 
     return 0;

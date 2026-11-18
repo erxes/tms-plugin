@@ -1,5 +1,5 @@
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
-import { openTab } from './records.ts';
+import { openTab, tabsOf } from './records.ts';
 import { openDeparture } from './tours.ts';
 
 test("a customer's panel shows their travel details and lists their bookings", async ({
@@ -22,8 +22,9 @@ test("a customer's panel shows their travel details and lists their bookings", a
     .first()
     .click();
 
-  // Core's customer panel, with what Tours adds to it.
+  // Core's customer panel, with what Tours adds to it, and no supplier tab: that is for companies.
   await expect(page.getByText('Аяллын мэдээлэл').first()).toBeVisible();
+  expect((await tabsOf(page)).filter((tab) => tab.includes('Нийлүүлэгч'))).toEqual([]);
   await openTab(page, 'Захиалга');
   await expect(page.getByRole('cell', { name: booking.number })).toBeVisible();
   await expectAccessible(page);
@@ -39,8 +40,9 @@ test("a company's panel shows the supplier it is in Tours", async ({ page, tms }
     .first()
     .click();
 
-  // Core's company panel opens over the supplier.
+  // Core's company panel opens over the supplier, with no bookings tab: bookings are customers'.
   await expect(page.getByRole('heading', { name: 'Хүмүүс' })).toBeVisible();
+  expect((await tabsOf(page)).filter((tab) => tab.includes('Захиалга'))).toEqual([]);
   await openTab(page, 'Нийлүүлэгч');
   await expect(page.getByText('Тээвэр').first()).toBeVisible();
   await expectAccessible(page);

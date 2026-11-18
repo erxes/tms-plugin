@@ -5695,6 +5695,18 @@
                               }
                             ]
                           },
+                          "customerDeletedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "channel": {
                             "enum": [
                               "direct",
@@ -5953,6 +5965,7 @@
                           "departureId",
                           "itineraryId",
                           "customerId",
+                          "customerDeletedAt",
                           "channel",
                           "channelId",
                           "agentName",
@@ -6072,6 +6085,18 @@
                       "anyOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "customerDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
                         },
                         {
                           "type": "null"
@@ -6562,6 +6587,7 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
+                    "customerDeletedAt",
                     "channel",
                     "channelId",
                     "agentName",
@@ -6720,6 +6746,18 @@
                       "anyOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "customerDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
                         },
                         {
                           "type": "null"
@@ -6946,6 +6984,7 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
+                    "customerDeletedAt",
                     "channel",
                     "channelId",
                     "agentName",
@@ -7258,6 +7297,18 @@
                         }
                       ]
                     },
+                    "customerDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "channel": {
                       "enum": [
                         "direct",
@@ -7478,6 +7529,7 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
+                    "customerDeletedAt",
                     "channel",
                     "channelId",
                     "agentName",
@@ -7577,6 +7629,18 @@
                         }
                       ]
                     },
+                    "customerDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "channel": {
                       "enum": [
                         "direct",
@@ -7797,6 +7861,7 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
+                    "customerDeletedAt",
                     "channel",
                     "channelId",
                     "agentName",
@@ -7896,6 +7961,18 @@
                       "anyOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "customerDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
                         },
                         {
                           "type": "null"
@@ -8127,6 +8204,7 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
+                    "customerDeletedAt",
                     "channel",
                     "channelId",
                     "agentName",
@@ -8233,6 +8311,18 @@
                         }
                       ]
                     },
+                    "customerDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "channel": {
                       "enum": [
                         "direct",
@@ -8453,6 +8543,7 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
+                    "customerDeletedAt",
                     "channel",
                     "channelId",
                     "agentName",
@@ -8552,6 +8643,18 @@
                         }
                       ]
                     },
+                    "customerDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "channel": {
                       "enum": [
                         "direct",
@@ -8772,6 +8875,7 @@
                     "departureId",
                     "itineraryId",
                     "customerId",
+                    "customerDeletedAt",
                     "channel",
                     "channelId",
                     "agentName",
@@ -13024,6 +13128,18 @@
                         "format": "date-time",
                         "x-native-type": "date"
                       },
+                      "freedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "notes": {
                         "type": "string"
                       },
@@ -13049,6 +13165,7 @@
                       "role",
                       "startsAt",
                       "endsAt",
+                      "freedAt",
                       "notes",
                       "createdBy",
                       "resourceName",
@@ -13152,6 +13269,18 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "freedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "notes": {
                       "type": "string"
                     },
@@ -13177,6 +13306,7 @@
                     "role",
                     "startsAt",
                     "endsAt",
+                    "freedAt",
                     "notes",
                     "createdBy",
                     "resourceName",
@@ -13345,6 +13475,18 @@
                               }
                             ]
                           },
+                          "companyDeletedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "contactName": {
                             "type": "string"
                           },
@@ -13404,6 +13546,7 @@
                           "name",
                           "type",
                           "companyId",
+                          "companyDeletedAt",
                           "contactName",
                           "email",
                           "phone",
@@ -13493,6 +13636,18 @@
                       "anyOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "companyDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
                         },
                         {
                           "type": "null"
@@ -13654,6 +13809,7 @@
                     "name",
                     "type",
                     "companyId",
+                    "companyDeletedAt",
                     "contactName",
                     "email",
                     "phone",
@@ -13797,6 +13953,18 @@
                         }
                       ]
                     },
+                    "companyDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "contactName": {
                       "type": "string"
                     },
@@ -13856,6 +14024,7 @@
                     "name",
                     "type",
                     "companyId",
+                    "companyDeletedAt",
                     "contactName",
                     "email",
                     "phone",
@@ -13981,6 +14150,18 @@
                         }
                       ]
                     },
+                    "companyDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "contactName": {
                       "type": "string"
                     },
@@ -14040,6 +14221,7 @@
                     "name",
                     "type",
                     "companyId",
+                    "companyDeletedAt",
                     "contactName",
                     "email",
                     "phone",
@@ -14127,6 +14309,18 @@
                         }
                       ]
                     },
+                    "companyDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "contactName": {
                       "type": "string"
                     },
@@ -14186,6 +14380,7 @@
                     "name",
                     "type",
                     "companyId",
+                    "companyDeletedAt",
                     "contactName",
                     "email",
                     "phone",

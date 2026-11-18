@@ -73,3 +73,46 @@ export const mergeCustomers = async (tx: Tx, keepId: string, mergedIds: string[]
     .set({ customerId: keepId })
     .where(inArray(passengers.customerId, mergedIds));
 };
+
+/**
+ * Core deleted the customer. Bookings and passengers stay, with the name, contact and travel
+ * details TMS showed for them kept as typed values; they no longer point at the customer,
+ * and the link job leaves them. A repeat finds nothing left to change.
+ */
+export const dropCustomer = async (tx: Tx, customerId: string) => {
+  const [profile] = await tx.select().from(customers).where(eq(customers.customerId, customerId));
+  const deletedAt = new Date();
+  const name = profile ? `${profile.firstName} ${profile.lastName}`.trim() : '';
+
+  await tx
+    .update(bookings)
+    .set({
+      customerId: null,
+      customerDeletedAt: deletedAt,
+      typedName: name || undefined,
+      typedEmail: profile?.email ?? undefined,
+      typedPhone: profile?.phone ?? undefined,
+    })
+    .where(eq(bookings.customerId, customerId));
+  await tx
+    .update(passengers)
+    .set({
+      customerId: null,
+      customerDeletedAt: deletedAt,
+      ...(profile && {
+        typedFirstName: profile.firstName,
+        typedLastName: profile.lastName,
+        typedEmail: profile.email ?? undefined,
+        typedPhone: profile.phone ?? undefined,
+        typedBirthDate: profile.birthDate ?? undefined,
+        typedNationality: profile.nationality,
+        typedDocumentType: profile.documentType,
+        typedDocumentNumber: profile.documentNumber,
+        typedDocumentExpiry: profile.documentExpiry ?? undefined,
+        typedEmergencyContact: profile.emergencyContact,
+        typedDietaryRequirements: profile.dietaryRequirements,
+      }),
+    })
+    .where(eq(passengers.customerId, customerId));
+  await tx.delete(customers).where(eq(customers.customerId, customerId));
+};

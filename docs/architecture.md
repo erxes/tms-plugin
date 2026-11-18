@@ -37,7 +37,9 @@ customer_id)`. It copies the name, phone and email for lists and search, and
 holds what only TMS knows: passport, nationality, birth date, emergency contact
 and diet, saved once and reused on the next trip. `core.customer.updated`
 refreshes the copy; `core.customer.merged` moves bookings, passengers and the
-passport to the kept customer. Names, phones and emails are edited in core.
+passport to the kept customer. `core.customer.deleted` keeps the bookings and
+passengers: they lose the customer, keep what TMS showed for them as typed
+values, and the link job leaves them. Names, phones and emails are edited in core.
 
 The hourly `core.link` job gives bookings and passengers typed before this
 their core customer, a batch at a time. Until then they show the name as typed.
@@ -114,8 +116,9 @@ Each supplier is a core company (`tms_suppliers.company_id`, one supplier per
 company). TMS copies its name, phone and email and keeps its own terms,
 rating, status and services. Names, phones and emails are edited in core.
 `core.company.updated` refreshes the copy; `core.company.merged` moves the
-suppliers to the kept company and folds them into the oldest. The
-`core.link` job gives older suppliers a company.
+suppliers to the kept company and folds them into the oldest.
+`core.company.deleted` keeps the supplier with its own details and no company.
+The `core.link` job gives older suppliers a company.
 
 ## Seats
 
@@ -204,11 +207,12 @@ started; a booking whose every passenger missed it is a no-show. Adding the
 readiness checklist from Settings again adds only the tasks the departure lacks.
 
 A resource can't be in two overlapping windows: assigning locks the resource
-row and refuses an overlap with `RESOURCE_CONFLICT`. Moving a departure's
+row and refuses an overlap with `RESOURCE_CONFLICT`, and the
+`tms_assignments_no_overlap` exclusion constraint refuses any other write. Moving a departure's
 start moves its assignments by the same days, and one that ran to its last day
 follows a new last day; the move is refused when a guide or vehicle is busy
 then. A cancelled departure keeps its assignments as history but frees the
-resources. A lapsed hold is marked released at the next change to
+resources (`freed_at`). A lapsed hold is marked released at the next change to
 its departure; its booking goes back to `pending` and `tms.hold.released`
 says so.
 

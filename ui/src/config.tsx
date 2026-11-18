@@ -20,7 +20,7 @@ import {
 } from '@tabler/icons-react';
 import type { IUIConfig, TRecordProperties } from 'erxes-ui';
 import { type ComponentType, lazy } from 'react';
-import { getI18n } from 'react-i18next';
+import { addConfigWords } from '~/i18n/configWords.ts';
 import { RECORD_CONTACTS } from '~/lib/recordContacts.ts';
 import {
   BOOKING,
@@ -34,41 +34,7 @@ import {
 } from '~/lib/records.ts';
 import { client, orpc, PLUGIN } from './orpc.ts';
 
-// The config's words, which core shows in the member's language: the English is the key.
-getI18n()?.addResourceBundle(
-  'mn',
-  PLUGIN,
-  {
-    Tms: 'Аялал жуулчлал',
-    'API keys': 'API түлхүүр',
-    Assignments: 'Томилгоо',
-    Booking: 'Захиалга',
-    Bookings: 'Захиалга',
-    Channel: 'Суваг',
-    Costs: 'Зардал',
-    Departure: 'Хуваарь',
-    Departures: 'Хуваарь',
-    'Departures in the next two weeks, with their seats and readiness.':
-      'Ойрын хоёр долоо хоногийн хуваарь, суудал ба бэлэн байдлын хамт.',
-    Itinerary: 'Маршрут',
-    Listings: 'Борлуулах аялал',
-    Manifest: 'Аялагчдын жагсаалт',
-    'Next departures': 'Дараагийн хуваарь',
-    Passengers: 'Аялагчид',
-    Payments: 'Төлбөр',
-    Prices: 'Үнэ',
-    Readiness: 'Бэлэн байдал',
-    Resource: 'Нөөц',
-    Services: 'Үйлчилгээ',
-    Settings: 'Тохиргоо',
-    Supplier: 'Нийлүүлэгч',
-    Team: 'Баг',
-    Tour: 'Аялал',
-    'Travel details': 'Аяллын мэдээлэл',
-  },
-  true,
-  false,
-);
+addConfigWords();
 
 // Each slot loads when a record or tab first shows it: web loads `./config` for every page.
 // The Mongolian text comes with the first of them, so `./config` stays small.
@@ -299,12 +265,14 @@ export const CONFIG: IUIConfig = {
       name: 'bookings',
       title: 'Bookings',
       icon: IconTicket,
+      hosts: ['core:customer'],
       component: later(async () => (await import('@/customers/RelationTabs.tsx')).BookingsTab),
     },
     {
       name: 'supplier',
       title: 'Supplier',
       icon: IconBuildingStore,
+      hosts: ['core:company'],
       component: later(async () => (await import('@/customers/RelationTabs.tsx')).SupplierTab),
     },
   ],

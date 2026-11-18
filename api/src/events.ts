@@ -7,11 +7,16 @@ import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
 import { closeInvoices } from '#/modules/bookings/close.ts';
 import { INVOICE_REFERENCE, syncInvoice } from '#/modules/bookings/payments.ts';
-import { mergeCustomers, refreshCustomer } from '#/modules/customers/sync.ts';
+import { dropCustomer, mergeCustomers, refreshCustomer } from '#/modules/customers/sync.ts';
 import { linkAll } from '#/modules/link.ts';
 import { sendReminders } from '#/modules/notifications/reminders.ts';
 import { sendNotices } from '#/modules/notifications/send.ts';
-import { mergeSuppliers, refreshSupplier, supplierOfCompany } from '#/modules/suppliers/sync.ts';
+import {
+  dropCompany,
+  mergeSuppliers,
+  refreshSupplier,
+  supplierOfCompany,
+} from '#/modules/suppliers/sync.ts';
 import { refreshTour } from '#/modules/tours/sync.ts';
 
 const PaymentPayload = z.object({
@@ -60,6 +65,15 @@ const HANDLERS = new Map<string, Handler>([
 
       if (customer) await withOrg(orgId, (tx) => refreshCustomer(tx, customer));
     },
+  ],
+  [
+    'core.customer.deleted',
+    async (orgId, { subjectId }) =>
+      subjectId && withOrg(orgId, (tx) => dropCustomer(tx, subjectId)),
+  ],
+  [
+    'core.company.deleted',
+    async (orgId, { subjectId }) => subjectId && withOrg(orgId, (tx) => dropCompany(tx, subjectId)),
   ],
   [
     'core.company.merged',

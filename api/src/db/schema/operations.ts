@@ -90,7 +90,10 @@ export const resources = table(
   ],
 );
 
-/** A resource booked for a departure over a time window; two windows of one resource never overlap. */
+/**
+ * A resource booked for a departure over a time window. Two windows of one resource never overlap
+ * while both hold it: `tms_assignments_no_overlap` in `drizzle/0017_assignment_overlap.sql`.
+ */
 export const assignments = table(
   'assignments',
   {
@@ -100,6 +103,8 @@ export const assignments = table(
     role: text().notNull().default(''),
     startsAt: timestamp({ withTimezone: true }).notNull(),
     endsAt: timestamp({ withTimezone: true }).notNull(),
+    /** Its departure was cancelled: kept as history, and the resource is free again. */
+    freedAt: timestamp({ withTimezone: true }),
     notes: text().notNull().default(''),
     createdBy: text().notNull(),
   },
@@ -128,6 +133,8 @@ export const suppliers = table(
     name: text().notNull(),
     type: text().notNull().default(''),
     companyId: text(),
+    /** Core deleted the company: the supplier keeps its own details, and the link job leaves it. */
+    companyDeletedAt: timestamp({ withTimezone: true }),
     contactName: text().notNull().default(''),
     email: text().notNull().default(''),
     phone: text().notNull().default(''),
