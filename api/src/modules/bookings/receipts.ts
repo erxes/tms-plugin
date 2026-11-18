@@ -4,6 +4,7 @@ import { eq, getTableColumns } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
+import { recordAudit } from '#/db/outbox.ts';
 import { bookings, payments } from '#/db/schema/bookings.ts';
 import { callsCore, readsCore } from '#/orpc.ts';
 import { conflict, found, Id, refuse } from '../shared.ts';
@@ -24,7 +25,12 @@ const Receipt = EbarimtReceipt.omit({
 }).extend({ inactiveAt: z.iso.datetime().nullable(), createdAt: z.iso.datetime() });
 
 const CoreError = z.object({
-  code: z.enum(['COMPANY_NOT_FOUND', 'TAX_OFFICE_UNAVAILABLE', 'EBARIMT_NOT_SET_UP']),
+  code: z.enum([
+    'COMPANY_NOT_FOUND',
+    'TAX_OFFICE_UNAVAILABLE',
+    'EBARIMT_NOT_SET_UP',
+    'RECEIPT_NOT_PRINTABLE',
+  ]),
 });
 
 /** Core's eBarimt errors, in words a member can act on. */
@@ -36,6 +42,7 @@ const MESSAGES: Record<z.infer<typeof CoreError>['code'], [Parameters<typeof ref
       'The tax office is not answering; try again soon',
     ],
     EBARIMT_NOT_SET_UP: ['CONFLICT', 'eBarimt is not set up in erxes settings'],
+    RECEIPT_NOT_PRINTABLE: ['CONFLICT', 'Only an issued receipt that is still in force prints'],
   };
 
 const explained = (error: unknown): never => {
@@ -46,6 +53,15 @@ const explained = (error: unknown): never => {
   const [code, message] = MESSAGES[parsed.data.code];
 
   throw refuse(code, message, {}, { cause: error });
+};
+
+/** As `explained`, for a call naming a receipt: core answers 404 for one that isn't TMS's. */
+const explainedReceipt = (error: unknown): never => {
+  if (error instanceof ORPCError && error.code === 'NOT_FOUND') {
+    throw refuse('NOT_FOUND', 'No such receipt', {}, { cause: error });
+  }
+
+  return explained(error);
 };
 
 /** The booking's tax receipts, newest first: issued, returned and replaced ones. */
@@ -101,4 +117,36 @@ const setBuyer = callsCore(PERMISSIONS.paymentManage)
       .catch(explained);
   });
 
-export const receiptProcedures = { list, setBuyer };
+/** An issued receipt as a whole HTML page, in the organisation's print template for TMS. */
+const print = readsCore(PERMISSIONS.bookingView)
+  .input(z.object({ id: Id }))
+  .output(z.object({ paperSize: z.enum(['58mm', '80mm', 'a4']), html: z.string() }))
+  .handler(async ({ input, context: { member } }) =>
+    core.forOrg(member.orgId).ebarimt.printReceipt({ id: input.id }).catch(explainedReceipt),
+  );
+
+/** Emails an issued receipt, in the same template, and audits who sent it where. */
+const email = callsCore(PERMISSIONS.paymentManage)
+  .input(z.object({ id: Id, to: z.email() }))
+  .output(z.object({ ok: z.literal(true) }))
+  .handler(async ({ input, context: { member } }) => {
+    const sent = await core
+      .forOrg(member.orgId)
+      .ebarimt.emailReceipt({ id: input.id, to: input.to })
+      .catch(explainedReceipt);
+
+    await withOrg(member.orgId, async (tx) =>
+      recordAudit(tx, {
+        orgId: member.orgId,
+        userId: member.userId,
+        action: 'tms.receipt.emailed',
+        targetType: 'receipt',
+        targetId: input.id,
+        changes: { to: input.to },
+      }),
+    );
+
+    return sent;
+  });
+
+export const receiptProcedures = { list, setBuyer, print, email };

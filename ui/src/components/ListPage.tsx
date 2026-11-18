@@ -186,7 +186,6 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
   const rows = rowsOf(query.data);
-  const recordType = `${PLUGIN}:${spec.name}` as const;
   const canAdd = can(spec.permission);
 
   const add = canAdd && (
@@ -202,10 +201,10 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
       crumbs={[{ label: t(spec.title) }]}
       actions={add}
       bar={
-        <ViewBar recordType={recordType} allLabel={t(spec.allLabel)}>
+        <ViewBar recordType={spec.recordType} allLabel={t(spec.allLabel)}>
           <ListFilter
             id={`${PLUGIN}-${spec.name}`}
-            recordType={recordType}
+            recordType={spec.recordType}
             fields={spec.fields.map((field) => ({
               ...field,
               label: t(field.label),

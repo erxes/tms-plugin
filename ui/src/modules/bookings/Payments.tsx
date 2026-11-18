@@ -226,7 +226,7 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
           empty={t('No payments yet')}
         />
       </Section>
-      <Receipts bookingId={booking.id} />
+      <Receipts bookingId={booking.id} email={booking.customerEmail} />
     </>
   );
 };

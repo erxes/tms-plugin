@@ -8,6 +8,8 @@ interface FakeEbarimt {
   on: boolean;
   receipts: EbarimtReceipt[];
   companies: Map<string, string>;
+  /** The receipts core emailed, and where. */
+  emails: { id: string; to: string }[];
 }
 
 const states = new Map<string, FakeEbarimt>();
@@ -16,7 +18,7 @@ export const ebarimtState = (orgId: string) => {
   let state = states.get(orgId);
 
   if (!state) {
-    state = { on: true, receipts: [], companies: new Map() };
+    state = { on: true, receipts: [], companies: new Map(), emails: [] };
     states.set(orgId, state);
   }
 
@@ -110,7 +112,39 @@ const resync = (state: FakeEbarimt, invoice: Invoice) => {
   putReceipt(state, invoice, { previousId: issued?.id ?? null });
 };
 
+/** The receipts core emailed for the organisation, oldest first. */
+export const emailedReceipts = (orgId: string) => ebarimtState(orgId).emails;
+
+/** The receipt core would print or email: an issued one still in force, or core's error. */
+const printable = (state: FakeEbarimt, id: string) => {
+  if (!state.on) throw coreError('EBARIMT_NOT_SET_UP', 409);
+
+  const receipt = state.receipts.find((row) => row.id === id);
+
+  if (!receipt) throw coreError('NOT_FOUND', 404);
+
+  if (receipt.kind !== 'put' || receipt.status !== 'success' || receipt.inactiveAt) {
+    throw coreError('RECEIPT_NOT_PRINTABLE', 409);
+  }
+
+  return receipt;
+};
+
 export const ebarimtOf = (state: FakeEbarimt, invoices: Invoice[]) => ({
+  printReceipt: async ({ id }: { id: string }) => {
+    const receipt = printable(state, id);
+
+    return {
+      paperSize: '80mm' as const,
+      html: `<!doctype html><html><body>${receipt.billId ?? ''}</body></html>`,
+    };
+  },
+  emailReceipt: async ({ id, to }: { id: string; to: string }) => {
+    printable(state, id);
+    state.emails.push({ id, to });
+
+    return { ok: true as const };
+  },
   receipts: async ({ invoiceId, referenceId, limit = 30 }: ReceiptQuery) => {
     const rows = state.receipts
       .filter((receipt) => !invoiceId || receipt.invoiceId === invoiceId)

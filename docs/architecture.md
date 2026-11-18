@@ -105,7 +105,8 @@ receipt (`taxReceipt: false`). A booking's customer
 is always a person, so TMS sends no company unless the member types one.
 `receipts.list` shows the booking's receipts and `receipts.setBuyer` changes
 who a paid payment's receipt is for, returns it, or issues it again. Refunds through core return or replace
-the receipt.
+the receipt. `receipts.print` gets an issued receipt still in force as a page in
+the organisation's print template, and `receipts.email` has core email it.
 
 ## Suppliers
 

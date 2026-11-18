@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
-import { addTaxCompany, setEbarimtOn } from '#/test/fake-ebarimt.ts';
+import { addTaxCompany, emailedReceipts, setEbarimtOn } from '#/test/fake-ebarimt.ts';
 import { coreInvoices, payInvoice } from '#/test/fake-payments.ts';
-import { type Client, clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
+import { auditOf, type Client, clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
 
 const bookingIn = async (client: Client) => {
   const { departure } = await openDeparture(client);
@@ -217,5 +217,86 @@ describe('changing the buyer', () => {
     await expect(
       clientAs(newOrg()).receipts.setBuyer({ paymentId: pending.id }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('printing and emailing a receipt', () => {
+  it("prints an issued receipt in the organisation's template", async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { booking } = await paidPayment(org, client);
+    const [receipt] = await client.receipts.list({ bookingId: booking.id });
+
+    const printed = await client.receipts.print({ id: receipt?.id ?? '' });
+
+    expect(printed.paperSize).toBe('80mm');
+    expect(printed.html).toContain(receipt?.billId ?? 'no bill');
+  });
+
+  it('emails an issued receipt and audits it', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { booking } = await paidPayment(org, client);
+    const [receipt] = await client.receipts.list({ bookingId: booking.id });
+    const id = receipt?.id ?? '';
+
+    await expect(client.receipts.email({ id, to: 'bat@example.com' })).resolves.toEqual({
+      ok: true,
+    });
+
+    expect(emailedReceipts(org)).toEqual([{ id, to: 'bat@example.com' }]);
+    expect(await auditOf(org)).toContainEqual({
+      org_id: org,
+      action: 'tms.receipt.emailed',
+      target_id: id,
+    });
+    await expect(client.receipts.email({ id, to: 'not an email' })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+  });
+
+  it('refuses a replaced receipt, one it does not know, or eBarimt switched off', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { booking, payment } = await paidPayment(org, client);
+
+    await client.receipts.setBuyer({ paymentId: payment.id, consumerNo: '12345678' });
+
+    const [issued, replaced] = await client.receipts.list({ bookingId: booking.id });
+
+    await expect(client.receipts.print({ id: replaced?.id ?? '' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+      message: 'Only an issued receipt that is still in force prints',
+    });
+    await expect(
+      client.receipts.email({ id: replaced?.id ?? '', to: 'bat@example.com' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(clientAs(newOrg()).receipts.print({ id: issued?.id ?? '' })).rejects.toMatchObject(
+      { code: 'NOT_FOUND', message: 'No such receipt' },
+    );
+
+    setEbarimtOn(org, false);
+
+    await expect(client.receipts.print({ id: issued?.id ?? '' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+      message: 'eBarimt is not set up in erxes settings',
+    });
+    expect(emailedReceipts(org)).toEqual([]);
+  });
+
+  it('prints for a member who views bookings, and emails for one who manages payments', async () => {
+    const org = newOrg();
+    const { booking } = await paidPayment(org, clientAs(org));
+    const [receipt] = await clientAs(org).receipts.list({ bookingId: booking.id });
+    const id = receipt?.id ?? '';
+    const viewer = clientAs(org, [PERMISSIONS.bookingView]);
+
+    await expect(viewer.receipts.print({ id })).resolves.toMatchObject({ paperSize: '80mm' });
+    await expect(viewer.receipts.email({ id, to: 'bat@example.com' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(clientAs(org, [PERMISSIONS.view]).receipts.print({ id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
   });
 });

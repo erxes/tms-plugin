@@ -1,11 +1,11 @@
 import { PLUGIN } from '~/orpc.ts';
 
-export const BOOKING = `${PLUGIN}:booking`;
-export const DEPARTURE = `${PLUGIN}:departure`;
-export const TOUR = `${PLUGIN}:tour`;
-export const SUPPLIER = `${PLUGIN}:supplier`;
-export const RESOURCE = `${PLUGIN}:resource`;
-export const CHANNEL = `${PLUGIN}:channel`;
+export const BOOKING = `${PLUGIN}:booking` as const;
+export const DEPARTURE = `${PLUGIN}:departure` as const;
+export const TOUR = `${PLUGIN}:tour` as const;
+export const SUPPLIER = `${PLUGIN}:supplier` as const;
+export const RESOURCE = `${PLUGIN}:resource` as const;
+export const CHANNEL = `${PLUGIN}:channel` as const;
 
 export const LIST_PATHS = {
   [BOOKING]: 'bookings',
