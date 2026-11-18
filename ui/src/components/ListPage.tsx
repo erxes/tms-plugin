@@ -23,8 +23,10 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Action, useAccess } from '~/lib/access.tsx';
 import { label } from '~/lib/format.ts';
+import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
+import { MoreOnScroll } from './MoreOnScroll.tsx';
 import { ErrorText, Page } from './Page.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
 
@@ -60,11 +62,7 @@ export const useListInput = <S extends string>(sortable: readonly S[]) => {
   const by = oneOf(sortable, sort?.by ?? null);
   const sorted = sort && by ? { by, direction: sort.direction } : undefined;
 
-  return {
-    input: (cursor: string | undefined) => ({ cursor, ...params, sort: sorted }),
-    initialPageParam: undefined,
-    getNextPageParam: (page: { nextCursor: string | null }) => page.nextCursor ?? undefined,
-  };
+  return pagesOf({ ...params, sort: sorted });
 };
 
 const DISPLAYS = ['table', 'list'] as const;
@@ -96,13 +94,12 @@ const Groups = <T extends { id: string }, P extends string, S extends string>({
   spec: ListSpec<T, P, S>;
   rows: T[];
 }) => {
-  const { t } = useTranslation('tms');
   const { open } = useOpenRecord();
 
   const groups = spec.statuses
     .map((status) => ({
       id: status,
-      label: t(label(status)),
+      label: label(status),
       icon: <StatusBadge status={status} />,
       rows: rows.filter((row) => spec.status(row) === status),
     }))
@@ -144,7 +141,14 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
   const [sort, setSort] = useListSort();
 
   if (display === 'list') {
-    return query.isPending ? <RecordList.Skeleton /> : <Groups spec={spec} rows={rows} />;
+    return query.isPending ? (
+      <RecordList.Skeleton />
+    ) : (
+      <>
+        <Groups spec={spec} rows={rows} />
+        <MoreOnScroll query={query} />
+      </>
+    );
   }
 
   return (
@@ -181,7 +185,7 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
-  const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const rows = rowsOf(query.data);
   const recordType = `${PLUGIN}:${spec.name}` as const;
   const canAdd = can(spec.permission);
 
@@ -205,7 +209,7 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
             fields={spec.fields.map((field) => ({
               ...field,
               label: t(field.label),
-              options: field.options?.map((value) => ({ value, label: t(label(value)) })),
+              options: field.options?.map((value) => ({ value, label: label(value) })),
             }))}
             members={memberQueries}
             contacts={contactSearchQueries}

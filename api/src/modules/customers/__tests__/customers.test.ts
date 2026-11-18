@@ -4,7 +4,13 @@ import { withOrg } from '#/db/client.ts';
 import { bookings, passengers } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { deliver, runLinkJob, serveApi } from '#/test/core-http.ts';
-import { addCustomer, coreCustomers, editCustomer, setCoreDown } from '#/test/fake-core.ts';
+import {
+  addCustomer,
+  coreCustomers,
+  editCustomer,
+  removeCustomer,
+  setCoreDown,
+} from '#/test/fake-core.ts';
 import { clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
 
 serveApi();
@@ -149,6 +155,26 @@ describe('core customer events', () => {
     await expect(client.bookings.get({ id: booking.id })).resolves.toMatchObject({
       customerName: 'Batbold Dorj',
       passengers: [{ firstName: 'Batbold', lastName: 'Dorj' }],
+    });
+  });
+
+  it('takes an update about a customer core has since deleted as nothing to do', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { departure } = await openDeparture(client);
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      passengers: [{ firstName: 'Bat', phone: '99001122' }],
+    });
+
+    const customerId = booking.customerId ?? '';
+
+    removeCustomer(org, customerId);
+
+    expect((await deliver(org, 'core.customer.updated', customerId)).status).toBe(204);
+    await expect(client.bookings.get({ id: booking.id })).resolves.toMatchObject({
+      customerName: 'Bat',
     });
   });
 

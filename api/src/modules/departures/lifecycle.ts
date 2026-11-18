@@ -11,6 +11,7 @@ import { bookings, holds } from '#/db/schema/bookings.ts';
 import { writes } from '#/orpc.ts';
 import { cancelBookings } from '../bookings/lifecycle.ts';
 import { bookingColumns } from '../bookings/model.ts';
+import { readinessOf } from '../operations/readiness.ts';
 import { conflict, Id } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { type DepartureRow, lockDeparture, seatsOf } from './capacity.ts';
@@ -31,9 +32,7 @@ type Move = keyof typeof MOVES;
 
 const assertMove = (departure: DepartureRow, move: Move) => {
   if (!(MOVES[move] as readonly Status[]).includes(departure.status)) {
-    throw conflict(`A ${departure.status.replace('_', ' ')} departure can't ${move}`, {
-      status: departure.status,
-    });
+    throw conflict(`A {{status}} departure can't ${move}`, { status: departure.status });
   }
 };
 
@@ -111,11 +110,16 @@ const close = moveTo(PERMISSIONS.departureManage, 'close', async (tx, _member, d
 });
 
 /**
- * The tour leaves: operations signed off readiness. Unconfirmed bookings
- * lose their holds; confirmed ones are now in progress.
+ * The tour leaves: operations signed off readiness, and nothing blocks it now (a task or
+ * passenger added since the sign-off counts). Unconfirmed bookings lose their holds;
+ * confirmed ones are now in progress.
  */
 const start = moveTo(PERMISSIONS.operationManage, 'start', async (tx, member, departure) => {
   if (!departure.readyAt) throw conflict('Mark the departure ready before it starts');
+
+  const { blocking } = await readinessOf(tx, departure.id);
+
+  if (blocking.length) throw conflict('Not ready: {{blocking}}', { blocking });
 
   const unconfirmed = await tx
     .select(bookingColumns)

@@ -1,3 +1,4 @@
+import { oneOf as narrowed } from 'erxes-ui';
 import type { Inputs } from './api.ts';
 
 // The choices forms offer. `satisfies` ties each list to the API's input, so a
@@ -98,7 +99,7 @@ export const API_SCOPES = [
 
 /** Narrows a form's string to one of `options`, or the first one. */
 export const oneOf = <T extends string>(options: readonly [T, ...T[]], value: string): T =>
-  options.find((option) => option === value) ?? options[0];
+  narrowed(options, value) ?? options[0];
 
 export const withSaved = <T extends { id: string }>(
   rows: readonly T[],

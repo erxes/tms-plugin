@@ -123,6 +123,10 @@ passengers of its confirmed, in-progress, completed and no-show bookings plus
 its live holds. Every change that adds seats locks the departure row
 (`SELECT … FOR UPDATE`), counts, and only then writes, so two bookings can't
 both take the last seat. Two departures are locked in id order.
+The database checks the same rule again at commit (`drizzle/0013_seat_rules.sql`): a
+constraint trigger counts the departure's seats under its lock and refuses a hold,
+passenger, confirmation or smaller capacity that would oversell it. CHECK constraints keep
+seats, capacity and money from going negative.
 
 - A hold (`tms_holds`) keeps seats for a while. Only TMS makes, confirms and
   releases holds. Another plugin's cart can hold seats and then pass `holdId`
@@ -189,17 +193,21 @@ quotes, capacity holds and bookings. A request carries the channel's API key as
 
 Confirmed is not ready. A departure is marked ready by operations once every
 required checklist task is done and its vehicles together seat the confirmed
-passengers; warnings (no guide, under the minimum group) show but don't
-block. Starting needs ready; it
-cancels bookings still unconfirmed and moves confirmed ones to in progress.
+passengers (a departure with no vehicle, such as a trek, needs none); warnings
+(no guide, under the minimum group) show but don't block. Starting needs the
+sign-off and checks the blockers again, so a task or passenger added since
+stops it; it cancels bookings still unconfirmed and moves confirmed ones to in
+progress.
 Check-in and no-show are per passenger and open once the departure has
 started; a booking whose every passenger missed it is a no-show. Adding the
 readiness checklist from Settings again adds only the tasks the departure lacks.
 
 A resource can't be in two overlapping windows: assigning locks the resource
 row and refuses an overlap with `RESOURCE_CONFLICT`. Moving a departure's
-start moves its assignments by the same days, and is refused when a guide or
-vehicle is busy then. A lapsed hold is marked released at the next change to
+start moves its assignments by the same days, and one that ran to its last day
+follows a new last day; the move is refused when a guide or vehicle is busy
+then. A cancelled departure keeps its assignments as history but frees the
+resources. A lapsed hold is marked released at the next change to
 its departure; its booking goes back to `pending` and `tms.hold.released`
 says so.
 

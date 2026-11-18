@@ -1,6 +1,6 @@
 import type { Product } from '@erxes/core-contract';
 import { and, eq, isNull, lt, ne, or, sql } from 'drizzle-orm';
-import { core } from '#/core.ts';
+import { core, unlessGone } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { tours } from '#/db/schema/catalog.ts';
 import { logger } from '#/logger.ts';
@@ -34,7 +34,10 @@ export const refreshTour = async (orgId: string, productId: string) => {
 
   if (!tour) return;
 
-  const product = await core.forOrg(orgId).products.get({ id: productId });
+  const product = await unlessGone(core.forOrg(orgId).products.get({ id: productId }));
+
+  if (!product) return;
+
   const updatedAt = new Date(product.updatedAt);
   const code = await codeFor(orgId, tour.id, product);
 

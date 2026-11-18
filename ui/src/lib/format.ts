@@ -20,13 +20,13 @@ export const day = (value: string) => formatter(language()).date(value);
 
 export const dateTime = (value: Date | string) => formatter(language()).dateTime(value);
 
-/** `in_progress` → `In progress`. */
+/** `in_progress` → `In progress`, in the UI's language. */
 export const label = (value: string) => {
   if (value === 'api') return 'API';
 
   const text = value.replaceAll('_', ' ');
 
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+  return getI18n().t(`${text.charAt(0).toUpperCase()}${text.slice(1)}`, { ns: 'tms' });
 };
 
 /** Today and a day `days` from now, as `YYYY-MM-DD`. */

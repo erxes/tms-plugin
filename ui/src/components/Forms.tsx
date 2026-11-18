@@ -89,10 +89,14 @@ interface Choice {
 
 const SEARCH_FROM = 8;
 
+/**
+ * A short required list starts on its first option; a long one starts empty, so the member picks
+ * (a tour's currency is never AED because AED sorts first).
+ */
 const startOf = ({ options, defaultValue, required }: Choice) => {
   if (defaultValue !== undefined && options.includes(defaultValue)) return defaultValue;
 
-  return required ? (options[0] ?? '') : '';
+  return required && options.length <= SEARCH_FROM ? (options[0] ?? '') : '';
 };
 
 export const SearchPicker = ({
@@ -219,7 +223,37 @@ export const FormGroup = ({ title, children }: { title: string; children: ReactN
   </PanelSection>
 );
 
-const problemsOf = (form: HTMLFormElement, pick: string) => {
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
+type Translate = ReturnType<typeof useTranslation<'tms'>>['t'];
+
+/**
+ * What is wrong with a field, in the member's language: the browser words its own message in
+ * the browser's language.
+ */
+const problemOf = (element: Field, t: Translate) => {
+  const { validity } = element;
+
+  if (validity.valueMissing) return t('Fill this in');
+
+  if (validity.badInput) return t('Enter a number');
+
+  if (validity.typeMismatch) {
+    return element.type === 'email' ? t('Enter an email address') : t('Enter a web address');
+  }
+
+  if (validity.rangeUnderflow) return t('At least {{min}}', { min: element.getAttribute('min') });
+
+  if (validity.rangeOverflow) return t('At most {{max}}', { max: element.getAttribute('max') });
+
+  if (validity.stepMismatch) return t('Enter a whole number');
+
+  if (validity.tooLong) return t('At most {{max}} characters', { max: element.maxLength });
+
+  return t('Check the format');
+};
+
+const problemsOf = (form: HTMLFormElement, t: Translate) => {
   const found: Record<string, string> = {};
 
   for (const element of form.elements) {
@@ -228,9 +262,9 @@ const problemsOf = (form: HTMLFormElement, pick: string) => {
     if (!element.name || found[element.name]) continue;
 
     if (element.type === 'hidden') {
-      if (element.hasAttribute(PICKED) && !element.value) found[element.name] = pick;
+      if (element.hasAttribute(PICKED) && !element.value) found[element.name] = t('Pick one');
     } else if (!element.checkValidity()) {
-      found[element.name] = element.validationMessage;
+      found[element.name] = problemOf(element, t);
     }
   }
 
@@ -263,7 +297,7 @@ export const SaveForm = ({
       onSubmit={(event) => {
         event.preventDefault();
 
-        const found = problemsOf(event.currentTarget, t('Pick one'));
+        const found = problemsOf(event.currentTarget, t);
 
         setProblems(found);
 

@@ -1,7 +1,6 @@
-import { ORPCError } from '@orpc/server';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { core } from '#/core.ts';
+import { core, isGone } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { payments } from '#/db/schema/bookings.ts';
 import { inOrder } from '#/lib/sequence.ts';
@@ -21,8 +20,6 @@ export const queueClosingAll = async (tx: Tx, orgId: string, bookingIds: string[
 
   await inOrder(open, (bookingId) => queueClosing(tx, orgId, bookingId));
 };
-
-const isMissing = (error: unknown) => error instanceof ORPCError && error.status === 404;
 
 /** Cancels an open invoice in core; one paid or lapsed meanwhile is recorded as it is. */
 const closeInvoice = async (orgId: string, invoiceId: string) => {
@@ -48,7 +45,7 @@ export const closeInvoices = async (orgId: string, payload: Record<string, unkno
 
   await inOrder(open, ({ invoiceId }) =>
     closeInvoice(orgId, invoiceId).catch((error: unknown) => {
-      if (!isMissing(error)) throw error;
+      if (!isGone(error)) throw error;
 
       logger.warn({ orgId, bookingId, invoiceId }, 'core has no such invoice: nothing to close');
     }),

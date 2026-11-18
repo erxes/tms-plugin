@@ -5,6 +5,7 @@ import { core } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { inOrder } from '#/lib/sequence.ts';
+import { refuse } from '../shared.ts';
 
 export interface Person {
   customerId?: string | null;
@@ -46,19 +47,26 @@ export const splitName = (name: string) => {
 
 const refused = (error: unknown): never => {
   if (error instanceof ORPCError && error.status < 500) {
-    throw new ORPCError('BAD_REQUEST', {
-      message:
-        error.code === 'NOT_FOUND'
-          ? 'No such customer in erxes'
-          : `erxes refused this customer: ${error.message}`,
-      cause: error,
-    });
+    throw error.code === 'NOT_FOUND'
+      ? refuse('BAD_REQUEST', 'No such customer in erxes', {}, { cause: error })
+      : refuse(
+          'BAD_REQUEST',
+          'erxes refused this customer: {{message}}',
+          { message: error.message },
+          {
+            cause: error,
+          },
+        );
   }
 
-  throw new ORPCError('SERVICE_UNAVAILABLE', {
-    message: 'erxes customers could not be reached. Try again shortly.',
-    cause: error,
-  });
+  throw refuse(
+    'SERVICE_UNAVAILABLE',
+    'erxes customers could not be reached. Try again shortly.',
+    {},
+    {
+      cause: error,
+    },
+  );
 };
 
 const getCustomer = (orgId: string, id: string): Promise<Customer> =>
@@ -102,7 +110,7 @@ export const resolveCustomer = async (orgId: string, person: Person): Promise<Cu
   if (known) return getCustomer(orgId, known);
 
   if (!person.firstName && !person.lastName) {
-    throw new ORPCError('BAD_REQUEST', { message: 'A name, a phone or an email is needed' });
+    throw refuse('BAD_REQUEST', 'A name, a phone or an email is needed');
   }
 
   return core

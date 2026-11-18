@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { DayRange } from '~/components/DayRange.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { ExportCsv } from '~/components/ExportCsv.tsx';
-import { ErrorText, Page, Section } from '~/components/Page.tsx';
+import { Page, Section } from '~/components/Page.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { isoDay, label, money } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
@@ -65,12 +65,13 @@ export const ReportsPage = () => {
             />
           }
         >
-          <ErrorText error={channels.error} />
           <DataList
             rows={channelRows}
             rowKey={(row) => `${row.channelId ?? row.channel}|${row.currency}`}
             columns={CHANNEL_COLUMNS}
-            empty={channels.isPending ? t('Loading…') : t('No bookings in this period')}
+            pending={channels.isPending}
+            error={channels.error}
+            empty={t('No bookings in this period')}
           />
         </Section>
       </div>

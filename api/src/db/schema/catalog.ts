@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   foreignKey,
   index,
@@ -39,11 +40,11 @@ export const PASSENGER_DETAILS = [
 ] as const;
 
 export const STANDARD_CHECKLIST = [
-  'Assign the guide',
-  'Assign the vehicle and driver',
-  'Confirm supplier services',
-  'Check the final passenger list',
-  'Brief the guide',
+  'Хөтөч томилох',
+  'Тээврийн хэрэгсэл, жолооч томилох',
+  'Нийлүүлэгчийн үйлчилгээг баталгаажуулах',
+  'Аялагчдын эцсийн жагсаалтыг шалгах',
+  'Хөтөчид зааварчилгаа өгөх',
 ];
 
 /** Refund share by how many days before the start a booking is cancelled, most days first. */
@@ -190,6 +191,10 @@ export const departures = table(
   },
   (t) => [
     uniqueIndex('tms_departures_org_code_key').on(t.orgId, sql`lower(${t.code})`),
+    check(
+      'tms_departures_capacity_check',
+      sql`${t.capacity} > 0 and ${t.minParticipants} between 0 and ${t.capacity}`,
+    ),
     index('tms_departures_org_start_idx').on(t.orgId, t.startDate, t.id),
     index('tms_departures_org_tour_idx').on(t.orgId, t.tourId, t.startDate),
     unique('tms_departures_org_id_key').on(t.orgId, t.id),
@@ -282,15 +287,20 @@ export const settings = table(
     bookingCancelReasons: text()
       .array()
       .notNull()
-      .default(['Guest changed plans', 'Illness', 'Visa refused', 'Booked by mistake']),
+      .default([
+        'Аялагч төлөвлөгөөгөө өөрчилсөн',
+        'Өвчтэй болсон',
+        'Виз олгоогүй',
+        'Андуурч захиалсан',
+      ]),
     departureCancelReasons: text()
       .array()
       .notNull()
       .default([
-        'Too few guests',
-        'Weather',
-        'Guide or vehicle unavailable',
-        'Road or park closed',
+        'Аялагч хүрэлцээгүй',
+        'Цаг агаар',
+        'Хөтөч эсвэл тээврийн хэрэгсэл боломжгүй',
+        'Зам эсвэл байгалийн цогцолбор хаалттай',
       ]),
     defaultCurrency: text(),
     timezone: text().notNull().default('UTC'),

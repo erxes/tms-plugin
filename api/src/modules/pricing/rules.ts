@@ -74,13 +74,26 @@ const checkPeriod = (rule: { validFrom?: string | null; validUntil?: string | nu
   }
 };
 
+/** The tour's rules, with the code and start of a departure-level rule's departure. */
 const list = reads(PERMISSIONS.view)
   .input(z.object({ tourId: Id }))
-  .output(z.array(PriceRule))
+  .output(
+    z.array(
+      PriceRule.extend({
+        departureCode: z.string().nullable(),
+        departureStartDate: z.string().nullable(),
+      }),
+    ),
+  )
   .handler(async ({ input, context: { tx } }) =>
     tx
-      .select(columns)
+      .select({
+        ...columns,
+        departureCode: departures.code,
+        departureStartDate: departures.startDate,
+      })
       .from(priceRules)
+      .leftJoin(departures, eq(departures.id, priceRules.departureId))
       .where(eq(priceRules.tourId, input.tourId))
       .orderBy(
         asc(priceRules.passengerType),

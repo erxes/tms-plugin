@@ -1448,6 +1448,16 @@
                           },
                           "notes": {
                             "type": "string"
+                          },
+                          "supplierName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -1464,7 +1474,8 @@
                           "accommodation",
                           "transport",
                           "supplierId",
-                          "notes"
+                          "notes",
+                          "supplierName"
                         ]
                       }
                     }
@@ -1845,6 +1856,16 @@
                           },
                           "notes": {
                             "type": "string"
+                          },
+                          "supplierName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -1861,7 +1882,8 @@
                           "accommodation",
                           "transport",
                           "supplierId",
-                          "notes"
+                          "notes",
+                          "supplierName"
                         ]
                       }
                     }
@@ -2558,7 +2580,8 @@
                   "minParticipants": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 10000
+                    "maximum": 10000,
+                    "default": 1
                   },
                   "bookingCutoff": {
                     "anyOf": [
@@ -4498,6 +4521,26 @@
                       },
                       "label": {
                         "type": "string"
+                      },
+                      "departureCode": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "departureStartDate": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -4514,7 +4557,9 @@
                       "validFrom",
                       "validUntil",
                       "active",
-                      "label"
+                      "label",
+                      "departureCode",
+                      "departureStartDate"
                     ]
                   }
                 }
@@ -10410,13 +10455,63 @@
                     "blocking": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object",
+                        "properties": {
+                          "reason": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "reason",
+                          "params"
+                        ]
                       }
                     },
                     "warnings": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object",
+                        "properties": {
+                          "reason": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "reason",
+                          "params"
+                        ]
                       }
                     },
                     "ready": {
@@ -10668,13 +10763,63 @@
                     "blocking": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object",
+                        "properties": {
+                          "reason": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "reason",
+                          "params"
+                        ]
                       }
                     },
                     "warnings": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object",
+                        "properties": {
+                          "reason": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "reason",
+                          "params"
+                        ]
                       }
                     },
                     "ready": {

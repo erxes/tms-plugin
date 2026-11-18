@@ -30,4 +30,12 @@ describe('booking numbers', () => {
 
     expect(second.number).toBe('ZT-004201');
   });
+
+  it('saves an edit that sends nothing as no change', async () => {
+    const client = clientAs(newOrg());
+
+    await client.settings.update({ bookingPrefix: 'ZT' });
+
+    await expect(client.settings.update({})).resolves.toMatchObject({ bookingPrefix: 'ZT' });
+  });
 });

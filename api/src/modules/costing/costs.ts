@@ -8,7 +8,17 @@ import { departures, tours } from '#/db/schema/catalog.ts';
 import { COST_CATEGORIES, costs, supplierServices, suppliers } from '#/db/schema/operations.ts';
 import { reads, writes } from '#/orpc.ts';
 import { loadDeparture } from '../departures/departures.ts';
-import { conflict, Currency, digitsOf, found, Id, Money, Quantity, Short } from '../shared.ts';
+import {
+  assertMay,
+  conflict,
+  Currency,
+  digitsOf,
+  found,
+  Id,
+  Money,
+  Quantity,
+  Short,
+} from '../shared.ts';
 
 const { orgId, ...columns } = getTableColumns(costs);
 
@@ -50,8 +60,12 @@ const Cost = createSelectSchema(costs)
 
 const Rate = z.number().positive().max(1_000_000);
 
+/** The line, locked: each change checks its status under the lock, so approval stays final. */
 const loadCost = async (tx: Tx, id: string) =>
-  found((await tx.select(columns).from(costs).where(eq(costs.id, id)))[0], 'No such cost');
+  found(
+    (await tx.select(columns).from(costs).where(eq(costs.id, id)).for('update'))[0],
+    'No such cost',
+  );
 
 const list = reads(PERMISSIONS.costView)
   .input(z.object({ departureId: Id }))
@@ -68,8 +82,14 @@ const list = reads(PERMISSIONS.costView)
     ).map((cost) => totals(cost, tourCurrency));
   });
 
-/** A planned line. From a supplier service, its rate, currency and category are the defaults. */
-const addPlanned = writes(PERMISSIONS.costManage)
+// Each change answers with the line, its amounts included, so it needs tms.cost.view too.
+const MANAGE = [PERMISSIONS.costManage, PERMISSIONS.costView] as const;
+
+/**
+ * A planned line. From a supplier service, its currency and category are the defaults, and its
+ * rate too for a member who may see supplier rates (`tms.supplier.contract`).
+ */
+const addPlanned = writes(...MANAGE)
   .input(
     z.object({
       departureId: Id,
@@ -111,6 +131,13 @@ const addPlanned = writes(PERMISSIONS.costManage)
         throw conflict('Only an approved supplier can be costed');
     }
 
+    assertMay(
+      member,
+      PERMISSIONS.supplierContract,
+      input.unitCost === undefined && service !== null,
+      "a line at the service's rate",
+    );
+
     const unitCost = input.unitCost ?? service?.unitCost;
     const currency = input.currency ?? service?.currency;
 
@@ -138,7 +165,7 @@ const addPlanned = writes(PERMISSIONS.costManage)
     return totals(found(saved, 'The cost was not saved'), await tourCurrencyOf(tx, departure.id));
   });
 
-const updatePlanned = writes(PERMISSIONS.costManage)
+const updatePlanned = writes(...MANAGE)
   .input(
     z.object({
       id: Id,
@@ -162,7 +189,7 @@ const updatePlanned = writes(PERMISSIONS.costManage)
   });
 
 /** What it really cost, once the tour runs. */
-const recordActual = writes(PERMISSIONS.costManage)
+const recordActual = writes(...MANAGE)
   .input(
     z.object({
       id: Id,
@@ -199,8 +226,6 @@ const recordActual = writes(PERMISSIONS.costManage)
         costId: id,
         departureId: cost.departureId,
         category: line.category,
-        planned: line.plannedTotal,
-        actual: line.actualTotal,
       },
       summary: `Recorded the actual cost of ${line.description || line.category}`,
       actorUserId: member.userId,
@@ -209,7 +234,7 @@ const recordActual = writes(PERMISSIONS.costManage)
     return line;
   });
 
-const approve = writes(PERMISSIONS.costApprove)
+const approve = writes(PERMISSIONS.costApprove, PERMISSIONS.costView)
   .input(z.object({ id: Id }))
   .output(Cost)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -238,7 +263,7 @@ const approve = writes(PERMISSIONS.costApprove)
     return line;
   });
 
-const remove = writes(PERMISSIONS.costManage)
+const remove = writes(...MANAGE)
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx } }) => {

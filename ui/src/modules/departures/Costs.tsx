@@ -152,6 +152,7 @@ export const Costs = ({ departure }: { departure: Departure }) => {
       <ErrorText error={costs.error ?? tour.error} />
       <DataList
         rows={rows}
+        pending={costs.isPending}
         rowKey={(row) => row.id}
         columns={
           manage

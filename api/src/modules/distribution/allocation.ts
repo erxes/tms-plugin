@@ -45,7 +45,7 @@ export const allocationOf = (
     ? null
     : Math.max(listing.allocation - taken.confirmed - taken.held, 0);
 
-export const allocationLeft = async (
+const allocationLeft = async (
   tx: Tx,
   channelId: string,
   departure: Target,
@@ -75,9 +75,12 @@ export const assertAllocation = async (
 
   if (left !== null && seats > left) {
     throw conflict(
-      left > 0
-        ? `Only ${left === 1 ? '1 seat is' : `${left} seats are`} left for this channel on ${departure.code}`
-        : `This channel has no seats left on ${departure.code}`,
+      left === 1
+        ? 'Only 1 seat is left for this channel on {{code}}'
+        : left > 0
+          ? 'Only {{available}} seats are left for this channel on {{code}}'
+          : 'This channel has no seats left on {{code}}',
+      { code: departure.code, available: left },
       { code: 'SOLD_OUT', available: left, requested: seats },
     );
   }
@@ -93,15 +96,21 @@ export const assertChannelSells = async (
   const channel = await loadChannel(tx, channelId);
 
   if (!channel.active) {
-    throw conflict(`${channel.name} is switched off`, { code: 'CHANNEL_INACTIVE' });
+    throw conflict(
+      '{{channel}} is switched off',
+      { channel: channel.name },
+      { code: 'CHANNEL_INACTIVE' },
+    );
   }
 
   const listing = await listingFor(tx, channelId, departure);
 
   if (!listing?.published) {
-    throw conflict(`${channel.name} doesn't sell departure ${departure.code}`, {
-      code: 'NOT_LISTED',
-    });
+    throw conflict(
+      "{{channel}} doesn't sell departure {{code}}",
+      { channel: channel.name, code: departure.code },
+      { code: 'NOT_LISTED' },
+    );
   }
 
   if (
@@ -109,7 +118,10 @@ export const assertChannelSells = async (
     daysBetween(dayIn(await timezoneOf(tx)), departure.startDate) <= listing.cutoffDays
   ) {
     throw conflict(
-      `${channel.name} stops selling ${listing.cutoffDays === 1 ? '1 day' : `${listing.cutoffDays} days`} before a departure starts`,
+      listing.cutoffDays === 1
+        ? '{{channel}} stops selling 1 day before a departure starts'
+        : '{{channel}} stops selling {{days}} days before a departure starts',
+      { channel: channel.name, days: listing.cutoffDays },
       { code: 'CHANNEL_CUTOFF' },
     );
   }

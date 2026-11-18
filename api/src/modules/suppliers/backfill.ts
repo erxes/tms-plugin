@@ -45,7 +45,7 @@ const linkSupplier = async (orgId: string, supplier: Unlinked) => {
     tx.update(suppliers).set(companyCopy(company)).where(eq(suppliers.id, supplier.id)),
   ).catch((error: unknown) => {
     if (uniqueViolation(error) === SUPPLIER_COMPANY_INDEX) {
-      throw conflict('Another supplier is this company', { companyId: company.id });
+      throw conflict('Another supplier is this company', {}, { companyId: company.id });
     }
 
     throw error;

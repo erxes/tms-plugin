@@ -51,7 +51,7 @@ const Schedule = z.object({
 const checkParticipants = (minParticipants: number, capacity: number) => {
   if (minParticipants > capacity) {
     throw conflict(
-      `The fewest participants (${minParticipants}) can't be more than the seats (${capacity})`,
+      "The fewest participants ({{minParticipants}}) can't be more than the seats ({{capacity}})",
       { minParticipants, capacity },
     );
   }
@@ -168,10 +168,13 @@ const create = writes(PERMISSIONS.departureManage)
       itineraryId: Id.nullable().optional(),
       code: z.string().trim().min(1).max(60).optional(),
       capacity: z.int().min(1).max(100_000),
+      minParticipants: z.int().min(1).max(10_000).default(1),
     }),
   )
   .output(Departure)
   .handler(async ({ input, context: { tx, member } }) => {
+    checkParticipants(input.minParticipants, input.capacity);
+
     const tour = await loadTour(tx, input.tourId);
 
     if (tour.status === 'archived') throw conflict('This tour is archived');
@@ -196,7 +199,6 @@ const create = writes(PERMISSIONS.departureManage)
 
     const departure = found(saved, 'The departure was not saved');
 
-    checkParticipants(departure.minParticipants, departure.capacity);
     await publishEvent(tx, {
       orgId: member.orgId,
       type: 'tms.departure.created',
@@ -223,7 +225,7 @@ const update = writes(PERMISSIONS.departureManage)
     const departure = await lockDeparture(tx, id);
 
     if (['in_progress', 'completed', 'cancelled'].includes(departure.status)) {
-      throw conflict(`A ${departure.status.replace('_', ' ')} departure can't be changed`);
+      throw conflict("A {{status}} departure can't be changed", { status: departure.status });
     }
 
     const startDate = fields.startDate ?? departure.startDate;
@@ -237,7 +239,11 @@ const update = writes(PERMISSIONS.departureManage)
     checkParticipants(fields.minParticipants ?? departure.minParticipants, departure.capacity);
 
     const shift = daysBetween(departure.startDate, startDate);
-    const movedAssignments = shift ? await moveAssignments(tx, id, shift) : 0;
+
+    const movedAssignments =
+      shift || endDate !== departure.endDate
+        ? await moveAssignments(tx, id, departure, { startDate, endDate })
+        : 0;
 
     await tx
       .update(departures)
@@ -284,10 +290,15 @@ const setCapacity = writes(PERMISSIONS.departureManage)
     const departure = await lockDeparture(tx, input.id);
     const seats = await seatsOf(tx, departure.id);
 
-    if (input.capacity < seats.confirmed + seats.held) {
-      throw conflict(`${seats.confirmed + seats.held} seats are already taken or held`, {
-        taken: seats.confirmed + seats.held,
-      });
+    const taken = seats.confirmed + seats.held;
+
+    if (input.capacity < taken) {
+      throw conflict(
+        taken === 1
+          ? '1 seat is already taken or held'
+          : '{{taken}} seats are already taken or held',
+        { taken },
+      );
     }
 
     checkParticipants(departure.minParticipants, input.capacity);

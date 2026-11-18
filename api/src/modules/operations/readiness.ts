@@ -11,7 +11,11 @@ import { reads, writes } from '#/orpc.ts';
 import { Passenger, passengerColumns, visible } from '../bookings/model.ts';
 import { lockDeparture } from '../departures/capacity.ts';
 import { Departure, loadDeparture } from '../departures/departures.ts';
-import { conflict, Id } from '../shared.ts';
+import { conflict, Id, Notice } from '../shared.ts';
+
+type Note = z.infer<typeof Notice>;
+
+const note = (reason: string, params: Note['params'] = {}): Note => ({ reason, params });
 
 /**
  * What stands between a departure and "ready". `blocking` must be empty to
@@ -42,20 +46,37 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
   const done = checklist?.done ?? 0;
 
   const open = total - done;
-  const travellers = departure.confirmedSeats === 1 ? 'passenger' : 'passengers';
+  const confirmed = departure.confirmedSeats;
 
   const blocking = [
-    open > 0 ? `${open} of ${total} checklist tasks ${open === 1 ? 'is' : 'are'} open` : null,
-    vehicles.length > 0 && seats < departure.confirmedSeats
-      ? `Vehicles seat ${seats} for ${departure.confirmedSeats} ${travellers}`
+    open > 0
+      ? note(
+          open === 1
+            ? '1 of {{total}} checklist tasks is open'
+            : '{{open}} of {{total}} checklist tasks are open',
+          { open, total },
+        )
+      : null,
+    vehicles.length > 0 && seats < confirmed
+      ? note(
+          confirmed === 1
+            ? 'Vehicles seat {{seats}} for 1 passenger'
+            : 'Vehicles seat {{seats}} for {{confirmed}} passengers',
+          { seats, confirmed },
+        )
       : null,
   ].filter((item) => item !== null);
 
   const warnings = [
-    departure.confirmedSeats < departure.minParticipants
-      ? `${departure.confirmedSeats} confirmed ${travellers}, below the minimum of ${departure.minParticipants}`
+    confirmed < departure.minParticipants
+      ? note(
+          confirmed === 1
+            ? '1 confirmed passenger, below the minimum of {{minimum}}'
+            : '{{confirmed}} confirmed passengers, below the minimum of {{minimum}}',
+          { confirmed, minimum: departure.minParticipants },
+        )
       : null,
-    assigned.some((row) => row.type === 'guide') ? null : 'No guide assigned',
+    assigned.some((row) => row.type === 'guide') ? null : note('No guide assigned'),
   ].filter((item) => item !== null);
 
   return {
@@ -70,8 +91,8 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
 const Readiness = z.object({
   departure: Departure,
   checklist: z.object({ total: z.int(), done: z.int() }),
-  blocking: z.array(z.string()),
-  warnings: z.array(z.string()),
+  blocking: z.array(Notice),
+  warnings: z.array(Notice),
   ready: z.boolean(),
 });
 
@@ -88,13 +109,15 @@ const markReady = writes(PERMISSIONS.operationManage)
     const departure = await lockDeparture(tx, input.id);
 
     if (!['draft', 'open', 'closed'].includes(departure.status)) {
-      throw conflict(`A ${departure.status.replace('_', ' ')} departure's readiness can't change`);
+      throw conflict("A {{status}} departure's readiness can't change", {
+        status: departure.status,
+      });
     }
 
     if (input.ready) {
       const { blocking } = await readinessOf(tx, departure.id);
 
-      if (blocking.length) throw conflict(`Not ready: ${blocking.join('; ')}`, { blocking });
+      if (blocking.length) throw conflict('Not ready: {{blocking}}', { blocking });
     }
 
     await tx
@@ -173,9 +196,10 @@ const attendance = writes(PERMISSIONS.operationManage)
       .limit(1);
 
     if (waiting) {
-      throw conflict(
-        `${waiting.code} is ${waiting.status.replace('_', ' ')}. Check in and no-show open once it starts`,
-      );
+      throw conflict('{{code}} is {{status}}. Check in and no-show open once it starts', {
+        code: waiting.code,
+        status: waiting.status,
+      });
     }
 
     const updated = await tx

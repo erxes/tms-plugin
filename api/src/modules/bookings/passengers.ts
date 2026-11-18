@@ -33,7 +33,7 @@ const lockForChange = async (tx: Tx, bookingId: string) => {
   const booking = await lockBooking(tx, bookingId);
 
   if (!CHANGEABLE.has(booking.status)) {
-    throw conflict(`Passengers of a ${booking.status.replace('_', ' ')} booking can't change`);
+    throw conflict("Passengers of a {{status}} booking can't change", { status: booking.status });
   }
 
   return { booking, departure: await lockDeparture(tx, booking.departureId) };

@@ -7,7 +7,9 @@ import { PERMISSIONS } from '#/core.ts';
 import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
 import {
+  departures,
   itineraryDays,
+  priceRules,
   TOUR_CODE_INDEX,
   TOUR_PRODUCT_INDEX,
   TOUR_STATUSES,
@@ -77,7 +79,7 @@ const CODE_TAKEN = 'Another tour has this code';
 export const savedTaken = (code: string) => (error: unknown) => {
   const index = uniqueViolation(error);
 
-  if (index === TOUR_CODE_INDEX) throw conflict(CODE_TAKEN, { code });
+  if (index === TOUR_CODE_INDEX) throw conflict(CODE_TAKEN, {}, { code });
 
   if (index === TOUR_PRODUCT_INDEX) throw conflict('Another tour has this erxes product');
 
@@ -92,7 +94,7 @@ export const assertCodeFree = (orgOf: string, code: string, self?: string) =>
       .where(and(sql`lower(${tours.code}) = lower(${code})`, self ? ne(tours.id, self) : undefined))
       .limit(1);
 
-    if (other) throw conflict(CODE_TAKEN, { code });
+    if (other) throw conflict(CODE_TAKEN, {}, { code });
   });
 
 export const loadTour = async (tx: Tx, id: string) =>
@@ -156,7 +158,7 @@ const get = reads(PERMISSIONS.view)
 const checkGroup = (minGroupSize: number, maxGroupSize: number | null) => {
   if (maxGroupSize !== null && minGroupSize > maxGroupSize) {
     throw conflict(
-      `The smallest group (${minGroupSize}) can't be larger than the largest (${maxGroupSize})`,
+      "The smallest group ({{minGroupSize}}) can't be larger than the largest ({{maxGroupSize}})",
       { minGroupSize, maxGroupSize },
     );
   }
@@ -246,11 +248,43 @@ const create = callsCore(PERMISSIONS.tourManage)
     );
   });
 
+/**
+ * Prices and every departure's revenue and costs count in the tour's currency, so it changes
+ * only before the tour has a price or a departure. Adding either locks the tour's row (their
+ * foreign key), so checking under `for update` sees every one.
+ */
+const assertCurrencyFree = async (tx: Tx, id: string) => {
+  const [priced] = await tx
+    .select({ id: priceRules.id })
+    .from(priceRules)
+    .where(eq(priceRules.tourId, id))
+    .limit(1);
+
+  const [scheduled] = await tx
+    .select({ id: departures.id })
+    .from(departures)
+    .where(eq(departures.tourId, id))
+    .limit(1);
+
+  if (priced || scheduled) {
+    throw conflict('The currency changes only before the tour has prices or departures');
+  }
+};
+
 const update = callsCore(PERMISSIONS.tourManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(Tour)
   .handler(async ({ input: { id, ...fields }, context: { member } }) => {
-    const current = await withOrg(member.orgId, (tx) => loadTour(tx, id));
+    const recurrency = (current: TourRow) =>
+      fields.currency !== undefined && fields.currency !== current.currency;
+
+    const current = await withOrg(member.orgId, async (tx) => {
+      const tour = await loadTour(tx, id);
+
+      if (recurrency(tour)) await assertCurrencyFree(tx, id);
+
+      return tour;
+    });
 
     checkGroup(
       fields.minGroupSize ?? current.minGroupSize,
@@ -267,6 +301,11 @@ const update = callsCore(PERMISSIONS.tourManage)
         : undefined;
 
     return withOrg(member.orgId, async (tx) => {
+      if (recurrency(current)) {
+        await tx.select({ id: tours.id }).from(tours).where(eq(tours.id, id)).for('update');
+        await assertCurrencyFree(tx, id);
+      }
+
       const [saved] = await tx
         .update(tours)
         .set({ ...fields, ...(product && productCopy(product)) })

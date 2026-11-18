@@ -4,7 +4,7 @@ const config: KnipConfig = {
   workspaces: {
     '.': {
       entry: ['{tools,migration,scripts}/*.ts'],
-      project: ['*.ts', '{tools,migration,scripts}/**/*.ts'],
+      project: ['*.ts', '{tools,migration,scripts,e2e}/**/*.ts'],
       ignoreDependencies: ['tsrs', 'react-doctor'],
     },
     api: {

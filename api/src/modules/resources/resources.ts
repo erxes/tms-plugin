@@ -1,4 +1,3 @@
-import { ORPCError } from '@orpc/server';
 import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
 import { type AnyColumn, and, eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -26,6 +25,7 @@ import {
   Name,
   Page,
   pageOf,
+  refuse,
   searchSql,
   Short,
   sortedKeyset,
@@ -63,12 +63,10 @@ const PEOPLE = new Set<string>(PERSON_RESOURCE_TYPES);
 
 const checked = <T extends Checked>(resource: T) => {
   if (resource.costRate !== null && resource.currency === null)
-    throw new ORPCError('BAD_REQUEST', { message: 'A day rate needs a currency' });
+    throw refuse('BAD_REQUEST', 'A day rate needs a currency');
 
   if (resource.userId !== null && !PEOPLE.has(resource.type))
-    throw new ORPCError('BAD_REQUEST', {
-      message: 'Only a guide, driver or staff resource can be a team member',
-    });
+    throw refuse('BAD_REQUEST', 'Only a guide, driver or staff resource can be a team member');
 
   return resource;
 };
@@ -80,7 +78,7 @@ const shown = (member: PluginMember) => (resource: ResourceRow) =>
 
 const memberTaken = (userId: string | null | undefined) => (error: unknown) => {
   if (uniqueViolation(error) === RESOURCE_MEMBER_INDEX) {
-    throw conflict('This team member is already another resource', { userId });
+    throw conflict('This team member is already another resource', {}, { userId });
   }
 
   throw error;

@@ -1,0 +1,3 @@
+ALTER TABLE "tms_settings" ALTER COLUMN "readiness_checklist" SET DEFAULT '{"Хөтөч томилох","Тээврийн хэрэгсэл, жолооч томилох","Нийлүүлэгчийн үйлчилгээг баталгаажуулах","Аялагчдын эцсийн жагсаалтыг шалгах","Хөтөчид зааварчилгаа өгөх"}';--> statement-breakpoint
+ALTER TABLE "tms_settings" ALTER COLUMN "booking_cancel_reasons" SET DEFAULT '{"Аялагч төлөвлөгөөгөө өөрчилсөн","Өвчтэй болсон","Виз олгоогүй","Андуурч захиалсан"}';--> statement-breakpoint
+ALTER TABLE "tms_settings" ALTER COLUMN "departure_cancel_reasons" SET DEFAULT '{"Аялагч хүрэлцээгүй","Цаг агаар","Хөтөч эсвэл тээврийн хэрэгсэл боломжгүй","Зам эсвэл байгалийн цогцолбор хаалттай"}';

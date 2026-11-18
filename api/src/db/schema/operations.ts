@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  check,
   boolean,
   foreignKey,
   index,
@@ -105,6 +106,7 @@ export const assignments = table(
   (t) => [
     index('tms_assignments_org_departure_idx').on(t.orgId, t.departureId),
     index('tms_assignments_org_resource_idx').on(t.orgId, t.resourceId, t.startsAt),
+    check('tms_assignments_window_check', sql`${t.startsAt} < ${t.endsAt}`),
     foreignKey({
       name: 'tms_assignments_departure_fk',
       columns: [t.orgId, t.departureId],

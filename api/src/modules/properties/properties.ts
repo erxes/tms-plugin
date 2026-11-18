@@ -15,7 +15,7 @@ import {
   type PropertyValue,
 } from '#/db/schema/properties.ts';
 import { allowed, signedIn } from '#/orpc.ts';
-import { conflict, Id } from '../shared.ts';
+import { conflict, Id, refuse } from '../shared.ts';
 
 const RECORDS = {
   booking: { table: bookings, view: PERMISSIONS.bookingView, manage: PERMISSIONS.bookingManage },
@@ -36,7 +36,7 @@ const recordOf = async (tx: Tx, type: PropertyType, id: string) => {
   const { table } = RECORDS[type];
   const { rows } = await tx.execute(sql`select 1 from ${table} where ${table.id} = ${id}`);
 
-  if (!rows.length) throw new ORPCError('NOT_FOUND', { message: `No such ${type}` });
+  if (!rows.length) throw refuse('NOT_FOUND', 'No such {{type}}', { type });
 };
 
 const valuesOf = async (tx: Tx, type: PropertyType, id: string) => {
@@ -55,10 +55,14 @@ const checked = (error: unknown): never => {
     throw new ORPCError('BAD_REQUEST', { message: error.message, data: error.data, cause: error });
   }
 
-  throw new ORPCError('SERVICE_UNAVAILABLE', {
-    message: 'erxes could not check these fields. Try again shortly.',
-    cause: error,
-  });
+  throw refuse(
+    'SERVICE_UNAVAILABLE',
+    'erxes could not check these fields. Try again shortly.',
+    {},
+    {
+      cause: error,
+    },
+  );
 };
 
 const checkPatch = (

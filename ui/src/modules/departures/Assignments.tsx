@@ -1,12 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { IconBriefcase, IconPlus, IconUser } from '@tabler/icons-react';
+import { IconBriefcase, IconPlus } from '@tabler/icons-react';
 import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
+import { FormInput, SaveForm } from '~/components/Forms.tsx';
+import { Section } from '~/components/Page.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
+import { ResourcePicker } from '~/components/RecordPickers.tsx';
 import { RESOURCE } from '~/lib/records.ts';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
@@ -54,9 +55,7 @@ const ACTIONS: Column<Assignment> = { header: 'Actions', cell: (row) => <Release
 
 const Assign = ({ departure, onDone }: { departure: Departure; onDone: () => void }) => {
   const { t } = useTranslation('tms');
-  const resources = useQuery(orpc.resources.list.queryOptions({ input: { status: 'active' } }));
   const assign = useMutation(orpc.assignments.assign.mutationOptions(useAfterChange(keys, onDone)));
-  const options = resources.data?.items ?? [];
 
   return (
     <PanelSection title={t('Assign')}>
@@ -73,16 +72,7 @@ const Assign = ({ departure, onDone }: { departure: Departure; onDone: () => voi
         pending={assign.isPending}
         submit={t('Assign')}
       >
-        <FormSelect
-          icon={IconUser}
-          label={t('Resource')}
-          name="resourceId"
-          required
-          options={options.map((resource) => resource.id)}
-          names={Object.fromEntries(
-            options.map((resource) => [resource.id, `${resource.name} (${label(resource.type)})`]),
-          )}
-        />
+        <ResourcePicker name="resourceId" required />
         <FormInput
           icon={IconBriefcase}
           label={t('Role')}
@@ -124,12 +114,13 @@ export const Assignments = ({ departure }: { departure: Departure }) => {
         )
       }
     >
-      <ErrorText error={assignments.error} />
       <DataList
         rows={assignments.data ?? []}
         rowKey={(row) => row.id}
         columns={manage ? [...COLUMNS, ACTIONS] : COLUMNS}
-        empty={assignments.isPending ? t('Loading…') : t('Nobody assigned yet')}
+        pending={assignments.isPending}
+        error={assignments.error}
+        empty={t('Nobody assigned yet')}
       />
     </Section>
   );

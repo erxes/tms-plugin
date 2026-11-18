@@ -71,10 +71,7 @@ export const TourNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       submit={t('Create tour')}
       onCancel={onCancel}
     >
-      <TourFields
-        key={settings.data?.defaultCurrency ?? 'none'}
-        currency={settings.data?.defaultCurrency ?? undefined}
-      />
+      <TourFields currency={settings.data?.defaultCurrency ?? undefined} />
     </SaveForm>
   );
 };

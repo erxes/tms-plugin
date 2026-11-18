@@ -1,30 +1,51 @@
 import {
   IconActivity,
   IconBed,
-  IconBuildingStore,
   IconBus,
   IconClock,
   IconMapPin,
   IconNotes,
+  IconPlus,
   IconTag,
   IconToolsKitchen2,
+  IconTrash,
 } from '@tabler/icons-react';
+import { Button } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormTime } from '~/components/DateFields.tsx';
-import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
-import type { Outputs, Supplier } from '~/lib/api.ts';
-import { text } from '~/lib/form.ts';
+import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { SupplierPicker } from '~/components/RecordPickers.tsx';
+import type { Outputs } from '~/lib/api.ts';
+import { itemsOf, text } from '~/lib/form.ts';
 
 type Day = Outputs['itineraries']['get']['days'][number];
 
-const listOf = (value: string) =>
-  value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
+/** One plan entry on the page: a saved row, or one the member added, named by `key`. */
+export interface Entry {
+  key: string;
+  dayNumber: number;
+  day?: Day;
+}
 
-export const dayOf = (form: FormData, dayNumber: number) => {
-  const field = (name: string) => text(form, `${name}-${dayNumber}`);
+let added = 0;
+
+/** A new, empty entry on `dayNumber`. */
+export const newEntry = (dayNumber: number): Entry => {
+  added += 1;
+
+  return { key: `new-${added}`, dayNumber };
+};
+
+/** The saved entries, plus an empty one for each day of the tour that has none. */
+export const entriesOf = (days: Day[], durationDays: number): Entry[] => [
+  ...days.map((day) => ({ key: day.id, dayNumber: day.dayNumber, day })),
+  ...Array.from({ length: durationDays }, (_, index) => index + 1)
+    .filter((dayNumber) => !days.some((day) => day.dayNumber === dayNumber))
+    .map(newEntry),
+];
+
+export const entryOf = (form: FormData, { key, dayNumber }: Entry) => {
+  const field = (name: string) => text(form, `${name}-${key}`);
 
   return {
     dayNumber,
@@ -36,23 +57,15 @@ export const dayOf = (form: FormData, dayNumber: number) => {
     accommodation: field('accommodation'),
     transport: field('transport'),
     supplierId: field('supplierId') === NO_SUPPLIER ? null : field('supplierId') || null,
-    activities: listOf(field('activities')),
-    meals: listOf(field('meals')),
+    activities: itemsOf(field('activities')),
+    meals: itemsOf(field('meals')),
     notes: field('notes'),
   };
 };
 
 const NO_SUPPLIER = 'none';
 
-const DayExtras = ({
-  day,
-  name,
-  suppliers,
-}: {
-  day?: Day;
-  name: (field: string) => string;
-  suppliers: Supplier[];
-}) => {
+const DayExtras = ({ day, name }: { day?: Day; name: (field: string) => string }) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -71,91 +84,134 @@ const DayExtras = ({
         name={name('activities')}
         defaultValue={day?.activities.join(', ')}
       />
-      <FormSelect
-        icon={IconBuildingStore}
-        label={t('Supplier')}
+      <SupplierPicker
         name={name('supplierId')}
-        options={[NO_SUPPLIER, ...suppliers.map((row) => row.id)]}
-        names={{
-          [NO_SUPPLIER]: t('None'),
-          ...Object.fromEntries(suppliers.map((row) => [row.id, row.name])),
-        }}
-        defaultValue={day?.supplierId ?? NO_SUPPLIER}
+        none={{ value: NO_SUPPLIER, label: t('None') }}
+        defaultValue={day?.supplierId ? { id: day.supplierId, name: day.supplierName ?? '' } : null}
       />
     </>
   );
 };
 
-export const DayFields = ({
+const EntryFields = ({ entry: { key, day }, disabled }: { entry: Entry; disabled: boolean }) => {
+  const { t } = useTranslation('tms');
+  const name = (field: string) => `${field}-${key}`;
+
+  return (
+    <fieldset disabled={disabled} className="contents">
+      <FormInput
+        icon={IconTag}
+        label={t('Title')}
+        name={name('title')}
+        required
+        defaultValue={day?.title}
+      />
+      <FormTextarea
+        icon={IconNotes}
+        label={t('Description')}
+        name={name('description')}
+        rows={2}
+        defaultValue={day?.description}
+      />
+      <FormInput
+        icon={IconMapPin}
+        label={t('Location')}
+        name={name('location')}
+        defaultValue={day?.location}
+      />
+      <FormTime
+        icon={IconClock}
+        label={t('Starts')}
+        name={name('startTime')}
+        defaultValue={day?.startTime ?? ''}
+      />
+      <FormTime
+        icon={IconClock}
+        label={t('Ends')}
+        name={name('endTime')}
+        defaultValue={day?.endTime ?? ''}
+      />
+      <FormInput
+        icon={IconBed}
+        label={t('Stay')}
+        name={name('accommodation')}
+        defaultValue={day?.accommodation}
+      />
+      <FormInput
+        icon={IconBus}
+        label={t('Transport')}
+        name={name('transport')}
+        defaultValue={day?.transport}
+      />
+      <DayExtras day={day} name={name} />
+      <FormTextarea
+        icon={IconNotes}
+        label={t('Notes')}
+        name={name('notes')}
+        rows={2}
+        defaultValue={day?.notes}
+      />
+    </fieldset>
+  );
+};
+
+/** One day's entries in order, each removable, with "Хөтөлбөр нэмэх" under them. */
+export const DayEntries = ({
   dayNumber,
-  day,
+  entries,
   disabled,
-  suppliers,
+  onAdd,
+  onRemove,
 }: {
   dayNumber: number;
-  day?: Day;
+  entries: Entry[];
   disabled: boolean;
-  suppliers: Supplier[];
+  onAdd: () => void;
+  onRemove: (key: string) => void;
 }) => {
   const { t } = useTranslation('tms');
-  const name = (field: string) => `${field}-${dayNumber}`;
+  const counted = entries.length > 1;
 
   return (
     <FormGroup title={t('Day {{n}}', { n: dayNumber })}>
-      <fieldset disabled={disabled} className="contents">
-        <FormInput
-          icon={IconTag}
-          label={t('Title')}
-          name={name('title')}
-          required
-          defaultValue={day?.title}
-        />
-        <FormTextarea
-          icon={IconNotes}
-          label={t('Description')}
-          name={name('description')}
-          rows={2}
-          defaultValue={day?.description}
-        />
-        <FormInput
-          icon={IconMapPin}
-          label={t('Location')}
-          name={name('location')}
-          defaultValue={day?.location}
-        />
-        <FormTime
-          icon={IconClock}
-          label={t('Starts')}
-          name={name('startTime')}
-          defaultValue={day?.startTime ?? ''}
-        />
-        <FormTime
-          icon={IconClock}
-          label={t('Ends')}
-          name={name('endTime')}
-          defaultValue={day?.endTime ?? ''}
-        />
-        <FormInput
-          icon={IconBed}
-          label={t('Stay')}
-          name={name('accommodation')}
-          defaultValue={day?.accommodation}
-        />
-        <FormInput
-          icon={IconBus}
-          label={t('Transport')}
-          name={name('transport')}
-          defaultValue={day?.transport}
-        />
-        <DayExtras day={day} name={name} suppliers={suppliers} />
-        <FormTextarea
-          icon={IconNotes}
-          label={t('Notes')}
-          name={name('notes')}
-          rows={2}
-          defaultValue={day?.notes}
-        />
-      </fieldset>
+      {entries.map((entry, index) => (
+        <div
+          key={entry.key}
+          className="flex flex-col gap-3 border-t pt-3 first:border-t-0 first:pt-0"
+        >
+          {(counted || !disabled) && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">
+                {t('Entry {{n}}', { n: index + 1 })}
+              </span>
+              {!disabled && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('Remove entry {{n}} of day {{day}}', {
+                    n: index + 1,
+                    day: dayNumber,
+                  })}
+                  onClick={() => onRemove(entry.key)}
+                >
+                  <IconTrash />
+                </Button>
+              )}
+            </div>
+          )}
+          <EntryFields entry={entry} disabled={disabled} />
+        </div>
+      ))}
+      {!entries.length && (
+        <p className="text-xs text-muted-foreground">{t('No plan for this day')}</p>
+      )}
+      {!disabled && (
+        <Button type="button" variant="outline" className="self-start" onClick={onAdd}>
+          <IconPlus />
+          {t('Add entry')}
+        </Button>
+      )}
     </FormGroup>
   );
 };

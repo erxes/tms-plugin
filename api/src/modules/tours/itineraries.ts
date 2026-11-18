@@ -4,8 +4,9 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { itineraries, itineraryDays } from '#/db/schema/catalog.ts';
+import { suppliers } from '#/db/schema/operations.ts';
 import { reads, writes } from '#/orpc.ts';
-import { conflict, found, Id, Name, Short, Tags, Text, TimeOfDay } from '../shared.ts';
+import { conflict, found, Id, Name, say, Short, Tags, Text, TimeOfDay } from '../shared.ts';
 import { copyDays, loadTour } from './tours.ts';
 
 const { orgId, ...columns } = getTableColumns(itineraries);
@@ -53,8 +54,12 @@ const loadItinerary = async (tx: Tx, id: string) =>
     'No such itinerary',
   );
 
+/** The draft, locked: saving, publishing and removing it each check it is still a draft. */
 const loadDraft = async (tx: Tx, id: string) => {
-  const itinerary = await loadItinerary(tx, id);
+  const itinerary = found(
+    (await tx.select(columns).from(itineraries).where(eq(itineraries.id, id)).for('update'))[0],
+    'No such itinerary',
+  );
 
   if (itinerary.status !== 'draft') {
     throw conflict('A published itinerary never changes: start a new version');
@@ -67,6 +72,17 @@ export const daysOf = (tx: Tx, id: string) =>
   tx
     .select(dayColumns)
     .from(itineraryDays)
+    .where(eq(itineraryDays.itineraryId, id))
+    .orderBy(asc(itineraryDays.dayNumber), asc(itineraryDays.position));
+
+/** A member's view of the days: each with the name of its supplier. */
+const EditedDay = ItineraryDay.extend({ supplierName: z.string().nullable() });
+
+const editedDaysOf = (tx: Tx, id: string) =>
+  tx
+    .select({ ...dayColumns, supplierName: suppliers.name })
+    .from(itineraryDays)
+    .leftJoin(suppliers, eq(suppliers.id, itineraryDays.supplierId))
     .where(eq(itineraryDays.itineraryId, id))
     .orderBy(asc(itineraryDays.dayNumber), asc(itineraryDays.position));
 
@@ -85,10 +101,10 @@ const list = reads(PERMISSIONS.view)
 
 const get = reads(PERMISSIONS.view)
   .input(z.object({ id: Id }))
-  .output(Itinerary.extend({ days: z.array(ItineraryDay) }))
+  .output(Itinerary.extend({ days: z.array(EditedDay) }))
   .handler(async ({ input, context: { tx } }) => ({
     ...(await loadItinerary(tx, input.id)),
-    days: await daysOf(tx, input.id),
+    days: await editedDaysOf(tx, input.id),
   }));
 
 /** The next version as a draft, starting from the latest version's days. */
@@ -103,7 +119,8 @@ const createDraft = writes(PERMISSIONS.tourManage)
       .from(itineraries)
       .where(and(eq(itineraries.tourId, input.tourId), eq(itineraries.status, 'draft')));
 
-    if (open) throw conflict('This tour already has a draft itinerary', { itineraryId: open.id });
+    if (open)
+      throw conflict('This tour already has a draft itinerary', {}, { itineraryId: open.id });
 
     const [latest] = await tx
       .select({ id: itineraries.id, version: itineraries.version })
@@ -132,7 +149,7 @@ const createDraft = writes(PERMISSIONS.tourManage)
 /** Replaces a draft's days with these, in this order. */
 const saveDays = writes(PERMISSIONS.tourManage)
   .input(z.object({ id: Id, notes: Text.optional(), days: z.array(DayInput).max(500) }))
-  .output(Itinerary.extend({ days: z.array(ItineraryDay) }))
+  .output(Itinerary.extend({ days: z.array(EditedDay) }))
   .handler(async ({ input, context: { tx, member } }) => {
     const draft = await loadDraft(tx, input.id);
 
@@ -153,7 +170,7 @@ const saveDays = writes(PERMISSIONS.tourManage)
       await tx.update(itineraries).set({ notes: input.notes }).where(eq(itineraries.id, draft.id));
     }
 
-    return { ...(await loadItinerary(tx, draft.id)), days: await daysOf(tx, draft.id) };
+    return { ...(await loadItinerary(tx, draft.id)), days: await editedDaysOf(tx, draft.id) };
   });
 
 /** Every day of the tour has a plan, and no plan falls after the last day. */
@@ -168,9 +185,16 @@ const checkDays = (days: { dayNumber: number }[], durationDays: number) => {
 
   if (missing.length || beyond.length) {
     throw conflict(
-      `The itinerary must cover days 1 to ${durationDays}` +
-        (missing.length ? `; missing ${missing.join(', ')}` : '') +
-        (beyond.length ? `; past the end: ${beyond.join(', ')}` : ''),
+      'The itinerary must cover days 1 to {{days}}: {{problems}}',
+      {
+        days: durationDays,
+        problems: [
+          ...(missing.length ? [say('days missing: {{days}}', { days: missing.join(', ') })] : []),
+          ...(beyond.length
+            ? [say('days past the end: {{days}}', { days: beyond.join(', ') })]
+            : []),
+        ],
+      },
       { missing, beyond },
     );
   }

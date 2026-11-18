@@ -56,7 +56,7 @@ const assertDepartureOpen = async (tx: Tx, departureId: string) => {
   if (!departure) throw conflict('No such departure');
 
   if (departure.status === 'cancelled' || departure.status === 'completed') {
-    throw conflict(`The departure is ${departure.status}`);
+    throw conflict('The departure is {{status}}', { status: departure.status });
   }
 };
 

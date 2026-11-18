@@ -127,11 +127,13 @@ const update = writes(PERMISSIONS.settingsManage)
       input.nextBookingNumber !== undefined &&
       input.nextBookingNumber < before.nextBookingNumber
     ) {
-      throw conflict(
-        `Numbers below ${before.nextBookingNumber} may be taken, so the next number can only go up`,
-        { lowest: before.nextBookingNumber },
-      );
+      throw conflict('Numbers below {{lowest}} may be taken, so the next number can only go up', {
+        lowest: before.nextBookingNumber,
+      });
     }
+
+    // An edit that sends nothing changes nothing.
+    if (!Object.keys(input).length) return shown(before);
 
     const [saved] = await tx.update(settings).set(input).returning(columns);
 

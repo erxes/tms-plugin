@@ -104,6 +104,20 @@ describe('core company events', () => {
     });
   });
 
+  it('takes an update about a company core has since deleted as nothing to do', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const supplier = await client.suppliers.create({ name: 'Gobi Camp' });
+    const companyId = supplier.companyId ?? '';
+
+    removeCompany(org, companyId);
+
+    expect((await deliver(org, 'core.company.updated', companyId)).status).toBe(204);
+    await expect(client.suppliers.get({ id: supplier.id })).resolves.toMatchObject({
+      name: 'Gobi Camp',
+    });
+  });
+
   it("leaves one supplier with both suppliers' services when core merges them", async () => {
     const org = newOrg();
     const client = clientAs(org);

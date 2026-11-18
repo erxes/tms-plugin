@@ -61,6 +61,30 @@ describe('operations settings', () => {
     );
   });
 
+  it('starts a new organisation with its checklist and cancel reasons in Mongolian', async () => {
+    await expect(clientAs(newOrg()).settings.get()).resolves.toMatchObject({
+      readinessChecklist: [
+        'Хөтөч томилох',
+        'Тээврийн хэрэгсэл, жолооч томилох',
+        'Нийлүүлэгчийн үйлчилгээг баталгаажуулах',
+        'Аялагчдын эцсийн жагсаалтыг шалгах',
+        'Хөтөчид зааварчилгаа өгөх',
+      ],
+      bookingCancelReasons: [
+        'Аялагч төлөвлөгөөгөө өөрчилсөн',
+        'Өвчтэй болсон',
+        'Виз олгоогүй',
+        'Андуурч захиалсан',
+      ],
+      departureCancelReasons: [
+        'Аялагч хүрэлцээгүй',
+        'Цаг агаар',
+        'Хөтөч эсвэл тээврийн хэрэгсэл боломжгүй',
+        'Зам эсвэл байгалийн цогцолбор хаалттай',
+      ],
+    });
+  });
+
   it('puts the checklist from Settings on a departure', async () => {
     const client = clientAs(newOrg());
     const { departure } = await openDeparture(client);

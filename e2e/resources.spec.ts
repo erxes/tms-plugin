@@ -1,0 +1,61 @@
+import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { openTab } from './records.ts';
+import { openDeparture } from './tours.ts';
+
+test('a member adds a vehicle with its seats, and sees the departures it is assigned to', async ({
+  page,
+  tms,
+}) => {
+  const name = `Хюндай Каунти ${unique()}`;
+  const departure = await openDeparture(tms, 4);
+
+  await page.goto('/tms/resources');
+  await page.getByRole('button', { name: 'Шинэ нөөц' }).first().click();
+  await page.getByRole('combobox', { name: /^Төрөл/ }).click();
+  await page.getByRole('option', { name: 'Тээврийн хэрэгсэл' }).click();
+  await page.getByRole('textbox', { name: 'Нэр' }).fill(name);
+  await page.getByRole('spinbutton', { name: 'Суудал' }).fill('22');
+  await page.getByRole('textbox', { name: 'Үнэмлэх' }).fill('1234 УБА');
+  await page.getByRole('button', { name: 'Нөөц үүсгэх' }).click();
+
+  await expect
+    .poll(async () => (await tms.resources.list({ search: name })).items)
+    .toMatchObject([{ name, type: 'vehicle', capacity: 22, license: '1234 УБА' }]);
+
+  const [vehicle] = (await tms.resources.list({ search: name })).items;
+
+  await openTab(page, 'Томилгоо');
+  await expect(page.getByText('Ямар ч хуваарьт томилоогүй')).toBeVisible();
+
+  await tms.assignments.assign({ departureId: departure.id, resourceId: vehicle?.id ?? '' });
+  await page.reload();
+  await openTab(page, 'Томилгоо');
+  await expect(page.getByText(departure.code).first()).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('a guide on the team keeps the skills typed before the member was picked', async ({
+  page,
+  tms,
+}) => {
+  // A member is one resource at most, so free the owner from the guide an earlier run made.
+  for (const guide of (await tms.resources.list({ search: 'Oyun Owner' })).items) {
+    await tms.resources.update({ id: guide.id, userId: null, name: `Хуучин хөтөч ${unique()}` });
+  }
+
+  await page.goto('/tms/resources');
+  await page.getByRole('button', { name: 'Шинэ нөөц' }).first().click();
+  await page.getByRole('textbox', { name: 'Ур чадвар' }).fill('Морь, Уулын аялал');
+  const member = page.getByRole('button', { name: /^Багийн гишүүн/ });
+
+  await expect(member).toHaveText('Гишүүн сонгох');
+  await member.click();
+  await page.getByRole('option', { name: /Oyun Owner/ }).click();
+
+  await expect(page.getByRole('textbox', { name: 'Нэр' })).toHaveValue('Oyun Owner');
+  await expect(page.getByRole('textbox', { name: 'Ур чадвар' })).toHaveValue('Морь, Уулын аялал');
+  await page.getByRole('button', { name: 'Нөөц үүсгэх' }).click();
+  await expect
+    .poll(async () => (await tms.resources.list({ search: 'Oyun Owner' })).items)
+    .toMatchObject([{ type: 'guide', skills: ['Морь', 'Уулын аялал'] }]);
+});

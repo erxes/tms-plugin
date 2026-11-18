@@ -36,13 +36,23 @@ export default defineConfig({
       'api/openapi.v1.json',
       'api/openapi.customer.json',
       'pnpm-lock.yaml',
+      'e2e/test-results/**',
     ],
   },
   // The rules core and every plugin share, with the overrides for a plugin's api/, ui/ and
   // migration kit. Change them in core's packages/lint; a new @erxes/lint brings them here.
   lint: {
     ...preset,
-    ignorePatterns: ['**/node_modules/**', '**/dist/**', 'coverage/**'],
+    ignorePatterns: ['**/node_modules/**', '**/dist/**', 'coverage/**', 'e2e/test-results/**'],
+    overrides: [
+      ...preset.overrides,
+      {
+        // Playwright loads its config through the default export, and the config reads
+        // where the stack runs, as the preset lets vite.config.ts (core's e2e does the same).
+        files: ['e2e/playwright.config.ts'],
+        rules: { 'import/no-default-export': 'off', 'node/no-process-env': 'off' },
+      },
+    ],
   },
   test: {
     reporters: [...configDefaults.reporters, noSkips()],

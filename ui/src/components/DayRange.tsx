@@ -19,6 +19,7 @@ export const DayRange = ({
       <DatePicker
         mode="range"
         placeholder={t('Pick dates')}
+        clearLabel={t('Clear')}
         value={{ from: dayOf(value.from), to: dayOf(value.to) }}
         defaultMonth={dayOf(value.from)}
         onChange={(picked) => {

@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
+import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Supplier } from '~/lib/api.ts';
@@ -216,9 +216,10 @@ export const Services = ({ supplier }: { supplier: Supplier }) => {
         )
       }
     >
-      <ErrorText error={detail.error} />
       <DataList
         rows={detail.data?.services ?? []}
+        pending={detail.isPending}
+        error={detail.error}
         rowKey={(row) => row.id}
         columns={manage ? [...SERVICE_COLUMNS, TOGGLE] : SERVICE_COLUMNS}
         empty={t('No services yet')}

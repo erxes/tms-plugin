@@ -1,7 +1,6 @@
 import {
   IconBed,
   IconBuildingStore,
-  IconCalendarEvent,
   IconMail,
   IconNotes,
   IconPercentage,
@@ -12,12 +11,13 @@ import {
   IconUsers,
   IconUserStar,
 } from '@tabler/icons-react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Button, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
+import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { channelOf, ChannelSelect, useChannelsOf } from '@/channels/ChannelSelect.tsx';
 import { checked, optionalNumber, text } from '~/lib/form.ts';
 import { isoDay } from '~/lib/format.ts';
@@ -67,31 +67,16 @@ const PassengerRow = ({
   );
 };
 
-const DeparturePicker = () => {
+const OpenDeparture = () => {
   const { t } = useTranslation('tms');
 
-  const departures = useQuery(
-    orpc.departures.list.queryOptions({ input: { status: 'open', from: isoDay(0), limit: 200 } }),
-  );
-
-  const rows = (departures.data?.items ?? []).filter((row) => row.availableSeats > 0);
-
-  if (departures.isPending) return null;
-
   return (
-    <FormSelect
-      label={t('Departure')}
-      icon={IconCalendarEvent}
+    <DeparturePicker
       name="departureId"
       required
-      defaultValue={rows[0]?.id}
-      options={rows.map((row) => row.id)}
-      names={Object.fromEntries(
-        rows.map((row) => [
-          row.id,
-          `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`,
-        ]),
-      )}
+      filter={{ status: 'open', from: isoDay(0) }}
+      keep={(row) => row.availableSeats > 0}
+      nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
     />
   );
 };
@@ -172,7 +157,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
       submit={t('Create booking')}
       onCancel={onCancel}
     >
-      {!departureId && <DeparturePicker />}
+      {!departureId && <OpenDeparture />}
       <ContactFields />
       {rows.map((id, index) => (
         <PassengerRow

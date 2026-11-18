@@ -145,6 +145,7 @@ export const Manifest = ({ departure }: { departure: Departure }) => {
       </div>
       <DataList
         rows={rows}
+        pending={manifest.isPending}
         rowKey={(row) => row.id}
         columns={checking ? [...COLUMNS, ACTION] : COLUMNS}
         empty={t('No passengers yet')}
