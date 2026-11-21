@@ -3,6 +3,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
+import { PriceSnapshot } from '#/db/schema/bookings.ts';
 import { departures, PASSENGER_TYPES, priceRules } from '#/db/schema/catalog.ts';
 import { reads, writes } from '#/orpc.ts';
 import { loadChannel } from '../distribution/allocation.ts';
@@ -36,25 +37,6 @@ export const PassengerMix = z
   )
   .min(1)
   .max(500);
-
-export const PriceSnapshot = z.object({
-  lines: z.array(
-    z.object({
-      label: z.string(),
-      passengerType: z.string(),
-      quantity: z.int(),
-      unitPrice: z.int(),
-      amount: z.int(),
-      ruleId: z.string(),
-    }),
-  ),
-  subtotal: z.int(),
-  discount: z.int(),
-  total: z.int(),
-  commissionPercent: z.number(),
-  commission: z.int(),
-  quotedAt: z.string(),
-});
 
 /** A departure-level rule must be for one of the tour's departures. */
 const checkDeparture = async (tx: Tx, tourId: string, departureId: string | null | undefined) => {

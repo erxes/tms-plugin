@@ -7,14 +7,13 @@ import { customers } from '#/db/schema/customers.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { refuse } from '../shared.ts';
 
-export interface Person {
-  customerId?: string | null;
-  firstName?: string;
-  lastName?: string;
-  phone?: string;
-  email?: string;
-  documentNumber?: string;
-}
+/** Someone typed into a booking: a known customer's id, or what finds or makes one. */
+export type Person = Partial<
+  Pick<
+    typeof customers.$inferInsert,
+    'firstName' | 'lastName' | 'phone' | 'email' | 'documentNumber'
+  >
+> & { customerId?: string | null };
 
 export type TravelFields = Partial<
   Pick<
