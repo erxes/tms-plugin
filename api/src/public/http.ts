@@ -7,7 +7,7 @@ import { rateLimit } from 'express-rate-limit';
 import { config } from '#/config.ts';
 import { logger } from '#/logger.ts';
 import { channelOfWebsite, websiteOfChannel } from '#/modules/distribution/websites.ts';
-import { type Caller, callerOf, type PlanOf } from './caller.ts';
+import { type Caller, callerOf, type PlanOf, websiteCallerOf } from './caller.ts';
 import { CUSTOMER_PREFIX, customerRouter } from './customer.ts';
 import { PUBLIC_PREFIX, publicRouter } from './router.ts';
 
@@ -47,15 +47,21 @@ const perMinute = (
     message: { code: 'RATE_LIMITED', message: 'Too many requests, try again in a minute' },
   });
 
-const perKey = (limit: number, skip?: (req: express.Request) => boolean) =>
-  perMinute(limit, (req) => callers.get(req)?.keyId, skip);
+const travellerOf = (req: express.Request) => {
+  const customer = travellers.get(req);
 
-const perTraveller = (limit: number) =>
-  perMinute(limit, (req) => {
-    const customer = travellers.get(req);
+  return customer && `${customer.orgId}:${customer.customerId}`;
+};
 
-    return customer && `${customer.orgId}:${customer.customerId}`;
-  });
+/** Per key, or per traveller when core's agent calls with only their token. */
+const perCaller = (limit: number, skip?: (req: express.Request) => boolean) =>
+  perMinute(
+    limit,
+    (req) => (req.header('x-api-key') ? callers.get(req)?.keyId : travellerOf(req)),
+    skip,
+  );
+
+const perTraveller = (limit: number) => perMinute(limit, travellerOf);
 
 /** The traveller core signed in, or null without a valid customer token. */
 const customerOf = (authorization: string | undefined) =>
@@ -93,13 +99,22 @@ const planFor = async (planOf: PlanOf, orgId: string, res: express.Response) => 
   return plan;
 };
 
-/** `/public/v1`: a channel's website with its API key, and the traveller's token if signed in. */
+/**
+ * `/public/v1`: a channel's website with its API key, and the traveller's token if signed in.
+ * Core's agents send only the traveller's token and act by the organisation's website key.
+ */
 export const websiteApi = (planOf: PlanOf) => {
   const router = express.Router();
-  const changes = perKey(LIMITS.changes, (req) => lookups.has(req));
+  const changes = perCaller(LIMITS.changes, (req) => lookups.has(req));
 
   router.use(async (req, res, next) => {
-    const caller = await callerOf(req.header('x-api-key'));
+    const key = req.header('x-api-key');
+    const customer = req.headers.authorization ? await customerOf(req.headers.authorization) : null;
+
+    const caller =
+      !key && customer
+        ? await websiteCallerOf(customer.orgId, customer.websiteId)
+        : await callerOf(key);
 
     if ('refused' in caller) {
       res.status(401).json({ code: 'UNAUTHORIZED', message: caller.refused });
@@ -108,8 +123,6 @@ export const websiteApi = (planOf: PlanOf) => {
     }
 
     if (req.headers.authorization) {
-      const customer = await customerOf(req.headers.authorization);
-
       if (
         !customer ||
         customer.orgId !== caller.orgId ||
@@ -126,8 +139,8 @@ export const websiteApi = (planOf: PlanOf) => {
     callers.set(req, caller);
     next();
   });
-  router.use(perKey(LIMITS.calls));
-  router.post('/bookings/find', perKey(LIMITS.lookups), (req, _res, next) => {
+  router.use(perCaller(LIMITS.calls));
+  router.post('/bookings/find', perCaller(LIMITS.lookups), (req, _res, next) => {
     lookups.add(req);
     next();
   });

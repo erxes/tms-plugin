@@ -49,6 +49,10 @@ const fromPage = (origin: string, token: string) =>
     headers: { origin, authorization: `Bearer ${token}` },
   });
 
+/** The website API's tours, with only this customer token and no key. */
+const tours = (token?: string) =>
+  fetch(`${at.base}/tours`, token ? { headers: { authorization: `Bearer ${token}` } } : {});
+
 describe('customer API', () => {
   it('refuses a request without a valid customer token', async () => {
     const { org, websiteId } = await shop(10);
@@ -252,6 +256,24 @@ describe('website API with a customer token', () => {
     expect((await book(key, departure.id, 1, onPartner.token)).status).toBe(401);
     expect((await call(key, 'GET', '/tours', undefined, 'forged')).status).toBe(401);
     expect((await call(key, 'GET', '/tours')).status).toBe(200);
+  });
+
+  it("lets core's agent read with only a traveller's token while their channel's key works", async () => {
+    const { org, client, channel, tour, websiteId } = await shop(10);
+    const me = await traveller(org, 'Saraa', websiteId);
+    const nowhere = await traveller(org, 'Tuul', 'no-such-website');
+
+    const read = await tours(me.token);
+
+    expect(read.status).toBe(200);
+    expect(await read.json()).toMatchObject({ items: [{ id: tour.id }] });
+    expect((await tours(nowhere.token)).status).toBe(401);
+    expect((await tours('forged')).status).toBe(401);
+    expect((await tours()).status).toBe(401);
+
+    await client.channels.update({ id: channel.id, active: false });
+
+    expect((await tours(me.token)).status).toBe(401);
   });
 
   it('books for the signed-in traveller even when the website names someone else', async () => {
