@@ -16,6 +16,8 @@ const memberWith = (permissions: string[], canChange = true): PluginMember => ({
   tier: 'pro',
   access: canChange ? 'full' : 'read_only',
   canChange: () => canChange,
+  saas: false,
+  bundles: [],
 });
 
 // Every procedure, found by walking the router, so a new one is covered the day it lands.

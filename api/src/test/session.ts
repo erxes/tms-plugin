@@ -21,7 +21,15 @@ export const fakeCoreTokens = async () => {
   });
 
   const session = (orgId: string, userId: string, permissions: string[]) =>
-    new SignJWT({ org: orgId, role: 'member', permissions, tier: 'pro', access: 'full' })
+    new SignJWT({
+      org: orgId,
+      role: 'member',
+      permissions,
+      tier: 'pro',
+      access: 'full',
+      saas: false,
+      bundles: [],
+    })
       .setProtectedHeader({ alg: 'ES256', kid: 'test', typ: 'erxes-plugin-session+jwt' })
       .setIssuer('erxes-core')
       .setAudience(PLUGIN)

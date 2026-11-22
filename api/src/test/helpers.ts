@@ -20,6 +20,8 @@ export const clientAs = (orgId: string, permissions: string[] = ALL, userId = `u
     tier: 'pro',
     access: 'full',
     canChange: () => true,
+    saas: false,
+    bundles: [],
   };
 
   return createRouterClient(router, { context: { member } });

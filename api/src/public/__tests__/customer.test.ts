@@ -178,14 +178,14 @@ describe('customer API', () => {
   it('lets a traveller read but not pay while Tours is read-only, and nothing while it is off', async () => {
     const { org, me, number } = await bookedWhileSignedIn();
 
-    plans.set(org, { tier: 'pro', access: 'read_only' });
+    plans.set(org, { tier: 'pro', access: 'read_only', saas: false, bundles: [] });
 
     expect((await asTraveller(me.token, 'GET', `/bookings/${number}`)).status).toBe(200);
     expect((await asTraveller(me.token, 'POST', `/bookings/${number}/payments`, {})).status).toBe(
       403,
     );
 
-    plans.set(org, { tier: 'pro', access: 'off' });
+    plans.set(org, { tier: 'pro', access: 'off', saas: false, bundles: [] });
 
     expect((await asTraveller(me.token, 'GET', '/bookings')).status).toBe(403);
   });

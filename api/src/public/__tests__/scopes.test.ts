@@ -24,7 +24,7 @@ const refused = async (procedure: AnyProcedure, scopes: ApiScope[], plan: Plan) 
   );
 };
 
-const FULL: Plan = { tier: 'pro', access: 'full' };
+const FULL: Plan = { tier: 'pro', access: 'full', saas: false, bundles: [] };
 
 /** The scopes each route needs, and whether a read-only organisation is refused it. */
 const EXPECTED: Record<string, { needs: ApiScope[]; changes: boolean }> = {
@@ -67,7 +67,7 @@ describe('every website route', () => {
       }
     }
 
-    const readOnly = await refused(procedure, SCOPES, { tier: 'pro', access: 'read_only' });
+    const readOnly = await refused(procedure, SCOPES, { ...FULL, access: 'read_only' });
 
     expect({ path, needs, readOnly }).toEqual({
       path,

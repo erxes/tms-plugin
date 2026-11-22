@@ -52,7 +52,8 @@ export const useWebsiteApi = () => {
 
   beforeAll(async () => {
     const app = createApp({
-      planOf: async (orgId) => plans.get(orgId) ?? { tier: 'pro', access: 'full' },
+      planOf: async (orgId) =>
+        plans.get(orgId) ?? { tier: 'pro', access: 'full', saas: false, bundles: [] },
     });
 
     await new Promise<void>((resolve) => {

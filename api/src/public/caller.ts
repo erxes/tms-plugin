@@ -16,7 +16,7 @@ export interface Caller {
   scopes: ApiScope[];
 }
 
-export type Plan = Pick<PluginPlan, 'tier' | 'access'>;
+export type Plan = Pick<PluginPlan, 'tier' | 'access' | 'saas' | 'bundles'>;
 
 export type PlanOf = (orgId: string) => Promise<Plan>;
 
@@ -91,6 +91,8 @@ export const outsider = (
   can: (action) => who.permissions.includes(action),
   tier: plan.tier,
   access: plan.access,
+  saas: plan.saas,
+  bundles: plan.bundles,
   canChange: () => plan.access === 'full' || plan.access === 'warning',
 });
 
@@ -114,11 +116,12 @@ export const corePlan: PlanOf = async (orgId) => {
   if (known && Date.now() - known.at < PLAN_TTL) return known.plan;
 
   try {
-    const { tier, access } = await core.forOrg(orgId).saas.pluginPlan();
+    const { tier, access, saas, bundles } = await core.forOrg(orgId).saas.pluginPlan();
+    const plan = { tier, access, saas, bundles };
 
-    plans.set(orgId, { plan: { tier, access }, at: Date.now() });
+    plans.set(orgId, { plan, at: Date.now() });
 
-    return { tier, access };
+    return plan;
   } catch (error) {
     if (!known) throw error;
 

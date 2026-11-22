@@ -41,7 +41,7 @@ describe('public API', () => {
 
     expect((await call(second.key, 'GET', '/tours')).status).toBe(401);
 
-    plans.set(org, { tier: null, access: 'off' });
+    plans.set(org, { tier: null, access: 'off', saas: false, bundles: [] });
     await client.channels.update({ id: channel.id, active: true });
 
     expect((await call(second.key, 'GET', '/tours')).status).toBe(403);
@@ -280,7 +280,7 @@ describe('public API', () => {
   it('reads but does not change while the organisation is read-only', async () => {
     const { org, departure, key } = await shop(10);
 
-    plans.set(org, { tier: 'free', access: 'read_only' });
+    plans.set(org, { tier: 'free', access: 'read_only', saas: false, bundles: [] });
 
     expect((await call(key, 'GET', `/departures/${departure.id}`)).status).toBe(200);
     expect(

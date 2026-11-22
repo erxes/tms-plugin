@@ -9,6 +9,7 @@ import {
 import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
+import type { Plan } from '#/public/caller.ts';
 import { customerRouter } from '#/public/customer.ts';
 import { publicRouter } from '#/public/router.ts';
 import { router } from '#/router.ts';
@@ -23,9 +24,11 @@ const member = (): PluginMember => ({
   tier: 'pro',
   access: 'full',
   canChange: () => true,
+  saas: false,
+  bundles: [],
 });
 
-const PLAN = { tier: 'pro', access: 'full' } as const;
+const PLAN: Plan = { tier: 'pro', access: 'full', saas: false, bundles: [] };
 
 /** Each API's procedures, with the context a caller of it brings, in an organisation of its own. */
 const APIS = {
