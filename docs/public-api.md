@@ -94,13 +94,17 @@ traveller accounts: the same person on two channels has two accounts.
    `https://tours.example.mn` (or `http://localhost:3000` while developing). Browsers can sign
    in and call the customer API only from these.
 2. Copy the channel's **website id** from the same page.
-3. Ask erxes for a code: `POST <erxes address>/core/v1/customer-auth/code` with
-   `{ "website": "<website id>", "kind": "email", "value": "bat@example.mn" }`. The traveller
-   gets it by email. Phone codes need an SMS provider in erxes.
-4. Sign in: `POST <erxes address>/core/v1/customer-auth/sign-in` with the same `website`,
-   `kind` and `value`, and the `code`. The answer has `accessToken` (15 minutes),
-   `refreshToken` and `customer`. `POST /core/v1/customer-auth/refresh` with the
-   `refreshToken` gives a new pair.
+3. Create an account: `GET <erxes address>/core/v1/customer-auth/fields?website=<website id>`
+   lists the extra fields travellers may fill in. `POST /core/v1/customer-auth/sign-up` with
+   `{ "website", "kind": "email", "value": "bat@example.mn", "firstName", "lastName"?,
+   "birthDate"?, "customFields"? }` emails a code; `POST /core/v1/customer-auth/sign-up/confirm`
+   with `{ "website", "kind", "value", "code" }` makes the account and signs in. An address
+   that already has one gets a code too, and confirming it signs in.
+4. Sign in: `POST /core/v1/customer-auth/code` with `{ "website", "kind", "value" }` emails a
+   code to an address with an account (any other gets none, with the same answer), then
+   `POST /core/v1/customer-auth/sign-in` with the `code`. Both ways answer `accessToken`
+   (15 minutes), `refreshToken` and `customer`; `POST /core/v1/customer-auth/refresh` with the
+   `refreshToken` gives a new pair. Phone codes need an SMS provider in erxes.
 
 Send the `accessToken` as `Authorization: Bearer <token>` to the customer API below, or to the
 website API next to the channel's key.
