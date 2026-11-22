@@ -3,12 +3,11 @@ import { type AnyColumn, and, eq } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import { uniqueViolation } from '#/db/client.ts';
+import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import type { Tx } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent, recordAudit } from '#/db/outbox.ts';
 import { BOOKING_CHANNELS, channels } from '#/db/schema/catalog.ts';
-import { reads, writes } from '#/orpc.ts';
+import { callsCore, reads, readsCore } from '#/orpc.ts';
 import {
   conflict,
   found,
@@ -23,6 +22,7 @@ import {
   Text,
 } from '../shared.ts';
 import { channelColumns, loadChannel } from './allocation.ts';
+import { Origins, saveWebsite, websiteIfSaved } from './websites.ts';
 
 const Channel = createSelectSchema(channels).omit({ orgId: true });
 
@@ -32,6 +32,7 @@ const Fields = z.object({
   commissionPercent: Percent.optional(),
   active: z.boolean().optional(),
   notes: Text.optional(),
+  origins: Origins.optional(),
 });
 
 const NAME_INDEX = 'tms_channels_org_name_key';
@@ -89,12 +90,19 @@ const list = reads(PERMISSIONS.view)
     return pageOf(rows, input.limit);
   });
 
-const get = reads(PERMISSIONS.view)
+/** One channel; a channel from before websites gets its website in core here. */
+const get = readsCore(PERMISSIONS.view)
   .input(z.object({ id: Id }))
   .output(Channel)
-  .handler(async ({ input, context: { tx } }) => loadChannel(tx, input.id));
+  .handler(async ({ input, context: { member } }) => {
+    const channel = await withOrg(member.orgId, (tx) => loadChannel(tx, input.id));
+
+    return { ...channel, websiteId: await websiteIfSaved(member.orgId, channel) };
+  });
 
 type ChannelRow = z.infer<typeof Channel>;
+
+type ChannelFields = Partial<z.infer<typeof Fields>>;
 
 const switchedSummary = (channel: ChannelRow, changed: string[]) => {
   if (changed.length === 1 && changed[0] === 'active') {
@@ -115,53 +123,67 @@ const announce = (tx: Tx, member: PluginMember, channel: ChannelRow, changed?: s
     actorUserId: member.userId,
   });
 
-const create = writes(PERMISSIONS.channelManage)
+/** Saves the channel, then its website in core; `get` saves the website if core was down. */
+const create = callsCore(PERMISSIONS.channelManage)
   .input(Fields)
   .output(Channel)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const [channel] = await tx
-      .insert(channels)
-      .values({ ...input, orgId: member.orgId, createdBy: member.userId })
-      .returning(channelColumns)
-      .catch(nameTaken(input.name));
+  .handler(async ({ input, context: { member } }) => {
+    const saved = await withOrg(member.orgId, async (tx) => {
+      const [channel] = await tx
+        .insert(channels)
+        .values({ ...input, orgId: member.orgId, createdBy: member.userId })
+        .returning(channelColumns)
+        .catch(nameTaken(input.name));
 
-    const saved = found(channel, 'The channel was not saved');
+      const row = found(channel, 'The channel was not saved');
 
-    await announce(tx, member, saved);
+      await announce(tx, member, row);
 
-    return saved;
+      return row;
+    });
+
+    return { ...saved, websiteId: await websiteIfSaved(member.orgId, saved) };
   });
 
-const update = writes(PERMISSIONS.channelManage)
+const updateRow = async (tx: Tx, member: PluginMember, id: string, fields: ChannelFields) => {
+  const before = await loadChannel(tx, id);
+
+  const [channel] = await tx
+    .update(channels)
+    .set(fields)
+    .where(eq(channels.id, id))
+    .returning(channelColumns)
+    .catch(nameTaken(fields.name ?? ''));
+
+  if (fields.active !== undefined && fields.active !== before.active) {
+    await recordAudit(tx, {
+      orgId: member.orgId,
+      userId: member.userId,
+      action: fields.active ? 'tms.channel.activated' : 'tms.channel.deactivated',
+      targetType: 'channel',
+      targetId: id,
+      targetLabel: before.name,
+    });
+  }
+
+  const saved = found(channel, 'No such channel');
+  const changed = changedFields(before, fields);
+
+  if (changed.length) await announce(tx, member, saved, changed);
+
+  return saved;
+};
+
+/** Saves the channel, then its name and web addresses in core, which sign-in checks. */
+const update = callsCore(PERMISSIONS.channelManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(Channel)
-  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
-    const before = await loadChannel(tx, id);
+  .handler(async ({ input: { id, ...fields }, context: { member } }) => {
+    const saved = await withOrg(member.orgId, (tx) => updateRow(tx, member, id, fields));
 
-    const [channel] = await tx
-      .update(channels)
-      .set(fields)
-      .where(eq(channels.id, id))
-      .returning(channelColumns)
-      .catch(nameTaken(fields.name ?? ''));
+    if (saved.websiteId && fields.name === undefined && fields.origins === undefined) return saved;
 
-    if (fields.active !== undefined && fields.active !== before.active) {
-      await recordAudit(tx, {
-        orgId: member.orgId,
-        userId: member.userId,
-        action: fields.active ? 'tms.channel.activated' : 'tms.channel.deactivated',
-        targetType: 'channel',
-        targetId: id,
-        targetLabel: before.name,
-      });
-    }
-
-    const saved = found(channel, 'No such channel');
-    const changed = changedFields(before, fields);
-
-    if (changed.length) await announce(tx, member, saved, changed);
-
-    return saved;
+    return { ...saved, websiteId: await saveWebsite(member.orgId, saved) };
   });
 
 export const channelProcedures = { list, get, create, update };

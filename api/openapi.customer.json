@@ -2,7 +2,7 @@
   "info": {
     "title": "Tours customer API",
     "version": "v1",
-    "description": "A signed-in traveller's profile, bookings and payments (docs/public-api.md)."
+    "description": "A signed-in traveller's profile, and their bookings and payments on the website they signed in to (docs/public-api.md)."
   },
   "servers": [
     {
@@ -130,7 +130,7 @@
     "/customer/bookings": {
       "get": {
         "operationId": "bookings.list",
-        "summary": "The bookings the traveller made, newest first (up to 200)",
+        "summary": "The bookings the traveller made on this website, newest first (up to 200)",
         "tags": [
           "Bookings"
         ],

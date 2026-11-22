@@ -41,6 +41,31 @@ describe('traveller messages', () => {
         entityId: booking.id,
       }),
     ]);
+    expect(told(org, 'tms.booking.confirmed')[0]).not.toHaveProperty('websiteId');
+  });
+
+  it('tells a traveller on the website of the channel they booked on', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { tour, departure } = await openDeparture(client);
+    const channel = await client.channels.create({ name: 'Website', kind: 'website' });
+    const customer = addCustomer(org, { firstName: 'Nomin', primaryEmail: 'nomin@example.com' });
+
+    await client.listings.save({ channelId: channel.id, tourId: tour.id });
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      channelId: channel.id,
+      customerId: customer.id,
+      passengers: people(1),
+    });
+
+    await client.bookings.confirm({ id: booking.id });
+    await runQueuedJobs(org);
+
+    expect(told(org, 'tms.booking.confirmed')).toEqual([
+      expect.objectContaining({ customerIds: [customer.id], websiteId: channel.websiteId }),
+    ]);
   });
 
   it('also texts when SMS is picked, and tells no traveller once it is turned off', async () => {

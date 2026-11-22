@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CopyButton } from '~/components/CopyButton.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormInput, SaveForm } from '~/components/Forms.tsx';
 import { FormChecks } from '~/components/CheckFields.tsx';
@@ -92,12 +93,6 @@ const COLUMNS: Column<ApiKey>[] = [
 
 const NewKeyShown = ({ secret, onDone }: { secret: string; onDone: () => void }) => {
   const { t } = useTranslation('tms');
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(secret);
-    setCopied(true);
-  };
 
   return (
     <output className="flex flex-col gap-2 rounded-lg border p-3">
@@ -106,9 +101,7 @@ const NewKeyShown = ({ secret, onDone }: { secret: string; onDone: () => void })
       </p>
       <code className="break-all rounded bg-muted p-2 text-xs">{secret}</code>
       <div className="flex gap-2">
-        <Button size="sm" onClick={() => void copy()}>
-          {copied ? t('Copied') : t('Copy')}
-        </Button>
+        <CopyButton value={secret} />
         <Button size="sm" variant="outline" onClick={onDone}>
           {t('Done')}
         </Button>

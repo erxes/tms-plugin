@@ -6,6 +6,7 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { config } from '#/config.ts';
 import { logger } from '#/logger.ts';
+import { channelOfWebsite, websiteOfChannel } from '#/modules/distribution/websites.ts';
 import { type Caller, callerOf, type PlanOf } from './caller.ts';
 import { CUSTOMER_PREFIX, customerRouter } from './customer.ts';
 import { PUBLIC_PREFIX, publicRouter } from './router.ts';
@@ -24,6 +25,9 @@ const SIGN_IN_AGAIN = { code: 'UNAUTHORIZED', message: 'Sign in again' };
 const callers = new WeakMap<express.Request, Caller>();
 
 const travellers = new WeakMap<express.Request, CustomerSignIn>();
+
+/** The channel whose website the traveller signed in to. */
+const signedInOn = new WeakMap<express.Request, string>();
 
 const lookups = new WeakSet<express.Request>();
 
@@ -57,11 +61,14 @@ const perTraveller = (limit: number) =>
 const customerOf = (authorization: string | undefined) =>
   verifyCustomerToken(authorization, { coreUrl: config.coreUrl }).catch(() => null);
 
-/** An origin such as `https://{subdomain}.tours.example.com`, as a pattern. */
-const originPattern = (origin: string) =>
-  new RegExp(
-    `^${origin.replaceAll(/[.*+?^$()|[\]\\]/g, String.raw`\$&`).replaceAll('{subdomain}', '[a-z0-9-]+')}$`,
-  );
+/** The key's channel's website id, saving it in core the first time; null when core fails. */
+const websiteOfKey = async (caller: Caller) =>
+  caller.websiteId ??
+  websiteOfChannel(caller.orgId, caller.channelId).catch((error: unknown) => {
+    logger.warn({ err: error, orgId: caller.orgId, channelId: caller.channelId }, 'no website');
+
+    return null;
+  });
 
 /** The organisation's plan, or null once the answer (503 or 403) is sent. */
 const planFor = async (planOf: PlanOf, orgId: string, res: express.Response) => {
@@ -103,7 +110,11 @@ export const websiteApi = (planOf: PlanOf) => {
     if (req.headers.authorization) {
       const customer = await customerOf(req.headers.authorization);
 
-      if (!customer || customer.orgId !== caller.orgId) {
+      if (
+        !customer ||
+        customer.orgId !== caller.orgId ||
+        customer.websiteId !== (await websiteOfKey(caller))
+      ) {
         res.status(401).json(SIGN_IN_AGAIN);
 
         return;
@@ -142,29 +153,50 @@ export const websiteApi = (planOf: PlanOf) => {
   return router;
 };
 
-/** `/customer`: a traveller core signed in, from the operator's own website or app. */
+/**
+ * `/customer`: a traveller core signed in on one channel's website, from that site or an app.
+ * Any origin may ask, so a site can read a refusal and sign in again; only the channel's own web
+ * addresses get data.
+ */
 export const customerApi = (planOf: PlanOf) => {
   const router = express.Router();
 
-  router.use(cors({ origin: config.customerAppOrigins.map(originPattern), maxAge: 600 }));
+  router.use(cors({ origin: true, maxAge: 600 }));
   router.use(async (req, res, next) => {
     const customer = await customerOf(req.headers.authorization);
+    const channel = customer && (await channelOfWebsite(customer.orgId, customer.websiteId));
 
-    if (!customer) {
+    if (!customer || !channel) {
       res.status(401).json(SIGN_IN_AGAIN);
 
       return;
     }
 
+    if (!channel.active) {
+      res.status(403).json({ code: 'FORBIDDEN', message: 'This channel is switched off' });
+
+      return;
+    }
+
+    const origin = req.header('origin');
+
+    if (origin && !channel.origins.includes(origin.toLowerCase())) {
+      res.status(403).json({ code: 'FORBIDDEN', message: "Not one of this website's addresses" });
+
+      return;
+    }
+
     travellers.set(req, customer);
+    signedInOn.set(req, channel.id);
     next();
   });
   router.use(perTraveller(LIMITS.calls));
   router.post('/*path', perTraveller(LIMITS.changes));
   router.use(async (req, res, next) => {
     const customer = travellers.get(req);
+    const channelId = signedInOn.get(req);
 
-    if (!customer) return next();
+    if (!customer || !channelId) return next();
 
     const plan = await planFor(planOf, customer.orgId, res);
 
@@ -172,7 +204,7 @@ export const customerApi = (planOf: PlanOf) => {
 
     const { matched } = await customerRest.handle(req, res, {
       prefix: CUSTOMER_PREFIX,
-      context: { customer, plan },
+      context: { customer, plan, channelId },
     });
 
     if (!matched) next();

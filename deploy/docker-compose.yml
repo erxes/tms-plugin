@@ -115,8 +115,6 @@ services:
       PLUGIN_SECRET: ${TMS_PLUGIN_SECRET:?set TMS_PLUGIN_SECRET}
       # Where core and browsers reach the plugin.
       PUBLIC_URL: ${TMS_PUBLIC_URL:-http://tms:3399}
-      # Sites travellers sign in from, for the customer API.
-      CUSTOMER_APP_ORIGINS: ${TMS_CUSTOMER_APP_ORIGINS:-}
     ports:
       - '${TMS_PORT:-3399}:3399'
     depends_on:

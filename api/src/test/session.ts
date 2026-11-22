@@ -6,7 +6,7 @@ import { config, PLUGIN } from '#/config.ts';
 /**
  * Stands in for core's signing key: core's JWKS address answers with a test key, and every
  * other fetch goes through. Returns signers of the tokens core issues: a member's session
- * token for this plugin, and a customer's access token.
+ * token for this plugin, and a customer's access token for one website.
  */
 export const fakeCoreTokens = async () => {
   const { privateKey, publicKey } = await generateKeyPair('ES256');
@@ -38,8 +38,8 @@ export const fakeCoreTokens = async () => {
       .setExpirationTime('5m')
       .sign(privateKey);
 
-  const customer = (orgId: string, customerId: string, expiresIn = '15m') =>
-    new SignJWT({ org: orgId, client_id: 'website' })
+  const customer = (orgId: string, customerId: string, websiteId: string, expiresIn = '15m') =>
+    new SignJWT({ org: orgId, wid: websiteId })
       .setProtectedHeader({ alg: 'ES256', kid: 'test', typ: 'customer+jwt' })
       .setIssuer('erxes-core')
       .setAudience('erxes-customer')

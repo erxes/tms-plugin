@@ -15,7 +15,13 @@ await resolveContractProcedures({ router: publicRouter, path: [] }, ({ contract,
 });
 
 const refused = async (procedure: AnyProcedure, scopes: ApiScope[], plan: Plan) => {
-  const caller: Caller = { orgId: newOrg(), keyId: 'key', channelId: 'channel', scopes };
+  const caller: Caller = {
+    orgId: newOrg(),
+    keyId: 'key',
+    channelId: 'channel',
+    websiteId: null,
+    scopes,
+  };
 
   return call(procedure, {}, { context: { caller, plan, customer: null } }).then(
     () => false,

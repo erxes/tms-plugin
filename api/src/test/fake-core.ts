@@ -6,6 +6,7 @@ import { coreInvoices, paymentsOf } from './fake-payments.ts';
 import { type FakeField, fieldsOf } from './fake-fields.ts';
 import { blankCompany, blankCustomer, blankProduct, later, now } from './fake-rows.ts';
 import { teamFor } from './fake-team.ts';
+import { websitesOf } from './fake-websites.ts';
 
 type Area = 'customers' | 'products' | 'companies';
 
@@ -226,7 +227,7 @@ const companies = (data: OrgData) => {
   };
 };
 
-/** Core's customers, products, companies, invoices and receipts in memory, per organisation: what the plugin reaches through `core.forOrg(orgId)`. */
+/** Core's customers, products, companies, invoices, receipts and websites in memory, per organisation: what the plugin reaches through `core.forOrg(orgId)`. */
 export const fakeCore = {
   forOrg: (orgId: string) => {
     const data = dataOf(orgId);
@@ -238,6 +239,7 @@ export const fakeCore = {
       payments: paymentsOf(orgId),
       ebarimt: ebarimtOf(ebarimtState(orgId), coreInvoices(orgId)),
       fields: fieldsOf(data.fields),
+      websites: websitesOf(orgId),
       ...teamFor(orgId, (id) => data.customers.has(id)),
     };
   },

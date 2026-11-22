@@ -29,8 +29,8 @@ is off or read-only for the organisation. 404: not on sale to this channel, or n
 **Signed-in travellers:** send the traveller's customer token from core as
 `Authorization: Bearer <token>` next to the key. A booking made with it is theirs and shows in
 the customer API below. Without a token, erxes finds or adds the traveller from the contact's
-email or phone. A key can't name a customer itself. A token that isn't valid, or is of another
-organisation, answers 401 `Sign in again`.
+email or phone. A key can't name a customer itself. A token that isn't valid, or was signed in
+to another channel's website, answers 401 `Sign in again`.
 
 | Group      | Route                                                   | Scope                                   | Purpose                                            |
 | ---------- | ------------------------------------------------------- | --------------------------------------- | -------------------------------------------------- |
@@ -85,18 +85,37 @@ Answers never show the office's notes, who in the office made a record, supplier
 A booking's `price` shows the channel's own commission. Show travellers `total`, not it. The
 `/bookings/find` answer and the customer API leave the commission and the channel out.
 
+# Traveller sign-in
+
+Travellers sign in to one channel's website. Each channel is a website in erxes, with its own
+traveller accounts: the same person on two channels has two accounts.
+
+1. Open Tours › Channels, pick the channel and add its **web addresses**, such as
+   `https://tours.example.mn` (or `http://localhost:3000` while developing). Browsers can sign
+   in and call the customer API only from these.
+2. Copy the channel's **website id** from the same page.
+3. Ask erxes for a code: `POST <erxes address>/core/v1/customer-auth/code` with
+   `{ "website": "<website id>", "kind": "email", "value": "bat@example.mn" }`. The traveller
+   gets it by email. Phone codes need an SMS provider in erxes.
+4. Sign in: `POST <erxes address>/core/v1/customer-auth/sign-in` with the same `website`,
+   `kind` and `value`, and the `code`. The answer has `accessToken` (15 minutes),
+   `refreshToken` and `customer`. `POST /core/v1/customer-auth/refresh` with the
+   `refreshToken` gives a new pair.
+
+Send the `accessToken` as `Authorization: Bearer <token>` to the customer API below, or to the
+website API next to the channel's key.
+
 # Customer API
 
-For a traveller signed in on the operator's own website or app. The address is
+For a traveller signed in on a channel's website or app. The address is
 `https://<plugin address>/customer`; the document is `/api/openapi/customer.json`, also in core's
 API reference.
 
-**Token:** the traveller signs in with core (`POST /core/v1/customer-auth/sign-in`, in core's
-Customer API) and gets a 15-minute token. Send it as `Authorization: Bearer <token>`. No key is
-needed, so browsers may call it, but only from the sites in `CUSTOMER_APP_ORIGINS` (comma
-separated; `{subdomain}` matches one name, e.g. `https://{subdomain}.tours.example.com`).
+**Token:** the `accessToken` from sign-in, as `Authorization: Bearer <token>`. No key is
+needed. Browsers may call it only from the channel's web addresses; another address answers 403. Apps and servers send no `Origin` and need none. A token for a website TMS doesn't have
+answers 401, and a switched-off channel 403.
 
-A traveller sees only the bookings they made, in their own organisation. Another booking
+A traveller sees only the bookings they made on the channel they signed in to. Another booking
 answers 404. Answers hide the same office-only fields as the website API, and passengers'
 documents and birth dates.
 

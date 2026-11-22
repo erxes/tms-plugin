@@ -7,6 +7,7 @@ import type { Tx } from '#/db/client.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { logger } from '#/logger.ts';
+import { websiteOfChannel } from '#/modules/distribution/websites.ts';
 import {
   ahead,
   amount,
@@ -19,8 +20,14 @@ import {
 } from './messages.ts';
 import type { NoticeKey, NoticeRule } from './notices.ts';
 
+/** A traveller, and the channel they booked on: its website shows the notification. */
+interface Recipient {
+  customerId: string;
+  channelId: string | null;
+}
+
 export interface TravellerMessage {
-  customerIds: string[];
+  recipients: Recipient[];
   title: string;
   body: string;
   entityType: string;
@@ -47,7 +54,7 @@ const travellersOn = async (
 ) =>
   (
     await tx
-      .selectDistinct({ customerId: bookings.customerId })
+      .selectDistinct({ customerId: bookings.customerId, channelId: bookings.channelId })
       .from(bookings)
       .where(
         and(
@@ -56,7 +63,7 @@ const travellersOn = async (
           isNotNull(bookings.customerId),
         ),
       )
-  ).flatMap((row) => (row.customerId ? [row.customerId] : []));
+  ).flatMap(({ customerId, channelId }) => (customerId ? [{ customerId, channelId }] : []));
 
 const BOOKING_TITLES: Partial<Record<NoticeKey, (number: string, departure: Departure) => string>> =
   {
@@ -88,7 +95,7 @@ const bookingMessage = async (
   const balance = notice === 'tms.booking.balance_due' ? [leftToPay(booking)] : [];
 
   return {
-    customerIds: [booking.customerId],
+    recipients: [{ customerId: booking.customerId, channelId: booking.channelId }],
     title: title(booking.number, booking.departure),
     body: [...paid, ...balance, trip(booking.departure)].join(' · '),
     entityType: `${PLUGIN}.booking`,
@@ -107,7 +114,7 @@ const rescheduledMessage = async (
   if (!departure) return null;
 
   return {
-    customerIds: await travellersOn(tx, departure.id),
+    recipients: await travellersOn(tx, departure.id),
     title: `${departure.tour} now starts ${day(departure.startDate)}`,
     body: trip(departure),
     entityType: `${PLUGIN}.departure`,
@@ -126,7 +133,7 @@ const startingSoonMessage = async (
   if (!departure || !ahead(departure)) return null;
 
   return {
-    customerIds: await travellersOn(tx, departure.id, ['confirmed']),
+    recipients: await travellersOn(tx, departure.id, ['confirmed']),
     title: `Your trip starts ${day(departure.startDate)}`,
     body: trip(departure),
     entityType: `${PLUGIN}.departure`,
@@ -143,10 +150,16 @@ export const travellerMessageOf = (tx: Tx, notice: NoticeKey, event: NoticeEvent
   return bookingMessage(tx, notice, event);
 };
 
-export const tellTravellers = async (
+interface Audience {
+  customerIds: string[];
+  /** The channel's website; without one the notification shows on every website. */
+  websiteId?: string;
+}
+
+const tellAudience = async (
   orgId: string,
   notice: NoticeKey,
-  message: TravellerMessage,
+  message: Omit<TravellerMessage, 'recipients'> & Audience,
   channels: NoticeRule['travellerChannels'],
 ) => {
   const { customerIds, ...rest } = message;
@@ -189,6 +202,34 @@ export const tellTravellers = async (
 
         return oneByOne(batch);
       });
+    },
+  );
+
+  return created;
+};
+
+/** Tells each traveller on the website of the channel they booked on. */
+export const tellTravellers = async (
+  orgId: string,
+  notice: NoticeKey,
+  message: TravellerMessage,
+  channels: NoticeRule['travellerChannels'],
+) => {
+  const { recipients, ...rest } = message;
+  let created = 0;
+
+  await inOrder(
+    Map.groupBy(recipients, (recipient) => recipient.channelId),
+    async ([id, group]) => {
+      const websiteId = id ? await websiteOfChannel(orgId, id) : null;
+      const customerIds = group.map((recipient) => recipient.customerId);
+
+      created += await tellAudience(
+        orgId,
+        notice,
+        { ...rest, customerIds, ...(websiteId && { websiteId }) },
+        channels,
+      );
     },
   );
 
