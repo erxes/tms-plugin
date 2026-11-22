@@ -1,12 +1,6 @@
-import { Breadcrumb, Button, buttonVariants, PageContainer, PageHeader } from 'erxes-ui';
-import { type ElementType, Fragment, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { AppBreadcrumb, type Crumb, PageContainer, PageHeader } from 'erxes-ui';
+import type { ComponentType, ReactNode } from 'react';
 import { reasonsOf } from '~/lib/mutate.ts';
-
-export interface Crumb {
-  label: string;
-  to?: string;
-}
 
 /** A page: breadcrumbs and actions on top, scrolling content below. */
 export const Page = ({
@@ -16,7 +10,7 @@ export const Page = ({
   bar,
   children,
 }: {
-  icon: ElementType;
+  icon: ComponentType<{ className?: string }>;
   crumbs: Crumb[];
   actions?: ReactNode;
   bar?: ReactNode;
@@ -25,28 +19,9 @@ export const Page = ({
   <PageContainer>
     <PageHeader>
       <PageHeader.Start>
-        <Breadcrumb>
-          <Breadcrumb.List>
-            {crumbs.map((crumb, index) => (
-              <Fragment key={`${crumb.label}|${crumb.to ?? ''}`}>
-                <Breadcrumb.Item>
-                  {crumb.to ? (
-                    <Link to={crumb.to} className={buttonVariants({ variant: 'ghost' })}>
-                      {index === 0 && <Icon />}
-                      {crumb.label}
-                    </Link>
-                  ) : (
-                    <Button variant="ghost" tabIndex={-1}>
-                      {index === 0 && <Icon />}
-                      {crumb.label}
-                    </Button>
-                  )}
-                </Breadcrumb.Item>
-                {index < crumbs.length - 1 && <Breadcrumb.Separator />}
-              </Fragment>
-            ))}
-          </Breadcrumb.List>
-        </Breadcrumb>
+        <AppBreadcrumb
+          items={crumbs.map((crumb, index) => (index === 0 ? { ...crumb, icon: Icon } : crumb))}
+        />
       </PageHeader.Start>
       {actions && <PageHeader.End>{actions}</PageHeader.End>}
     </PageHeader>
