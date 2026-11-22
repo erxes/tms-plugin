@@ -118,6 +118,7 @@ export const manifest = {
     'products:read',
     'products:write',
     'users:read',
+    'websites:write',
   ],
   subscriptions: [
     'core.payment.*',

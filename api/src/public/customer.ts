@@ -19,7 +19,7 @@ import { TravellerBooking, TravellerDetail } from './shown.ts';
 export const CUSTOMER_PREFIX = '/customer';
 
 const base = os
-  .$context<{ customer: CustomerSignIn; plan: Plan }>()
+  .$context<{ customer: CustomerSignIn; plan: Plan; channelId: string }>()
   .use(({ context: { customer, plan }, next }) =>
     next({
       context: {
@@ -87,27 +87,39 @@ const me = base
     };
   });
 
-const mine = async (tx: Tx, customerId: string, number: string) => {
+/** The traveller's booking with this number, made on the channel they signed in to. */
+const mine = async (tx: Tx, { customer, channelId }: Traveller, number: string) => {
   const [row] = await tx
     .select({ id: bookings.id })
     .from(bookings)
-    .where(and(eq(bookings.customerId, customerId), numberIs(number)));
+    .where(
+      and(
+        eq(bookings.customerId, customer.customerId),
+        eq(bookings.channelId, channelId),
+        numberIs(number),
+      ),
+    );
 
   if (!row) throw new ORPCError('NOT_FOUND', { message: 'No such booking' });
 
   return row.id;
 };
 
+interface Traveller {
+  customer: CustomerSignIn;
+  channelId: string;
+}
+
 const list = base
   .route({
     method: 'GET',
     path: '/bookings',
-    summary: 'The bookings the traveller made, newest first (up to 200)',
+    summary: 'The bookings the traveller made on this website, newest first (up to 200)',
     tags: ['Bookings'],
   })
   .output(z.array(TravellerBooking))
-  .handler(({ context: { customer } }) =>
-    withOrg(customer.orgId, (tx) => bookedBy(tx, customer.customerId)),
+  .handler(({ context: { customer, channelId } }) =>
+    withOrg(customer.orgId, (tx) => bookedBy(tx, customer.customerId, channelId)),
   );
 
 const get = base
@@ -119,9 +131,9 @@ const get = base
   })
   .input(z.object({ number: BookingNumber }))
   .output(TravellerDetail)
-  .handler(({ input, context: { customer, member } }) =>
-    withOrg(customer.orgId, async (tx) =>
-      bookingDetail(tx, member, await mine(tx, customer.customerId, input.number)),
+  .handler(({ input, context }) =>
+    withOrg(context.customer.orgId, async (tx) =>
+      bookingDetail(tx, context.member, await mine(tx, context, input.number)),
     ),
   );
 
@@ -134,14 +146,14 @@ const pay = base
   })
   .input(z.object({ number: BookingNumber, part: Part }))
   .output(OnlinePayment)
-  .handler(async ({ input, context: { customer, member } }) => {
-    if (!member.canChange()) {
+  .handler(async ({ input, context }) => {
+    if (!context.member.canChange()) {
       throw new ORPCError('FORBIDDEN', { message: 'Read-only: this plugin left the plan' });
     }
 
-    const id = await withOrg(customer.orgId, (tx) => mine(tx, customer.customerId, input.number));
+    const id = await withOrg(context.customer.orgId, (tx) => mine(tx, context, input.number));
 
-    return payPart(member, id, input.part);
+    return payPart(context.member, id, input.part);
   });
 
 export const customerRouter = { me, bookings: { list, get, pay } };
@@ -152,7 +164,8 @@ export const customerDoc = (version: string, server: string) =>
     audience: 'customer',
     title: `${manifest.title} customer API`,
     version,
-    description: "A signed-in traveller's profile, bookings and payments (docs/public-api.md).",
+    description:
+      "A signed-in traveller's profile, and their bookings and payments on the website they signed in to (docs/public-api.md).",
     server,
     prefix: CUSTOMER_PREFIX,
   });

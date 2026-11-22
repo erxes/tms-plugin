@@ -114,5 +114,5 @@ export const shop = async (capacity = 10, allocation: number | null = null) => {
 
   await client.listings.save({ channelId: channel.id, tourId: tour.id, allocation });
 
-  return { org, client, tour, departure, channel, key, keyId };
+  return { org, client, tour, departure, channel, key, keyId, websiteId: text(channel.websiteId) };
 };

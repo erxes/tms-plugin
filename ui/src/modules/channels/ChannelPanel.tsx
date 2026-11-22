@@ -1,16 +1,19 @@
 import {
   IconCategory,
   IconCircleCheck,
+  IconId,
   IconLetterCase,
   IconNotes,
   IconPercentage,
+  IconWorldWww,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CopyButton } from '~/components/CopyButton.tsx';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
-import { Editable, EditChoice, EditNumber, EditText } from '~/components/EditFields.tsx';
+import { Editable, EditChoice, EditList, EditNumber, EditText } from '~/components/EditFields.tsx';
 import { Field, Loaded, MemberRow, PanelTitle, TabBody } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -27,6 +30,32 @@ const useChannel = (id: string) => useQuery(orpc.channels.get.queryOptions({ inp
 export const ChannelTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useChannel(contentId)} title={(channel) => channel.name} />
 );
+
+/** The id website developers put in traveller sign-in calls. */
+const WebsiteId = ({ websiteId }: { websiteId: string | null }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <Field label="Website id" icon={IconId}>
+      {websiteId ? (
+        <>
+          <code className="break-all text-xs">{websiteId}</code>
+          <CopyButton value={websiteId} variant="ghost" />
+        </>
+      ) : (
+        <span className="text-xs text-muted-foreground">
+          {t('website-id-pending', 'erxes has not saved this website yet. Open the channel again.')}
+        </span>
+      )}
+      <span className="text-xs text-muted-foreground">
+        {t(
+          'website-id-hint',
+          'For website developers: travellers sign in with this id, only on the web addresses below.',
+        )}
+      </span>
+    </Field>
+  );
+};
 
 const ChannelBody = ({ channel }: { channel: Channel }) => {
   const { t } = useTranslation('tms');
@@ -81,6 +110,16 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
           scope={`${scope}.notes`}
           value={channel.notes}
           onSave={(notes) => save({ notes })}
+        />
+      </Editable>
+      <WebsiteId websiteId={channel.websiteId} />
+      <Editable editable={can('tms.channel.manage')}>
+        <EditList
+          label="Web addresses"
+          icon={IconWorldWww}
+          scope={`${scope}.origins`}
+          value={channel.origins}
+          onSave={(origins) => save({ origins })}
         />
       </Editable>
       <MemberRow label="Created by" memberId={channel.createdBy} />

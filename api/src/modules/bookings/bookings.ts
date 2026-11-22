@@ -85,10 +85,11 @@ const selectListed = (tx: Tx) =>
     .leftJoin(channels, eq(channels.id, bookings.channelId))
     .leftJoin(customers, eq(customers.customerId, bookings.customerId));
 
-export const bookedBy = async (tx: Tx, customerId: string) =>
+/** The customer's bookings on one channel, newest first. */
+export const bookedBy = async (tx: Tx, customerId: string, channelId: string) =>
   (
     await selectListed(tx)
-      .where(eq(bookings.customerId, customerId))
+      .where(and(eq(bookings.customerId, customerId), eq(bookings.channelId, channelId)))
       .orderBy(desc(bookings.createdAt), desc(bookings.id))
       .limit(200)
   ).map(withAmounts);

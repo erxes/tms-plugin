@@ -220,11 +220,16 @@ export const channels = table(
     commissionPercent: percent().notNull().default(0),
     active: boolean().notNull().default(true),
     notes: text().notNull().default(''),
+    /** The web addresses its site runs on: travellers sign in only there. */
+    origins: text().array().notNull().default([]),
+    /** Its website in core (`websites.save`), the id sign-in calls name. */
+    websiteId: text(),
     createdBy: text().notNull(),
   },
   (t) => [
     uniqueIndex('tms_channels_org_name_key').on(t.orgId, sql`lower(${t.name})`),
     unique('tms_channels_org_id_key').on(t.orgId, t.id),
+    uniqueIndex('tms_channels_org_website_key').on(t.orgId, t.websiteId),
   ],
 );
 

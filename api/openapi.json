@@ -16611,6 +16611,22 @@
                           "notes": {
                             "type": "string"
                           },
+                          "origins": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "websiteId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "createdBy": {
                             "type": "string"
                           }
@@ -16624,6 +16640,8 @@
                           "commissionPercent",
                           "active",
                           "notes",
+                          "origins",
+                          "websiteId",
                           "createdBy"
                         ]
                       }
@@ -16717,6 +16735,22 @@
                     "notes": {
                       "type": "string"
                     },
+                    "origins": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "websiteId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -16730,6 +16764,8 @@
                     "commissionPercent",
                     "active",
                     "notes",
+                    "origins",
+                    "websiteId",
                     "createdBy"
                   ]
                 }
@@ -16774,6 +16810,15 @@
                   "notes": {
                     "type": "string",
                     "maxLength": 5000
+                  },
+                  "origins": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "pattern": "^(https:\\/\\/[a-z0-9-]+(\\.[a-z0-9-]+)+|http:\\/\\/(localhost|127\\.0\\.0\\.1))(:\\d{1,5})?$"
+                    }
                   }
                 },
                 "required": [
@@ -16827,6 +16872,22 @@
                     "notes": {
                       "type": "string"
                     },
+                    "origins": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "websiteId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -16840,6 +16901,8 @@
                     "commissionPercent",
                     "active",
                     "notes",
+                    "origins",
+                    "websiteId",
                     "createdBy"
                   ]
                 }
@@ -16884,6 +16947,15 @@
                   "notes": {
                     "type": "string",
                     "maxLength": 5000
+                  },
+                  "origins": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "pattern": "^(https:\\/\\/[a-z0-9-]+(\\.[a-z0-9-]+)+|http:\\/\\/(localhost|127\\.0\\.0\\.1))(:\\d{1,5})?$"
+                    }
                   },
                   "id": {
                     "type": "string",
@@ -16942,6 +17014,22 @@
                     "notes": {
                       "type": "string"
                     },
+                    "origins": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "websiteId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -16955,6 +17043,8 @@
                     "commissionPercent",
                     "active",
                     "notes",
+                    "origins",
+                    "websiteId",
                     "createdBy"
                   ]
                 }

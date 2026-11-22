@@ -91,7 +91,7 @@ const travellersDue = async (tx: Tx, rule: NoticeRule, event: NoticeEvent) => {
 
   const message = await travellerMessageOf(tx, rule.notice, event);
 
-  return message?.customerIds.length ? [{ notice: rule.notice, rule, message }] : [];
+  return message?.recipients.length ? [{ notice: rule.notice, rule, message }] : [];
 };
 
 const dueNotices = (orgId: string, event: NoticeEvent, notices: NoticeKey[]) =>

@@ -173,6 +173,14 @@ A booking records its channel, and the channel's commission is on its price.
 `tms.channel.manage` edits channels and keys; `tms.channel.publish` decides
 what a channel sells. A switched-off channel sells nothing and its keys stop.
 
+Each channel is a website in core (`websites.save`, scope `websites:write`),
+with the web addresses its owner lists. Travellers sign in to that website,
+so a traveller account belongs to one channel. TMS saves the website when a
+channel is added, renamed or its addresses change, and keeps core's id in
+`website_id`; a channel from before gets it the first time it is opened. The
+customer API maps the token's website to its channel and shows only that
+channel's bookings. Channels are never deleted, so their websites stay.
+
 ## Public API
 
 `/public/v1` is REST for a channel's website: tours, departures, availability,
@@ -266,6 +274,4 @@ and books through the public API, or follows the `tms.*` events.
 
 ## Not built yet
 
-- A customer app. It can use core's customer sign-in (`customerApp` in the
-  manifest, `verifyCustomerToken`).
 - Waitlists, guide language and qualification checks, accounting export.

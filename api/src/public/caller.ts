@@ -13,6 +13,8 @@ export interface Caller {
   orgId: string;
   keyId: string;
   channelId: string;
+  /** The channel's website in core, once saved. */
+  websiteId: string | null;
   scopes: ApiScope[];
 }
 
@@ -38,6 +40,7 @@ export const callerOf = async (key: string | undefined): Promise<Caller | Refuse
       .select({
         keyId: apiKeys.id,
         channelId: apiKeys.channelId,
+        websiteId: channels.websiteId,
         scopes: apiKeys.scopes,
         revoked: isNotNull(apiKeys.revokedAt).mapWith(Boolean),
         expired: sql<boolean>`coalesce(${apiKeys.expiresAt} <= now(), false)`.mapWith(Boolean),
