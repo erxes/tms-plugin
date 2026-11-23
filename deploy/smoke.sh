@@ -54,8 +54,8 @@ step "the plugin's API refuses a call without a session"
 code="$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' "$PLUGIN/api/rpc/tours/list" -d '{"json":{}}')"
 [ "$code" = 401 ] || fail "no session returned $code"
 
-step "the website API refuses a call without a portal token"
-code="$(curl -s -o /dev/null -w '%{http_code}' "$PLUGIN/public/v1/tours")"
+step "the portal API refuses a call without a portal token"
+code="$(curl -s -o /dev/null -w '%{http_code}' "$PLUGIN/portal/v1/tours")"
 [ "$code" = 401 ] || fail "no portal token returned $code"
 
 printf '\nsmoke test passed\n'

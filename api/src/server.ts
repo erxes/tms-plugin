@@ -12,9 +12,9 @@ import { manifest } from '#/core.ts';
 import { eventsRouter } from '#/events.ts';
 import { logger } from '#/logger.ts';
 import { corePlan, type PlanOf } from '#/public/caller.ts';
-import { CUSTOMER_PREFIX, customerDoc } from '#/public/customer.ts';
+import { CUSTOMER_PREFIX } from '#/public/customer.ts';
 import { customerApi, portalApi } from '#/public/http.ts';
-import { PUBLIC_PREFIX, portalDoc } from '#/public/router.ts';
+import { PORTAL_PREFIX, portalDoc } from '#/public/router.ts';
 import { router } from '#/router.ts';
 
 const failed = (error: unknown) => {
@@ -37,7 +37,6 @@ const docs = {
     prefix: '/member/v1',
   }),
   portal: portalDoc(manifest.version, config.publicUrl),
-  customer: customerDoc(manifest.version, config.publicUrl),
 };
 
 /** The member behind a request from the plugin UI, or null without a valid session token. */
@@ -74,6 +73,8 @@ export const createApp = ({
   const app = express();
 
   app.disable('x-powered-by');
+  // Behind core's or the host's proxy: req.ip is the visitor's, for the portal API's limits.
+  app.set('trust proxy', 'loopback, linklocal, uniquelocal');
   app.use(pinoHttp({ logger: log }));
   // Core's API reference reads the documents from web at the organisation's own address.
   app.use(
@@ -99,7 +100,10 @@ export const createApp = ({
   app.use('/api/rpc', signedIn('/api/rpc', rpc));
   app.use('/api/member/v1', signedIn('/api/member/v1', memberRest));
 
-  app.use(PUBLIC_PREFIX, portalApi(planOf));
+  // The channel's portal API, for its apps (publishable key) and server (secret key); its old
+  // addresses while they move.
+  app.use(PORTAL_PREFIX, portalApi(planOf, PORTAL_PREFIX));
+  app.use('/public/v1', portalApi(planOf, '/public/v1'));
   app.use(CUSTOMER_PREFIX, customerApi(planOf));
 
   if (config.uiDir) app.use('/ui', express.static(config.uiDir));

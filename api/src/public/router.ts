@@ -3,14 +3,18 @@ import { PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
 import { bookingRoutes } from './bookings.ts';
 import { catalogRoutes } from './catalog.ts';
+import { meRouter } from './customer.ts';
 import { paymentRoutes } from './payments.ts';
 
-export const PUBLIC_PREFIX = '/public/v1';
+/** The portal API; `/public/v1` is its address before 2026-11-23, kept while sites move. */
+export const PORTAL_PREFIX = '/portal/v1';
 
 export const publicRouter = {
   ...catalogRoutes,
   holds: bookingRoutes.holds,
   bookings: { ...bookingRoutes.bookings, ...paymentRoutes.bookings },
+  /** The signed-in traveller's own: `/me`, `/me/bookings/*`. */
+  me: meRouter,
 };
 
 export const portalDoc = (version: string, server: string) =>
@@ -19,7 +23,8 @@ export const portalDoc = (version: string, server: string) =>
     audience: 'portal',
     title: `${manifest.title} portal API`,
     version,
-    description: "What a channel's portal server calls with its portal token (docs/public-api.md).",
+    description:
+      "What a channel's web and mobile apps (publishable key) and its server (secret key) call with the portal's token, from a customer key made in core; `/me` routes are the signed-in traveller's (docs/public-api.md).",
     server,
-    prefix: PUBLIC_PREFIX,
+    prefix: PORTAL_PREFIX,
   });

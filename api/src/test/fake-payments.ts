@@ -85,6 +85,7 @@ export const paymentsOf = (orgId: string) => {
         lines,
         taxBuyer: input.taxBuyer ?? null,
         taxReceipt: input.taxReceipt ?? true,
+        ebarimtId: null,
         paidAmount: null,
         refundedAmount: 0,
         expiresAt: new Date(Date.now() + (input.expiresInMinutes ?? 30) * 60_000).toISOString(),

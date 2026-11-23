@@ -1,4 +1,9 @@
-import { type CustomerSignIn, verifyCustomerToken, verifyPortalToken } from '@erxes/plugin-sdk';
+import {
+  type CustomerSignIn,
+  PortalRequestError,
+  verifyCustomerToken,
+  verifyPortalRequest,
+} from '@erxes/plugin-sdk';
 import { OpenAPIHandler } from '@orpc/openapi/node';
 import { onError, ORPCError } from '@orpc/server';
 import cors from 'cors';
@@ -8,36 +13,34 @@ import { config } from '#/config.ts';
 import { logger } from '#/logger.ts';
 import { channelOfPortal } from '#/modules/distribution/portals.ts';
 import { type Caller, type PlanOf, portalCaller } from './caller.ts';
-import { CUSTOMER_PREFIX, customerRouter } from './customer.ts';
-import { PUBLIC_PREFIX, publicRouter } from './router.ts';
+import { publicRouter } from './router.ts';
 
 const failed = (error: unknown) => {
   if (!(error instanceof ORPCError) || error.status >= 500) logger.error(error);
 };
 
 const portalRest = new OpenAPIHandler(publicRouter, { interceptors: [onError(failed)] });
-const customerRest = new OpenAPIHandler(customerRouter, { interceptors: [onError(failed)] });
 
+/** A server's limits a minute; a publishable key's caller gets a quarter of each. */
 export const LIMITS = { calls: 600, changes: 120, lookups: 60 };
 
-const SIGN_IN_AGAIN = { code: 'UNAUTHORIZED', message: 'Sign in again' };
+type Prefix = '/portal/v1' | '/public/v1' | '/customer';
 
-const SIGN_IN_AGAIN_REFUSED = { refused: SIGN_IN_AGAIN.message };
+const refuse = (res: express.Response, status: number, code: string, message: string) => {
+  res.status(status).json({ code, message });
+};
 
 const callers = new WeakMap<express.Request, Caller>();
 
-/** The customer key the portal's server traded for its token: its limits count per key. */
-const portalKeys = new WeakMap<express.Request, string>();
-
 const travellers = new WeakMap<express.Request, CustomerSignIn>();
 
-/** The channel whose portal the traveller signed in to. */
-const signedInOn = new WeakMap<express.Request, string>();
+/** Whom each call is limited as (`verifyPortalRequest`'s `visitor`), per organisation. */
+const visitors = new WeakMap<express.Request, string>();
 
 const lookups = new WeakSet<express.Request>();
 
 const perMinute = (
-  limit: number,
+  limit: number | ((req: express.Request) => number),
   keyOf: (req: express.Request) => string | undefined,
   skip?: (req: express.Request) => boolean,
 ) =>
@@ -52,25 +55,33 @@ const perMinute = (
     message: { code: 'RATE_LIMITED', message: 'Too many requests, try again in a minute' },
   });
 
-const travellerOf = (req: express.Request) => {
-  const customer = travellers.get(req);
+/**
+ * Per visitor: a publishable key's caller by address, at a quarter of a server's limit; a
+ * server by the visitor it names in `X-Visitor-Ip`, or as one caller when it names none; core's
+ * agent per agent.
+ */
+const perVisitor = (limit: number, skip?: (req: express.Request) => boolean) =>
+  perMinute(
+    (req) => (visitors.get(req)?.includes(':ip:') ? Math.ceil(limit / 4) : limit),
+    (req) => visitors.get(req),
+    skip,
+  );
 
-  return customer && `${customer.orgId}:${customer.customerId}`;
+const perTraveller = (limit: number) =>
+  perMinute(limit, (req) => {
+    const customer = travellers.get(req);
+
+    return customer && `${customer.orgId}:${customer.customerId}`;
+  });
+
+/** One set of limits for `/portal/v1` and its old addresses. */
+const limits = {
+  calls: perVisitor(LIMITS.calls),
+  changes: perVisitor(LIMITS.changes, (req) => lookups.has(req)),
+  lookups: perVisitor(LIMITS.lookups),
+  travellerCalls: perTraveller(LIMITS.calls),
+  travellerChanges: perTraveller(LIMITS.changes),
 };
-
-/** Per customer key, or per traveller when core's agent calls with only their token. */
-const perCaller = (limit: number, skip?: (req: express.Request) => boolean) =>
-  perMinute(limit, (req) => portalKeys.get(req) ?? travellerOf(req), skip);
-
-const perTraveller = (limit: number) => perMinute(limit, travellerOf);
-
-/** The traveller core signed in, or null without a valid customer token. */
-const customerOf = (authorization: string | undefined) =>
-  verifyCustomerToken(authorization, { coreUrl: config.coreUrl }).catch(() => null);
-
-/** The portal core gave this token for, or null without a valid portal token. */
-const portalOf = (token: string) =>
-  verifyPortalToken(token, { coreUrl: config.coreUrl }).catch(() => null);
 
 /** The organisation's plan, or null once the answer (503 or 403) is sent. */
 const planFor = async (planOf: PlanOf, orgId: string, res: express.Response) => {
@@ -81,13 +92,13 @@ const planFor = async (planOf: PlanOf, orgId: string, res: express.Response) => 
   });
 
   if (!plan) {
-    res.status(503).json({ code: 'SERVICE_UNAVAILABLE', message: 'Try again shortly' });
+    refuse(res, 503, 'SERVICE_UNAVAILABLE', 'Try again shortly');
 
     return null;
   }
 
   if (plan.access === 'off') {
-    res.status(403).json({ code: 'FORBIDDEN', message: 'Tours is off for this organisation' });
+    refuse(res, 403, 'FORBIDDEN', 'Tours is off for this organisation');
 
     return null;
   }
@@ -95,61 +106,46 @@ const planFor = async (planOf: PlanOf, orgId: string, res: express.Response) => 
   return plan;
 };
 
-/** Who calls `/public/v1`, or why not: the portal's server, with a signed-in traveller or not. */
-const portalCallerOf = async (req: express.Request): Promise<Caller | { refused: string }> => {
-  const token = req.header('x-portal-token');
-  const portal = token ? await portalOf(token) : null;
+/**
+ * The portal token names the portal, and so its channel; a traveller's token with it must be for
+ * that portal, and a browser must hold a publishable key's token from its own address. Core's
+ * agent may send the traveller's token alone and acts as the traveller's portal.
+ */
+const portalCall: express.RequestHandler = async (req, res, next) => {
+  let call;
 
-  if (token && !portal) return { refused: 'This portal token is not valid: get a new one' };
+  try {
+    call = await verifyPortalRequest(
+      {
+        portalToken: req.header('x-portal-token'),
+        authorization: req.header('authorization'),
+        origin: req.header('origin'),
+        ip: req.ip,
+        visitorIp: req.header('x-visitor-ip'),
+      },
+      { coreUrl: config.coreUrl },
+    );
+  } catch (error) {
+    if (!(error instanceof PortalRequestError)) return next(error);
 
-  const customer = req.headers.authorization ? await customerOf(req.headers.authorization) : null;
-
-  if (req.headers.authorization) {
-    const elsewhere =
-      portal && (customer?.orgId !== portal.orgId || customer.portalId !== portal.portalId);
-
-    if (!customer || elsewhere) return SIGN_IN_AGAIN_REFUSED;
-
-    travellers.set(req, customer);
+    return refuse(res, error.status, error.code, error.message);
   }
 
-  const on = portal ?? customer;
+  const caller = await portalCaller(call.orgId, call.portalId);
 
-  if (!on) return { refused: 'Send the portal token in the X-Portal-Token header' };
+  if ('refused' in caller) return refuse(res, 401, 'UNAUTHORIZED', caller.refused);
 
-  if (portal) portalKeys.set(req, portal.keyId);
+  callers.set(req, caller);
 
-  return portalCaller(on.orgId, on.portalId);
+  if (call.customer) travellers.set(req, call.customer);
+  visitors.set(req, `${call.orgId}:${call.visitor}`);
+  next();
 };
 
-/**
- * `/public/v1`: a channel's portal server with its portal token, and the traveller's token if
- * signed in. Core's agents send only the traveller's token and act as the traveller's portal.
- */
-export const portalApi = (planOf: PlanOf) => {
-  const router = express.Router();
-  const changes = perCaller(LIMITS.changes, (req) => lookups.has(req));
-
-  router.use(async (req, res, next) => {
-    const caller = await portalCallerOf(req);
-
-    if ('refused' in caller) {
-      res.status(401).json({ code: 'UNAUTHORIZED', message: caller.refused });
-
-      return;
-    }
-
-    callers.set(req, caller);
-    next();
-  });
-  router.use(perCaller(LIMITS.calls));
-  router.post('/bookings/find', perCaller(LIMITS.lookups), (req, _res, next) => {
-    lookups.add(req);
-    next();
-  });
-  router.post('/*path', changes);
-  router.patch('/*path', changes);
-  router.use(async (req, res, next) => {
+/** Runs the portal's procedures at `prefix` for the caller checked before, under its plan. */
+const handle =
+  (planOf: PlanOf, prefix: Prefix): express.RequestHandler =>
+  async (req, res, next) => {
     const caller = callers.get(req);
 
     if (!caller) return next();
@@ -159,72 +155,87 @@ export const portalApi = (planOf: PlanOf) => {
     if (!plan) return;
 
     const { matched } = await portalRest.handle(req, res, {
-      prefix: PUBLIC_PREFIX,
+      prefix,
       context: { caller, plan, customer: travellers.get(req) ?? null },
     });
 
     if (!matched) next();
+  };
+
+/**
+ * The channel's portal API at `prefix`: `/portal/v1`, which web and mobile apps call with a
+ * publishable key's token and servers with a secret key's, and `/public/v1`, its address before
+ * 2026-11-23, kept while sites move. Any page may call `/portal/v1` (CORS without cookies: the
+ * token decides, `verifyPortalRequest`). `/me/*` routes are the signed-in traveller's.
+ */
+export const portalApi = (planOf: PlanOf, prefix: '/portal/v1' | '/public/v1') => {
+  const router = express.Router();
+
+  if (prefix === '/portal/v1') router.use(cors({ origin: true, maxAge: 600 }));
+  router.use(portalCall);
+  router.use(limits.calls);
+  router.post('/bookings/find', limits.lookups, (req, _res, next) => {
+    lookups.add(req);
+    next();
   });
+  router.post('/*path', limits.changes);
+  router.patch('/*path', limits.changes);
+  router.use(handle(planOf, prefix));
 
   return router;
 };
 
+/** The traveller core signed in, or null without a valid customer token. */
+const customerOf = (authorization: string | undefined) =>
+  verifyCustomerToken(authorization, { coreUrl: config.coreUrl }).catch(() => null);
+
 /**
- * `/customer`: a traveller core signed in on one channel's portal, from that site or an app.
- * Any origin may ask, so a site can read a refusal and sign in again; only the channel's own web
- * addresses get data.
+ * The traveller with their token alone, on the channel whose portal they signed in to. A
+ * browser gets data only on the channel's own web addresses.
+ */
+const signedInTraveller: express.RequestHandler = async (req, res, next) => {
+  const customer = await customerOf(req.headers.authorization);
+  const channel = customer && (await channelOfPortal(customer.orgId, customer.portalId));
+
+  if (!customer || !channel) return refuse(res, 401, 'UNAUTHORIZED', 'Sign in again');
+
+  if (!channel.active) return refuse(res, 403, 'FORBIDDEN', 'This channel is switched off');
+
+  const origin = req.header('origin');
+
+  if (origin && !channel.origins.includes(origin.toLowerCase())) {
+    return refuse(res, 403, 'FORBIDDEN', "Not one of this portal's addresses");
+  }
+
+  callers.set(req, {
+    orgId: customer.orgId,
+    channelId: channel.id,
+    portalId: customer.portalId,
+    scopes: channel.portalScopes,
+  });
+  travellers.set(req, customer);
+
+  // `/customer/bookings` is `/portal/v1/me/bookings`.
+  const path = /^\/me(?:[/?]|$)/.test(req.url) ? req.url : `/me${req.url}`;
+
+  req.url = path;
+  req.originalUrl = `/customer${path}`;
+  next();
+};
+
+/**
+ * `/customer`: the `/portal/v1/me` routes at their address before 2026-11-23, with the
+ * traveller's token alone. Kept while apps move. Any origin may ask, so a site can read a
+ * refusal and sign in again; only the channel's own web addresses get data.
  */
 export const customerApi = (planOf: PlanOf) => {
   const router = express.Router();
 
   router.use(cors({ origin: true, maxAge: 600 }));
-  router.use(async (req, res, next) => {
-    const customer = await customerOf(req.headers.authorization);
-    const channel = customer && (await channelOfPortal(customer.orgId, customer.portalId));
-
-    if (!customer || !channel) {
-      res.status(401).json(SIGN_IN_AGAIN);
-
-      return;
-    }
-
-    if (!channel.active) {
-      res.status(403).json({ code: 'FORBIDDEN', message: 'This channel is switched off' });
-
-      return;
-    }
-
-    const origin = req.header('origin');
-
-    if (origin && !channel.origins.includes(origin.toLowerCase())) {
-      res.status(403).json({ code: 'FORBIDDEN', message: "Not one of this portal's addresses" });
-
-      return;
-    }
-
-    travellers.set(req, customer);
-    signedInOn.set(req, channel.id);
-    next();
-  });
-  router.use(perTraveller(LIMITS.calls));
-  router.post('/*path', perTraveller(LIMITS.changes));
-  router.use(async (req, res, next) => {
-    const customer = travellers.get(req);
-    const channelId = signedInOn.get(req);
-
-    if (!customer || !channelId) return next();
-
-    const plan = await planFor(planOf, customer.orgId, res);
-
-    if (!plan) return;
-
-    const { matched } = await customerRest.handle(req, res, {
-      prefix: CUSTOMER_PREFIX,
-      context: { customer, plan, channelId },
-    });
-
-    if (!matched) next();
-  });
+  router.use(signedInTraveller);
+  router.use(limits.travellerCalls);
+  router.post('/*path', limits.travellerChanges);
+  router.use(handle(planOf, '/customer'));
 
   return router;
 };

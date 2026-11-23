@@ -54,6 +54,7 @@ export const putReceipt = (
   const receipt: EbarimtReceipt = {
     id: randomUUID(),
     invoiceId: invoice.id,
+    settingsId: invoice.ebarimtId,
     kind: 'put',
     status: 'success',
     previousId: null,

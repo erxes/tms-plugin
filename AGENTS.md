@@ -39,7 +39,7 @@ without line-by-line review.
 
 - `vp run check` runs the escape guard, format, lint, types, knip, the docs guard
   React Doctor on `ui/`, and `pnpm check:generated`. The drift check compares migrations with the schema
-  and `api/openapi.json`, `api/openapi.v1.json` and `api/openapi.customer.json` with the routers' request and
+  and `api/openapi.json` and `api/openapi.v1.json` (the portal API) with the routers' request and
   response schemas. After a deliberate contract change, run `pnpm openapi` and
   commit both documents.
 - Other gates: `vp run test` on real Postgres via `DATA_TEST_URL`,
@@ -58,10 +58,14 @@ without line-by-line review.
   with `verifyPluginSession`. The same procedures are REST at `/api/member/v1`
   for scripts, which get the token from core with an API key;
   `/api/openapi/member.json` documents them (the manifest's `api.docs`) and core's
-  Settings › Developer › API reference shows it. Sales channels call `/public/v1`
-  (`api/src/public`) from their portal's server with `X-Portal-Token`, a core token
-  for the portal's customer key (Settings › API keys › Customer keys); the portal
-  names the organisation and channel. TMS issues no keys.
+  Settings › Developer › API reference shows it. Sales channels call `/portal/v1`
+  (`api/src/public`) from their web and mobile apps (publishable key) and their server
+  (secret key) with `X-Portal-Token`, a core token for the portal's customer key
+  (Settings › API keys › Customer keys); the portal names the organisation and channel.
+  `verifyPortalRequest` checks the token, the traveller, the browser's address and whom
+  to rate-limit (`public/http.ts`); the signed-in traveller's own routes are
+  `/portal/v1/me/*` and need their customer token too. `/public/v1` and `/customer` are
+  the old addresses, kept while sites move. TMS issues no keys.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `verify` before calling a change done.
 - What core promises plugins, and what counts as a breaking change, is core's

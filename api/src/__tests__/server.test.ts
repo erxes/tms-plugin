@@ -41,7 +41,7 @@ afterAll(() => {
 });
 
 const refusal = async (token?: string) => {
-  const response = await fetch(`${base}/public/v1/tours`, {
+  const response = await fetch(`${base}/portal/v1/tours`, {
     headers: token ? { 'x-portal-token': token } : {},
   });
 
@@ -101,12 +101,12 @@ describe('server', () => {
 
     const notValid = {
       status: 401,
-      body: { message: 'This portal token is not valid: get a new one' },
+      body: { code: 'UNAUTHORIZED', message: 'Invalid portal token' },
     };
 
     expect(await refusal()).toMatchObject({
       status: 401,
-      body: { message: 'Send the portal token in the X-Portal-Token header' },
+      body: { code: 'UNAUTHORIZED', message: 'Portal token required' },
     });
     expect(await refusal('nonsense')).toMatchObject(notValid);
     expect(await refusal(await portalToken(org, portalId, 'expired-key', '-1m'))).toMatchObject(

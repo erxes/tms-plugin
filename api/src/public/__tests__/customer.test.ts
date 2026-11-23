@@ -5,8 +5,13 @@ import { channelOnPortal, shop, text, tokens, usePortalApi } from './portal.ts';
 
 const { at, plans, call, asTraveller, book } = usePortalApi();
 
-const tokenFor = (orgId: string, customerId: string, portalId: string, expiresIn?: string) =>
-  tokens().customer(orgId, customerId, portalId, expiresIn);
+const tokenFor = (
+  orgId: string,
+  customerId: string,
+  portalId: string,
+  expiresIn?: string,
+  agentId?: string,
+) => tokens().customer(orgId, customerId, portalId, expiresIn, agentId);
 
 const traveller = async (orgId: string, firstName: string, portalId: string) => {
   const customer = addCustomer(orgId, {
@@ -16,7 +21,11 @@ const traveller = async (orgId: string, firstName: string, portalId: string) => 
     primaryPhone: '99112233',
   });
 
-  return { id: customer.id, token: await tokenFor(orgId, customer.id, portalId) };
+  return {
+    id: customer.id,
+    token: await tokenFor(orgId, customer.id, portalId),
+    key: await tokens().portal(orgId, portalId),
+  };
 };
 
 /** A shop, a traveller who booked on its portal while signed in, and that booking. */
@@ -45,25 +54,26 @@ const fromPage = (origin: string, token: string) =>
     headers: { origin, authorization: `Bearer ${token}` },
   });
 
-/** The website API's tours, with only this customer token and no portal token. */
+/** The portal API's tours, with only this customer token and no portal token. */
 const tours = (token?: string) =>
   fetch(`${at.base}/tours`, token ? { headers: { authorization: `Bearer ${token}` } } : {});
 
-describe('customer API', () => {
+describe("a signed-in traveller's /me routes", () => {
   it('refuses a request without a valid customer token', async () => {
-    const { org, portalId } = await shop(10);
+    const { org, portalId, key } = await shop(10);
     const { id } = await traveller(org, 'Nomin', portalId);
 
     const expired = await tokenFor(org, id, portalId, '-1m');
 
+    const mine = (authorization?: string) =>
+      fetch(`${at.base}/me/bookings`, {
+        headers: { 'x-portal-token': key, ...(authorization && { authorization }) },
+      });
+
     for (const answer of [
-      await fetch(`${at.origin}/customer/bookings`),
-      await fetch(`${at.origin}/customer/bookings`, {
-        headers: { authorization: 'Bearer forged' },
-      }),
-      await fetch(`${at.origin}/customer/bookings`, {
-        headers: { authorization: `Bearer ${expired}` },
-      }),
+      await mine(),
+      await mine('Bearer forged'),
+      await mine(`Bearer ${expired}`),
     ]) {
       expect(answer.status).toBe(401);
     }
@@ -72,19 +82,19 @@ describe('customer API', () => {
   it('lists the bookings a traveller made on the website while signed in', async () => {
     const { me, number, departure, org, portalId } = await bookedWhileSignedIn();
 
-    const mine = await asTraveller(me.token, 'GET', '/bookings');
+    const mine = await asTraveller(me, 'GET', '/me/bookings');
 
     expect(mine.status).toBe(200);
     expect(Object.values(mine.body)).toEqual([
       expect.objectContaining({ number, departureId: departure.id, customerId: me.id }),
     ]);
 
-    const shown = await asTraveller(me.token, 'GET', `/bookings/${number.toLowerCase()}`);
+    const shown = await asTraveller(me, 'GET', `/me/bookings/${number.toLowerCase()}`);
 
     expect(shown.status).toBe(200);
     expect(shown.body).toMatchObject({ number, customerName: 'Saraa Dorj' });
 
-    const profile = await asTraveller(me.token, 'GET', '/me');
+    const profile = await asTraveller(me, 'GET', '/me');
 
     expect(profile.body).toMatchObject({
       customerId: me.id,
@@ -92,7 +102,7 @@ describe('customer API', () => {
       email: 'saraa@example.mn',
     });
     expect(
-      await asTraveller((await traveller(org, 'Tuul', portalId)).token, 'GET', '/bookings'),
+      await asTraveller(await traveller(org, 'Tuul', portalId), 'GET', '/me/bookings'),
     ).toEqual({
       status: 200,
       body: {},
@@ -103,24 +113,28 @@ describe('customer API', () => {
     const { org, me, number, portalId } = await bookedWhileSignedIn();
     const other = await traveller(org, 'Tuul', portalId);
     const elsewhere = await shop(10);
-    const sameIdElsewhere = await tokenFor(elsewhere.org, me.id, elsewhere.portalId);
 
-    expect((await asTraveller(other.token, 'GET', `/bookings/${number}`)).status).toBe(404);
-    expect(
-      (await asTraveller(other.token, 'POST', `/bookings/${number}/payments`, {})).status,
-    ).toBe(404);
-    expect(await asTraveller(sameIdElsewhere, 'GET', '/bookings')).toEqual({
+    const sameIdElsewhere = {
+      key: elsewhere.key,
+      token: await tokenFor(elsewhere.org, me.id, elsewhere.portalId),
+    };
+
+    expect((await asTraveller(other, 'GET', `/me/bookings/${number}`)).status).toBe(404);
+    expect((await asTraveller(other, 'POST', `/me/bookings/${number}/payments`, {})).status).toBe(
+      404,
+    );
+    expect(await asTraveller(sameIdElsewhere, 'GET', '/me/bookings')).toEqual({
       status: 200,
       body: {},
     });
-    expect((await asTraveller(sameIdElsewhere, 'GET', `/bookings/${number}`)).status).toBe(404);
+    expect((await asTraveller(sameIdElsewhere, 'GET', `/me/bookings/${number}`)).status).toBe(404);
   });
 
   it("shows a traveller their booking without the office's notes, the seller's commission or passengers' documents", async () => {
     const { me, number, channel } = await bookedWhileSignedIn();
 
-    const shown = await asTraveller(me.token, 'GET', `/bookings/${number}`);
-    const listed = await asTraveller(me.token, 'GET', '/bookings');
+    const shown = await asTraveller(me, 'GET', `/me/bookings/${number}`);
+    const listed = await asTraveller(me, 'GET', '/me/bookings');
     const said = JSON.stringify([shown.body, listed.body]);
 
     expect(shown.body.passengers).toEqual([
@@ -158,8 +172,8 @@ describe('customer API', () => {
 
     expect(made.status).toBe(200);
     expect(made.body.customerId).not.toBe(victim.id);
-    expect(Object.values((await asTraveller(victim.token, 'GET', '/bookings')).body)).toEqual([]);
-    expect(Object.values((await asTraveller(mine.token, 'GET', '/bookings')).body)).toHaveLength(1);
+    expect(Object.values((await asTraveller(victim, 'GET', '/me/bookings')).body)).toEqual([]);
+    expect(Object.values((await asTraveller(mine, 'GET', '/me/bookings')).body)).toHaveLength(1);
   });
 
   it('lets a traveller pay the deposit of their booking once however often they ask', async () => {
@@ -168,7 +182,7 @@ describe('customer API', () => {
     await client.bookings.update({ id, depositAmount: 300_000 });
 
     const pay = () =>
-      asTraveller(me.token, 'POST', `/bookings/${number}/payments`, { part: 'deposit' });
+      asTraveller(me, 'POST', `/me/bookings/${number}/payments`, { part: 'deposit' });
 
     const first = await pay();
 
@@ -177,7 +191,7 @@ describe('customer API', () => {
     expect((await pay()).body.id).toBe(first.body.id);
     expect(coreInvoices(org).filter((invoice) => invoice.referenceId === id)).toHaveLength(1);
 
-    const shown = await asTraveller(me.token, 'GET', `/bookings/${number}`);
+    const shown = await asTraveller(me, 'GET', `/me/bookings/${number}`);
 
     expect(shown.body.payments).toEqual([expect.objectContaining({ id: first.body.id })]);
   });
@@ -187,17 +201,15 @@ describe('customer API', () => {
 
     plans.set(org, { tier: 'pro', access: 'read_only', saas: false, bundles: [] });
 
-    expect((await asTraveller(me.token, 'GET', `/bookings/${number}`)).status).toBe(200);
-    expect((await asTraveller(me.token, 'POST', `/bookings/${number}/payments`, {})).status).toBe(
-      403,
-    );
+    expect((await asTraveller(me, 'GET', `/me/bookings/${number}`)).status).toBe(200);
+    expect((await asTraveller(me, 'POST', `/me/bookings/${number}/payments`, {})).status).toBe(403);
 
     plans.set(org, { tier: 'pro', access: 'off', saas: false, bundles: [] });
 
-    expect((await asTraveller(me.token, 'GET', '/bookings')).status).toBe(403);
+    expect((await asTraveller(me, 'GET', '/me/bookings')).status).toBe(403);
   });
 
-  it("gives data to browsers only on the channel's own web addresses", async () => {
+  it("keeps /customer while apps move, giving data to browsers only on the channel's own web addresses", async () => {
     const { client, channel, me } = await bookedWhileSignedIn();
 
     await client.channels.update({ id: channel.id, origins: ['https://Acme.Tours.example.com'] });
@@ -210,7 +222,14 @@ describe('customer API', () => {
     expect(own.headers.get('access-control-allow-origin')).toBe('https://acme.tours.example.com');
     expect(stranger.status).toBe(403);
     expect(asked.status).toBe(204);
-    expect((await asTraveller(me.token, 'GET', '/bookings')).status).toBe(200);
+    expect((await fromPage('https://acme.tours.example.com', me.token)).status).toBe(200);
+    expect(
+      (
+        await fetch(`${at.origin}/customer/me`, {
+          headers: { authorization: `Bearer ${me.token}` },
+        })
+      ).status,
+    ).toBe(200);
   });
 
   it('shows a traveller only the bookings of the channel they signed in to', async () => {
@@ -219,24 +238,36 @@ describe('customer API', () => {
 
     await client.listings.save({ channelId: other.channel.id, tourId: departure.tourId });
 
-    const there = await tokenFor(org, me.id, other.portalId);
+    const there = { key: other.key, token: await tokenFor(org, me.id, other.portalId) };
 
-    expect(await asTraveller(there, 'GET', '/bookings')).toEqual({ status: 200, body: {} });
-    expect((await asTraveller(there, 'GET', `/bookings/${number}`)).status).toBe(404);
-    expect((await book(other.key, departure.id, 1, there)).status).toBe(200);
-    expect(Object.values((await asTraveller(there, 'GET', '/bookings')).body)).toHaveLength(1);
-    expect(Object.values((await asTraveller(me.token, 'GET', '/bookings')).body)).toHaveLength(1);
+    expect(await asTraveller(there, 'GET', '/me/bookings')).toEqual({ status: 200, body: {} });
+    expect((await asTraveller(there, 'GET', `/me/bookings/${number}`)).status).toBe(404);
+    expect((await book(other.key, departure.id, 1, there.token)).status).toBe(200);
+    expect(Object.values((await asTraveller(there, 'GET', '/me/bookings')).body)).toHaveLength(1);
+    expect(Object.values((await asTraveller(me, 'GET', '/me/bookings')).body)).toHaveLength(1);
   });
 
   it("refuses a portal that isn't a Tours channel's, and a switched-off channel", async () => {
     const { org, client, channel, me } = await bookedWhileSignedIn();
-    const strangers = await tokenFor(org, me.id, 'another-plugins-portal');
 
-    expect((await asTraveller(strangers, 'GET', '/bookings')).status).toBe(401);
+    const strangers = {
+      key: await tokens().portal(org, 'another-plugins-portal'),
+      token: await tokenFor(org, me.id, 'another-plugins-portal'),
+    };
+
+    expect((await asTraveller(strangers, 'GET', '/me/bookings')).status).toBe(401);
 
     await client.channels.update({ id: channel.id, active: false });
 
-    expect((await asTraveller(me.token, 'GET', '/me')).status).toBe(403);
+    expect((await asTraveller(me, 'GET', '/me')).status).toBe(401);
+    // At the old address the traveller's token alone still finds the channel, which is off.
+    expect(
+      (
+        await fetch(`${at.origin}/customer/me`, {
+          headers: { authorization: `Bearer ${me.token}` },
+        })
+      ).status,
+    ).toBe(403);
   });
 });
 
@@ -257,19 +288,22 @@ describe('website API with a customer token', () => {
   it("lets core's agent read with only a traveller's token while their channel is on", async () => {
     const { org, client, channel, tour, portalId } = await shop(10);
     const me = await traveller(org, 'Saraa', portalId);
-    const nowhere = await traveller(org, 'Tuul', 'no-such-portal');
+    const agent = await tokenFor(org, me.id, portalId, '15m', 'agent-1');
+    const nowhere = await tokenFor(org, me.id, 'no-such-portal', '15m', 'agent-1');
 
-    const read = await tours(me.token);
+    const read = await tours(agent);
 
     expect(read.status).toBe(200);
     expect(await read.json()).toMatchObject({ items: [{ id: tour.id }] });
-    expect((await tours(nowhere.token)).status).toBe(401);
+    // A traveller's own token needs the portal's.
+    expect((await tours(me.token)).status).toBe(401);
+    expect((await tours(nowhere)).status).toBe(401);
     expect((await tours('forged')).status).toBe(401);
     expect((await tours()).status).toBe(401);
 
     await client.channels.update({ id: channel.id, active: false });
 
-    expect((await tours(me.token)).status).toBe(401);
+    expect((await tours(agent)).status).toBe(401);
   });
 
   it('books for the signed-in traveller even when the portal names someone else', async () => {
@@ -290,8 +324,6 @@ describe('website API with a customer token', () => {
     );
 
     expect(made.body).toMatchObject({ customerId: me.id });
-    expect(Object.values((await asTraveller(someoneElse.token, 'GET', '/bookings')).body)).toEqual(
-      [],
-    );
+    expect(Object.values((await asTraveller(someoneElse, 'GET', '/me/bookings')).body)).toEqual([]);
   });
 });

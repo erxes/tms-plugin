@@ -6,9 +6,9 @@ import { openDeparture } from './tours.ts';
 /** The website's server calling the website API with its portal token. */
 const website = (request: APIRequestContext, pluginURL: string, token: string) => ({
   get: async (path: string) =>
-    request.get(`${pluginURL}/public/v1${path}`, { headers: { 'x-portal-token': token } }),
+    request.get(`${pluginURL}/portal/v1${path}`, { headers: { 'x-portal-token': token } }),
   post: async (path: string, data: unknown) =>
-    request.post(`${pluginURL}/public/v1${path}`, {
+    request.post(`${pluginURL}/portal/v1${path}`, {
       headers: { 'x-portal-token': token },
       data,
     }),

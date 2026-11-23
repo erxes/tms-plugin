@@ -10098,6 +10098,16 @@
                         "minLength": 1,
                         "maxLength": 64
                       },
+                      "settingsId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "kind": {
                         "enum": [
                           "put",
@@ -10249,6 +10259,7 @@
                     "required": [
                       "id",
                       "invoiceId",
+                      "settingsId",
                       "kind",
                       "status",
                       "previousId",

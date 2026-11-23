@@ -1,28 +1,36 @@
 import type { CustomerSignIn } from '@erxes/plugin-sdk';
-import { pluginOpenApi } from '@erxes/plugin-sdk/openapi';
 import { ORPCError, os } from '@orpc/server';
 import { and, eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { PLUGIN } from '#/config.ts';
-import { manifest } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { CUSTOMER_ACTOR } from '#/db/outbox.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { bookedBy, bookingDetail } from '#/modules/bookings/bookings.ts';
 import { customerCopy, resolveCustomer } from '#/modules/customers/link.ts';
-import { outsider, type Plan } from './caller.ts';
+import { type Caller, outsider, type Plan } from './caller.ts';
 import { BookingNumber, numberIs, OnlinePayment, Part, payPart } from './payments.ts';
 import { TravellerBooking, TravellerDetail } from './shown.ts';
 
+/** The `/me` routes' address before 2026-11-23, with the traveller's token alone. */
 export const CUSTOMER_PREFIX = '/customer';
 
+/**
+ * The signed-in traveller's own (`/me/*`): their token must come with the portal's, for the
+ * same portal, and they see what they did on that channel.
+ */
 const base = os
-  .$context<{ customer: CustomerSignIn; plan: Plan; channelId: string }>()
-  .use(({ context: { customer, plan }, next }) =>
-    next({
+  .$context<{ caller: Caller; plan: Plan; customer: CustomerSignIn | null }>()
+  .use(({ context: { caller, plan, customer }, next }) => {
+    if (!customer) {
+      throw new ORPCError('UNAUTHORIZED', { message: 'Sign in: send the traveller’s token' });
+    }
+
+    return next({
       context: {
+        customer,
+        channelId: caller.channelId,
         member: outsider(
           {
             userId: `${CUSTOMER_ACTOR}${customer.customerId}`,
@@ -33,8 +41,8 @@ const base = os
           plan,
         ),
       },
-    }),
-  );
+    });
+  });
 
 const { orgId, syncedAt, createdAt, updatedAt, ...profileColumns } = getTableColumns(customers);
 
@@ -113,7 +121,7 @@ interface Traveller {
 const list = base
   .route({
     method: 'GET',
-    path: '/bookings',
+    path: '/me/bookings',
     summary: 'The bookings the traveller made on this website, newest first (up to 200)',
     tags: ['Bookings'],
   })
@@ -125,7 +133,7 @@ const list = base
 const get = base
   .route({
     method: 'GET',
-    path: '/bookings/{number}',
+    path: '/me/bookings/{number}',
     summary: 'One of their bookings by its number, with its payments',
     tags: ['Bookings'],
   })
@@ -140,7 +148,7 @@ const get = base
 const pay = base
   .route({
     method: 'POST',
-    path: '/bookings/{number}/payments',
+    path: '/me/bookings/{number}/payments',
     summary: 'Pay the deposit or the rest of one of their bookings online',
     tags: ['Payments'],
   })
@@ -156,16 +164,5 @@ const pay = base
     return payPart(context.member, id, input.part);
   });
 
-export const customerRouter = { me, bookings: { list, get, pay } };
-
-export const customerDoc = (version: string, server: string) =>
-  pluginOpenApi(customerRouter, {
-    plugin: PLUGIN,
-    audience: 'customer',
-    title: `${manifest.title} customer API`,
-    version,
-    description:
-      "A signed-in traveller's profile, and their bookings and payments on the website they signed in to (docs/public-api.md).",
-    server,
-    prefix: CUSTOMER_PREFIX,
-  });
+/** `/portal/v1/me`: the signed-in traveller's profile, and their bookings on this channel. */
+export const meRouter = { me, bookings: { list, get, pay } };

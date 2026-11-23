@@ -16,7 +16,7 @@ const SCOPE_NAMES: Record<(typeof API_SCOPES)[number], string> = {
   'bookings:confirm': 'Confirm bookings',
 };
 
-/** What the channel's portal server may do through the website API, with its customer key. */
+/** What the channel's apps and server may do through the portal API, with its customer keys. */
 export const PortalAccess = ({ channel }: { channel: Channel }) => {
   const { t } = useTranslation('tms');
 
@@ -35,7 +35,7 @@ export const PortalAccess = ({ channel }: { channel: Channel }) => {
       <p className="text-sm text-muted-foreground">
         {t(
           'portal-access-intro',
-          "The channel's site calls the website API from its server with a customer key: make one for this channel's portal in Settings › API keys › Customer keys, trade it at erxes for a portal token and send that in the X-Portal-Token header.",
+          "The channel's apps and server call the portal API with a customer key: make one for this channel's portal in Settings › API keys › Customer keys, publishable for a website or mobile app, secret for your server. Trade it at erxes for a portal token and send that in the X-Portal-Token header.",
         )}
       </p>
       <SaveForm save={save} error={update.error} pending={update.isPending} submit={t('Save')}>

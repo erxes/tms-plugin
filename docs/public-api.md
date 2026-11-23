@@ -1,19 +1,25 @@
-# Website API
+# Portal API
 
-For a tour operator's website, or a partner's system, that sells TMS tours. Money is in the
-currency's smallest unit.
+For a tour operator's website or mobile app, or a partner's system, that sells TMS tours. Money
+is in the currency's smallest unit.
 
-**Address:** `https://<plugin address>/public/v1`. The document is
-`/api/openapi/portal.json`, shown in core's Settings › Developer › API reference.
+**Address:** `https://<plugin address>/portal/v1`. The document is
+`/api/openapi/portal.json`, shown in core's Settings › Developer › API reference. Before
+2026-11-23 the address was `/public/v1`, which still answers while sites move.
 
-**Portal token:** each channel is a portal in erxes. Its server calls with a customer key:
+**Portal token:** each channel is a portal in erxes. Its apps and server call with a customer key:
 
 1. In erxes, open Settings › API keys › Customer keys and make a key for the channel's portal
-   (it has the channel's name). The key is shown once. Keep it on your server, never in
-   browser or app code.
+   (it has the channel's name), of one of two kinds:
+   - **Publishable** (`erxpk_…`) for a website or mobile app: it goes inside the app, where
+     anyone can read it. A browser may trade it and call only from the channel's web
+     addresses; a mobile app sends no `Origin`.
+   - **Secret** (`erxp_…`) for your own server: keep it there, never in browser or app code.
+     A browser holding a secret key's token gets 403 `ORIGIN_NOT_ALLOWED`.
 2. Trade it for a 15-minute token: `POST <erxes address>/core/v1/portal-auth/token` with
    `{ "key": "<customer key>" }`. Ask again before it lapses.
-3. Send the `accessToken` as `X-Portal-Token`.
+3. Send the `accessToken` as `X-Portal-Token`. Browsers may call from any page (no cookies):
+   the token decides.
 
 - A token sees only its own organisation, and only the tours and departures listed for its
   channel. Another channel's holds and bookings answer 404.
@@ -23,26 +29,30 @@ currency's smallest unit.
 - Revoke the key in erxes and its tokens stop within 15 minutes. Switch the channel off and
   they stop at once.
 
-**Limits:** per customer key, 600 requests a minute. Of those, 60 may be `POST /bookings/find`,
-and 120 may be other `POST` or `PATCH` calls, paying included. Look-ups don't count toward the
-120, so guessed look-ups never stop travellers paying. Past a limit, the answer is 429
-`RATE_LIMITED`.
+**Limits:** per visitor in each organisation, 600 requests a minute. Of those, 60 may be
+`POST /bookings/find`, and 120 may be other `POST` or `PATCH` calls, paying included. Look-ups
+don't count toward the 120, so guessed look-ups never stop travellers paying. A publishable
+key's caller is one visitor by address, at a quarter of each limit. A server with a secret key
+is one visitor unless it names the visitor it calls for in `X-Visitor-Ip` (their IP address).
+Past a limit, the answer is 429 `RATE_LIMITED`.
 
 **Errors** of a known route carry `code` and `message`. 400: bad input. 401: no portal token,
-a wrong or lapsed one, a portal no Tours channel runs, or a switched-off channel. 403: the
+a wrong or lapsed one, a portal no Tours channel runs, or a switched-off channel. 403
+`ORIGIN_NOT_ALLOWED`: a browser without a publishable key's token from its own address. 403: the
 channel's portal lacks a scope, or Tours is off or read-only for the organisation. 404: not on
 sale to this channel, or no such route. 409: the seats or the state changed. 503: erxes did not
 answer; try again shortly.
 
 **Signed-in travellers:** send the traveller's customer token from core as
 `Authorization: Bearer <token>` next to the portal token. A booking made with it is theirs and
-shows in the customer API below. Without a token, erxes finds or adds the traveller from the
+shows under `/me` below. Without a token, erxes finds or adds the traveller from the
 contact's email or phone. A portal token can't name a customer itself. A token that isn't
 valid, or was signed in to another portal, answers 401 `Sign in again`.
 
-**Core's agents** send only the traveller's customer token, with no portal token. The call then
-acts for the channel whose portal the traveller signed in to, under its scopes, and stops when
-that channel is switched off. Its limits count per traveller.
+**Core's agents** send only the customer token core minted for them, with no portal token. The
+call then acts for the channel whose portal the traveller signed in to, under its scopes, and
+stops when that channel is switched off. Its limits count per agent. A traveller's own token
+always needs `X-Portal-Token` with it.
 
 | Group      | Route                                                   | Scope                                   | Purpose                                            |
 | ---------- | ------------------------------------------------------- | --------------------------------------- | -------------------------------------------------- |
@@ -95,7 +105,7 @@ Answers never show the office's notes, who in the office made a record, supplier
    cancels it and answers with the refund its rules give.
 
 A booking's `price` shows the channel's own commission. Show travellers `total`, not it. The
-`/bookings/find` answer and the customer API leave the commission and the channel out.
+`/bookings/find` answer and the `/me` routes leave the commission and the channel out.
 
 # Traveller sign-in
 
@@ -104,7 +114,7 @@ traveller accounts: the same person on two channels has two accounts.
 
 1. Open Tours › Channels, pick the channel and add its **web addresses**, such as
    `https://tours.example.mn` (or `http://localhost:3000` while developing). Browsers can sign
-   in and call the customer API only from these.
+   in only from these, and a publishable key's tokens only come from them.
 2. Copy the channel's **portal id** from the same page.
 3. Create an account: `GET <erxes address>/core/v1/customer-auth/fields?portal=<portal id>`
    lists the extra fields travellers may fill in. `POST /core/v1/customer-auth/sign-up` with
@@ -118,29 +128,29 @@ traveller accounts: the same person on two channels has two accounts.
    (15 minutes), `refreshToken` and `customer`; `POST /core/v1/customer-auth/refresh` with the
    `refreshToken` gives a new pair. Phone codes need an SMS provider in erxes.
 
-Send the `accessToken` as `Authorization: Bearer <token>` to the customer API below, or to the
-website API next to the portal token.
+Send the `accessToken` as `Authorization: Bearer <token>` next to the portal token.
 
-# Customer API
+# The traveller's own: `/me`
 
-For a traveller signed in on a channel's website or app. The address is
-`https://<plugin address>/customer`; the document is `/api/openapi/customer.json`, also in core's
-API reference.
+For a traveller signed in on a channel's website or app, in the portal API at
+`https://<plugin address>/portal/v1/me`.
 
-**Token:** the `accessToken` from sign-in, as `Authorization: Bearer <token>`. No portal token is
-needed. Browsers may call it only from the channel's web addresses; another address answers 403. Apps and servers send no `Origin` and need none. A token for a portal no Tours channel runs
-answers 401, and a switched-off channel 403.
+**Tokens:** the `accessToken` from sign-in, as `Authorization: Bearer <token>`, with the
+channel's `X-Portal-Token`; without the traveller's token `/me` answers 401. Before 2026-11-23
+these routes were `/customer/me`, `/customer/bookings` … with the traveller's token alone; that
+address still answers while apps move (a browser there only from the channel's web addresses,
+a switched-off channel 403).
 
 A traveller sees only the bookings they made on the channel they signed in to. Another booking
 answers 404. Answers hide the same office-only fields as the website API, and passengers'
 documents and birth dates.
 
-| Route                              | Purpose                                                            |
-| ---------------------------------- | ------------------------------------------------------------------ |
-| `GET /me`                          | Their name and contact, and the travel details TMS keeps           |
-| `GET /bookings`                    | Their bookings, newest first, up to 200                            |
-| `GET /bookings/{number}`           | One booking by its number (any case), with passengers and payments |
-| `POST /bookings/{number}/payments` | Pay the `deposit` or the `balance`, as on the website API          |
+| Route                                 | Purpose                                                            |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| `GET /me`                             | Their name and contact, and the travel details TMS keeps           |
+| `GET /me/bookings`                    | Their bookings, newest first, up to 200                            |
+| `GET /me/bookings/{number}`           | One booking by its number (any case), with passengers and payments |
+| `POST /me/bookings/{number}/payments` | Pay the `deposit` or the `balance`, as above                       |
 
-**Limits:** per traveller, 600 requests a minute, 120 of them `POST`. Errors are as on the
-website API; 401 means sign in again.
+**Limits** and errors are as on the rest of the portal API; 401 means sign in again. At the old
+`/customer` address the limits count per traveller.

@@ -8,7 +8,7 @@ import { config, PLUGIN } from '#/config.ts';
  * Stands in for core's signing key: core's JWKS address answers with a test key, and every
  * other fetch goes through. Returns signers of the tokens core issues: a member's session
  * token for this plugin, a customer's access token for one portal, and a portal's token for one
- * of its customer keys.
+ * of its customer keys (secret or publishable).
  */
 export const fakeCoreTokens = async () => {
   const { privateKey, publicKey } = await generateKeyPair('ES256');
@@ -40,8 +40,15 @@ export const fakeCoreTokens = async () => {
       .setExpirationTime('5m')
       .sign(privateKey);
 
-  const customer = (orgId: string, customerId: string, portalId: string, expiresIn = '15m') =>
-    new SignJWT({ org: orgId, pid: portalId })
+  /** With `agentId`, one core minted for its agent talking to the customer. */
+  const customer = (
+    orgId: string,
+    customerId: string,
+    portalId: string,
+    expiresIn = '15m',
+    agentId?: string,
+  ) =>
+    new SignJWT({ org: orgId, pid: portalId, ...(agentId && { sid: `agent:${agentId}` }) })
       .setProtectedHeader({ alg: 'ES256', kid: 'test', typ: 'customer+jwt' })
       .setIssuer('erxes-core')
       .setAudience('erxes-customer')
@@ -50,13 +57,18 @@ export const fakeCoreTokens = async () => {
       .setExpirationTime(expiresIn)
       .sign(privateKey);
 
+  /**
+   * A secret key's token (its server's) unless `kind` says publishable, traded by a browser at
+   * `origin` or by an app without one.
+   */
   const portal = (
     orgId: string,
     portalId: string,
     keyId: string = randomUUID(),
     expiresIn = '15m',
+    { kind = 'secret', origin }: { kind?: 'secret' | 'publishable'; origin?: string } = {},
   ) =>
-    new SignJWT({ org: orgId, kid: keyId })
+    new SignJWT({ org: orgId, kid: keyId, knd: kind, ...(origin && { ori: origin }) })
       .setProtectedHeader({ alg: 'ES256', kid: 'test', typ: 'portal+jwt' })
       .setIssuer('erxes-core')
       .setAudience('erxes-portal')

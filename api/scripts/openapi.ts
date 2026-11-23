@@ -12,7 +12,6 @@ process.env.PLUGIN_SECRET ??= 'contract-generation'.padEnd(32, 'x');
 
 const { router } = await import('../src/router.ts');
 const { portalDoc } = await import('../src/public/router.ts');
-const { customerDoc } = await import('../src/public/customer.ts');
 const { PLUGIN } = await import('../src/config.ts');
 const { pool } = await import('../src/db/client.ts');
 
@@ -24,7 +23,6 @@ try {
   const documents = {
     'openapi.json': await generator.generate(router, { info: { title: PLUGIN, version: 'v1' } }),
     'openapi.v1.json': await portalDoc('v1', '/'),
-    'openapi.customer.json': await customerDoc('v1', '/'),
   };
 
   await mkdir(target, { recursive: true });

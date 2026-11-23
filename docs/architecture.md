@@ -16,7 +16,7 @@ and the rules the code enforces.
 | Payment plugin                                | Core invoices (`payments:write`). TMS stores which invoice is for which booking (`tms_payments`); core's `core.payment.*` events keep the booking's paid and refunded totals current. Refunds go through core.                                                                                              |
 | Versioned events with an outbox               | `core_publish_event()` in the same transaction as the change: core's event stream is the outbox. Its envelope gives id, type, org, time, actor and entity; booking events name the customer, so they reach the customer's timeline, automations and webhooks.                                               |
 | Audit log                                     | `core_record_audit()` for cancellations, approvals, readiness and settings.                                                                                                                                                                                                                                 |
-| REST `/tms/v1/...`                            | oRPC procedures at `/api/rpc/<group>/<name>`, typed end to end, with `api/openapi.json` as the contract. Members call them with a core session token. A channel's portal server calls `/public/v1` with its portal token; `api/openapi.v1.json` is its contract.                                            |
+| REST `/tms/v1/...`                            | oRPC procedures at `/api/rpc/<group>/<name>`, typed end to end, with `api/openapi.json` as the contract. Members call them with a core session token. A channel's apps and server call `/portal/v1` with its portal token; `api/openapi.v1.json` is its contract.                                           |
 | Decimal money                                 | Integers in the currency's smallest unit, as core does. A tour sells in one currency; cost lines keep their own currency and the exchange rate used.                                                                                                                                                        |
 | Itinerary and ItineraryVersion                | One table, one row per version. A published version never changes; a departure keeps the version it runs.                                                                                                                                                                                                   |
 | Departure status `Scheduled`, `Full`          | `draft` serves as scheduled; full is computed (`soldOut`), never stored.                                                                                                                                                                                                                                    |
@@ -184,12 +184,15 @@ channel's bookings. Channels are never deleted, so their portals stay.
 
 ## Public API
 
-`/public/v1` is REST for a channel's portal server: tours, departures,
-availability, quotes, capacity holds and bookings. TMS issues no keys: the
-server makes a customer key for the channel's portal in core (Settings › API
-keys › Customer keys), trades it at core for a 15-minute portal token and sends
-it as `X-Portal-Token`; `verifyPortalToken` gives its organisation and portal,
-and the portal's channel answers. `docs/public-api.md` is the guide for
+`/portal/v1` is REST for a channel's web and mobile apps (publishable key) and
+its server (secret key): tours, departures, availability, quotes, capacity holds
+and bookings, and the signed-in traveller's own under `/me`. TMS issues no keys:
+the channel gets a customer key for its portal in core (Settings › API keys ›
+Customer keys), trades it at core for a 15-minute portal token and sends it as
+`X-Portal-Token`; `verifyPortalRequest` gives its organisation and portal, checks
+the traveller and the browser's address and names the visitor to limit, and the
+portal's channel answers. `/public/v1` and `/customer` are the old addresses,
+kept while sites move. `docs/public-api.md` is the guide for
 callers; the manifest's `api.docs` lists the document (audience `portal`), so
 core's API reference shows it.
 

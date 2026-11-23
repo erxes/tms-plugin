@@ -2,7 +2,7 @@
   "info": {
     "title": "Tours portal API",
     "version": "v1",
-    "description": "What a channel's portal server calls with its portal token (docs/public-api.md)."
+    "description": "What a channel's web and mobile apps (publishable key) and its server (secret key) call with the portal's token, from a customer key made in core; `/me` routes are the signed-in traveller's (docs/public-api.md)."
   },
   "servers": [
     {
@@ -15,7 +15,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "x-portal-token",
-        "description": "A 15-minute token from core's `POST /core/v1/portal-auth/token` for the portal's server key (Settings › Portals). Keep the key on the server."
+        "description": "A 15-minute token from core's `POST /core/v1/portal-auth/token` for one of the portal's customer keys (Settings › API keys › Customer keys): a secret key on the portal's server, or a publishable key in its web and mobile apps. A server may name the visitor it calls for in `X-Visitor-Ip`."
       },
       "customerToken": {
         "type": "http",
@@ -36,7 +36,7 @@
   ],
   "openapi": "3.1.1",
   "paths": {
-    "/public/v1/tours": {
+    "/portal/v1/tours": {
       "get": {
         "operationId": "tours.list",
         "summary": "The tours this channel sells",
@@ -213,7 +213,7 @@
         }
       }
     },
-    "/public/v1/tours/{id}": {
+    "/portal/v1/tours/{id}": {
       "get": {
         "operationId": "tours.get",
         "summary": "A tour with its day-by-day itinerary",
@@ -430,7 +430,7 @@
         }
       }
     },
-    "/public/v1/departures": {
+    "/portal/v1/departures": {
       "get": {
         "operationId": "departures.list",
         "summary": "Departures on sale for this channel, soonest first, with the seats it can still sell",
@@ -600,7 +600,7 @@
         }
       }
     },
-    "/public/v1/departures/{id}": {
+    "/portal/v1/departures/{id}": {
       "get": {
         "operationId": "departures.get",
         "summary": "One departure on sale for this channel",
@@ -706,7 +706,7 @@
         }
       }
     },
-    "/public/v1/availability": {
+    "/portal/v1/availability": {
       "get": {
         "operationId": "availability",
         "summary": "Whether a departure still has the seats asked for",
@@ -778,7 +778,7 @@
         }
       }
     },
-    "/public/v1/quotes": {
+    "/portal/v1/quotes": {
       "post": {
         "operationId": "quotes.create",
         "summary": "What a group would pay on a departure now; nothing is kept",
@@ -924,7 +924,7 @@
         }
       }
     },
-    "/public/v1/capacity-holds": {
+    "/portal/v1/capacity-holds": {
       "post": {
         "operationId": "holds.create",
         "summary": "Keep seats on a departure for a while",
@@ -1041,7 +1041,7 @@
         }
       }
     },
-    "/public/v1/capacity-holds/{id}": {
+    "/portal/v1/capacity-holds/{id}": {
       "get": {
         "operationId": "holds.get",
         "summary": "A hold, and whether it still keeps its seats",
@@ -1134,7 +1134,7 @@
         }
       }
     },
-    "/public/v1/capacity-holds/{id}/release": {
+    "/portal/v1/capacity-holds/{id}/release": {
       "post": {
         "operationId": "holds.release",
         "summary": "Give the held seats back; releasing twice is harmless",
@@ -1227,7 +1227,7 @@
         }
       }
     },
-    "/public/v1/capacity-holds/{id}/confirm": {
+    "/portal/v1/capacity-holds/{id}/confirm": {
       "post": {
         "operationId": "holds.confirm",
         "summary": "Turn held seats into a confirmed booking for the passengers given",
@@ -1693,7 +1693,7 @@
         }
       }
     },
-    "/public/v1/bookings": {
+    "/portal/v1/bookings": {
       "post": {
         "operationId": "bookings.create",
         "summary": "Book a departure for a group; the same idempotencyKey returns the first booking",
@@ -2162,7 +2162,7 @@
         }
       }
     },
-    "/public/v1/bookings/{id}": {
+    "/portal/v1/bookings/{id}": {
       "get": {
         "operationId": "bookings.get",
         "summary": "A booking with its passengers and payments",
@@ -3074,7 +3074,7 @@
         }
       }
     },
-    "/public/v1/bookings/{id}/confirm": {
+    "/portal/v1/bookings/{id}/confirm": {
       "post": {
         "operationId": "bookings.confirm",
         "summary": "Confirm a booking: its held seats become its own; confirming twice is harmless",
@@ -3379,7 +3379,7 @@
         }
       }
     },
-    "/public/v1/bookings/{id}/cancel": {
+    "/portal/v1/bookings/{id}/cancel": {
       "post": {
         "operationId": "bookings.cancel",
         "summary": "Cancel a booking and give its seats back; answers with the refund its policy gives",
@@ -3710,7 +3710,7 @@
         }
       }
     },
-    "/public/v1/bookings/find": {
+    "/portal/v1/bookings/find": {
       "post": {
         "operationId": "bookings.find",
         "summary": "A booking by its number and its contact's email, for a traveller to look up",
@@ -4140,7 +4140,7 @@
         }
       }
     },
-    "/public/v1/bookings/{id}/payments": {
+    "/portal/v1/bookings/{id}/payments": {
       "post": {
         "operationId": "bookings.pay",
         "summary": "Pay what is left, or the deposit, online; open invoices never add up to more than is due",
@@ -4291,6 +4291,1011 @@
             }
           }
         }
+      }
+    },
+    "/portal/v1/me": {
+      "get": {
+        "operationId": "me.me",
+        "summary": "The signed-in traveller: name, contact and the travel details TMS keeps",
+        "tags": [
+          "Profile"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "customerId": {
+                      "type": "string"
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "birthDate": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "nationality": {
+                      "type": "string"
+                    },
+                    "documentType": {
+                      "type": "string"
+                    },
+                    "documentNumber": {
+                      "type": "string"
+                    },
+                    "documentExpiry": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "emergencyContact": {
+                      "type": "string"
+                    },
+                    "dietaryRequirements": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "customerId",
+                    "firstName",
+                    "lastName",
+                    "phone",
+                    "email",
+                    "birthDate",
+                    "nationality",
+                    "documentType",
+                    "documentNumber",
+                    "documentExpiry",
+                    "emergencyContact",
+                    "dietaryRequirements"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "portalToken": [],
+            "customerToken": []
+          }
+        ]
+      }
+    },
+    "/portal/v1/me/bookings": {
+      "get": {
+        "operationId": "me.bookings.list",
+        "summary": "The bookings the traveller made on this website, newest first (up to 200)",
+        "tags": [
+          "Bookings"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "number": {
+                        "type": "string"
+                      },
+                      "tourId": {
+                        "type": "string"
+                      },
+                      "departureId": {
+                        "type": "string"
+                      },
+                      "customerId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "customerDeletedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "channel": {
+                        "enum": [
+                          "direct",
+                          "agent",
+                          "website",
+                          "api"
+                        ],
+                        "type": "string"
+                      },
+                      "status": {
+                        "enum": [
+                          "pending",
+                          "on_hold",
+                          "confirmed",
+                          "in_progress",
+                          "completed",
+                          "cancelled",
+                          "no_show"
+                        ],
+                        "type": "string"
+                      },
+                      "holdId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "currency": {
+                        "type": "string"
+                      },
+                      "price": {
+                        "type": "object",
+                        "properties": {
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "passengerType": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "unitPrice": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "amount": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "ruleId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "passengerType",
+                                "quantity",
+                                "unitPrice",
+                                "amount",
+                                "ruleId"
+                              ]
+                            }
+                          },
+                          "subtotal": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "discount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "total": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "quotedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "lines",
+                          "subtotal",
+                          "discount",
+                          "total",
+                          "quotedAt"
+                        ]
+                      },
+                      "totalAmount": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "depositAmount": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "paidAmount": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "refundedAmount": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "cancellationPolicy": {},
+                      "externalReference": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "confirmedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "cancelledAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "cancelReason": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refundPercent": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "customerName": {
+                        "type": "string"
+                      },
+                      "customerPhone": {
+                        "type": "string"
+                      },
+                      "customerEmail": {
+                        "type": "string"
+                      },
+                      "tourName": {
+                        "type": "string"
+                      },
+                      "departureCode": {
+                        "type": "string"
+                      },
+                      "startDate": {
+                        "type": "string"
+                      },
+                      "toPay": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "refundDue": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "createdAt",
+                      "updatedAt",
+                      "number",
+                      "tourId",
+                      "departureId",
+                      "customerId",
+                      "customerDeletedAt",
+                      "channel",
+                      "status",
+                      "holdId",
+                      "currency",
+                      "price",
+                      "totalAmount",
+                      "depositAmount",
+                      "paidAmount",
+                      "refundedAmount",
+                      "externalReference",
+                      "confirmedAt",
+                      "cancelledAt",
+                      "cancelReason",
+                      "refundPercent",
+                      "customerName",
+                      "customerPhone",
+                      "customerEmail",
+                      "tourName",
+                      "departureCode",
+                      "startDate",
+                      "toPay",
+                      "refundDue"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "portalToken": [],
+            "customerToken": []
+          }
+        ]
+      }
+    },
+    "/portal/v1/me/bookings/{number}": {
+      "get": {
+        "operationId": "me.bookings.get",
+        "summary": "One of their bookings by its number, with its payments",
+        "tags": [
+          "Bookings"
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "tourId": {
+                      "type": "string"
+                    },
+                    "departureId": {
+                      "type": "string"
+                    },
+                    "customerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "customerDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "channel": {
+                      "enum": [
+                        "direct",
+                        "agent",
+                        "website",
+                        "api"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "pending",
+                        "on_hold",
+                        "confirmed",
+                        "in_progress",
+                        "completed",
+                        "cancelled",
+                        "no_show"
+                      ],
+                      "type": "string"
+                    },
+                    "holdId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "price": {
+                      "type": "object",
+                      "properties": {
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "passengerType": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "unitPrice": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "amount": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "ruleId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "passengerType",
+                              "quantity",
+                              "unitPrice",
+                              "amount",
+                              "ruleId"
+                            ]
+                          }
+                        },
+                        "subtotal": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "discount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "quotedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "lines",
+                        "subtotal",
+                        "discount",
+                        "total",
+                        "quotedAt"
+                      ]
+                    },
+                    "totalAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "depositAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paidAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundedAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "cancellationPolicy": {},
+                    "externalReference": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "confirmedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cancelledAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cancelReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "customerName": {
+                      "type": "string"
+                    },
+                    "customerPhone": {
+                      "type": "string"
+                    },
+                    "customerEmail": {
+                      "type": "string"
+                    },
+                    "tourName": {
+                      "type": "string"
+                    },
+                    "departureCode": {
+                      "type": "string"
+                    },
+                    "startDate": {
+                      "type": "string"
+                    },
+                    "toPay": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundDue": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "passengers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "passengerType": {
+                            "enum": [
+                              "adult",
+                              "child",
+                              "infant"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "firstName",
+                          "lastName",
+                          "passengerType"
+                        ]
+                      }
+                    },
+                    "payments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "paidAmount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "refundedAmount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "status": {
+                            "enum": [
+                              "pending",
+                              "paid",
+                              "refunded",
+                              "cancelled",
+                              "expired",
+                              "failed"
+                            ],
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "amount",
+                          "paidAmount",
+                          "refundedAmount",
+                          "status",
+                          "createdAt"
+                        ]
+                      }
+                    },
+                    "holdExpiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "number",
+                    "tourId",
+                    "departureId",
+                    "customerId",
+                    "customerDeletedAt",
+                    "channel",
+                    "status",
+                    "holdId",
+                    "currency",
+                    "price",
+                    "totalAmount",
+                    "depositAmount",
+                    "paidAmount",
+                    "refundedAmount",
+                    "externalReference",
+                    "confirmedAt",
+                    "cancelledAt",
+                    "cancelReason",
+                    "refundPercent",
+                    "customerName",
+                    "customerPhone",
+                    "customerEmail",
+                    "tourName",
+                    "departureCode",
+                    "startDate",
+                    "toPay",
+                    "refundDue",
+                    "passengers",
+                    "payments",
+                    "holdExpiresAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "portalToken": [],
+            "customerToken": []
+          }
+        ]
+      }
+    },
+    "/portal/v1/me/bookings/{number}/payments": {
+      "post": {
+        "operationId": "me.bookings.pay",
+        "summary": "Pay the deposit or the rest of one of their bookings online",
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "part": {
+                    "enum": [
+                      "balance",
+                      "deposit"
+                    ],
+                    "type": "string",
+                    "default": "balance"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paidAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundedAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "status": {
+                      "enum": [
+                        "pending",
+                        "paid",
+                        "refunded",
+                        "cancelled",
+                        "expired",
+                        "failed"
+                      ],
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "qrImage": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "shortUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "logo": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "link": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "logo",
+                          "link"
+                        ]
+                      }
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "amount",
+                    "paidAmount",
+                    "refundedAmount",
+                    "status",
+                    "createdAt",
+                    "qrImage",
+                    "shortUrl",
+                    "links",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "portalToken": [],
+            "customerToken": []
+          }
+        ]
       }
     }
   }

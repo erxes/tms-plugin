@@ -22,7 +22,15 @@ const refused = async (procedure: AnyProcedure, scopes: ApiScope[], plan: Plan) 
     scopes,
   };
 
-  return call(procedure, {}, { context: { caller, plan, customer: null } }).then(
+  // A signed-in traveller too, so `/me` routes run past their sign-in check.
+  const customer = {
+    orgId: caller.orgId,
+    customerId: 'traveller',
+    portalId: 'portal',
+    agentId: null,
+  };
+
+  return call(procedure, {}, { context: { caller, plan, customer } }).then(
     () => false,
     (error: unknown) =>
       typeof error === 'object' && error !== null && 'code' in error && error.code === 'FORBIDDEN',
@@ -50,9 +58,14 @@ const EXPECTED: Record<string, { needs: ApiScope[]; changes: boolean }> = {
   'bookings.cancel': { needs: ['bookings:write'], changes: true },
   'bookings.find': { needs: ['bookings:read'], changes: false },
   'bookings.pay': { needs: ['bookings:write'], changes: true },
+  // The signed-in traveller's own: their token decides, not the channel's scopes.
+  'me.me': { needs: [], changes: false },
+  'me.bookings.list': { needs: [], changes: false },
+  'me.bookings.get': { needs: [], changes: false },
+  'me.bookings.pay': { needs: [], changes: false },
 };
 
-describe('every website route', () => {
+describe('every portal route', () => {
   it('is in the table', () => {
     expect(routes.map(([path]) => path).toSorted()).toEqual(Object.keys(EXPECTED).toSorted());
   });

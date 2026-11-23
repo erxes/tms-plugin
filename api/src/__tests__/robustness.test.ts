@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Plan } from '#/public/caller.ts';
-import { customerRouter } from '#/public/customer.ts';
 import { publicRouter } from '#/public/router.ts';
 import { router } from '#/router.ts';
 import { newOrg } from '#/test/helpers.ts';
@@ -46,12 +45,17 @@ const APIS = {
       customer: null,
     }),
   },
-  customer: {
-    router: customerRouter,
-    context: () => ({
-      customer: { orgId: newOrg(), customerId: 'walker', clientId: 'walker' },
-      plan: PLAN,
-    }),
+  me: {
+    router: publicRouter.me,
+    context: () => {
+      const orgId = newOrg();
+
+      return {
+        caller: { orgId, channelId: 'walker', portalId: 'walker', scopes: [] },
+        customer: { orgId, customerId: 'walker', portalId: 'walker', agentId: null },
+        plan: PLAN,
+      };
+    },
   },
 };
 

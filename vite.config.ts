@@ -34,7 +34,6 @@ export default defineConfig({
       'api/drizzle/**',
       'api/openapi.json',
       'api/openapi.v1.json',
-      'api/openapi.customer.json',
       'pnpm-lock.yaml',
       'e2e/test-results/**',
     ],

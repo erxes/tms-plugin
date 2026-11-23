@@ -94,14 +94,14 @@ export const usePortalApi = () => {
     if (!address || typeof address === 'string') throw new Error('not listening on a port');
 
     at.origin = `http://127.0.0.1:${address.port}`;
-    at.base = `${at.origin}/public/v1`;
+    at.base = `${at.origin}/portal/v1`;
   });
 
   afterAll(() => {
     server.close();
   });
 
-  /** The website API, as the portal's server with its portal token (`key`). */
+  /** The portal API, as the portal's server with its portal token (`key`). */
   const call = async (key: string, method: string, path: string, body?: unknown, token?: string) =>
     send(
       `${at.base}${path}`,
@@ -112,9 +112,19 @@ export const usePortalApi = () => {
       body,
     );
 
-  /** The customer API, as the traveller with this token. */
-  const asTraveller = async (token: string, method: string, path: string, body?: unknown) =>
-    send(`${at.origin}/customer${path}`, method, { authorization: `Bearer ${token}` }, body);
+  /** The portal API as the signed-in traveller: their token with their portal's (`key`). */
+  const asTraveller = async (
+    { key, token }: { key: string; token: string },
+    method: string,
+    path: string,
+    body?: unknown,
+  ) =>
+    send(
+      `${at.base}${path}`,
+      method,
+      { 'x-portal-token': key, authorization: `Bearer ${token}` },
+      body,
+    );
 
   const book = async (key: string, departureId: string, seats = 2, token?: string) =>
     call(
