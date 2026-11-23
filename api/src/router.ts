@@ -14,7 +14,6 @@ import type { DEPARTURE_FILTER, DEPARTURE_SORTABLE } from '#/modules/departures/
 import { departureProcedures } from '#/modules/departures/departures.ts';
 import type { CHANNEL_FILTER, CHANNEL_SORTABLE } from '#/modules/distribution/channels.ts';
 import { channelProcedures } from '#/modules/distribution/channels.ts';
-import { apiKeyProcedures } from '#/modules/distribution/keys.ts';
 import { listingProcedures } from '#/modules/distribution/listings.ts';
 import { departureLifecycle } from '#/modules/departures/lifecycle.ts';
 import { operationProcedures } from '#/modules/operations/readiness.ts';
@@ -59,7 +58,6 @@ export const router = {
   reports: reportProcedures,
   channels: channelProcedures,
   listings: listingProcedures,
-  apiKeys: apiKeyProcedures,
   settings: settingsProcedures,
   properties: propertyProcedures,
 };

@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { holds } from '#/db/schema/bookings.ts';
 import { LIMITS } from '#/public/http.ts';
-import { channelWithKey, shop, text, useWebsiteApi } from './website.ts';
+import { channelOnPortal, shop, text, usePortalApi } from './portal.ts';
 
-const { call, book } = useWebsiteApi();
+const { call, book } = usePortalApi();
 
 const OFFICE_ONLY = ['"notes"', '"createdBy"', '"agentName"', '"itineraryId"', '"invoiceId"'];
 
@@ -59,8 +59,8 @@ describe('website bookings', () => {
   });
 
   it('finds a booking only by its number and email, for its own channel, without office notes', async () => {
-    const { client, tour, departure, key } = await shop(10);
-    const rival = await channelWithKey(client, 'Rival');
+    const { org, client, tour, departure, key } = await shop(10);
+    const rival = await channelOnPortal(org, client, 'Rival');
 
     await client.listings.save({ channelId: rival.channel.id, tourId: tour.id });
 

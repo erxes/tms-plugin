@@ -12,8 +12,10 @@ Node 26 runs the TypeScript directly; imports carry `.ts` and `#/` is `src/`.
   (the same procedures as REST, documented at `/api/openapi/member.json`) and hands
   procedures `context.member` (`PluginMember`: `orgId`, `userId`, `can()`,
   `canChange()`).
-- `src/public` is the REST API for sales channels at `/api/v1`. `caller.ts`
-  turns an API key into a member whose permissions are the key's scopes;
+- `src/public` is the REST API for sales channels at `/public/v1`. `http.ts`
+  checks the portal token (`verifyPortalToken`) or a traveller's customer token,
+  and `caller.ts` turns the portal's channel into a member whose permissions are
+  the channel's `portalScopes`;
   build its procedures on `fetches(scope)` or `changes(scope)` in `orpc.ts`
   there, and call the same services the member procedures call.
 - `src/orpc.ts`: build every procedure on `reads(action)` or `writes(action)`.

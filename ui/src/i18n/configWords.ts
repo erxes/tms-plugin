@@ -8,7 +8,6 @@ export const addConfigWords = () =>
     PLUGIN,
     {
       Tms: 'Аялал жуулчлал',
-      'API keys': 'API түлхүүр',
       Assignments: 'Томилгоо',
       Booking: 'Захиалга',
       Bookings: 'Захиалга',
@@ -23,6 +22,7 @@ export const addConfigWords = () =>
       Manifest: 'Аялагчдын жагсаалт',
       'Next departures': 'Дараагийн хуваарь',
       Passengers: 'Аялагчид',
+      'Portal access': 'Порталын эрх',
       Payments: 'Төлбөр',
       Prices: 'Үнэ',
       Readiness: 'Бэлэн байдал',

@@ -1,8 +1,8 @@
 {
   "info": {
-    "title": "Tours website API",
+    "title": "Tours portal API",
     "version": "v1",
-    "description": "What a channel's website calls with its API key (docs/public-api.md)."
+    "description": "What a channel's portal server calls with its portal token (docs/public-api.md)."
   },
   "servers": [
     {
@@ -11,11 +11,11 @@
   ],
   "components": {
     "securitySchemes": {
-      "websiteKey": {
+      "portalToken": {
         "type": "apiKey",
         "in": "header",
-        "name": "x-api-key",
-        "description": "The website's key, from the plugin's settings. Keep it on the server."
+        "name": "x-portal-token",
+        "description": "A 15-minute token from core's `POST /core/v1/portal-auth/token` for the portal's server key (Settings › Portals). Keep the key on the server."
       },
       "customerToken": {
         "type": "http",
@@ -27,10 +27,10 @@
   },
   "security": [
     {
-      "websiteKey": []
+      "portalToken": []
     },
     {
-      "websiteKey": [],
+      "portalToken": [],
       "customerToken": []
     }
   ],

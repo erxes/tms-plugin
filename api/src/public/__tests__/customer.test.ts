@@ -1,18 +1,14 @@
-import { beforeAll, describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vite-plus/test';
 import { addCustomer } from '#/test/fake-core.ts';
 import { coreInvoices } from '#/test/fake-payments.ts';
-import { fakeCoreTokens } from '#/test/session.ts';
-import { channelWithKey, shop, text, useWebsiteApi } from './website.ts';
+import { channelOnPortal, shop, text, tokens, usePortalApi } from './portal.ts';
 
-const { at, plans, call, asTraveller, book } = useWebsiteApi();
+const { at, plans, call, asTraveller, book } = usePortalApi();
 
-let tokenFor: Awaited<ReturnType<typeof fakeCoreTokens>>['customer'];
+const tokenFor = (orgId: string, customerId: string, portalId: string, expiresIn?: string) =>
+  tokens().customer(orgId, customerId, portalId, expiresIn);
 
-beforeAll(async () => {
-  tokenFor = (await fakeCoreTokens()).customer;
-});
-
-const traveller = async (orgId: string, firstName: string, websiteId: string) => {
+const traveller = async (orgId: string, firstName: string, portalId: string) => {
   const customer = addCustomer(orgId, {
     firstName,
     lastName: 'Dorj',
@@ -20,13 +16,13 @@ const traveller = async (orgId: string, firstName: string, websiteId: string) =>
     primaryPhone: '99112233',
   });
 
-  return { id: customer.id, token: await tokenFor(orgId, customer.id, websiteId) };
+  return { id: customer.id, token: await tokenFor(orgId, customer.id, portalId) };
 };
 
-/** A shop, a traveller who booked on its website while signed in, and that booking. */
+/** A shop, a traveller who booked on its portal while signed in, and that booking. */
 const bookedWhileSignedIn = async () => {
   const opened = await shop(10);
-  const me = await traveller(opened.org, 'Saraa', opened.websiteId);
+  const me = await traveller(opened.org, 'Saraa', opened.portalId);
   const made = await book(opened.key, opened.departure.id, 2, me.token);
 
   expect(made.status).toBe(200);
@@ -49,16 +45,16 @@ const fromPage = (origin: string, token: string) =>
     headers: { origin, authorization: `Bearer ${token}` },
   });
 
-/** The website API's tours, with only this customer token and no key. */
+/** The website API's tours, with only this customer token and no portal token. */
 const tours = (token?: string) =>
   fetch(`${at.base}/tours`, token ? { headers: { authorization: `Bearer ${token}` } } : {});
 
 describe('customer API', () => {
   it('refuses a request without a valid customer token', async () => {
-    const { org, websiteId } = await shop(10);
-    const { id } = await traveller(org, 'Nomin', websiteId);
+    const { org, portalId } = await shop(10);
+    const { id } = await traveller(org, 'Nomin', portalId);
 
-    const expired = await tokenFor(org, id, websiteId, '-1m');
+    const expired = await tokenFor(org, id, portalId, '-1m');
 
     for (const answer of [
       await fetch(`${at.origin}/customer/bookings`),
@@ -74,7 +70,7 @@ describe('customer API', () => {
   });
 
   it('lists the bookings a traveller made on the website while signed in', async () => {
-    const { me, number, departure, org, websiteId } = await bookedWhileSignedIn();
+    const { me, number, departure, org, portalId } = await bookedWhileSignedIn();
 
     const mine = await asTraveller(me.token, 'GET', '/bookings');
 
@@ -96,7 +92,7 @@ describe('customer API', () => {
       email: 'saraa@example.mn',
     });
     expect(
-      await asTraveller((await traveller(org, 'Tuul', websiteId)).token, 'GET', '/bookings'),
+      await asTraveller((await traveller(org, 'Tuul', portalId)).token, 'GET', '/bookings'),
     ).toEqual({
       status: 200,
       body: {},
@@ -104,10 +100,10 @@ describe('customer API', () => {
   });
 
   it("never shows a traveller another traveller's booking, in the same or another organisation", async () => {
-    const { org, me, number, websiteId } = await bookedWhileSignedIn();
-    const other = await traveller(org, 'Tuul', websiteId);
+    const { org, me, number, portalId } = await bookedWhileSignedIn();
+    const other = await traveller(org, 'Tuul', portalId);
     const elsewhere = await shop(10);
-    const sameIdElsewhere = await tokenFor(elsewhere.org, me.id, elsewhere.websiteId);
+    const sameIdElsewhere = await tokenFor(elsewhere.org, me.id, elsewhere.portalId);
 
     expect((await asTraveller(other.token, 'GET', `/bookings/${number}`)).status).toBe(404);
     expect(
@@ -145,10 +141,10 @@ describe('customer API', () => {
     }
   });
 
-  it('never lets a website key put a booking in a traveller account it has no token for', async () => {
-    const { key, departure, org, websiteId } = await shop(10);
-    const victim = await traveller(org, 'Tuul', websiteId);
-    const mine = await traveller(org, 'Saraa', websiteId);
+  it('never lets a portal token put a booking in a traveller account it has no token for', async () => {
+    const { key, departure, org, portalId } = await shop(10);
+    const victim = await traveller(org, 'Tuul', portalId);
+    const mine = await traveller(org, 'Saraa', portalId);
 
     const made = await call(key, 'POST', '/bookings', {
       departureId: departure.id,
@@ -219,11 +215,11 @@ describe('customer API', () => {
 
   it('shows a traveller only the bookings of the channel they signed in to', async () => {
     const { org, client, departure, me, number } = await bookedWhileSignedIn();
-    const other = await channelWithKey(client, 'Partner site');
+    const other = await channelOnPortal(org, client, 'Partner site');
 
     await client.listings.save({ channelId: other.channel.id, tourId: departure.tourId });
 
-    const there = await tokenFor(org, me.id, text(other.channel.websiteId));
+    const there = await tokenFor(org, me.id, other.portalId);
 
     expect(await asTraveller(there, 'GET', '/bookings')).toEqual({ status: 200, body: {} });
     expect((await asTraveller(there, 'GET', `/bookings/${number}`)).status).toBe(404);
@@ -232,9 +228,9 @@ describe('customer API', () => {
     expect(Object.values((await asTraveller(me.token, 'GET', '/bookings')).body)).toHaveLength(1);
   });
 
-  it("refuses a website that isn't a Tours channel, and a switched-off channel", async () => {
+  it("refuses a portal that isn't a Tours channel's, and a switched-off channel", async () => {
     const { org, client, channel, me } = await bookedWhileSignedIn();
-    const strangers = await tokenFor(org, me.id, 'another-plugins-website');
+    const strangers = await tokenFor(org, me.id, 'another-plugins-portal');
 
     expect((await asTraveller(strangers, 'GET', '/bookings')).status).toBe(401);
 
@@ -248,9 +244,9 @@ describe('website API with a customer token', () => {
   it("refuses a token from another organisation or channel, or one that isn't valid", async () => {
     const { org, client, key, departure } = await shop(10);
     const elsewhere = await shop(10);
-    const fromThere = await traveller(elsewhere.org, 'Tuul', elsewhere.websiteId);
-    const partner = await channelWithKey(client, 'Partner site');
-    const onPartner = await traveller(org, 'Bold', text(partner.channel.websiteId));
+    const fromThere = await traveller(elsewhere.org, 'Tuul', elsewhere.portalId);
+    const partner = await channelOnPortal(org, client, 'Partner site');
+    const onPartner = await traveller(org, 'Bold', partner.portalId);
 
     expect((await book(key, departure.id, 1, fromThere.token)).status).toBe(401);
     expect((await book(key, departure.id, 1, onPartner.token)).status).toBe(401);
@@ -258,10 +254,10 @@ describe('website API with a customer token', () => {
     expect((await call(key, 'GET', '/tours')).status).toBe(200);
   });
 
-  it("lets core's agent read with only a traveller's token while their channel's key works", async () => {
-    const { org, client, channel, tour, websiteId } = await shop(10);
-    const me = await traveller(org, 'Saraa', websiteId);
-    const nowhere = await traveller(org, 'Tuul', 'no-such-website');
+  it("lets core's agent read with only a traveller's token while their channel is on", async () => {
+    const { org, client, channel, tour, portalId } = await shop(10);
+    const me = await traveller(org, 'Saraa', portalId);
+    const nowhere = await traveller(org, 'Tuul', 'no-such-portal');
 
     const read = await tours(me.token);
 
@@ -276,10 +272,10 @@ describe('website API with a customer token', () => {
     expect((await tours(me.token)).status).toBe(401);
   });
 
-  it('books for the signed-in traveller even when the website names someone else', async () => {
-    const { org, key, departure, websiteId } = await shop(10);
-    const me = await traveller(org, 'Saraa', websiteId);
-    const someoneElse = await traveller(org, 'Tuul', websiteId);
+  it('books for the signed-in traveller even when the portal names someone else', async () => {
+    const { org, key, departure, portalId } = await shop(10);
+    const me = await traveller(org, 'Saraa', portalId);
+    const someoneElse = await traveller(org, 'Tuul', portalId);
 
     const made = await call(
       key,

@@ -30,6 +30,16 @@ export const PASSENGER_TYPES = ['adult', 'child', 'infant'] as const;
 
 export const BOOKING_CHANNELS = ['direct', 'agent', 'website', 'api'] as const;
 
+/** What a channel's portal may do through the website API (`portalScopes`). */
+export const API_SCOPES = [
+  'catalog:read',
+  'bookings:read',
+  'bookings:write',
+  'bookings:confirm',
+] as const;
+
+export type ApiScope = (typeof API_SCOPES)[number];
+
 export const PASSENGER_DETAILS = [
   'lastName',
   'contact',
@@ -222,14 +232,20 @@ export const channels = table(
     notes: text().notNull().default(''),
     /** The web addresses its site runs on: travellers sign in only there. */
     origins: text().array().notNull().default([]),
-    /** Its website in core (`websites.save`), the id sign-in calls name. */
-    websiteId: text(),
+    /** Its portal in core (`portals.save`), the id sign-in calls and portal tokens name. */
+    portalId: text(),
+    /** What the portal's server, with its customer key, may do through the website API. */
+    portalScopes: text()
+      .array()
+      .$type<ApiScope[]>()
+      .notNull()
+      .default(sql`'{catalog:read}'`),
     createdBy: text().notNull(),
   },
   (t) => [
     uniqueIndex('tms_channels_org_name_key').on(t.orgId, sql`lower(${t.name})`),
     unique('tms_channels_org_id_key').on(t.orgId, t.id),
-    uniqueIndex('tms_channels_org_website_key').on(t.orgId, t.websiteId),
+    uniqueIndex('tms_channels_org_portal_key').on(t.orgId, t.portalId),
   ],
 );
 

@@ -22,7 +22,7 @@ import { BOOKING_CHANNELS } from '~/lib/options.ts';
 import { CHANNEL } from '~/lib/records.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { ApiKeys } from './ApiKeys.tsx';
+import { PortalAccess } from './PortalAccess.tsx';
 import { Listings } from './Listings.tsx';
 
 const useChannel = (id: string) => useQuery(orpc.channels.get.queryOptions({ input: { id } }));
@@ -32,24 +32,24 @@ export const ChannelTitle = ({ contentId }: TRecordSlotProps) => (
 );
 
 /** The id website developers put in traveller sign-in calls. */
-const WebsiteId = ({ websiteId }: { websiteId: string | null }) => {
+const PortalId = ({ portalId }: { portalId: string | null }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <Field label="Website id" icon={IconId}>
-      {websiteId ? (
+    <Field label="Portal id" icon={IconId}>
+      {portalId ? (
         <>
-          <code className="break-all text-xs">{websiteId}</code>
-          <CopyButton value={websiteId} variant="ghost" />
+          <code className="break-all text-xs">{portalId}</code>
+          <CopyButton value={portalId} variant="ghost" />
         </>
       ) : (
         <span className="text-xs text-muted-foreground">
-          {t('website-id-pending', 'erxes has not saved this website yet. Open the channel again.')}
+          {t('portal-id-pending', 'erxes has not saved this portal yet. Open the channel again.')}
         </span>
       )}
       <span className="text-xs text-muted-foreground">
         {t(
-          'website-id-hint',
+          'portal-id-hint',
           'For website developers: travellers sign in with this id, only on the web addresses below.',
         )}
       </span>
@@ -76,7 +76,7 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
         <span className="text-xs text-muted-foreground">
           {t(
             'channel-off-hint',
-            'A channel that is off sells nothing and its API keys stop working.',
+            'A channel that is off sells nothing and its portal stops calling.',
           )}
         </span>
       </Field>
@@ -112,7 +112,7 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
           onSave={(notes) => save({ notes })}
         />
       </Editable>
-      <WebsiteId websiteId={channel.websiteId} />
+      <PortalId portalId={channel.portalId} />
       <Editable editable={can('tms.channel.manage')}>
         <EditList
           label="Web addresses"
@@ -173,7 +173,7 @@ const tab =
 
 export const ChannelListingsTab = tab(Listings);
 
-const KeysOrLocked = ({ channel }: { channel: Channel }) => {
+const AccessOrLocked = ({ channel }: { channel: Channel }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
 
@@ -181,7 +181,7 @@ const KeysOrLocked = ({ channel }: { channel: Channel }) => {
     return <p className="text-xs text-muted-foreground">{t('You need the channel permission.')}</p>;
   }
 
-  return <ApiKeys channel={channel} />;
+  return <PortalAccess channel={channel} />;
 };
 
-export const ChannelKeysTab = tab(KeysOrLocked);
+export const ChannelPortalTab = tab(AccessOrLocked);

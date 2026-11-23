@@ -1,6 +1,6 @@
 import { type AnyProcedure, call, isProcedure, resolveContractProcedures } from '@orpc/server';
 import { describe, expect, it } from 'vite-plus/test';
-import type { ApiScope } from '#/db/schema/distribution.ts';
+import type { ApiScope } from '#/db/schema/catalog.ts';
 import type { Caller, Plan } from '#/public/caller.ts';
 import { publicRouter } from '#/public/router.ts';
 import { newOrg } from '#/test/helpers.ts';
@@ -17,9 +17,8 @@ await resolveContractProcedures({ router: publicRouter, path: [] }, ({ contract,
 const refused = async (procedure: AnyProcedure, scopes: ApiScope[], plan: Plan) => {
   const caller: Caller = {
     orgId: newOrg(),
-    keyId: 'key',
     channelId: 'channel',
-    websiteId: null,
+    portalId: 'portal',
     scopes,
   };
 

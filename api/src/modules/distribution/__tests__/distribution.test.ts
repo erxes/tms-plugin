@@ -195,36 +195,21 @@ describe('sales channels', () => {
     ).resolves.toMatchObject({ totalAmount: 1_450_000 });
   });
 
-  it('shows an API key once and stops it when revoked', async () => {
+  it("sets what a channel's portal may do, with an audit entry", async () => {
     const org = newOrg();
     const client = clientAs(org);
     const channel = await agency(client);
 
-    const made = await client.apiKeys.create({
-      channelId: channel.id,
-      name: 'Website',
-      scopes: ['catalog:read', 'bookings:write'],
+    expect(channel.portalScopes).toEqual(['catalog:read']);
+
+    const changed = await client.channels.update({
+      id: channel.id,
+      portalScopes: ['catalog:read', 'bookings:write', 'bookings:write'],
     });
 
-    expect(made.key.startsWith('tmsk.')).toBe(true);
-    expect(made.key).toContain(made.prefix);
-
-    const [listed] = await client.apiKeys.list({ channelId: channel.id });
-
-    expect(listed).toMatchObject({ id: made.id, name: 'Website', revokedAt: null });
-    expect(JSON.stringify(listed)).not.toContain(made.key.split('.')[2] ?? made.key);
-
-    expect((await client.apiKeys.revoke({ id: made.id })).revokedAt).toBeInstanceOf(Date);
-    await expect(
-      client.apiKeys.create({
-        channelId: channel.id,
-        name: 'Late',
-        scopes: ['catalog:read'],
-        expiresAt: new Date(Date.now() - 1000),
-      }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
-    expect((await auditOf(org)).map((entry) => entry.action)).toEqual(
-      expect.arrayContaining(['tms.api_key.created', 'tms.api_key.revoked']),
+    expect(changed.portalScopes).toEqual(['catalog:read', 'bookings:write']);
+    expect((await auditOf(org)).map((entry) => entry.action)).toContain(
+      'tms.channel.portal_scopes_changed',
     );
   });
 
@@ -250,9 +235,9 @@ describe('sales channels', () => {
     await expect(viewer.channels.create({ name: 'Mine' })).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
-    await expect(viewer.apiKeys.list({ channelId: channel.id })).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    });
+    await expect(
+      viewer.channels.update({ id: channel.id, portalScopes: ['bookings:write'] }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(
       viewer.listings.save({ channelId: channel.id, tourId: tour.id }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });

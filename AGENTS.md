@@ -58,8 +58,10 @@ without line-by-line review.
   with `verifyPluginSession`. The same procedures are REST at `/api/member/v1`
   for scripts, which get the token from core with an API key;
   `/api/openapi/member.json` documents them (the manifest's `api.docs`) and core's
-  Settings › Developer › API reference shows it. Sales channels call `/api/v1`
-  with a TMS API key (`api/src/public`), which names its organisation and channel.
+  Settings › Developer › API reference shows it. Sales channels call `/public/v1`
+  (`api/src/public`) from their portal's server with `X-Portal-Token`, a core token
+  for the portal's customer key (Settings › API keys › Customer keys); the portal
+  names the organisation and channel. TMS issues no keys.
 - Skills in `.agents/skills/`: `endpoint` for a procedure, `schema-change` for a
   table or column, `verify` before calling a change done.
 - What core promises plugins, and what counts as a breaking change, is core's

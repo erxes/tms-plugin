@@ -2,7 +2,7 @@
 # Smoke test against a running stack (CI runs it on deploy/docker-compose.yml):
 # the plugin is up and serves its UI, core installed it in a new organisation,
 # a member's plugin session reaches the plugin's API, which answers from
-# Postgres, and the API refuses calls without a session or an API key.
+# Postgres, and the API refuses calls without a session or a portal token.
 #   deploy/smoke.sh http://localhost:8080 http://localhost:3399
 set -eu
 command -v jq >/dev/null || { echo 'needs jq' >&2; exit 1; }
@@ -54,8 +54,8 @@ step "the plugin's API refuses a call without a session"
 code="$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' "$PLUGIN/api/rpc/tours/list" -d '{"json":{}}')"
 [ "$code" = 401 ] || fail "no session returned $code"
 
-step "the website API refuses a call without a key"
+step "the website API refuses a call without a portal token"
 code="$(curl -s -o /dev/null -w '%{http_code}' "$PLUGIN/public/v1/tours")"
-[ "$code" = 401 ] || fail "no key returned $code"
+[ "$code" = 401 ] || fail "no portal token returned $code"
 
 printf '\nsmoke test passed\n'

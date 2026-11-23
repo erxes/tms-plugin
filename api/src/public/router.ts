@@ -13,13 +13,13 @@ export const publicRouter = {
   bookings: { ...bookingRoutes.bookings, ...paymentRoutes.bookings },
 };
 
-export const websiteDoc = (version: string, server: string) =>
+export const portalDoc = (version: string, server: string) =>
   pluginOpenApi(publicRouter, {
     plugin: PLUGIN,
-    audience: 'website',
-    title: `${manifest.title} website API`,
+    audience: 'portal',
+    title: `${manifest.title} portal API`,
     version,
-    description: "What a channel's website calls with its API key (docs/public-api.md).",
+    description: "What a channel's portal server calls with its portal token (docs/public-api.md).",
     server,
     prefix: PUBLIC_PREFIX,
   });

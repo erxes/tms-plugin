@@ -16617,7 +16617,7 @@
                               "type": "string"
                             }
                           },
-                          "websiteId": {
+                          "portalId": {
                             "anyOf": [
                               {
                                 "type": "string"
@@ -16626,6 +16626,18 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "portalScopes": {
+                            "type": "array",
+                            "items": {
+                              "enum": [
+                                "catalog:read",
+                                "bookings:read",
+                                "bookings:write",
+                                "bookings:confirm"
+                              ],
+                              "type": "string"
+                            }
                           },
                           "createdBy": {
                             "type": "string"
@@ -16641,7 +16653,8 @@
                           "active",
                           "notes",
                           "origins",
-                          "websiteId",
+                          "portalId",
+                          "portalScopes",
                           "createdBy"
                         ]
                       }
@@ -16741,7 +16754,7 @@
                         "type": "string"
                       }
                     },
-                    "websiteId": {
+                    "portalId": {
                       "anyOf": [
                         {
                           "type": "string"
@@ -16750,6 +16763,18 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "portalScopes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "catalog:read",
+                          "bookings:read",
+                          "bookings:write",
+                          "bookings:confirm"
+                        ],
+                        "type": "string"
+                      }
                     },
                     "createdBy": {
                       "type": "string"
@@ -16765,7 +16790,8 @@
                     "active",
                     "notes",
                     "origins",
-                    "websiteId",
+                    "portalId",
+                    "portalScopes",
                     "createdBy"
                   ]
                 }
@@ -16818,6 +16844,19 @@
                       "type": "string",
                       "maxLength": 200,
                       "pattern": "^(https:\\/\\/[a-z0-9-]+(\\.[a-z0-9-]+)+|http:\\/\\/(localhost|127\\.0\\.0\\.1))(:\\d{1,5})?$"
+                    }
+                  },
+                  "portalScopes": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "items": {
+                      "enum": [
+                        "catalog:read",
+                        "bookings:read",
+                        "bookings:write",
+                        "bookings:confirm"
+                      ],
+                      "type": "string"
                     }
                   }
                 },
@@ -16878,7 +16917,7 @@
                         "type": "string"
                       }
                     },
-                    "websiteId": {
+                    "portalId": {
                       "anyOf": [
                         {
                           "type": "string"
@@ -16887,6 +16926,18 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "portalScopes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "catalog:read",
+                          "bookings:read",
+                          "bookings:write",
+                          "bookings:confirm"
+                        ],
+                        "type": "string"
+                      }
                     },
                     "createdBy": {
                       "type": "string"
@@ -16902,7 +16953,8 @@
                     "active",
                     "notes",
                     "origins",
-                    "websiteId",
+                    "portalId",
+                    "portalScopes",
                     "createdBy"
                   ]
                 }
@@ -16955,6 +17007,19 @@
                       "type": "string",
                       "maxLength": 200,
                       "pattern": "^(https:\\/\\/[a-z0-9-]+(\\.[a-z0-9-]+)+|http:\\/\\/(localhost|127\\.0\\.0\\.1))(:\\d{1,5})?$"
+                    }
+                  },
+                  "portalScopes": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "items": {
+                      "enum": [
+                        "catalog:read",
+                        "bookings:read",
+                        "bookings:write",
+                        "bookings:confirm"
+                      ],
+                      "type": "string"
                     }
                   },
                   "id": {
@@ -17020,7 +17085,7 @@
                         "type": "string"
                       }
                     },
-                    "websiteId": {
+                    "portalId": {
                       "anyOf": [
                         {
                           "type": "string"
@@ -17029,6 +17094,18 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "portalScopes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "catalog:read",
+                          "bookings:read",
+                          "bookings:write",
+                          "bookings:confirm"
+                        ],
+                        "type": "string"
+                      }
                     },
                     "createdBy": {
                       "type": "string"
@@ -17044,7 +17121,8 @@
                     "active",
                     "notes",
                     "origins",
-                    "websiteId",
+                    "portalId",
+                    "portalScopes",
                     "createdBy"
                   ]
                 }
@@ -17445,422 +17523,6 @@
                   },
                   "required": [
                     "id"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/apiKeys/list": {
-      "post": {
-        "operationId": "apiKeys.list",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "channelId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  }
-                },
-                "required": [
-                  "channelId"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "createdAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "updatedAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      "channelId": {
-                        "type": "string"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "prefix": {
-                        "type": "string"
-                      },
-                      "scopes": {
-                        "type": "array",
-                        "items": {
-                          "enum": [
-                            "catalog:read",
-                            "bookings:read",
-                            "bookings:write",
-                            "bookings:confirm"
-                          ],
-                          "type": "string"
-                        }
-                      },
-                      "expiresAt": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "format": "date-time",
-                            "x-native-type": "date"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "revokedAt": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "format": "date-time",
-                            "x-native-type": "date"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "lastUsedAt": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "format": "date-time",
-                            "x-native-type": "date"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "createdBy": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "createdAt",
-                      "updatedAt",
-                      "channelId",
-                      "name",
-                      "prefix",
-                      "scopes",
-                      "expiresAt",
-                      "revokedAt",
-                      "lastUsedAt",
-                      "createdBy"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/apiKeys/create": {
-      "post": {
-        "operationId": "apiKeys.create",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "channelId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  },
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
-                  },
-                  "scopes": {
-                    "type": "array",
-                    "minItems": 1,
-                    "maxItems": 4,
-                    "items": {
-                      "enum": [
-                        "catalog:read",
-                        "bookings:read",
-                        "bookings:write",
-                        "bookings:confirm"
-                      ],
-                      "type": "string"
-                    }
-                  },
-                  "expiresAt": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "format": "date-time",
-                        "x-native-type": "date"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  }
-                },
-                "required": [
-                  "channelId",
-                  "name",
-                  "scopes"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "channelId": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "prefix": {
-                      "type": "string"
-                    },
-                    "scopes": {
-                      "type": "array",
-                      "items": {
-                        "enum": [
-                          "catalog:read",
-                          "bookings:read",
-                          "bookings:write",
-                          "bookings:confirm"
-                        ],
-                        "type": "string"
-                      }
-                    },
-                    "expiresAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "revokedAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "lastUsedAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdBy": {
-                      "type": "string"
-                    },
-                    "key": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "createdAt",
-                    "updatedAt",
-                    "channelId",
-                    "name",
-                    "prefix",
-                    "scopes",
-                    "expiresAt",
-                    "revokedAt",
-                    "lastUsedAt",
-                    "createdBy",
-                    "key"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/apiKeys/revoke": {
-      "post": {
-        "operationId": "apiKeys.revoke",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  }
-                },
-                "required": [
-                  "id"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "channelId": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "prefix": {
-                      "type": "string"
-                    },
-                    "scopes": {
-                      "type": "array",
-                      "items": {
-                        "enum": [
-                          "catalog:read",
-                          "bookings:read",
-                          "bookings:write",
-                          "bookings:confirm"
-                        ],
-                        "type": "string"
-                      }
-                    },
-                    "expiresAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "revokedAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "lastUsedAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "x-native-type": "date"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdBy": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "createdAt",
-                    "updatedAt",
-                    "channelId",
-                    "name",
-                    "prefix",
-                    "scopes",
-                    "expiresAt",
-                    "revokedAt",
-                    "lastUsedAt",
-                    "createdBy"
                   ]
                 }
               }

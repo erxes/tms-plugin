@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { coreInvoices, payInvoice } from '#/test/fake-payments.ts';
-import { channelWithKey, shop, text, useWebsiteApi } from './website.ts';
+import { channelOnPortal, shop, text, usePortalApi } from './portal.ts';
 
-const { call, book } = useWebsiteApi();
+const { call, book } = usePortalApi();
 
 const booked = async (deposit = 300_000) => {
   const { org, client, tour, departure, key } = await shop(10);
@@ -118,8 +118,8 @@ describe('website payments', () => {
   });
 
   it('refuses to take money for a cancelled booking or another channel’s', async () => {
-    const { client, tour, key, id, pay } = await booked();
-    const rival = await channelWithKey(client, 'Rival');
+    const { org, client, tour, key, id, pay } = await booked();
+    const rival = await channelOnPortal(org, client, 'Rival');
 
     await client.listings.save({ channelId: rival.channel.id, tourId: tour.id });
 

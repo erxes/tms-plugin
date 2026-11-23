@@ -164,9 +164,9 @@ const MN: Record<string, string> = {
   'Enter planned and actual costs': 'Төлөвлөсөн болон бодит зардал оруулах',
   'Approve actual costs': 'Бодит зардал батлах',
   'Change tour settings': 'Аяллын тохиргоо өөрчлөх',
-  'Manage sales channels and API keys': 'Борлуулалтын суваг, API түлхүүр удирдах',
-  'Channels, their commission and the keys their systems call the public API with':
-    'Сувгууд, тэдний шимтгэл, тэдний систем нийтийн API-г дууддаг түлхүүрүүд',
+  'Manage sales channels': 'Борлуулалтын суваг удирдах',
+  'Channels, their commission, web addresses and what their portals may do':
+    'Сувгууд, тэдний шимтгэл, вэб хаяг ба порталын эрх',
   'List tours on sales channels': 'Аяллыг борлуулалтын сувагт байршуулах',
   'Tours staff': 'Аяллын ажилтан',
   'Sells and runs tours: bookings, payments, tasks and check-in':

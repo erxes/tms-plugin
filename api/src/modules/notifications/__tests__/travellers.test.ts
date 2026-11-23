@@ -41,10 +41,10 @@ describe('traveller messages', () => {
         entityId: booking.id,
       }),
     ]);
-    expect(told(org, 'tms.booking.confirmed')[0]).not.toHaveProperty('websiteId');
+    expect(told(org, 'tms.booking.confirmed')[0]).not.toHaveProperty('portalId');
   });
 
-  it('tells a traveller on the website of the channel they booked on', async () => {
+  it('tells a traveller on the portal of the channel they booked on', async () => {
     const org = newOrg();
     const client = clientAs(org);
     const { tour, departure } = await openDeparture(client);
@@ -64,7 +64,7 @@ describe('traveller messages', () => {
     await runQueuedJobs(org);
 
     expect(told(org, 'tms.booking.confirmed')).toEqual([
-      expect.objectContaining({ customerIds: [customer.id], websiteId: channel.websiteId }),
+      expect.objectContaining({ customerIds: [customer.id], portalId: channel.portalId }),
     ]);
   });
 

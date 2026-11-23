@@ -1,7 +1,7 @@
 import type { CustomerSignIn } from '@erxes/plugin-sdk';
 import { ORPCError, os } from '@orpc/server';
 import { withOrg } from '#/db/client.ts';
-import type { ApiScope } from '#/db/schema/distribution.ts';
+import type { ApiScope } from '#/db/schema/catalog.ts';
 import { type Caller, memberOf, type Plan } from './caller.ts';
 
 /** `customer`: the traveller signed in on the website, when it sends their token. */
@@ -11,7 +11,9 @@ const allowed = (caller: Caller, plan: Plan, scopes: ApiScope[], change: boolean
   const missing = scopes.find((scope) => !caller.scopes.includes(scope));
 
   if (missing) {
-    throw new ORPCError('FORBIDDEN', { message: `This key needs the ${missing} scope` });
+    throw new ORPCError('FORBIDDEN', {
+      message: `This channel's portal needs the ${missing} scope`,
+    });
   }
 
   const member = memberOf(caller, plan);

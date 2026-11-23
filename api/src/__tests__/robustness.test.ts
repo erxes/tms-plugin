@@ -33,13 +33,13 @@ const PLAN: Plan = { tier: 'pro', access: 'full', saas: false, bundles: [] };
 /** Each API's procedures, with the context a caller of it brings, in an organisation of its own. */
 const APIS = {
   member: { router, context: () => ({ member: member() }) },
-  website: {
+  portal: {
     router: publicRouter,
     context: () => ({
       caller: {
         orgId: newOrg(),
-        keyId: 'walker',
         channelId: 'walker',
+        portalId: 'walker',
         scopes: ['catalog:read', 'bookings:read', 'bookings:write', 'bookings:confirm'] as const,
       },
       plan: PLAN,

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
 import { LIMITS } from '#/public/http.ts';
-import { shop, useWebsiteApi } from './website.ts';
+import { shop, tokens, usePortalApi } from './portal.ts';
 
-const { at, call } = useWebsiteApi();
+const { at, call } = usePortalApi();
 
-describe('website API', () => {
-  it('refuses a key sent anywhere but x-api-key', async () => {
+describe('website API on a portal', () => {
+  it('refuses a portal token sent anywhere but X-Portal-Token', async () => {
     const { key } = await shop();
 
     const bearer = await fetch(`${at.base}/tours`, { headers: { authorization: `Bearer ${key}` } });
@@ -15,14 +15,10 @@ describe('website API', () => {
     expect((await call(key, 'GET', '/tours')).status).toBe(200);
   });
 
-  it('slows one key down without slowing another', async () => {
-    const { client, channel, departure, key } = await shop(10);
+  it('slows one customer key down without slowing another', async () => {
+    const { org, portalId, departure, key } = await shop(10);
 
-    const other = await client.apiKeys.create({
-      channelId: channel.id,
-      name: 'Other',
-      scopes: ['catalog:read'],
-    });
+    const other = { key: await tokens().portal(org, portalId, 'other-key') };
 
     const quote = { departureId: departure.id, passengers: [{ passengerType: 'adult' }] };
 
@@ -45,12 +41,12 @@ describe('website API', () => {
   });
 
   it("is in core's API reference, and its answers show no office-only fields", async () => {
-    const response = await fetch(`${at.origin}/api/openapi/website.json`);
+    const response = await fetch(`${at.origin}/api/openapi/portal.json`);
     const doc: unknown = await response.json();
     const all = JSON.stringify(doc);
 
     expect(response.status).toBe(200);
-    expect(all).toContain('"name":"x-api-key"');
+    expect(all).toContain('"name":"x-portal-token"');
 
     const { paths } = z
       .object({

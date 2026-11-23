@@ -105,7 +105,7 @@ export const manifest = {
     url: `${config.publicUrl}/api`,
     docs: [
       { audience: 'member', path: '/openapi/member.json' },
-      { audience: 'website', path: '/openapi/website.json' },
+      { audience: 'portal', path: '/openapi/portal.json' },
       { audience: 'customer', path: '/openapi/customer.json' },
     ],
   },
@@ -118,7 +118,7 @@ export const manifest = {
     'products:read',
     'products:write',
     'users:read',
-    'websites:write',
+    'portals:write',
   ],
   subscriptions: [
     'core.payment.*',
@@ -173,8 +173,8 @@ export const manifest = {
     permission(PERMISSIONS.settingsManage, 'Change tour settings'),
     permission(
       PERMISSIONS.channelManage,
-      'Manage sales channels and API keys',
-      'Channels, their commission and the keys their systems call the public API with',
+      'Manage sales channels',
+      'Channels, their commission, web addresses and what their portals may do',
     ),
     permission(PERMISSIONS.channelPublish, 'List tours on sales channels'),
   ],

@@ -3,16 +3,20 @@ import { expect, expectAccessible, test, unique } from './fixtures.ts';
 import { openTab } from './records.ts';
 import { openDeparture } from './tours.ts';
 
-/** The website's server calling the Website API with its key. */
-const website = (request: APIRequestContext, pluginURL: string, key: string) => ({
+/** The website's server calling the website API with its portal token. */
+const website = (request: APIRequestContext, pluginURL: string, token: string) => ({
   get: async (path: string) =>
-    request.get(`${pluginURL}/public/v1${path}`, { headers: { 'x-api-key': key } }),
+    request.get(`${pluginURL}/public/v1${path}`, { headers: { 'x-portal-token': token } }),
   post: async (path: string, data: unknown) =>
-    request.post(`${pluginURL}/public/v1${path}`, { headers: { 'x-api-key': key }, data }),
+    request.post(`${pluginURL}/public/v1${path}`, {
+      headers: { 'x-portal-token': token },
+      data,
+    }),
 });
 
-test('a member opens a website channel with a key, the website books through it, and a revoked key stops it', async ({
+test('a member opens a website channel and sets what its portal may do, the website books with its customer key, and the channel switched off stops it', async ({
   page,
+  api,
   tms,
   pluginURL,
 }) => {
@@ -38,27 +42,24 @@ test('a member opens a website channel with a key, the website books through it,
   await page.getByRole('button', { name: 'Жагсаалтад нэмэх' }).click();
   await expect(page.getByRole('cell', { name: tour.name })).toBeVisible();
 
-  // Its key may hold and book; the member sees what it may do in Mongolian.
-  await openTab(page, 'API түлхүүр');
-  await page.getByRole('button', { name: 'Шинэ түлхүүр' }).click();
-  await page.getByRole('textbox', { name: 'Нэр' }).fill('Вэбсайтын захиалга');
+  // Its portal may hold and book; the member sets it in Mongolian.
+  await openTab(page, 'Порталын эрх');
   await page.getByRole('checkbox', { name: 'Барих, захиалах, цуцлах' }).check();
   await page.getByRole('checkbox', { name: 'Захиалга баталгаажуулах' }).check();
-  await page.getByRole('button', { name: 'Түлхүүр үүсгэх' }).click();
-
-  const key = (await page.locator('output code').textContent()) ?? '';
-
-  expect(key).toMatch(/^tmsk/);
-  await page.getByRole('button', { name: 'Хийгдсэн' }).click();
-  await expect(
-    page.getByRole('cell', {
-      name: 'Аялал ба суудал унших, Барих, захиалах, цуцлах, Захиалга баталгаажуулах',
-    }),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Хадгалах' }).click();
+  await expect
+    .poll(async () => (await tms.channels.list({ search: name })).items)
+    .toMatchObject([{ portalScopes: ['catalog:read', 'bookings:write', 'bookings:confirm'] }]);
   await expectAccessible(page);
 
+  // The website's server gets a customer key for the channel's portal and trades it at core.
+  const [channel] = (await tms.channels.list({ search: name })).items;
+  const portalId = (await tms.channels.get({ id: channel?.id ?? '' })).portalId ?? '';
+  const made = await api.portals.createKey({ id: portalId, name: 'Вэбсайтын сервер' });
+  const { accessToken } = await api.portalAuth.token({ key: made.secret });
+
   // The website finds the departure, holds two seats and books them.
-  const shop = website(page.request, pluginURL, key);
+  const shop = website(page.request, pluginURL, accessToken);
   const departures = await shop.get(`/departures?tourId=${tour.id}`);
 
   expect(departures.status()).toBe(200);
@@ -82,9 +83,7 @@ test('a member opens a website channel with a key, the website books through it,
     .poll(async () => (await tms.bookings.list({ departureId: departure.id })).items)
     .toMatchObject([{ channelName: name, customerName: 'Энхжин Сүх' }]);
 
-  // Revoked, the key stops at once.
-  await page.getByRole('button', { name: 'Цуцлах' }).click();
-  await page.getByRole('button', { name: 'Түлхүүр цуцлах' }).click();
-  await expect(page.getByText('Цуцалсан').first()).toBeVisible();
+  // Switched off, the channel's portal stops at once.
+  await tms.channels.update({ id: channel?.id ?? '', active: false });
   expect((await shop.get('/tours')).status()).toBe(401);
 });

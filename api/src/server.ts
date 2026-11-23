@@ -13,8 +13,8 @@ import { eventsRouter } from '#/events.ts';
 import { logger } from '#/logger.ts';
 import { corePlan, type PlanOf } from '#/public/caller.ts';
 import { CUSTOMER_PREFIX, customerDoc } from '#/public/customer.ts';
-import { customerApi, websiteApi } from '#/public/http.ts';
-import { PUBLIC_PREFIX, websiteDoc } from '#/public/router.ts';
+import { customerApi, portalApi } from '#/public/http.ts';
+import { PUBLIC_PREFIX, portalDoc } from '#/public/router.ts';
 import { router } from '#/router.ts';
 
 const failed = (error: unknown) => {
@@ -36,7 +36,7 @@ const docs = {
     server: `${config.publicUrl}/api`,
     prefix: '/member/v1',
   }),
-  website: websiteDoc(manifest.version, config.publicUrl),
+  portal: portalDoc(manifest.version, config.publicUrl),
   customer: customerDoc(manifest.version, config.publicUrl),
 };
 
@@ -99,7 +99,7 @@ export const createApp = ({
   app.use('/api/rpc', signedIn('/api/rpc', rpc));
   app.use('/api/member/v1', signedIn('/api/member/v1', memberRest));
 
-  app.use(PUBLIC_PREFIX, websiteApi(planOf));
+  app.use(PUBLIC_PREFIX, portalApi(planOf));
   app.use(CUSTOMER_PREFIX, customerApi(planOf));
 
   if (config.uiDir) app.use('/ui', express.static(config.uiDir));

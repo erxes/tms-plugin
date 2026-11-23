@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { coreWebsite, setWebsitesDown } from '#/test/fake-websites.ts';
+import { corePortal, setPortalsDown } from '#/test/fake-portals.ts';
 import { type Client, clientAs, newOrg } from '#/test/helpers.ts';
 
 const agency = async (client: Client) =>
   client.channels.create({ name: 'Nomad Agency', kind: 'agent', commissionPercent: 10 });
 
-describe('channels as websites travellers sign in to', () => {
-  it('saves each channel as a website in erxes, with its name and web addresses', async () => {
+describe('channels as portals travellers sign in to', () => {
+  it('saves each channel as a portal in erxes, with its name and web addresses', async () => {
     const org = newOrg();
     const client = clientAs(org);
     const channel = await agency(client);
 
-    expect(channel.websiteId).toBe(coreWebsite(org, channel.id)?.id);
-    expect(coreWebsite(org, channel.id)).toMatchObject({ name: 'Nomad Agency', origins: [] });
+    expect(channel.portalId).toBe(corePortal(org, channel.id)?.id);
+    expect(corePortal(org, channel.id)).toMatchObject({ name: 'Nomad Agency', origins: [] });
 
     const changed = await client.channels.update({
       id: channel.id,
@@ -21,11 +21,11 @@ describe('channels as websites travellers sign in to', () => {
     });
 
     expect(changed).toMatchObject({
-      websiteId: channel.websiteId,
+      portalId: channel.portalId,
       origins: ['https://nomad.example.mn', 'http://localhost:3000'],
     });
-    expect(coreWebsite(org, channel.id)).toMatchObject({
-      id: channel.websiteId,
+    expect(corePortal(org, channel.id)).toMatchObject({
+      id: channel.portalId,
       name: 'Nomad Tours',
       origins: ['https://nomad.example.mn', 'http://localhost:3000'],
     });
@@ -46,28 +46,28 @@ describe('channels as websites travellers sign in to', () => {
     }
   });
 
-  it('saves the website when the channel is next opened if erxes was down', async () => {
+  it('saves the portal when the channel is next opened if erxes was down', async () => {
     const org = newOrg();
     const client = clientAs(org);
 
-    setWebsitesDown(org, true);
+    setPortalsDown(org, true);
 
     const channel = await agency(client);
 
-    expect(channel.websiteId).toBeNull();
+    expect(channel.portalId).toBeNull();
     await expect(
       client.channels.update({ id: channel.id, origins: ['https://nomad.example.mn'] }),
     ).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
     await expect(client.channels.get({ id: channel.id })).resolves.toMatchObject({
-      websiteId: null,
+      portalId: null,
     });
 
-    setWebsitesDown(org, false);
+    setPortalsDown(org, false);
 
     const opened = await client.channels.get({ id: channel.id });
 
-    expect(opened.websiteId).toBe(coreWebsite(org, channel.id)?.id);
-    expect(coreWebsite(org, channel.id)?.origins).toEqual(['https://nomad.example.mn']);
-    expect((await client.channels.get({ id: channel.id })).websiteId).toBe(opened.websiteId);
+    expect(opened.portalId).toBe(corePortal(org, channel.id)?.id);
+    expect(corePortal(org, channel.id)?.origins).toEqual(['https://nomad.example.mn']);
+    expect((await client.channels.get({ id: channel.id })).portalId).toBe(opened.portalId);
   });
 });

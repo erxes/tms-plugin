@@ -1,8 +1,9 @@
 import { afterAll, beforeAll } from 'vite-plus/test';
-import type { ApiScope } from '#/db/schema/distribution.ts';
+import type { ApiScope } from '#/db/schema/catalog.ts';
 import type { Plan } from '#/public/caller.ts';
 import { createApp } from '#/server.ts';
 import { type Client, clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
+import { fakeCoreTokens } from '#/test/session.ts';
 
 const ALL_SCOPES: ApiScope[] = [
   'catalog:read',
@@ -18,11 +19,37 @@ export interface Answer {
 
 export const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
-export const channelWithKey = async (client: Client, name: string, scopes = ALL_SCOPES) => {
-  const channel = await client.channels.create({ name, kind: 'website', commissionPercent: 5 });
-  const { key, id } = await client.apiKeys.create({ channelId: channel.id, name, scopes });
+type Signers = Awaited<ReturnType<typeof fakeCoreTokens>>;
 
-  return { channel, key, keyId: id };
+let signers: Signers | undefined;
+
+/** Core's token signers; `usePortalApi` sets them up once per file. */
+export const tokens = () => {
+  if (!signers) throw new Error('call usePortalApi() in this file first');
+
+  return signers;
+};
+
+/**
+ * A website channel on its core portal, letting the portal do `scopes`, and the token the
+ * portal's server gets from core for one of its customer keys.
+ */
+export const channelOnPortal = async (
+  org: string,
+  client: Client,
+  name: string,
+  portalScopes = ALL_SCOPES,
+) => {
+  const channel = await client.channels.create({
+    name,
+    kind: 'website',
+    commissionPercent: 5,
+    portalScopes,
+  });
+
+  const portalId = text(channel.portalId);
+
+  return { channel, portalId, key: await tokens().portal(org, portalId) };
 };
 
 const send = async (
@@ -45,12 +72,14 @@ const send = async (
   };
 };
 
-export const useWebsiteApi = () => {
+export const usePortalApi = () => {
   const plans = new Map<string, Plan>();
   const at = { origin: '', base: '' };
   let server: ReturnType<ReturnType<typeof createApp>['listen']>;
 
   beforeAll(async () => {
+    signers = await fakeCoreTokens();
+
     const app = createApp({
       planOf: async (orgId) =>
         plans.get(orgId) ?? { tier: 'pro', access: 'full', saas: false, bundles: [] },
@@ -72,11 +101,14 @@ export const useWebsiteApi = () => {
     server.close();
   });
 
+  /** The website API, as the portal's server with its portal token (`key`). */
   const call = async (key: string, method: string, path: string, body?: unknown, token?: string) =>
     send(
       `${at.base}${path}`,
       method,
-      token ? { 'x-api-key': key, authorization: `Bearer ${token}` } : { 'x-api-key': key },
+      token
+        ? { 'x-portal-token': key, authorization: `Bearer ${token}` }
+        : { 'x-portal-token': key },
       body,
     );
 
@@ -110,9 +142,9 @@ export const shop = async (capacity = 10, allocation: number | null = null) => {
   const org = newOrg();
   const client = clientAs(org);
   const { tour, departure } = await openDeparture(client, capacity);
-  const { channel, key, keyId } = await channelWithKey(client, 'Website');
+  const { channel, key, portalId } = await channelOnPortal(org, client, 'Website');
 
   await client.listings.save({ channelId: channel.id, tourId: tour.id, allocation });
 
-  return { org, client, tour, departure, channel, key, keyId, websiteId: text(channel.websiteId) };
+  return { org, client, tour, departure, channel, key, portalId };
 };

@@ -7,7 +7,7 @@ import type { Tx } from '#/db/client.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { logger } from '#/logger.ts';
-import { websiteOfChannel } from '#/modules/distribution/websites.ts';
+import { portalOfChannel } from '#/modules/distribution/portals.ts';
 import {
   ahead,
   amount,
@@ -20,7 +20,7 @@ import {
 } from './messages.ts';
 import type { NoticeKey, NoticeRule } from './notices.ts';
 
-/** A traveller, and the channel they booked on: its website shows the notification. */
+/** A traveller, and the channel they booked on: its portal shows the notification. */
 interface Recipient {
   customerId: string;
   channelId: string | null;
@@ -152,8 +152,8 @@ export const travellerMessageOf = (tx: Tx, notice: NoticeKey, event: NoticeEvent
 
 interface Audience {
   customerIds: string[];
-  /** The channel's website; without one the notification shows on every website. */
-  websiteId?: string;
+  /** The channel's portal; without one the notification shows on every portal. */
+  portalId?: string;
 }
 
 const tellAudience = async (
@@ -208,7 +208,7 @@ const tellAudience = async (
   return created;
 };
 
-/** Tells each traveller on the website of the channel they booked on. */
+/** Tells each traveller on the portal of the channel they booked on. */
 export const tellTravellers = async (
   orgId: string,
   notice: NoticeKey,
@@ -221,13 +221,13 @@ export const tellTravellers = async (
   await inOrder(
     Map.groupBy(recipients, (recipient) => recipient.channelId),
     async ([id, group]) => {
-      const websiteId = id ? await websiteOfChannel(orgId, id) : null;
+      const portalId = id ? await portalOfChannel(orgId, id) : null;
       const customerIds = group.map((recipient) => recipient.customerId);
 
       created += await tellAudience(
         orgId,
         notice,
-        { ...rest, customerIds, ...(websiteId && { websiteId }) },
+        { ...rest, customerIds, ...(portalId && { portalId }) },
         channels,
       );
     },

@@ -16,7 +16,7 @@ and the rules the code enforces.
 | Payment plugin                                | Core invoices (`payments:write`). TMS stores which invoice is for which booking (`tms_payments`); core's `core.payment.*` events keep the booking's paid and refunded totals current. Refunds go through core.                                                                                              |
 | Versioned events with an outbox               | `core_publish_event()` in the same transaction as the change: core's event stream is the outbox. Its envelope gives id, type, org, time, actor and entity; booking events name the customer, so they reach the customer's timeline, automations and webhooks.                                               |
 | Audit log                                     | `core_record_audit()` for cancellations, approvals, readiness and settings.                                                                                                                                                                                                                                 |
-| REST `/tms/v1/...`                            | oRPC procedures at `/api/rpc/<group>/<name>`, typed end to end, with `api/openapi.json` as the contract. Members call them with a core session token. A channel's website calls `/public/v1` with its API key; `api/openapi.v1.json` is its contract.                                                       |
+| REST `/tms/v1/...`                            | oRPC procedures at `/api/rpc/<group>/<name>`, typed end to end, with `api/openapi.json` as the contract. Members call them with a core session token. A channel's portal server calls `/public/v1` with its portal token; `api/openapi.v1.json` is its contract.                                            |
 | Decimal money                                 | Integers in the currency's smallest unit, as core does. A tour sells in one currency; cost lines keep their own currency and the exchange rate used.                                                                                                                                                        |
 | Itinerary and ItineraryVersion                | One table, one row per version. A published version never changes; a departure keeps the version it runs.                                                                                                                                                                                                   |
 | Departure status `Scheduled`, `Full`          | `draft` serves as scheduled; full is computed (`soldOut`), never stored.                                                                                                                                                                                                                                    |
@@ -170,29 +170,34 @@ id. An allocation is a cap, not a reserve: the office can still sell those
 seats. A price rule may belong to one channel; it wins over the general rule.
 A booking records its channel, and the channel's commission is on its price.
 
-`tms.channel.manage` edits channels and keys; `tms.channel.publish` decides
-what a channel sells. A switched-off channel sells nothing and its keys stop.
+`tms.channel.manage` edits channels and what their portals may do;
+`tms.channel.publish` decides what a channel sells. A switched-off channel
+sells nothing and its portal's calls stop.
 
-Each channel is a website in core (`websites.save`, scope `websites:write`),
-with the web addresses its owner lists. Travellers sign in to that website,
-so a traveller account belongs to one channel. TMS saves the website when a
+Each channel is a portal in core (`portals.save`, scope `portals:write`),
+with the web addresses its owner lists. Travellers sign in to that portal,
+so a traveller account belongs to one channel. TMS saves the portal when a
 channel is added, renamed or its addresses change, and keeps core's id in
-`website_id`; a channel from before gets it the first time it is opened. The
-customer API maps the token's website to its channel and shows only that
-channel's bookings. Channels are never deleted, so their websites stay.
+`portal_id`; a channel without one gets it the first time it is opened. The
+customer API maps the token's portal to its channel and shows only that
+channel's bookings. Channels are never deleted, so their portals stay.
 
 ## Public API
 
-`/public/v1` is REST for a channel's website: tours, departures, availability,
-quotes, capacity holds and bookings. A request carries the channel's API key as
-`x-api-key`. `docs/public-api.md` is the guide for callers; the manifest's
-`api.docs` lists the document, so core's API reference shows it.
+`/public/v1` is REST for a channel's portal server: tours, departures,
+availability, quotes, capacity holds and bookings. TMS issues no keys: the
+server makes a customer key for the channel's portal in core (Settings › API
+keys › Customer keys), trades it at core for a 15-minute portal token and sends
+it as `X-Portal-Token`; `verifyPortalToken` gives its organisation and portal,
+and the portal's channel answers. `docs/public-api.md` is the guide for
+callers; the manifest's `api.docs` lists the document (audience `portal`), so
+core's API reference shows it.
 
-- A key (`tms_api_keys`) belongs to one channel. TMS keeps only its SHA-256
-  hash and shows the key once. The key names its organisation, so the lookup
-  runs under row-level security like every other query.
-- A key has scopes (`catalog:read`, `bookings:read`, `bookings:write`,
-  `bookings:confirm`) and may expire. Revoking it stops it at once.
+- What a channel's portal may do is set on the channel (`portal_scopes`:
+  `catalog:read`, `bookings:read`, `bookings:write`, `bookings:confirm`;
+  `catalog:read` alone until changed), audited when changed. Revoking the key
+  in core stops its tokens within 15 minutes; switching the channel off stops
+  them at once.
 - A channel sees its published listings, and only the holds and bookings it
   made: another channel's are a 404. Availability is the smaller of the seats
   left and the allocation left.

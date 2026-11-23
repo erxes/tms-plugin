@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { CORE_API_PREFIX } from '@erxes/core-contract';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { vi } from 'vite-plus/test';
@@ -6,7 +7,8 @@ import { config, PLUGIN } from '#/config.ts';
 /**
  * Stands in for core's signing key: core's JWKS address answers with a test key, and every
  * other fetch goes through. Returns signers of the tokens core issues: a member's session
- * token for this plugin, and a customer's access token for one website.
+ * token for this plugin, a customer's access token for one portal, and a portal's token for one
+ * of its customer keys.
  */
 export const fakeCoreTokens = async () => {
   const { privateKey, publicKey } = await generateKeyPair('ES256');
@@ -38,8 +40,8 @@ export const fakeCoreTokens = async () => {
       .setExpirationTime('5m')
       .sign(privateKey);
 
-  const customer = (orgId: string, customerId: string, websiteId: string, expiresIn = '15m') =>
-    new SignJWT({ org: orgId, wid: websiteId })
+  const customer = (orgId: string, customerId: string, portalId: string, expiresIn = '15m') =>
+    new SignJWT({ org: orgId, pid: portalId })
       .setProtectedHeader({ alg: 'ES256', kid: 'test', typ: 'customer+jwt' })
       .setIssuer('erxes-core')
       .setAudience('erxes-customer')
@@ -48,5 +50,20 @@ export const fakeCoreTokens = async () => {
       .setExpirationTime(expiresIn)
       .sign(privateKey);
 
-  return { session, customer };
+  const portal = (
+    orgId: string,
+    portalId: string,
+    keyId: string = randomUUID(),
+    expiresIn = '15m',
+  ) =>
+    new SignJWT({ org: orgId, kid: keyId })
+      .setProtectedHeader({ alg: 'ES256', kid: 'test', typ: 'portal+jwt' })
+      .setIssuer('erxes-core')
+      .setAudience('erxes-portal')
+      .setSubject(portalId)
+      .setIssuedAt()
+      .setExpirationTime(expiresIn)
+      .sign(privateKey);
+
+  return { session, customer, portal };
 };

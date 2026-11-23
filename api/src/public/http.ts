@@ -1,4 +1,4 @@
-import { type CustomerSignIn, verifyCustomerToken } from '@erxes/plugin-sdk';
+import { type CustomerSignIn, verifyCustomerToken, verifyPortalToken } from '@erxes/plugin-sdk';
 import { OpenAPIHandler } from '@orpc/openapi/node';
 import { onError, ORPCError } from '@orpc/server';
 import cors from 'cors';
@@ -6,8 +6,8 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { config } from '#/config.ts';
 import { logger } from '#/logger.ts';
-import { channelOfWebsite, websiteOfChannel } from '#/modules/distribution/websites.ts';
-import { type Caller, callerOf, type PlanOf, websiteCallerOf } from './caller.ts';
+import { channelOfPortal } from '#/modules/distribution/portals.ts';
+import { type Caller, type PlanOf, portalCaller } from './caller.ts';
 import { CUSTOMER_PREFIX, customerRouter } from './customer.ts';
 import { PUBLIC_PREFIX, publicRouter } from './router.ts';
 
@@ -15,18 +15,23 @@ const failed = (error: unknown) => {
   if (!(error instanceof ORPCError) || error.status >= 500) logger.error(error);
 };
 
-const websiteRest = new OpenAPIHandler(publicRouter, { interceptors: [onError(failed)] });
+const portalRest = new OpenAPIHandler(publicRouter, { interceptors: [onError(failed)] });
 const customerRest = new OpenAPIHandler(customerRouter, { interceptors: [onError(failed)] });
 
 export const LIMITS = { calls: 600, changes: 120, lookups: 60 };
 
 const SIGN_IN_AGAIN = { code: 'UNAUTHORIZED', message: 'Sign in again' };
 
+const SIGN_IN_AGAIN_REFUSED = { refused: SIGN_IN_AGAIN.message };
+
 const callers = new WeakMap<express.Request, Caller>();
+
+/** The customer key the portal's server traded for its token: its limits count per key. */
+const portalKeys = new WeakMap<express.Request, string>();
 
 const travellers = new WeakMap<express.Request, CustomerSignIn>();
 
-/** The channel whose website the traveller signed in to. */
+/** The channel whose portal the traveller signed in to. */
 const signedInOn = new WeakMap<express.Request, string>();
 
 const lookups = new WeakSet<express.Request>();
@@ -53,13 +58,9 @@ const travellerOf = (req: express.Request) => {
   return customer && `${customer.orgId}:${customer.customerId}`;
 };
 
-/** Per key, or per traveller when core's agent calls with only their token. */
+/** Per customer key, or per traveller when core's agent calls with only their token. */
 const perCaller = (limit: number, skip?: (req: express.Request) => boolean) =>
-  perMinute(
-    limit,
-    (req) => (req.header('x-api-key') ? callers.get(req)?.keyId : travellerOf(req)),
-    skip,
-  );
+  perMinute(limit, (req) => portalKeys.get(req) ?? travellerOf(req), skip);
 
 const perTraveller = (limit: number) => perMinute(limit, travellerOf);
 
@@ -67,14 +68,9 @@ const perTraveller = (limit: number) => perMinute(limit, travellerOf);
 const customerOf = (authorization: string | undefined) =>
   verifyCustomerToken(authorization, { coreUrl: config.coreUrl }).catch(() => null);
 
-/** The key's channel's website id, saving it in core the first time; null when core fails. */
-const websiteOfKey = async (caller: Caller) =>
-  caller.websiteId ??
-  websiteOfChannel(caller.orgId, caller.channelId).catch((error: unknown) => {
-    logger.warn({ err: error, orgId: caller.orgId, channelId: caller.channelId }, 'no website');
-
-    return null;
-  });
+/** The portal core gave this token for, or null without a valid portal token. */
+const portalOf = (token: string) =>
+  verifyPortalToken(token, { coreUrl: config.coreUrl }).catch(() => null);
 
 /** The organisation's plan, or null once the answer (503 or 403) is sent. */
 const planFor = async (planOf: PlanOf, orgId: string, res: express.Response) => {
@@ -99,41 +95,48 @@ const planFor = async (planOf: PlanOf, orgId: string, res: express.Response) => 
   return plan;
 };
 
+/** Who calls `/public/v1`, or why not: the portal's server, with a signed-in traveller or not. */
+const portalCallerOf = async (req: express.Request): Promise<Caller | { refused: string }> => {
+  const token = req.header('x-portal-token');
+  const portal = token ? await portalOf(token) : null;
+
+  if (token && !portal) return { refused: 'This portal token is not valid: get a new one' };
+
+  const customer = req.headers.authorization ? await customerOf(req.headers.authorization) : null;
+
+  if (req.headers.authorization) {
+    const elsewhere =
+      portal && (customer?.orgId !== portal.orgId || customer.portalId !== portal.portalId);
+
+    if (!customer || elsewhere) return SIGN_IN_AGAIN_REFUSED;
+
+    travellers.set(req, customer);
+  }
+
+  const on = portal ?? customer;
+
+  if (!on) return { refused: 'Send the portal token in the X-Portal-Token header' };
+
+  if (portal) portalKeys.set(req, portal.keyId);
+
+  return portalCaller(on.orgId, on.portalId);
+};
+
 /**
- * `/public/v1`: a channel's website with its API key, and the traveller's token if signed in.
- * Core's agents send only the traveller's token and act by the organisation's website key.
+ * `/public/v1`: a channel's portal server with its portal token, and the traveller's token if
+ * signed in. Core's agents send only the traveller's token and act as the traveller's portal.
  */
-export const websiteApi = (planOf: PlanOf) => {
+export const portalApi = (planOf: PlanOf) => {
   const router = express.Router();
   const changes = perCaller(LIMITS.changes, (req) => lookups.has(req));
 
   router.use(async (req, res, next) => {
-    const key = req.header('x-api-key');
-    const customer = req.headers.authorization ? await customerOf(req.headers.authorization) : null;
-
-    const caller =
-      !key && customer
-        ? await websiteCallerOf(customer.orgId, customer.websiteId)
-        : await callerOf(key);
+    const caller = await portalCallerOf(req);
 
     if ('refused' in caller) {
       res.status(401).json({ code: 'UNAUTHORIZED', message: caller.refused });
 
       return;
-    }
-
-    if (req.headers.authorization) {
-      if (
-        !customer ||
-        customer.orgId !== caller.orgId ||
-        customer.websiteId !== (await websiteOfKey(caller))
-      ) {
-        res.status(401).json(SIGN_IN_AGAIN);
-
-        return;
-      }
-
-      travellers.set(req, customer);
     }
 
     callers.set(req, caller);
@@ -155,7 +158,7 @@ export const websiteApi = (planOf: PlanOf) => {
 
     if (!plan) return;
 
-    const { matched } = await websiteRest.handle(req, res, {
+    const { matched } = await portalRest.handle(req, res, {
       prefix: PUBLIC_PREFIX,
       context: { caller, plan, customer: travellers.get(req) ?? null },
     });
@@ -167,7 +170,7 @@ export const websiteApi = (planOf: PlanOf) => {
 };
 
 /**
- * `/customer`: a traveller core signed in on one channel's website, from that site or an app.
+ * `/customer`: a traveller core signed in on one channel's portal, from that site or an app.
  * Any origin may ask, so a site can read a refusal and sign in again; only the channel's own web
  * addresses get data.
  */
@@ -177,7 +180,7 @@ export const customerApi = (planOf: PlanOf) => {
   router.use(cors({ origin: true, maxAge: 600 }));
   router.use(async (req, res, next) => {
     const customer = await customerOf(req.headers.authorization);
-    const channel = customer && (await channelOfWebsite(customer.orgId, customer.websiteId));
+    const channel = customer && (await channelOfPortal(customer.orgId, customer.portalId));
 
     if (!customer || !channel) {
       res.status(401).json(SIGN_IN_AGAIN);
@@ -194,7 +197,7 @@ export const customerApi = (planOf: PlanOf) => {
     const origin = req.header('origin');
 
     if (origin && !channel.origins.includes(origin.toLowerCase())) {
-      res.status(403).json({ code: 'FORBIDDEN', message: "Not one of this website's addresses" });
+      res.status(403).json({ code: 'FORBIDDEN', message: "Not one of this portal's addresses" });
 
       return;
     }

@@ -21,5 +21,3 @@ export type Supplier = Outputs['suppliers']['list']['items'][number];
 export type Channel = Outputs['channels']['get'];
 
 export type Listing = Outputs['listings']['list'][number];
-
-export type ApiKey = Outputs['apiKeys']['list'][number];

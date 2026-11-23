@@ -6,7 +6,7 @@ import { PERMISSIONS } from '#/core.ts';
 import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { changedFields, changedSummary, publishEvent, recordAudit } from '#/db/outbox.ts';
-import { BOOKING_CHANNELS, channels } from '#/db/schema/catalog.ts';
+import { API_SCOPES, BOOKING_CHANNELS, channels } from '#/db/schema/catalog.ts';
 import { callsCore, reads, readsCore } from '#/orpc.ts';
 import {
   conflict,
@@ -22,9 +22,11 @@ import {
   Text,
 } from '../shared.ts';
 import { channelColumns, loadChannel } from './allocation.ts';
-import { Origins, saveWebsite, websiteIfSaved } from './websites.ts';
+import { Origins, portalIfSaved, savePortal } from './portals.ts';
 
-const Channel = createSelectSchema(channels).omit({ orgId: true });
+const Channel = createSelectSchema(channels, { portalScopes: z.array(z.enum(API_SCOPES)) }).omit({
+  orgId: true,
+});
 
 const Fields = z.object({
   name: Name,
@@ -33,6 +35,12 @@ const Fields = z.object({
   active: z.boolean().optional(),
   notes: Text.optional(),
   origins: Origins.optional(),
+  /** What the portal's server, with a customer key from core, may do through the website API. */
+  portalScopes: z
+    .array(z.enum(API_SCOPES))
+    .max(API_SCOPES.length)
+    .transform((scopes) => [...new Set(scopes)])
+    .optional(),
 });
 
 const NAME_INDEX = 'tms_channels_org_name_key';
@@ -90,14 +98,14 @@ const list = reads(PERMISSIONS.view)
     return pageOf(rows, input.limit);
   });
 
-/** One channel; a channel from before websites gets its website in core here. */
+/** One channel; a channel without a portal yet gets its portal in core here. */
 const get = readsCore(PERMISSIONS.view)
   .input(z.object({ id: Id }))
   .output(Channel)
   .handler(async ({ input, context: { member } }) => {
     const channel = await withOrg(member.orgId, (tx) => loadChannel(tx, input.id));
 
-    return { ...channel, websiteId: await websiteIfSaved(member.orgId, channel) };
+    return { ...channel, portalId: await portalIfSaved(member.orgId, channel) };
   });
 
 type ChannelRow = z.infer<typeof Channel>;
@@ -123,7 +131,7 @@ const announce = (tx: Tx, member: PluginMember, channel: ChannelRow, changed?: s
     actorUserId: member.userId,
   });
 
-/** Saves the channel, then its website in core; `get` saves the website if core was down. */
+/** Saves the channel, then its portal in core; `get` saves the portal if core was down. */
 const create = callsCore(PERMISSIONS.channelManage)
   .input(Fields)
   .output(Channel)
@@ -142,7 +150,7 @@ const create = callsCore(PERMISSIONS.channelManage)
       return row;
     });
 
-    return { ...saved, websiteId: await websiteIfSaved(member.orgId, saved) };
+    return { ...saved, portalId: await portalIfSaved(member.orgId, saved) };
   });
 
 const updateRow = async (tx: Tx, member: PluginMember, id: string, fields: ChannelFields) => {
@@ -169,6 +177,18 @@ const updateRow = async (tx: Tx, member: PluginMember, id: string, fields: Chann
   const saved = found(channel, 'No such channel');
   const changed = changedFields(before, fields);
 
+  if (changed.includes('portalScopes')) {
+    await recordAudit(tx, {
+      orgId: member.orgId,
+      userId: member.userId,
+      action: 'tms.channel.portal_scopes_changed',
+      targetType: 'channel',
+      targetId: id,
+      targetLabel: saved.name,
+      changes: { before: before.portalScopes, after: saved.portalScopes },
+    });
+  }
+
   if (changed.length) await announce(tx, member, saved, changed);
 
   return saved;
@@ -181,9 +201,9 @@ const update = callsCore(PERMISSIONS.channelManage)
   .handler(async ({ input: { id, ...fields }, context: { member } }) => {
     const saved = await withOrg(member.orgId, (tx) => updateRow(tx, member, id, fields));
 
-    if (saved.websiteId && fields.name === undefined && fields.origins === undefined) return saved;
+    if (saved.portalId && fields.name === undefined && fields.origins === undefined) return saved;
 
-    return { ...saved, websiteId: await saveWebsite(member.orgId, saved) };
+    return { ...saved, portalId: await savePortal(member.orgId, saved) };
   });
 
 export const channelProcedures = { list, get, create, update };

@@ -1,50 +1,32 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { eventsOf, newOrg, openDeparture, people } from '#/test/helpers.ts';
-import { channelWithKey, shop, text, useWebsiteApi } from './website.ts';
+import { channelOnPortal, shop, text, tokens, usePortalApi } from './portal.ts';
 
-const { at, plans, call } = useWebsiteApi();
+const { at, plans, call } = usePortalApi();
 
 describe('public API', () => {
-  it('lets in only a live key of an active channel', async () => {
-    const { client, channel, key, keyId, org } = await shop();
-    const forged = `tmsk.${Buffer.from(newOrg()).toString('base64url')}.${key.split('.')[2] ?? ''}`;
+  it("lets in only a live portal token of an active channel's portal", async () => {
+    const { client, channel, key, portalId, org } = await shop();
 
     expect((await fetch(`${at.base}/tours`)).status).toBe(401);
     expect((await call('nonsense', 'GET', '/tours')).status).toBe(401);
-    expect((await call(forged, 'GET', '/tours')).status).toBe(401);
+    expect((await call(await tokens().portal(newOrg(), portalId), 'GET', '/tours')).status).toBe(
+      401,
+    );
+    expect(
+      (await call(await tokens().portal(org, portalId, 'expired-key', '-1m'), 'GET', '/tours'))
+        .status,
+    ).toBe(401);
     expect((await call(key, 'GET', '/tours')).status).toBe(200);
-
-    const short = await client.apiKeys.create({
-      channelId: channel.id,
-      name: 'Short',
-      scopes: ['catalog:read'],
-      expiresAt: new Date(Date.now() + 400),
-    });
-
-    expect((await call(short.key, 'GET', '/tours')).status).toBe(200);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    expect((await call(short.key, 'GET', '/tours')).status).toBe(401);
-
-    await client.apiKeys.revoke({ id: keyId });
-
-    expect((await call(key, 'GET', '/tours')).status).toBe(401);
-
-    const second = await client.apiKeys.create({
-      channelId: channel.id,
-      name: 'Second',
-      scopes: ['catalog:read'],
-    });
-
-    expect((await call(second.key, 'GET', '/tours')).status).toBe(200);
 
     await client.channels.update({ id: channel.id, active: false });
 
-    expect((await call(second.key, 'GET', '/tours')).status).toBe(401);
+    expect((await call(key, 'GET', '/tours')).status).toBe(401);
 
     plans.set(org, { tier: null, access: 'off', saas: false, bundles: [] });
     await client.channels.update({ id: channel.id, active: true });
 
-    expect((await call(second.key, 'GET', '/tours')).status).toBe(403);
+    expect((await call(key, 'GET', '/tours')).status).toBe(403);
   });
 
   it('shows a channel only what is listed for it, with the seats it can still sell', async () => {
@@ -209,14 +191,15 @@ describe('public API', () => {
     });
   });
 
-  it('refuses what a key has no scope for, and bad input', async () => {
-    const { client, departure, channel, key } = await shop(10);
+  it("refuses what the channel's portal has no scope for, and bad input", async () => {
+    const { org, client, departure, key } = await shop(10);
 
-    const reader = await client.apiKeys.create({
-      channelId: channel.id,
-      name: 'Read only',
-      scopes: ['catalog:read', 'bookings:write'],
-    });
+    const reader = await channelOnPortal(org, client, 'Read only', [
+      'catalog:read',
+      'bookings:write',
+    ]);
+
+    await client.listings.save({ channelId: reader.channel.id, tourId: departure.tourId });
 
     const order = { departureId: departure.id, passengers: [{ firstName: 'Bat' }] };
     const booking = await call(reader.key, 'POST', '/bookings', order);
@@ -231,8 +214,8 @@ describe('public API', () => {
   });
 
   it('never shows one channel the bookings and holds of another, or of the office', async () => {
-    const { client, tour, departure, key } = await shop(10);
-    const rival = await channelWithKey(client, 'Rival');
+    const { org, client, tour, departure, key } = await shop(10);
+    const rival = await channelOnPortal(org, client, 'Rival');
 
     await client.listings.save({ channelId: rival.channel.id, tourId: tour.id });
 
