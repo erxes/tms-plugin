@@ -6,6 +6,7 @@ import {
   IconBell,
   IconClockPause,
   IconHash,
+  IconReceipt,
   IconReceiptRefund,
   IconRefresh,
   IconSettings,
@@ -25,6 +26,7 @@ import { orpc } from '~/orpc.ts';
 import { GeneralSection } from './GeneralSection.tsx';
 import { ChecklistSection, DetailsSection, ReasonsSection } from './OperationsSections.tsx';
 import { NotificationsSection } from './NotificationsSection.tsx';
+import { ReceiptsSection } from './ReceiptsSection.tsx';
 import { SalesSection } from './SalesSection.tsx';
 import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSections.tsx';
 import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
@@ -39,6 +41,7 @@ const SECTIONS: { id: string; label: string; icon: ElementType }[] = [
   { id: 'reasons', label: 'Cancel reasons', icon: IconCircleX },
   { id: 'checklist', label: 'Readiness checklist', icon: IconListCheck },
   { id: 'notifications', label: 'Notifications', icon: IconBell },
+  { id: 'receipts', label: 'Receipts', icon: IconReceipt },
 ];
 
 const scrollerOf = (element: HTMLElement | null) => {
@@ -236,7 +239,10 @@ export const SettingsPage = () => {
         {settings.data ? (
           <>
             <SectionNav />
-            <SettingsForm settings={settings.data} readOnly={readOnly} />
+            <div className="flex min-w-0 flex-1 flex-col gap-4">
+              <SettingsForm settings={settings.data} readOnly={readOnly} />
+              <ReceiptsSection />
+            </div>
           </>
         ) : settings.error ? (
           <Failed error={settings.error} retry={() => void settings.refetch()} />

@@ -39,3 +39,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+test('the Receipts section has how receipts print, with the way to eBarimt’s setup', async ({
+  page,
+}) => {
+  await page.goto('/tms/settings');
+  await page
+    .getByRole('navigation', { name: 'Тохиргооны хэсгүүд' })
+    .getByRole('button', { name: 'Баримт', exact: true })
+    .click();
+
+  const receipts = page.locator('#receipts');
+
+  await expect(receipts).toBeInViewport();
+  await expect(receipts.getByText('Баримт', { exact: true }).first()).toBeVisible();
+  await expect(receipts.getByRole('link', { name: 'И-баримт тохируулах' }).first()).toHaveAttribute(
+    'href',
+    '/settings/integrations/ebarimt',
+  );
+  await expectAccessible(page);
+});
