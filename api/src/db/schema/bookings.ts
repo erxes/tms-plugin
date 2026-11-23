@@ -12,6 +12,7 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { z } from 'zod';
 import { base, money, table } from '../table.ts';
 import {
   BOOKING_CHANNELS,
@@ -49,22 +50,26 @@ export const PAYMENT_STATUSES = [
 export const SEAT_TAKING = ['confirmed', 'in_progress', 'completed', 'no_show'] as const;
 
 /** What a booking's price was made of when it was quoted. */
-export interface PriceSnapshot {
-  lines: {
-    label: string;
-    passengerType: string;
-    quantity: number;
-    unitPrice: number;
-    amount: number;
-    ruleId: string;
-  }[];
-  subtotal: number;
-  discount: number;
-  total: number;
-  commissionPercent: number;
-  commission: number;
-  quotedAt: string;
-}
+export const PriceSnapshot = z.object({
+  lines: z.array(
+    z.object({
+      label: z.string(),
+      passengerType: z.string(),
+      quantity: z.int(),
+      unitPrice: z.int(),
+      amount: z.int(),
+      ruleId: z.string(),
+    }),
+  ),
+  subtotal: z.int(),
+  discount: z.int(),
+  total: z.int(),
+  commissionPercent: z.number(),
+  commission: z.int(),
+  quotedAt: z.string(),
+});
+
+export type PriceSnapshot = z.infer<typeof PriceSnapshot>;
 
 /**
  * Seats kept for a while: a booking being made here, or a cart in another

@@ -1,9 +1,8 @@
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { payments } from '#/db/schema/bookings.ts';
+import { payments, PriceSnapshot } from '#/db/schema/bookings.ts';
 import { Detail, Listed } from '#/modules/bookings/bookings.ts';
 import { Booking, Passenger } from '#/modules/bookings/model.ts';
-import { PriceSnapshot } from '#/modules/pricing/rules.ts';
 
 const OFFICE_ONLY = {
   createdBy: true,
