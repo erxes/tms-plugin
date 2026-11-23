@@ -232,9 +232,9 @@ export const channels = table(
     notes: text().notNull().default(''),
     /** The web addresses its site runs on: travellers sign in only there. */
     origins: text().array().notNull().default([]),
-    /** Its portal in core (`portals.save`), the id sign-in calls and portal tokens name. */
+    /** Its portal in core (`portals.save`), the id its portal tokens and customer tokens name. */
     portalId: text(),
-    /** What the portal's server, with its customer key, may do through the website API. */
+    /** What the portal's server, with its portal key, may do through the website API. */
     portalScopes: text()
       .array()
       .$type<ApiScope[]>()

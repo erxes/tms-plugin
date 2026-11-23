@@ -8,7 +8,7 @@ import { config, PLUGIN } from '#/config.ts';
  * Stands in for core's signing key: core's JWKS address answers with a test key, and every
  * other fetch goes through. Returns signers of the tokens core issues: a member's session
  * token for this plugin, a customer's access token for one portal, and a portal's token for one
- * of its customer keys (secret or publishable).
+ * of its keys (secret or publishable).
  */
 export const fakeCoreTokens = async () => {
   const { privateKey, publicKey } = await generateKeyPair('ES256');

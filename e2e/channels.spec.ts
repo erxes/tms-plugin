@@ -14,7 +14,7 @@ const website = (request: APIRequestContext, pluginURL: string, token: string) =
     }),
 });
 
-test('a member opens a website channel and sets what its portal may do, the website books with its customer key, and the channel switched off stops it', async ({
+test('a member opens a website channel and sets what its portal may do, the website books with its portal key, and the channel switched off stops it', async ({
   page,
   api,
   tms,
@@ -52,7 +52,7 @@ test('a member opens a website channel and sets what its portal may do, the webs
     .toMatchObject([{ portalScopes: ['catalog:read', 'bookings:write', 'bookings:confirm'] }]);
   await expectAccessible(page);
 
-  // The website's server gets a customer key for the channel's portal and trades it at core.
+  // The website's server gets a portal key for the channel's portal and trades it at core.
   const [channel] = (await tms.channels.list({ search: name })).items;
   const portalId = (await tms.channels.get({ id: channel?.id ?? '' })).portalId ?? '';
   const made = await api.portals.createKey({ id: portalId, name: 'Вэбсайтын сервер' });

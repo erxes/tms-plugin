@@ -60,8 +60,8 @@ without line-by-line review.
   `/api/openapi/member.json` documents them (the manifest's `api.docs`) and core's
   Settings › Developer › API reference shows it. Sales channels call `/portal/v1`
   (`api/src/public`) from their web and mobile apps (publishable key) and their server
-  (secret key) with `X-Portal-Token`, a core token for the portal's customer key
-  (Settings › API keys › Customer keys); the portal names the organisation and channel.
+  (secret key) with `X-Portal-Token`, a core token for the portal's key
+  (Settings › API keys › Portal keys); the portal names the organisation and channel.
   `verifyPortalRequest` checks the token, the traveller, the browser's address and whom
   to rate-limit (`public/http.ts`); the signed-in traveller's own routes are
   `/portal/v1/me/*` and need their customer token too. `/public/v1` and `/customer` are

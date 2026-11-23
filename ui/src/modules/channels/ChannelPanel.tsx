@@ -31,7 +31,7 @@ export const ChannelTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useChannel(contentId)} title={(channel) => channel.name} />
 );
 
-/** The id website developers put in traveller sign-in calls. */
+/** The channel's portal in core, which website developers make keys for. */
 const PortalId = ({ portalId }: { portalId: string | null }) => {
   const { t } = useTranslation('tms');
 
@@ -50,7 +50,7 @@ const PortalId = ({ portalId }: { portalId: string | null }) => {
       <span className="text-xs text-muted-foreground">
         {t(
           'portal-id-hint',
-          'For website developers: travellers sign in with this id, only on the web addresses below.',
+          'For website developers: travellers sign in to this portal, with its key’s token as X-Portal-Token, only on the web addresses below.',
         )}
       </span>
     </Field>

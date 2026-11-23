@@ -24,7 +24,7 @@ export const portalDoc = (version: string, server: string) =>
     title: `${manifest.title} portal API`,
     version,
     description:
-      "What a channel's web and mobile apps (publishable key) and its server (secret key) call with the portal's token, from a customer key made in core; `/me` routes are the signed-in traveller's (docs/public-api.md).",
+      "What a channel's web and mobile apps (publishable key) and its server (secret key) call with the portal's token, from a portal key made in core; `/me` routes are the signed-in traveller's (docs/public-api.md).",
     server,
     prefix: PORTAL_PREFIX,
   });

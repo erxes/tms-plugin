@@ -7,9 +7,9 @@ is in the currency's smallest unit.
 `/api/openapi/portal.json`, shown in core's Settings › Developer › API reference. Before
 2026-11-23 the address was `/public/v1`, which still answers while sites move.
 
-**Portal token:** each channel is a portal in erxes. Its apps and server call with a customer key:
+**Portal token:** each channel is a portal in erxes. Its apps and server call with a portal key:
 
-1. In erxes, open Settings › API keys › Customer keys and make a key for the channel's portal
+1. In erxes, open Settings › API keys › Portal keys and make a key for the channel's portal
    (it has the channel's name), of one of two kinds:
    - **Publishable** (`erxpk_…`) for a website or mobile app: it goes inside the app, where
      anyone can read it. A browser may trade it and call only from the channel's web
@@ -17,7 +17,7 @@ is in the currency's smallest unit.
    - **Secret** (`erxp_…`) for your own server: keep it there, never in browser or app code.
      A browser holding a secret key's token gets 403 `ORIGIN_NOT_ALLOWED`.
 2. Trade it for a 15-minute token: `POST <erxes address>/core/v1/portal-auth/token` with
-   `{ "key": "<customer key>" }`. Ask again before it lapses.
+   `{ "key": "<portal key>" }`. Ask again before it lapses.
 3. Send the `accessToken` as `X-Portal-Token`. Browsers may call from any page (no cookies):
    the token decides.
 
@@ -115,17 +115,19 @@ traveller accounts: the same person on two channels has two accounts.
 1. Open Tours › Channels, pick the channel and add its **web addresses**, such as
    `https://tours.example.mn` (or `http://localhost:3000` while developing). Browsers can sign
    in only from these, and a publishable key's tokens only come from them.
-2. Copy the channel's **portal id** from the same page.
-3. Create an account: `GET <erxes address>/core/v1/customer-auth/fields?portal=<portal id>`
-   lists the extra fields travellers may fill in. `POST /core/v1/customer-auth/sign-up` with
-   `{ "portal", "kind": "email", "value": "bat@example.mn", "firstName", "lastName"?,
-   "birthDate"?, "customFields"? }` emails a code; `POST /core/v1/customer-auth/sign-up/confirm`
-   with `{ "portal", "kind", "value", "code" }` makes the account and signs in. An address
-   that already has one gets a code too, and confirming it signs in.
-4. Sign in: `POST /core/v1/customer-auth/code` with `{ "portal", "kind", "value" }` emails a
-   code to an address with an account (any other gets none, with the same answer), then
-   `POST /core/v1/customer-auth/sign-in` with the `code`. Both ways answer `accessToken`
-   (15 minutes), `refreshToken` and `customer`; `POST /core/v1/customer-auth/refresh` with the
+2. Every call below sends the channel's portal token as `X-Portal-Token`, the same token
+   the portal API takes; it names the portal, so no call names it. A browser makes them only
+   with a publishable key's token traded from that same web address.
+3. Create an account: `GET <erxes address>/core/v1/portal/auth/fields` lists the extra
+   fields travellers may fill in. `POST /core/v1/portal/auth/sign-up` with
+   `{ "kind": "email", "value": "bat@example.mn", "firstName", "lastName"?, "birthDate"?,
+   "customFields"? }` emails a code; `POST /core/v1/portal/auth/sign-up/confirm` with
+   `{ "kind", "value", "code" }` makes the account and signs in. An address that already has
+   one gets a code too, and confirming it signs in.
+4. Sign in: `POST /core/v1/portal/auth/code` with `{ "kind", "value" }` emails a code to an
+   address with an account (any other gets none, with the same answer), then
+   `POST /core/v1/portal/auth/sign-in` with the `code`. Both ways answer `accessToken`
+   (15 minutes), `refreshToken` and `customer`; `POST /core/v1/portal/auth/refresh` with the
    `refreshToken` gives a new pair. Phone codes need an SMS provider in erxes.
 
 Send the `accessToken` as `Authorization: Bearer <token>` next to the portal token.

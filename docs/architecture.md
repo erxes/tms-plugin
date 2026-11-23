@@ -187,8 +187,8 @@ channel's bookings. Channels are never deleted, so their portals stay.
 `/portal/v1` is REST for a channel's web and mobile apps (publishable key) and
 its server (secret key): tours, departures, availability, quotes, capacity holds
 and bookings, and the signed-in traveller's own under `/me`. TMS issues no keys:
-the channel gets a customer key for its portal in core (Settings › API keys ›
-Customer keys), trades it at core for a 15-minute portal token and sends it as
+the channel gets a portal key for its portal in core (Settings › API keys ›
+Portal keys), trades it at core for a 15-minute portal token and sends it as
 `X-Portal-Token`; `verifyPortalRequest` gives its organisation and portal, checks
 the traveller and the browser's address and names the visitor to limit, and the
 portal's channel answers. `/public/v1` and `/customer` are the old addresses,

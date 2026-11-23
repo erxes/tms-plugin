@@ -32,7 +32,7 @@ export const tokens = () => {
 
 /**
  * A website channel on its core portal, letting the portal do `scopes`, and the token the
- * portal's server gets from core for one of its customer keys.
+ * portal's server gets from core for one of its keys.
  */
 export const channelOnPortal = async (
   org: string,

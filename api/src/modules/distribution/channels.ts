@@ -35,7 +35,7 @@ const Fields = z.object({
   active: z.boolean().optional(),
   notes: Text.optional(),
   origins: Origins.optional(),
-  /** What the portal's server, with a customer key from core, may do through the website API. */
+  /** What the portal's server, with a portal key from core, may do through the website API. */
   portalScopes: z
     .array(z.enum(API_SCOPES))
     .max(API_SCOPES.length)
