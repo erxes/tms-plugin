@@ -32,6 +32,10 @@ the customer API below. Without a token, erxes finds or adds the traveller from 
 email or phone. A key can't name a customer itself. A token that isn't valid, or was signed in
 to another channel's website, answers 401 `Sign in again`.
 
+**Core's agents** send only the traveller's customer token, with no key. The call then acts by
+the key of the channel whose website the traveller signed in to, under its scopes, and stops when
+that key or channel does. Its limits count per traveller.
+
 | Group      | Route                                                   | Scope                                   | Purpose                                            |
 | ---------- | ------------------------------------------------------- | --------------------------------------- | -------------------------------------------------- |
 | Tours      | `GET /tours?search=&cursor=&limit=`                     | `catalog:read`                          | Tours this channel sells, with refund rules        |

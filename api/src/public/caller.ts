@@ -1,6 +1,6 @@
 import type { PluginPlan } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, lt, or, type SQL, sql } from 'drizzle-orm';
 import { core, type Permission, PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { CHANNEL_ACTOR } from '#/db/outbox.ts';
@@ -28,29 +28,29 @@ interface Refused {
 
 const NOT_VALID: Refused = { refused: 'This API key is not valid' };
 
-export const callerOf = async (key: string | undefined): Promise<Caller | Refused> => {
-  if (!key) return { refused: 'Send the API key in the x-api-key header' };
+const isRevoked = isNotNull(apiKeys.revokedAt).mapWith(Boolean);
+const isExpired = sql<boolean>`coalesce(${apiKeys.expiresAt} <= now(), false)`.mapWith(Boolean);
 
-  const orgId = orgOfKey(key);
-
-  if (!orgId) return NOT_VALID;
-
-  return withOrg(orgId, async (tx) => {
+/** The first key `where` picks, live keys of active channels first, if it may call. */
+const keyCaller = (orgId: string, where: SQL, missing: Refused): Promise<Caller | Refused> =>
+  withOrg(orgId, async (tx) => {
     const [found] = await tx
       .select({
         keyId: apiKeys.id,
         channelId: apiKeys.channelId,
         websiteId: channels.websiteId,
         scopes: apiKeys.scopes,
-        revoked: isNotNull(apiKeys.revokedAt).mapWith(Boolean),
-        expired: sql<boolean>`coalesce(${apiKeys.expiresAt} <= now(), false)`.mapWith(Boolean),
+        revoked: isRevoked,
+        expired: isExpired,
         channelOn: channels.active,
       })
       .from(apiKeys)
       .innerJoin(channels, eq(channels.id, apiKeys.channelId))
-      .where(eq(apiKeys.keyHash, hashKey(key)));
+      .where(where)
+      .orderBy(desc(channels.active), isRevoked, isExpired, desc(apiKeys.createdAt))
+      .limit(1);
 
-    if (!found) return NOT_VALID;
+    if (!found) return missing;
 
     const { revoked, expired, channelOn, ...row } = found;
 
@@ -72,7 +72,22 @@ export const callerOf = async (key: string | undefined): Promise<Caller | Refuse
 
     return { orgId, ...row };
   });
+
+export const callerOf = async (key: string | undefined) => {
+  if (!key) return { refused: 'Send the API key in the x-api-key header' };
+
+  const orgId = orgOfKey(key);
+
+  if (!orgId) return NOT_VALID;
+
+  return keyCaller(orgId, eq(apiKeys.keyHash, hashKey(key)), NOT_VALID);
 };
+
+/** Core's agents send a traveller's token without a key and act by the key of the channel they signed in on. */
+export const websiteCallerOf = (orgId: string, websiteId: string) =>
+  keyCaller(orgId, eq(channels.websiteId, websiteId), {
+    refused: "This website's channel has no API key",
+  });
 
 const GRANTS: Record<ApiScope, Permission[]> = {
   'catalog:read': [PERMISSIONS.view],
