@@ -1,6 +1,6 @@
 import { useIsFetching, useMutation } from '@tanstack/react-query';
 import { Checkbox, Form, Label, Switch } from 'erxes-ui';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Channel } from '~/lib/api.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -46,18 +46,30 @@ export const ApiCard = ({ channel, editable }: { channel: Channel; editable: boo
   const { t } = useTranslation('tms');
   const switchId = useId();
 
-  const update = useMutation(
-    orpc.channels.update.mutationOptions(useAfterChange([orpc.channels.key()])),
-  );
+  // Each change sends the whole state the member now sees, and the saves run one after another
+  // (one mutation scope per channel), so a quick second tick is never lost or overtaken. The
+  // controls show that state at once, until the saved channel has come back.
+  const update = useMutation({
+    ...orpc.channels.update.mutationOptions(useAfterChange([orpc.channels.key()])),
+    scope: { id: `channel-api:${channel.id}` },
+  });
 
-  // Each toggle sends the whole list, so the next waits for the channel saved by the last;
-  // meanwhile the controls show what was sent.
   const refreshing = useIsFetching({ queryKey: orpc.channels.key() }) > 0;
-  const waiting = update.isPending || (update.isSuccess && refreshing);
-  const sent = waiting ? update.variables : undefined;
-  const apiOn = sent?.active ?? channel.active;
-  const scopes = sent?.portalScopes ?? channel.portalScopes;
-  const disabled = !editable || waiting;
+  const [draft, setDraft] = useState<{ active: boolean; portalScopes: Channel['portalScopes'] }>();
+
+  const shown =
+    draft && (update.isPending || refreshing)
+      ? draft
+      : { active: channel.active, portalScopes: channel.portalScopes };
+
+  const apiOn = shown.active;
+  const scopes = shown.portalScopes;
+  const disabled = !editable;
+
+  const save = (next: typeof shown) => {
+    setDraft(next);
+    update.mutate({ id: channel.id, ...next });
+  };
 
   return (
     <Form.Section
@@ -79,7 +91,7 @@ export const ApiCard = ({ channel, editable }: { channel: Channel; editable: boo
             id={switchId}
             checked={apiOn}
             disabled={disabled}
-            onCheckedChange={(active) => update.mutate({ id: channel.id, active })}
+            onCheckedChange={(active) => save({ ...shown, active })}
           />
         </div>
         <div className="flex flex-col gap-2">
@@ -92,12 +104,7 @@ export const ApiCard = ({ channel, editable }: { channel: Channel; editable: boo
                 hint={t(key, hint)}
                 checked={scopes.includes(scope)}
                 disabled={disabled}
-                onChange={(on) =>
-                  update.mutate({
-                    id: channel.id,
-                    portalScopes: withScope(scopes, scope, on),
-                  })
-                }
+                onChange={(on) => save({ ...shown, portalScopes: withScope(scopes, scope, on) })}
               />
             ))}
           </ul>
