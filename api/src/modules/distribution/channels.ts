@@ -1,8 +1,11 @@
+import { passCoreError } from '@erxes/plugin-sdk';
 import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { ORPCError } from '@orpc/server';
 import { type AnyColumn, and, eq } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { PERMISSIONS } from '#/core.ts';
+import { PLUGIN } from '#/config.ts';
+import { PERMISSIONS, core } from '#/core.ts';
 import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { changedFields, changedSummary, publishEvent, recordAudit } from '#/db/outbox.ts';
@@ -17,12 +20,20 @@ import {
   Page,
   pageOf,
   Percent,
+  refuse,
   searchSql,
   sortedKeyset,
   Text,
 } from '../shared.ts';
 import { channelColumns, loadChannel } from './allocation.ts';
-import { Origins, portalIfSaved, savePortal } from './portals.ts';
+import {
+  attachPortal,
+  detachPortal,
+  keepSharedPortal,
+  Origins,
+  portalIfSaved,
+  savePortal,
+} from './portals.ts';
 
 const Channel = createSelectSchema(channels, { portalScopes: z.array(z.enum(API_SCOPES)) }).omit({
   orgId: true,
@@ -156,6 +167,12 @@ const create = callsCore(PERMISSIONS.channelManage)
 const updateRow = async (tx: Tx, member: PluginMember, id: string, fields: ChannelFields) => {
   const before = await loadChannel(tx, id);
 
+  if (before.portalShared && fields.origins !== undefined)
+    throw refuse(
+      'BAD_REQUEST',
+      'Its web addresses are the shared portal’s — change them in Settings › Portals',
+    );
+
   const [channel] = await tx
     .update(channels)
     .set(fields)
@@ -201,9 +218,117 @@ const update = callsCore(PERMISSIONS.channelManage)
   .handler(async ({ input: { id, ...fields }, context: { member } }) => {
     const saved = await withOrg(member.orgId, (tx) => updateRow(tx, member, id, fields));
 
+    // A shared channel's portal name and web addresses are the portal's, set in Settings › Portals.
+    if (saved.portalShared) return saved;
+
     if (saved.portalId && fields.name === undefined && fields.origins === undefined) return saved;
 
     return { ...saved, portalId: await savePortal(member.orgId, saved) };
   });
 
-export const channelProcedures = { list, get, create, update };
+/** A portal of the organisation in core, with its plugins; 404 when core has no such portal. */
+const sharedPortal = (orgId: string, portalId: string) =>
+  core
+    .forOrg(orgId)
+    .portals.get({ id: portalId })
+    .catch((error: unknown) => {
+      if (error instanceof ORPCError && error.code === 'NOT_FOUND')
+        throw refuse('NOT_FOUND', 'No such portal');
+
+      return passCoreError('portals')(error);
+    });
+
+/** The portals a channel may join, each with the plugins already on it. */
+const portals = callsCore(PERMISSIONS.channelManage)
+  .input(z.object({ id: Id }))
+  .output(z.array(z.object({ id: z.string(), name: z.string(), plugins: z.array(z.string()) })))
+  .handler(async ({ input, context: { member } }) => {
+    await withOrg(member.orgId, (tx) => loadChannel(tx, input.id));
+
+    const { data } = await core.forOrg(member.orgId).portals.list({});
+
+    return data.map((portal) => ({ id: portal.id, name: portal.name, plugins: portal.plugins }));
+  });
+
+/**
+ * Puts the channel on a portal made in Settings › Portals: travellers then sign in once for
+ * every plugin on it. The channel's own portal stays in core, no record's.
+ */
+const attach = callsCore(PERMISSIONS.channelManage)
+  .input(z.object({ id: Id, portalId: Id }))
+  .output(Channel)
+  .handler(async ({ input, context: { member } }) => {
+    const channel = await withOrg(member.orgId, (tx) => loadChannel(tx, input.id));
+
+    const portal = await sharedPortal(member.orgId, input.portalId);
+
+    if (portal.plugins.includes(PLUGIN))
+      throw refuse(
+        'BAD_REQUEST',
+        'That portal already has a sales channel on it — a portal takes one',
+      );
+
+    // Core's attach goes last in the channel's transaction: when core refuses, nothing here changed.
+    return withOrg(member.orgId, async (tx) => {
+      await keepSharedPortal(tx, channel.id, input.portalId, portal.origins);
+      await recordAudit(tx, {
+        orgId: member.orgId,
+        userId: member.userId,
+        action: 'tms.channel.portal_attached',
+        targetType: 'channel',
+        targetId: channel.id,
+        targetLabel: channel.name,
+        changes: { portalId: input.portalId },
+      });
+      await attachPortal(member.orgId, channel.id, input.portalId);
+
+      return loadChannel(tx, channel.id);
+    });
+  });
+
+/**
+ * Takes the channel off the portal it shares and makes it one of its own again, so its web
+ * addresses are its to edit. The shared portal and its accounts stay the organisation's.
+ */
+const detach = callsCore(PERMISSIONS.channelManage)
+  .input(z.object({ id: Id }))
+  .output(Channel)
+  .handler(async ({ input, context: { member } }) => {
+    const channel = await withOrg(member.orgId, (tx) => loadChannel(tx, input.id));
+
+    if (!channel.portalShared) throw refuse('BAD_REQUEST', 'This channel is on its own portal');
+
+    await detachPortal(member.orgId, channel.id).catch((error: unknown) => {
+      if (error instanceof ORPCError && error.code === 'UNKNOWN_PORTAL') return;
+
+      throw error;
+    });
+
+    // The channel's own portal starts at the shared portal's web addresses as they are now.
+    const origins = channel.portalId
+      ? await core
+          .forOrg(member.orgId)
+          .portals.get({ id: channel.portalId })
+          .then((portal) => portal.origins)
+          .catch(() => channel.origins)
+      : channel.origins;
+
+    const portalId = await savePortal(member.orgId, { ...channel, origins });
+
+    return withOrg(member.orgId, async (tx) => {
+      await tx.update(channels).set({ origins }).where(eq(channels.id, channel.id));
+      await recordAudit(tx, {
+        orgId: member.orgId,
+        userId: member.userId,
+        action: 'tms.channel.portal_detached',
+        targetType: 'channel',
+        targetId: channel.id,
+        targetLabel: channel.name,
+        changes: { portalId },
+      });
+
+      return loadChannel(tx, channel.id);
+    });
+  });
+
+export const channelProcedures = { list, get, create, update, portals, attach, detach };

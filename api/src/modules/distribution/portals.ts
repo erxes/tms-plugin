@@ -3,7 +3,7 @@ import { passCoreError } from '@erxes/plugin-sdk';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { core } from '#/core.ts';
-import { withOrg } from '#/db/client.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
 import { channels } from '#/db/schema/catalog.ts';
 import { logger } from '#/logger.ts';
 
@@ -32,11 +32,35 @@ export const savePortal = async (orgId: string, channel: Site) => {
     .catch(passPortalError);
 
   await withOrg(orgId, (tx) =>
-    tx.update(channels).set({ portalId: portal.id }).where(eq(channels.id, channel.id)),
+    tx
+      .update(channels)
+      .set({ portalId: portal.id, portalShared: false })
+      .where(eq(channels.id, channel.id)),
   );
 
   return portal.id;
 };
+
+/** The channel joins a portal made in Settings › Portals, which other plugins' records may share. */
+export const attachPortal = async (orgId: string, channelId: string, portalId: string) => {
+  const portal = await core
+    .forOrg(orgId)
+    .portals.attach({ id: portalId, recordId: channelId })
+    .catch(passPortalError);
+
+  return portal;
+};
+
+/** The channel comes off its portal in core; the portal and its accounts stay the organisation's. */
+export const detachPortal = (orgId: string, channelId: string) =>
+  core.forOrg(orgId).portals.detach({ recordId: channelId }).catch(passPortalError);
+
+/** Keeps the shared portal's id and web addresses on the channel. */
+export const keepSharedPortal = (tx: Tx, channelId: string, portalId: string, origins: string[]) =>
+  tx
+    .update(channels)
+    .set({ portalId, portalShared: true, origins })
+    .where(eq(channels.id, channelId));
 
 /** The channel's portal id, saving the portal in core the first time it is needed. */
 const portalOf = async (orgId: string, channel: Site & { portalId: string | null }) =>

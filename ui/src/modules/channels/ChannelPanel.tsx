@@ -8,8 +8,8 @@ import {
   IconWorldWww,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
-import type { ReactNode } from 'react';
+import { Button, PanelSection, Select, type TRecordSlotProps } from 'erxes-ui';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CopyButton } from '~/components/CopyButton.tsx';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
@@ -53,6 +53,93 @@ const PortalId = ({ portalId }: { portalId: string | null }) => {
           'For website developers: travellers sign in to this portal, with its key’s token as X-Portal-Token, only on the web addresses below.',
         )}
       </span>
+    </Field>
+  );
+};
+
+/** A portal made in Settings › Portals that has no channel on it takes this one, and back. */
+const PortalSharing = ({ channel }: { channel: Channel }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const [portalId, setPortalId] = useState('');
+  const canManage = can('tms.channel.manage');
+
+  const list = useQuery({
+    ...orpc.channels.portals.queryOptions({ input: { id: channel.id } }),
+    enabled: canManage && !channel.portalShared,
+  });
+
+  const attach = useMutation(
+    orpc.channels.attach.mutationOptions(useAfterChange([orpc.channels.key()])),
+  );
+
+  const detach = useMutation(
+    orpc.channels.detach.mutationOptions(useAfterChange([orpc.channels.key()])),
+  );
+
+  if (channel.portalShared) {
+    return (
+      <Field label={t('shared-portal', 'Shared portal')} icon={IconId}>
+        <span className="text-xs text-muted-foreground">
+          {t(
+            'shared-portal-hint',
+            'This channel shares a portal made in Settings › Portals. Its web addresses and sign-in are managed there, and travellers sign in once for every plugin on it.',
+          )}
+        </span>
+        {canManage && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={detach.isPending}
+            onClick={() => detach.mutate({ id: channel.id })}
+          >
+            {t('portal-detach', 'Take the channel off the portal')}
+          </Button>
+        )}
+      </Field>
+    );
+  }
+
+  const free = (list.data ?? []).filter((portal) => !portal.plugins.includes('tms'));
+
+  // Nothing to pick while the portals load, when they fail, or when each has a channel.
+  if (!canManage || !free.length) return null;
+
+  return (
+    <Field label={t('share-portal', 'Share a portal')} icon={IconId}>
+      <span className="text-xs text-muted-foreground">
+        {t(
+          'share-portal-hint',
+          'Put this channel on a portal made in Settings › Portals, and travellers sign in once for every plugin on it. Its web addresses move to Settings › Portals.',
+        )}
+      </span>
+      <div className="flex items-center gap-2">
+        <Select value={portalId} onValueChange={setPortalId}>
+          <Select.Trigger
+            variant="bordered"
+            className="max-w-xs"
+            aria-label={t('share-portal', 'Share a portal')}
+          >
+            <Select.Value placeholder={t('pick-portal', 'Pick a portal')} />
+          </Select.Trigger>
+          <Select.Content>
+            {free.map((portal) => (
+              <Select.Item key={portal.id} value={portal.id}>
+                {portal.name}
+              </Select.Item>
+            ))}
+          </Select.Content>
+        </Select>
+        <Button
+          type="button"
+          size="sm"
+          disabled={!portalId || attach.isPending}
+          onClick={() => attach.mutate({ id: channel.id, portalId })}
+        >
+          {t('use-portal', 'Use this portal')}
+        </Button>
+      </div>
     </Field>
   );
 };
@@ -113,15 +200,18 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
         />
       </Editable>
       <PortalId portalId={channel.portalId} />
-      <Editable editable={can('tms.channel.manage')}>
-        <EditList
-          label="Web addresses"
-          icon={IconWorldWww}
-          scope={`${scope}.origins`}
-          value={channel.origins}
-          onSave={(origins) => save({ origins })}
-        />
-      </Editable>
+      {!channel.portalShared && (
+        <Editable editable={can('tms.channel.manage')}>
+          <EditList
+            label="Web addresses"
+            icon={IconWorldWww}
+            scope={`${scope}.origins`}
+            value={channel.origins}
+            onSave={(origins) => save({ origins })}
+          />
+        </Editable>
+      )}
+      <PortalSharing channel={channel} />
       <MemberRow label="Created by" memberId={channel.createdBy} />
     </PanelSection>
   );

@@ -2,8 +2,17 @@ import { randomUUID } from 'node:crypto';
 import type { Portal } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 
+/**
+ * A portal as `portals.service.ts` keeps it: one record per plugin, and a record is on one
+ * portal. `detach` takes a record off and leaves the portal and its accounts.
+ */
+interface Entry {
+  portal: Portal;
+  plugins: Map<string, string>;
+}
+
 interface Portals {
-  byRecord: Map<string, Portal>;
+  byId: Map<string, Entry>;
   down: boolean;
 }
 
@@ -13,7 +22,7 @@ const portalsIn = (orgId: string) => {
   let portals = orgs.get(orgId);
 
   if (!portals) {
-    portals = { byRecord: new Map(), down: false };
+    portals = { byId: new Map(), down: false };
     orgs.set(orgId, portals);
   }
 
@@ -24,6 +33,48 @@ const assertUp = (portals: Portals) => {
   if (portals.down) throw new ORPCError('SERVICE_UNAVAILABLE', { status: 503 });
 };
 
+const newPortal = (name: string, origins: string[]): Portal => {
+  const at = new Date().toISOString();
+
+  return {
+    id: randomUUID(),
+    name,
+    senderName: null,
+    origins,
+    iosBundleIds: [],
+    androidPackages: [],
+    emailSignIn: true,
+    phoneSignIn: true,
+    phoneConnectionId: null,
+    phoneTexts: true,
+    smsConnectionId: null,
+    fromEmail: null,
+    replyTo: null,
+    codeLanguage: 'en',
+    codeEmailSubject: null,
+    codeEmailBody: null,
+    codeSmsText: null,
+    googleConnectionId: null,
+    appleConnectionId: null,
+    facebookConnectionId: null,
+    createdAt: at,
+    updatedAt: at,
+  };
+};
+
+const recordEntry = (portals: Portals, recordId: string) =>
+  [...portals.byId.values()].find((entry) => [...entry.plugins.values()].includes(recordId));
+
+const unlinkRecord = (portals: Portals, recordId: string) => {
+  const entry = recordEntry(portals, recordId);
+
+  if (!entry) return;
+
+  for (const [plugin, record] of entry.plugins) {
+    if (record === recordId) entry.plugins.delete(plugin);
+  }
+};
+
 /** Core's portals this plugin's channels run, per organisation: `core.forOrg(orgId).portals`. */
 export const portalsOf = (orgId: string) => {
   const portals = portalsIn(orgId);
@@ -32,44 +83,87 @@ export const portalsOf = (orgId: string) => {
     save: async (input: { recordId: string; name: string; origins: string[] }) => {
       assertUp(portals);
 
-      const at = new Date().toISOString();
-      const known = portals.byRecord.get(input.recordId);
+      const entry = recordEntry(portals, input.recordId);
 
-      const portal: Portal = {
-        id: known?.id ?? randomUUID(),
-        name: input.name,
-        senderName: null,
-        origins: input.origins,
-        iosBundleIds: [],
-        androidPackages: [],
-        emailSignIn: true,
-        phoneSignIn: true,
-        phoneConnectionId: null,
-        phoneTexts: true,
-        smsConnectionId: null,
-        fromEmail: null,
-        replyTo: null,
-        codeLanguage: 'en',
-        codeEmailSubject: null,
-        codeEmailBody: null,
-        codeSmsText: null,
-        googleConnectionId: null,
-        appleConnectionId: null,
-        facebookConnectionId: null,
-        createdAt: known?.createdAt ?? at,
-        updatedAt: at,
-      };
+      if (entry) {
+        entry.portal.name = input.name;
+        entry.portal.origins = input.origins;
+        entry.portal.updatedAt = new Date().toISOString();
 
-      portals.byRecord.set(input.recordId, portal);
+        return entry.portal;
+      }
+
+      const portal = newPortal(input.name, input.origins);
+
+      portals.byId.set(portal.id, { portal, plugins: new Map([['tms', input.recordId]]) });
 
       return portal;
+    },
+    list: async () => {
+      assertUp(portals);
+
+      return {
+        data: [...portals.byId.values()].map((entry) => ({
+          id: entry.portal.id,
+          name: entry.portal.name,
+          origins: entry.portal.origins,
+          plugins: [...entry.plugins.keys()],
+        })),
+      };
+    },
+    get: async ({ id }: { id: string }) => {
+      assertUp(portals);
+
+      const entry = portals.byId.get(id);
+
+      if (!entry) throw new ORPCError('NOT_FOUND', { status: 404 });
+
+      return {
+        id,
+        name: entry.portal.name,
+        origins: entry.portal.origins,
+        plugins: [...entry.plugins.keys()],
+      };
+    },
+    attach: async ({ id, recordId }: { id: string; recordId: string }) => {
+      assertUp(portals);
+
+      const entry = portals.byId.get(id);
+
+      if (!entry) throw new ORPCError('NOT_FOUND', { status: 404 });
+
+      unlinkRecord(portals, recordId);
+      entry.plugins.set('tms', recordId);
+
+      return { portalId: id, plugin: 'tms', recordId };
+    },
+    detach: async ({ recordId }: { recordId: string }) => {
+      assertUp(portals);
+
+      if (!recordEntry(portals, recordId)) {
+        throw new ORPCError('UNKNOWN_PORTAL', { status: 400 });
+      }
+
+      unlinkRecord(portals, recordId);
+
+      return { ok: true };
     },
   };
 };
 
+/** A portal a member made in Settings › Portals, with no plugin records on it yet. */
+export const addPortal = (orgId: string, name: string, origins: string[] = []) => {
+  const portals = portalsIn(orgId);
+  const portal = newPortal(name, origins);
+
+  portals.byId.set(portal.id, { portal, plugins: new Map() });
+
+  return portal;
+};
+
 /** The portal core keeps for the channel with this id. */
 export const corePortal = (orgId: string, recordId: string) =>
-  portalsIn(orgId).byRecord.get(recordId);
+  recordEntry(portalsIn(orgId), recordId)?.portal;
 
 export const setPortalsDown = (orgId: string, down: boolean) => {
   portalsIn(orgId).down = down;
