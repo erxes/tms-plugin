@@ -174,7 +174,7 @@ export const manifest = {
     permission(
       PERMISSIONS.channelManage,
       'Manage sales channels',
-      'Channels, their commission, web addresses and what their portals may do',
+      'Channels, their commission, the portal each runs on and what it may do',
     ),
     permission(PERMISSIONS.channelPublish, 'List tours on sales channels'),
   ],

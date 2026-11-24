@@ -16622,12 +16622,6 @@
                           "notes": {
                             "type": "string"
                           },
-                          "origins": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          },
                           "portalId": {
                             "anyOf": [
                               {
@@ -16637,9 +16631,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "portalShared": {
-                            "type": "boolean"
                           },
                           "portalScopes": {
                             "type": "array",
@@ -16666,9 +16657,7 @@
                           "commissionPercent",
                           "active",
                           "notes",
-                          "origins",
                           "portalId",
-                          "portalShared",
                           "portalScopes",
                           "createdBy"
                         ]
@@ -16763,12 +16752,6 @@
                     "notes": {
                       "type": "string"
                     },
-                    "origins": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
                     "portalId": {
                       "anyOf": [
                         {
@@ -16778,9 +16761,6 @@
                           "type": "null"
                         }
                       ]
-                    },
-                    "portalShared": {
-                      "type": "boolean"
                     },
                     "portalScopes": {
                       "type": "array",
@@ -16807,9 +16787,7 @@
                     "commissionPercent",
                     "active",
                     "notes",
-                    "origins",
                     "portalId",
-                    "portalShared",
                     "portalScopes",
                     "createdBy"
                   ]
@@ -16856,15 +16834,6 @@
                     "type": "string",
                     "maxLength": 5000
                   },
-                  "origins": {
-                    "type": "array",
-                    "maxItems": 20,
-                    "items": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^(https:\\/\\/[a-z0-9-]+(\\.[a-z0-9-]+)+|http:\\/\\/(localhost|127\\.0\\.0\\.1))(:\\d{1,5})?$"
-                    }
-                  },
                   "portalScopes": {
                     "type": "array",
                     "maxItems": 4,
@@ -16877,6 +16846,54 @@
                       ],
                       "type": "string"
                     }
+                  },
+                  "portal": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "existing"
+                          },
+                          "portalId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "portalId"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "new"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "origins": {
+                            "type": "array",
+                            "maxItems": 20,
+                            "items": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "pattern": "^(https:\\/\\/[a-z0-9-]+(\\.[a-z0-9-]+)+|http:\\/\\/(localhost|127\\.0\\.0\\.1))(:\\d{1,5})?$"
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "name",
+                          "origins"
+                        ]
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -16930,12 +16947,6 @@
                     "notes": {
                       "type": "string"
                     },
-                    "origins": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
                     "portalId": {
                       "anyOf": [
                         {
@@ -16945,9 +16956,6 @@
                           "type": "null"
                         }
                       ]
-                    },
-                    "portalShared": {
-                      "type": "boolean"
                     },
                     "portalScopes": {
                       "type": "array",
@@ -16974,9 +16982,7 @@
                     "commissionPercent",
                     "active",
                     "notes",
-                    "origins",
                     "portalId",
-                    "portalShared",
                     "portalScopes",
                     "createdBy"
                   ]
@@ -17022,15 +17028,6 @@
                   "notes": {
                     "type": "string",
                     "maxLength": 5000
-                  },
-                  "origins": {
-                    "type": "array",
-                    "maxItems": 20,
-                    "items": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^(https:\\/\\/[a-z0-9-]+(\\.[a-z0-9-]+)+|http:\\/\\/(localhost|127\\.0\\.0\\.1))(:\\d{1,5})?$"
-                    }
                   },
                   "portalScopes": {
                     "type": "array",
@@ -17102,12 +17099,6 @@
                     "notes": {
                       "type": "string"
                     },
-                    "origins": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
                     "portalId": {
                       "anyOf": [
                         {
@@ -17117,9 +17108,6 @@
                           "type": "null"
                         }
                       ]
-                    },
-                    "portalShared": {
-                      "type": "boolean"
                     },
                     "portalScopes": {
                       "type": "array",
@@ -17146,9 +17134,7 @@
                     "commissionPercent",
                     "active",
                     "notes",
-                    "origins",
                     "portalId",
-                    "portalShared",
                     "portalScopes",
                     "createdBy"
                   ]
@@ -17167,17 +17153,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  }
-                },
-                "required": [
-                  "id"
-                ]
+                "type": "object"
               }
             }
           }
@@ -17218,9 +17194,9 @@
         }
       }
     },
-    "/channels/attach": {
+    "/channels/setPortal": {
       "post": {
-        "operationId": "channels.attach",
+        "operationId": "channels.setPortal",
         "requestBody": {
           "required": true,
           "content": {
@@ -17233,15 +17209,58 @@
                     "minLength": 1,
                     "maxLength": 100
                   },
-                  "portalId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
+                  "portal": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "existing"
+                          },
+                          "portalId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "portalId"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "new"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "origins": {
+                            "type": "array",
+                            "maxItems": 20,
+                            "items": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "pattern": "^(https:\\/\\/[a-z0-9-]+(\\.[a-z0-9-]+)+|http:\\/\\/(localhost|127\\.0\\.0\\.1))(:\\d{1,5})?$"
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "name",
+                          "origins"
+                        ]
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "id",
-                  "portalId"
+                  "portal"
                 ]
               }
             }
@@ -17291,12 +17310,6 @@
                     "notes": {
                       "type": "string"
                     },
-                    "origins": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
                     "portalId": {
                       "anyOf": [
                         {
@@ -17306,9 +17319,6 @@
                           "type": "null"
                         }
                       ]
-                    },
-                    "portalShared": {
-                      "type": "boolean"
                     },
                     "portalScopes": {
                       "type": "array",
@@ -17335,133 +17345,7 @@
                     "commissionPercent",
                     "active",
                     "notes",
-                    "origins",
                     "portalId",
-                    "portalShared",
-                    "portalScopes",
-                    "createdBy"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/channels/detach": {
-      "post": {
-        "operationId": "channels.detach",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  }
-                },
-                "required": [
-                  "id"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "kind": {
-                      "enum": [
-                        "direct",
-                        "agent",
-                        "website",
-                        "api"
-                      ],
-                      "type": "string"
-                    },
-                    "commissionPercent": {
-                      "type": "number",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "active": {
-                      "type": "boolean"
-                    },
-                    "notes": {
-                      "type": "string"
-                    },
-                    "origins": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "portalId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "portalShared": {
-                      "type": "boolean"
-                    },
-                    "portalScopes": {
-                      "type": "array",
-                      "items": {
-                        "enum": [
-                          "catalog:read",
-                          "bookings:read",
-                          "bookings:write",
-                          "bookings:confirm"
-                        ],
-                        "type": "string"
-                      }
-                    },
-                    "createdBy": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "createdAt",
-                    "updatedAt",
-                    "name",
-                    "kind",
-                    "commissionPercent",
-                    "active",
-                    "notes",
-                    "origins",
-                    "portalId",
-                    "portalShared",
                     "portalScopes",
                     "createdBy"
                   ]

@@ -7,7 +7,8 @@ import { dayIn, daysBetween } from '#/lib/days.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { conflict, found } from '../shared.ts';
 
-const { orgId, ...channelColumns } = getTableColumns(channels);
+// `origins` and `portal_shared` are retired columns.
+const { orgId, origins, portalShared, ...channelColumns } = getTableColumns(channels);
 const { orgId: _listingOrg, ...listingFields } = getTableColumns(listings);
 
 export { channelColumns };

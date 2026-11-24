@@ -11,7 +11,7 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { config } from '#/config.ts';
 import { logger } from '#/logger.ts';
-import { channelOfPortal } from '#/modules/distribution/portals.ts';
+import { channelOfPortal, portalOrigins } from '#/modules/distribution/portals.ts';
 import { type Caller, type PlanOf, portalCaller } from './caller.ts';
 import { publicRouter } from './router.ts';
 
@@ -191,7 +191,7 @@ const customerOf = (authorization: string | undefined) =>
 
 /**
  * The traveller with their token alone, on the channel whose portal they signed in to. A
- * browser gets data only on the channel's own web addresses.
+ * browser gets data only on the portal's web addresses, as Settings › Portals has them.
  */
 const signedInTraveller: express.RequestHandler = async (req, res, next) => {
   const customer = await customerOf(req.headers.authorization);
@@ -202,8 +202,11 @@ const signedInTraveller: express.RequestHandler = async (req, res, next) => {
   if (!channel.active) return refuse(res, 403, 'FORBIDDEN', 'This channel is switched off');
 
   const origin = req.header('origin');
+  const origins = origin ? await portalOrigins(customer.orgId, customer.portalId) : [];
 
-  if (origin && !channel.origins.includes(origin.toLowerCase())) {
+  if (!origins) return refuse(res, 503, 'SERVICE_UNAVAILABLE', 'Try again shortly');
+
+  if (origin && !origins.includes(origin.toLowerCase())) {
     return refuse(res, 403, 'FORBIDDEN', "Not one of this portal's addresses");
   }
 
@@ -226,7 +229,7 @@ const signedInTraveller: express.RequestHandler = async (req, res, next) => {
 /**
  * `/customer`: the `/portal/v1/me` routes at their address before 2026-11-23, with the
  * traveller's token alone. Kept while apps move. Any origin may ask, so a site can read a
- * refusal and sign in again; only the channel's own web addresses get data.
+ * refusal and sign in again; only the portal's web addresses get data.
  */
 export const customerApi = (planOf: PlanOf) => {
   const router = express.Router();

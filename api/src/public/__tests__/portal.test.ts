@@ -51,10 +51,8 @@ describe('website API on a portal', () => {
   });
 
   it('serves web and mobile apps with a publishable key, and a secret key only to servers', async () => {
-    const { org, portalId, client, channel, key } = await shop();
+    const { org, portalId, key } = await shop();
     const site = 'https://acme.tours.example.com';
-
-    await client.channels.update({ id: channel.id, origins: [site] });
 
     const published = await tokens().portal(org, portalId, 'key-1', '15m', {
       kind: 'publishable',

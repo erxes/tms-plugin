@@ -96,7 +96,13 @@ describe('server', () => {
   it("says why it refuses a portal's token", async () => {
     const org = newOrg();
     const client = clientAs(org);
-    const channel = await client.channels.create({ name: 'Website', kind: 'website' });
+
+    const channel = await client.channels.create({
+      name: 'Website',
+      kind: 'website',
+      portal: { kind: 'new', name: 'Website', origins: [] },
+    });
+
     const portalId = channel.portalId ?? '';
 
     const notValid = {

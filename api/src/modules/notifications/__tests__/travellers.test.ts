@@ -48,7 +48,13 @@ describe('traveller messages', () => {
     const org = newOrg();
     const client = clientAs(org);
     const { tour, departure } = await openDeparture(client);
-    const channel = await client.channels.create({ name: 'Website', kind: 'website' });
+
+    const channel = await client.channels.create({
+      name: 'Website',
+      kind: 'website',
+      portal: { kind: 'new', name: 'Website', origins: [] },
+    });
+
     const customer = addCustomer(org, { firstName: 'Nomin', primaryEmail: 'nomin@example.com' });
 
     await client.listings.save({ channelId: channel.id, tourId: tour.id });

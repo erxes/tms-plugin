@@ -161,6 +161,15 @@ export const addPortal = (orgId: string, name: string, origins: string[] = []) =
   return portal;
 };
 
+/** A member changes the portal's web addresses in Settings › Portals. */
+export const setPortalOrigins = (orgId: string, portalId: string, origins: string[]) => {
+  const entry = portalsIn(orgId).byId.get(portalId);
+
+  if (!entry) throw new Error(`no portal ${portalId}`);
+
+  entry.portal.origins = origins;
+};
+
 /** The portal core keeps for the channel with this id. */
 export const corePortal = (orgId: string, recordId: string) =>
   recordEntry(portalsIn(orgId), recordId)?.portal;
