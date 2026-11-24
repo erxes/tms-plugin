@@ -4,9 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { PLUGIN } from '~/orpc.ts';
 import { FormPage } from './FormPage.tsx';
-
-/** Core's eBarimt integration, which issues the bookings' receipts. */
-const EBARIMT_PATH = '/settings/integrations/ebarimt';
+import { EBARIMT_PATH } from './payments/CoreLink.tsx';
 
 /**
  * Settings › Receipts: how the bookings' eBarimt receipts print, with core's editor and a live

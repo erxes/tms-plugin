@@ -148,6 +148,13 @@
       "when": 1795508739530,
       "tag": "0020_cheerful_captain_cross",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795547736710,
+      "tag": "0021_perpetual_vivisector",
+      "breakpoints": true
     }
   ]
 }

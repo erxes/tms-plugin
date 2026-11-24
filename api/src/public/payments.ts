@@ -15,9 +15,12 @@ import {
   shownWith,
 } from '#/modules/bookings/payments.ts';
 import { whilePaying } from '#/modules/bookings/claim.ts';
+import { closeInvoice } from '#/modules/bookings/close.ts';
+import { invoiceRouting, offeredGateways, PaymentGateways } from '#/modules/settings/payments.ts';
+import { inOrder } from '#/lib/sequence.ts';
 import { conflict, Id } from '#/modules/shared.ts';
 import { ownBooking } from './bookings.ts';
-import { callsCore, fetches } from './orpc.ts';
+import { callsCore, fetches, readsCore } from './orpc.ts';
 import { PublicPayment, TravellerDetail } from './shown.ts';
 
 const NO_MATCH = 'No booking with that number and email';
@@ -60,9 +63,38 @@ export const OnlinePayment = PublicPayment.extend(
 
 export const Part = z.enum(['balance', 'deposit']).default('balance');
 
-/** An online invoice for the deposit or the rest; open invoices never add up to more than is due. */
-export const payPart = (member: PluginMember, bookingId: string, part: z.infer<typeof Part>) =>
+/** Cancels the booking's open invoices on other payment accounts: the traveller pays another way. */
+const switchTo = async (orgId: string, bookingId: string, gatewayId: string) => {
+  const open = await pendingOf(orgId, bookingId);
+
+  await inOrder(
+    open.filter(({ invoice }) => invoice.gatewayId !== gatewayId),
+    async ({ invoice }) => closeInvoice(orgId, invoice.id),
+  );
+};
+
+/**
+ * An online invoice for the deposit or the rest; open invoices never add up to more than is due.
+ * `gatewayId` is the payment account the traveller picked, one the booking offers; picking one
+ * cancels the open invoices on the others. Else the seller's first account.
+ */
+export const payPart = (
+  member: PluginMember,
+  bookingId: string,
+  part: z.infer<typeof Part>,
+  gatewayId?: string,
+) =>
   whilePaying(member.orgId, bookingId, async () => {
+    const channelId = await withOrg(member.orgId, async (tx) => {
+      const { booking } = await loadToPay(tx, bookingId);
+
+      return booking.channelId;
+    });
+
+    const routing = await invoiceRouting(member.orgId, channelId, gatewayId);
+
+    if (gatewayId) await switchTo(member.orgId, bookingId, gatewayId);
+
     const open = await pendingOf(member.orgId, bookingId);
     const { booking, tour } = await withOrg(member.orgId, (tx) => loadToPay(tx, bookingId));
     const due = dueOf(booking);
@@ -77,7 +109,8 @@ export const payPart = (member: PluginMember, bookingId: string, part: z.infer<t
 
     if (amount >= 1) {
       return invoiceFor(member, booking, tour, amount, {
-        dedupeKey: await attemptKey(member.orgId, booking, open.length, amount),
+        ...routing,
+        dedupeKey: `${await attemptKey(member.orgId, booking, open.length, amount)}:${routing.gatewayId ?? 'default'}`,
       });
     }
 
@@ -90,6 +123,9 @@ export const payPart = (member: PluginMember, bookingId: string, part: z.infer<t
     });
   });
 
+/** The payment account the traveller picked (`GET /payments/gateways`). */
+export const GatewayChoice = z.object({ gatewayId: Id.optional() });
+
 const pay = callsCore('bookings:write')
   .route({
     method: 'POST',
@@ -98,12 +134,23 @@ const pay = callsCore('bookings:write')
       'Pay what is left, or the deposit, online; open invoices never add up to more than is due',
     tags: ['Payments'],
   })
-  .input(z.object({ id: Id, part: Part }))
+  .input(z.object({ id: Id, part: Part, ...GatewayChoice.shape }))
   .output(OnlinePayment)
   .handler(async ({ input, context: { member, channelId } }) => {
     await withOrg(member.orgId, (tx) => ownBooking(tx, channelId, input.id));
 
-    return payPart(member, input.id, input.part);
+    return payPart(member, input.id, input.part, input.gatewayId);
   });
 
-export const paymentRoutes = { bookings: { find: findOne, pay } };
+const gateways = readsCore('bookings:write')
+  .route({
+    method: 'GET',
+    path: '/payments/gateways',
+    summary:
+      "The payment accounts this channel's travellers pay through, in the order to show them; `gatewayId` when paying picks one",
+    tags: ['Payments'],
+  })
+  .output(PaymentGateways)
+  .handler(async ({ context: { member, channelId } }) => offeredGateways(member.orgId, channelId));
+
+export const paymentRoutes = { bookings: { find: findOne, pay }, payments: { gateways } };

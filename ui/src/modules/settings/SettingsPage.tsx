@@ -12,6 +12,7 @@ import { orpc } from '~/orpc.ts';
 import { GeneralSection } from './GeneralSection.tsx';
 import { ChecklistSection, DetailsSection, ReasonsSection } from './OperationsSections.tsx';
 import { NotificationsSection } from './NotificationsSection.tsx';
+import { PaymentsPage } from './payments/PaymentsPage.tsx';
 import { ReceiptsSection } from './ReceiptsSection.tsx';
 import { SalesSection } from './SalesSection.tsx';
 import { SETTINGS_HOME, sectionOf } from './sections.ts';
@@ -166,6 +167,7 @@ export const SettingsPage = () => {
               )}
               {!section && <SettingsHome settings={settings.data} />}
               {/* The pages that save at once, each drawn only while it is open. */}
+              {section?.id === 'payments' && <PaymentsPage />}
               {section?.id === 'receipts' && <ReceiptsSection />}
               {section?.id === 'website' && <WebsiteApi />}
               {/* Kept on every page: what another page changed stays in the form until saved. */}

@@ -67,6 +67,7 @@ always needs `X-Portal-Token` with it.
 | Bookings   | `POST /bookings`, `GET`, `PATCH`, `/confirm`, `/cancel` | `bookings:*`                            | Book, read, confirm and cancel                     |
 | Bookings   | `POST /bookings/find`                                   | `bookings:read`                         | A booking by its number and contact email          |
 | Payments   | `POST /bookings/{id}/payments`                          | `bookings:write`                        | Pay the deposit or the rest online                 |
+| Payments   | `GET /payments/gateways`                                | `bookings:write`                        | The payment accounts to offer, in order            |
 
 Seats left are the smaller of the departure's free seats and what the channel's allocation
 still allows. A tour's `cancellationPolicy` lists its refund rules: the share refunded when a
@@ -85,9 +86,10 @@ Answers never show the office's notes, who in the office made a record, supplier
    holds arrive at once: the extra ones answer 409.
 2. `POST /capacity-holds/{id}/confirm` with the contact and `passengers`. Or skip the hold:
    `POST /bookings` holds and books in one call.
-3. `POST /bookings/{id}/payments` with `part`: `deposit` or `balance` (the default). The
-   answer has `qrImage`, `shortUrl` and bank app `links`, from the payment gateway set up in
-   erxes, and `expiresAt`. A new invoice, from the website or the office, never takes
+3. `POST /bookings/{id}/payments` with `part`: `deposit` or `balance` (the default), and
+   `gatewayId`: one of `GET /payments/gateways`, the channel's payment accounts (Settings ›
+   Payments), else its first. Picking another account cancels the open invoices on the others.
+   The answer has `qrImage`, `shortUrl` and bank app `links`, and `expiresAt`. A new invoice, from the website or the office, never takes
    the open invoices past what is left to pay. Asking again for the same part returns its open invoice.
    With the deposit's invoice open, `balance` asks only for the rest; when the open invoices
    already cover what is due, the answer is the newest of them. An open invoice comes back

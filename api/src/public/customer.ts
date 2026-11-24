@@ -10,7 +10,14 @@ import { customers } from '#/db/schema/customers.ts';
 import { bookedBy, bookingDetail } from '#/modules/bookings/bookings.ts';
 import { customerCopy, resolveCustomer } from '#/modules/customers/link.ts';
 import { type Caller, outsider, type Plan } from './caller.ts';
-import { BookingNumber, numberIs, OnlinePayment, Part, payPart } from './payments.ts';
+import {
+  BookingNumber,
+  GatewayChoice,
+  numberIs,
+  OnlinePayment,
+  Part,
+  payPart,
+} from './payments.ts';
 import { TravellerBooking, TravellerDetail } from './shown.ts';
 
 /** The `/me` routes' address before 2026-11-23, with the traveller's token alone. */
@@ -152,7 +159,7 @@ const pay = base
     summary: 'Pay the deposit or the rest of one of their bookings online',
     tags: ['Payments'],
   })
-  .input(z.object({ number: BookingNumber, part: Part }))
+  .input(z.object({ number: BookingNumber, part: Part, ...GatewayChoice.shape }))
   .output(OnlinePayment)
   .handler(async ({ input, context }) => {
     if (!context.member.canChange()) {
@@ -161,7 +168,7 @@ const pay = base
 
     const id = await withOrg(context.customer.orgId, (tx) => mine(tx, context, input.number));
 
-    return payPart(context.member, id, input.part);
+    return payPart(context.member, id, input.part, input.gatewayId);
   });
 
 /** `/portal/v1/me`: the signed-in traveller's profile, and their bookings on this channel. */

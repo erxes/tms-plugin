@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { coreInvoices, payInvoice } from '#/test/fake-payments.ts';
+import { addGateway, coreInvoices, payInvoice } from '#/test/fake-payments.ts';
 import { channelOnPortal, shop, text, usePortalApi } from './portal.ts';
 
 const { call, book } = usePortalApi();
 
 const booked = async (deposit = 300_000) => {
-  const { org, client, tour, departure, key } = await shop(10);
+  const { org, client, tour, departure, key, channel } = await shop(10);
   const made = await book(key, departure.id);
   const id = text(made.body.id);
 
@@ -19,7 +19,17 @@ const booked = async (deposit = 300_000) => {
       (invoice) => invoice.referenceId === id && invoice.status === 'pending',
     );
 
-  return { org, client, tour, key, id, total: Number(made.body.totalAmount), pay, open };
+  return {
+    org,
+    client,
+    tour,
+    key,
+    id,
+    channelId: channel.id,
+    total: Number(made.body.totalAmount),
+    pay,
+    open,
+  };
 };
 
 describe('website payments', () => {
@@ -128,5 +138,44 @@ describe('website payments', () => {
     await call(key, 'POST', `/bookings/${id}/cancel`, { reason: 'Changed plans' });
 
     expect((await pay()).status).toBe(409);
+  });
+});
+
+describe('payment accounts on the website', () => {
+  it('offers the channel’s accounts, pays through the picked one, and a new pick replaces the open invoice', async () => {
+    const { org, client, key, id, channelId, pay, open } = await booked();
+    const qpay = addGateway(org, 'QPay');
+    const card = addGateway(org, 'Card', { integrationName: 'Golomt' });
+
+    addGateway(org, 'Office transfer', { integrationName: 'Bank transfer' });
+    await client.settings.setPayments({
+      channelId,
+      gatewayIds: [qpay.id, card.id],
+      ebarimtId: null,
+    });
+
+    const offered = await call(key, 'GET', '/payments/gateways');
+
+    expect(offered.body).toEqual([
+      { id: qpay.id, name: 'QPay', kind: 'QPay' },
+      { id: card.id, name: 'Card', kind: 'Golomt' },
+    ]);
+
+    await pay('deposit');
+    expect(open()).toMatchObject([{ gatewayId: qpay.id }]);
+
+    const byCard = await call(key, 'POST', `/bookings/${id}/payments`, {
+      part: 'deposit',
+      gatewayId: card.id,
+    });
+
+    expect(byCard.status).toBe(200);
+    expect(open()).toMatchObject([{ gatewayId: card.id, amount: 300_000 }]);
+
+    const elsewhere = await call(key, 'POST', `/bookings/${id}/payments`, {
+      gatewayId: 'not-offered',
+    });
+
+    expect(elsewhere.status).toBe(400);
   });
 });

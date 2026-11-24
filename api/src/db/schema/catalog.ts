@@ -245,6 +245,13 @@ export const channels = table(
       .$type<ApiScope[]>()
       .notNull()
       .default(sql`'{catalog:read}'`),
+    /**
+     * Its own payment accounts (core's gateway ids), in the order its travellers see them; empty:
+     * the Tours default (`tms_settings.payment_gateway_ids`).
+     */
+    paymentGatewayIds: text().array().notNull().default([]),
+    /** Its own eBarimt config in core; null: the Tours default (`tms_settings.ebarimt_id`). */
+    ebarimtId: text(),
     createdBy: text().notNull(),
   },
   (t) => [
@@ -332,6 +339,13 @@ export const settings = table(
     timezone: text().notNull().default('UTC'),
     defaultCancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
     notifications: jsonb().$type<Record<string, unknown>[]>().notNull().default([]),
+    /**
+     * The payment accounts (core's gateway ids) bookings are paid through, in the order travellers
+     * see them, unless the booking's channel has its own; empty: the organisation's default gateway.
+     */
+    paymentGatewayIds: text().array().notNull().default([]),
+    /** The eBarimt config in core that issues the receipts; null: the organisation's default. */
+    ebarimtId: text(),
   },
   (t) => [uniqueIndex('tms_settings_org_key').on(t.orgId)],
 );

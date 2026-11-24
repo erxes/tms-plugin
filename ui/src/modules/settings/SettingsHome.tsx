@@ -9,6 +9,7 @@ import { bookingNumber, type Settings, valuesOf } from './values.ts';
 /** One line per page: what it is set to now, or what it is for when it saves on its own. */
 const useSummaries = (settings: Settings | undefined): Record<SectionId, string | undefined> => {
   const { t } = useTranslation('tms');
+  const payments = t('payments-summary', 'Payment accounts and eBarimt, per channel');
   const receipts = t('receipts-summary', 'How e-barimt receipts print');
   const website = t('website-summary', 'What each channel’s website may do, and its portal');
 
@@ -21,6 +22,7 @@ const useSummaries = (settings: Settings | undefined): Record<SectionId, string 
       reasons: undefined,
       sales: undefined,
       refunds: undefined,
+      payments,
       receipts,
       checklist: undefined,
       notifications: undefined,
@@ -55,6 +57,7 @@ const useSummaries = (settings: Settings | undefined): Record<SectionId, string 
     refunds: tiers
       ? t('refunds-summary', '{{count}} refund steps', { count: tiers })
       : t('refunds-none', 'No refund rules'),
+    payments,
     receipts,
     checklist: checks
       ? t('checklist-summary', '{{count}} checks before each departure', { count: checks })

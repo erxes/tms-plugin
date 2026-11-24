@@ -22,7 +22,7 @@ export const queueClosingAll = async (tx: Tx, orgId: string, bookingIds: string[
 };
 
 /** Cancels an open invoice in core; one paid or lapsed meanwhile is recorded as it is. */
-const closeInvoice = async (orgId: string, invoiceId: string) => {
+export const closeInvoice = async (orgId: string, invoiceId: string) => {
   const { payments: corePayments } = core.forOrg(orgId);
 
   const invoice = await corePayments.cancelInvoice({ id: invoiceId }).catch(async (error) => {

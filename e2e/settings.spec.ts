@@ -1,4 +1,4 @@
-import { expect, expectAccessible, test } from './fixtures.ts';
+import { expect, expectAccessible, test, unique } from './fixtures.ts';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -83,4 +83,48 @@ test('the Receipts page has how receipts print, with the way to eBarimt’s setu
   // It saves on its own: no Save bar while nothing else changed.
   await expect(page.getByRole('button', { name: 'Тохиргоо хадгалах' })).toHaveCount(0);
   await expectAccessible(page);
+});
+
+test('a channel gets its own payment account on Payments, saved at once, and goes back to the Tours default', async ({
+  page,
+  api,
+  tms,
+}) => {
+  const name = `Карт ${unique()}`;
+  const gateway = await api.integrations.connect({ key: 'test', name, keys: {} });
+  const channel = await tms.channels.create({ name: `Вэбсайт ${unique()}` });
+  const tours = await tms.settings.payments({});
+  const own = () => tms.settings.payments({ channelId: channel.id });
+
+  await page.goto(`/tms/settings/payments?channel=${channel.id}`);
+  await expect(page.getByRole('combobox', { name: 'Суваг' })).toContainText(channel.name);
+  await expect(page.getByText('Аяллын үндсэн тохиргоог ашиглана')).toBeVisible();
+  // It saves at once: no Save bar.
+  await expect(page.getByRole('button', { name: 'Тохиргоо хадгалах' })).toHaveCount(0);
+  await expectAccessible(page);
+
+  const ownSwitch = page.getByRole('switch', { name: 'Өөрийн тохиргоо' });
+
+  await ownSwitch.click();
+  await expect(page.getByText('Сонгоогүй бол аяллын үндсэн тохиргоо.')).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Тохиргоо › Интеграц хэсэгт удирдах' }),
+  ).toHaveAttribute('href', '/settings/integrations');
+  await page.getByRole('checkbox', { name: new RegExp(name) }).check();
+  await expect.poll(async () => (await own()).gatewayIds).toEqual([gateway.id]);
+  await expectAccessible(page);
+
+  // Off again: the channel uses the Tours default, which stayed as it was.
+  await ownSwitch.click();
+  await expect.poll(async () => (await own()).gatewayIds).toEqual([]);
+  await expect(page.getByText('Аяллын үндсэн тохиргоог ашиглана')).toBeVisible();
+  expect((await tms.settings.payments({})).gatewayIds).toEqual(tours.gatewayIds);
+
+  // All channels is the Tours default, with no channel in the address.
+  await page.getByRole('combobox', { name: 'Суваг' }).click();
+  await page.getByRole('option', { name: 'Бүх суваг (аяллын үндсэн)' }).click();
+  await expect(page).toHaveURL('/tms/settings/payments');
+  await expect(page.getByRole('switch', { name: 'Өөрийн тохиргоо' })).toHaveCount(0);
+
+  await api.integrations.remove({ key: 'test', id: gateway.id });
 });

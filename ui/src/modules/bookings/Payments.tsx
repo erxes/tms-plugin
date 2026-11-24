@@ -1,10 +1,10 @@
-import { IconCoins } from '@tabler/icons-react';
-import { useMutation } from '@tanstack/react-query';
+import { IconCoins, IconCreditCard } from '@tabler/icons-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, PanelSection, fromAmountInput, toAmountInput } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormInput, SaveForm } from '~/components/Forms.tsx';
+import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
 import { ReasonForm } from '~/components/ReasonForm.tsx';
 import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -67,6 +67,10 @@ const RequestForm = ({
   const { t } = useTranslation('tms');
   const request = useMutation(orpc.payments.request.mutationOptions(useAfterChange(keys)));
 
+  const gateways = useQuery(
+    orpc.payments.gateways.queryOptions({ input: { bookingId: booking.id } }),
+  ).data;
+
   return (
     <PanelSection title={t('Ask to pay')}>
       {request.data ? (
@@ -84,6 +88,7 @@ const RequestForm = ({
             request.mutate({
               bookingId: booking.id,
               amount: fromAmountInput(text(form, 'amount'), booking.currency) || undefined,
+              gatewayId: text(form, 'gatewayId') || undefined,
               ...buyerOf(form),
             })
           }
@@ -103,6 +108,18 @@ const RequestForm = ({
             min={0}
             defaultValue={toAmountInput(due, booking.currency)}
           />
+          {gateways && gateways.length > 1 && (
+            <FormSelect
+              icon={IconCreditCard}
+              label={t('Payment account')}
+              name="gatewayId"
+              options={gateways.map((gateway) => gateway.id)}
+              names={Object.fromEntries(
+                gateways.map((gateway) => [gateway.id, `${gateway.name} · ${gateway.kind}`]),
+              )}
+              required
+            />
+          )}
           <BuyerFields />
         </SaveForm>
       )}

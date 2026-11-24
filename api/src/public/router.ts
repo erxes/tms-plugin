@@ -13,6 +13,7 @@ export const publicRouter = {
   ...catalogRoutes,
   holds: bookingRoutes.holds,
   bookings: { ...bookingRoutes.bookings, ...paymentRoutes.bookings },
+  payments: paymentRoutes.payments,
   /** The signed-in traveller's own: `/me`, `/me/bookings/*`. */
   me: meRouter,
 };

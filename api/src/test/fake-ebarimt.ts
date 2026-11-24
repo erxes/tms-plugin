@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { EbarimtReceipt, Invoice, TaxBuyer } from '@erxes/core-contract';
+import type { EbarimtReceipt, EbarimtSettings, Invoice, TaxBuyer } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 import { now } from './fake-rows.ts';
 
@@ -13,6 +13,59 @@ interface FakeEbarimt {
 }
 
 const states = new Map<string, FakeEbarimt>();
+
+const configsByOrg = new Map<string, EbarimtSettings[]>();
+
+export const ebarimtConfigsOf = (orgId: string) => {
+  let configs = configsByOrg.get(orgId);
+
+  if (!configs) {
+    configs = [];
+    configsByOrg.set(orgId, configs);
+  }
+
+  return configs;
+};
+
+/** An eBarimt config on core's Settings › Integrations › eBarimt. */
+export const addEbarimtConfig = (
+  orgId: string,
+  name: string,
+  status: EbarimtSettings['status'] = 'active',
+) => {
+  const configs = ebarimtConfigsOf(orgId);
+
+  const config: EbarimtSettings = {
+    id: randomUUID(),
+    name,
+    isDefault: configs.length === 0,
+    status,
+    posApiUrl: 'http://posapi.test',
+    companyName: 'Tours LLC',
+    merchantTin: '37000000000',
+    posNo: '10001',
+    districtCode: '3401',
+    branchNo: '001',
+    vatPercent: 10,
+    cityTaxPercent: 0,
+    classificationCode: '6511100',
+    rules: [],
+    createdAt: now(),
+    updatedAt: now(),
+  };
+
+  configs.push(config);
+
+  return config;
+};
+
+/** The config removed from core's eBarimt settings. */
+export const removeEbarimtConfig = (orgId: string, id: string) => {
+  configsByOrg.set(
+    orgId,
+    ebarimtConfigsOf(orgId).filter((config) => config.id !== id),
+  );
+};
 
 export const ebarimtState = (orgId: string) => {
   let state = states.get(orgId);
@@ -131,7 +184,8 @@ const printable = (state: FakeEbarimt, id: string) => {
   return receipt;
 };
 
-export const ebarimtOf = (state: FakeEbarimt, invoices: Invoice[]) => ({
+export const ebarimtOf = (orgId: string, state: FakeEbarimt, invoices: Invoice[]) => ({
+  configs: async () => ({ data: structuredClone(ebarimtConfigsOf(orgId)) }),
   printReceipt: async ({ id }: { id: string }) => {
     const receipt = printable(state, id);
 

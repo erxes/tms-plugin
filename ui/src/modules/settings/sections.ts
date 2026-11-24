@@ -4,6 +4,7 @@ import {
   IconCash,
   IconCircleX,
   IconClockPause,
+  IconCreditCard,
   IconHash,
   IconListCheck,
   IconReceipt,
@@ -53,6 +54,14 @@ const SETTINGS_SECTIONS = [
   { id: 'reasons', group: 'Bookings', name: 'Cancel reasons', icon: IconCircleX, ...FORM },
   { id: 'sales', group: 'Money', name: 'Sales and deposits', icon: IconCash, ...FORM },
   { id: 'refunds', group: 'Money', name: 'Refunds', icon: IconReceiptRefund, ...FORM },
+  {
+    id: 'payments',
+    group: 'Money',
+    name: 'Payments',
+    icon: IconCreditCard,
+    saves: 'instant',
+    action: 'tms.settings.manage',
+  },
   {
     id: 'receipts',
     group: 'Money',
