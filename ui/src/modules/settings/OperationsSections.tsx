@@ -2,7 +2,7 @@ import { Checkbox, Form } from 'erxes-ui';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { LineList, lineProblem } from '~/components/LineList.tsx';
-import { SectionAnchor, useDisabled } from './SectionAnchor.tsx';
+import { FormPage, useDisabled } from './FormPage.tsx';
 import type { Detail, Values } from './values.ts';
 
 const DETAILS: { value: Detail; label: string }[] = [
@@ -20,7 +20,7 @@ export const DetailsSection = () => {
   const disabled = useDisabled();
 
   return (
-    <SectionAnchor id="details">
+    <FormPage id="details">
       <Form.Section
         title={t('Passenger details')}
         description={t(
@@ -60,7 +60,7 @@ export const DetailsSection = () => {
           )}
         />
       </Form.Section>
-    </SectionAnchor>
+    </FormPage>
   );
 };
 
@@ -70,7 +70,7 @@ export const ChecklistSection = () => {
   const disabled = useDisabled();
 
   return (
-    <SectionAnchor id="checklist">
+    <FormPage id="checklist">
       <Form.Section
         title={t('Readiness checklist')}
         description={t(
@@ -96,7 +96,7 @@ export const ChecklistSection = () => {
           )}
         />
       </Form.Section>
-    </SectionAnchor>
+    </FormPage>
   );
 };
 
@@ -138,7 +138,7 @@ export const ReasonsSection = () => {
   const { t } = useTranslation('tms');
 
   return (
-    <SectionAnchor id="reasons">
+    <FormPage id="reasons">
       <Form.Section
         title={t('Cancel reasons')}
         description={t('Staff pick one of these when cancelling, or type their own.')}
@@ -148,6 +148,6 @@ export const ReasonsSection = () => {
           <ReasonsField name="departureCancelReasons" label={t('For departures')} />
         </div>
       </Form.Section>
-    </SectionAnchor>
+    </FormPage>
   );
 };

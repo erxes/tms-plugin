@@ -18,10 +18,10 @@ import {
   Sidebar,
   Spinner,
 } from 'erxes-ui';
-import { type ComponentType, lazy, Suspense } from 'react';
+import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
-import { type Action, AccessFailed, AccessGuard, useAccess } from '~/lib/access.tsx';
+import { type Action, AccessFailed, AccessGuard, useAccess, type WayOut } from '~/lib/access.tsx';
 import {
   BOOKING,
   CHANNEL,
@@ -34,6 +34,8 @@ import {
 } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { registerTranslations } from '~/i18n/i18n.ts';
+import { SETTINGS_HOME, settingsAction } from '@/settings/sections.ts';
+import { SettingsLayout } from '@/settings/SettingsLayout.tsx';
 import css from './styles.css?inline';
 
 addPluginStyles(PLUGIN, css);
@@ -54,8 +56,6 @@ const NAV = [
   { name: 'Channels', path: 'channels', icon: IconShare, action: 'tms.tour.view' },
   { name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' },
 ] as const satisfies { name: string; path: string; icon: ComponentType; action: Action }[];
-
-const SETTINGS = { name: 'Settings', path: 'settings', action: 'tms.settings.manage' } as const;
 
 const recordPage = (contentType: RecordType, name: string, action: Action) => {
   const Component = () => (
@@ -124,13 +124,9 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     action: 'tms.cost.view',
     Component: page(() => import('@/reports/ReportsPage.tsx'), 'ReportsPage'),
   },
-  {
-    path: 'settings',
-    name: 'Settings',
-    action: 'tms.settings.manage',
-    Component: page(() => import('@/settings/SettingsPage.tsx'), 'SettingsPage'),
-  },
 ];
+
+const SettingsPage = page(() => import('@/settings/SettingsPage.tsx'), 'SettingsPage');
 
 const Loading = () => (
   <div className="flex h-full items-center justify-center">
@@ -155,13 +151,38 @@ const TmsSidebar = () => {
   );
 };
 
-/** The page module web renders under `/tms/*` (loaded as `tms_ui/tms`). */
-export const Tms = () => {
+const Gate = ({ children }: { children: ReactNode }) => {
+  const { failed, loading, retry } = useAccess();
+
+  if (loading) return <Loading />;
+
+  if (failed) return <AccessFailed error={failed} retry={retry} />;
+
+  return <Suspense fallback={<Loading />}>{children}</Suspense>;
+};
+
+/** Settings, each on its own page: `/tms/settings/<section>`, with the sidebar to themselves. */
+const SettingsPages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
   const { t } = useTranslation('tms');
-  const { can, failed, loading, retry } = useAccess();
-  const first = [...NAV, SETTINGS].find((item) => can(item.action));
-  const home = first?.path ?? 'overview';
-  const wayOut = first && { to: `/tms/${first.path}`, name: t(first.name) };
+  const { can } = useAccess();
+
+  return (
+    <SettingsLayout back={home}>
+      <Gate>
+        <AccessGuard action={settingsAction(can)} page={t('Settings')} wayOut={wayOut}>
+          <Routes>
+            <Route path=":section?" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to={SETTINGS_HOME} replace />} />
+          </Routes>
+        </AccessGuard>
+      </Gate>
+    </SettingsLayout>
+  );
+};
+
+const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
+  const { t } = useTranslation('tms');
+  const { can, failed } = useAccess();
 
   return (
     <AppLayout
@@ -169,37 +190,44 @@ export const Tms = () => {
       title={t('Tours')}
       sidebar={<TmsSidebar />}
       footer={
-        (failed !== null || can(SETTINGS.action)) && (
-          <AppLayoutFooterLink
-            to={`/tms/${SETTINGS.path}`}
-            name={t(SETTINGS.name)}
-            icon={IconSettings}
-          />
+        (failed !== null || can(settingsAction(can))) && (
+          <AppLayoutFooterLink to={SETTINGS_HOME} name={t('Settings')} icon={IconSettings} />
         )
       }
     >
-      {loading ? (
-        <Loading />
-      ) : failed ? (
-        <AccessFailed error={failed} retry={retry} />
-      ) : (
-        <Suspense fallback={<Loading />}>
-          <Routes>
-            {ROUTES.map(({ path, name, action, Component }) => (
-              <Route
-                key={path}
-                path={path}
-                element={
-                  <AccessGuard action={action} page={t(name)} wayOut={wayOut}>
-                    <Component />
-                  </AccessGuard>
-                }
-              />
-            ))}
-            <Route path="*" element={<Navigate to={`/tms/${home}`} replace />} />
-          </Routes>
-        </Suspense>
-      )}
+      <Gate>
+        <Routes>
+          {ROUTES.map(({ path, name, action, Component }) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <AccessGuard action={action} page={t(name)} wayOut={wayOut}>
+                  <Component />
+                </AccessGuard>
+              }
+            />
+          ))}
+          <Route path="*" element={<Navigate to={home} replace />} />
+        </Routes>
+      </Gate>
     </AppLayout>
+  );
+};
+
+/** The page module web renders under `/tms/*` (loaded as `tms_ui/tms`). */
+export const Tms = () => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const settings = { name: 'Settings', path: 'settings', action: settingsAction(can) };
+  const first = [...NAV, settings].find((item) => can(item.action));
+  const home = `/tms/${first?.path ?? 'overview'}`;
+  const wayOut = first && { to: home, name: t(first.name) };
+
+  return (
+    <Routes>
+      <Route path="settings/*" element={<SettingsPages home={home} wayOut={wayOut} />} />
+      <Route path="*" element={<Pages home={home} wayOut={wayOut} />} />
+    </Routes>
   );
 };

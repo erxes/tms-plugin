@@ -15,7 +15,7 @@ import { useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ReminderDays } from './ReminderDays.tsx';
-import { SectionAnchor, useDisabled } from './SectionAnchor.tsx';
+import { FormPage, useDisabled } from './FormPage.tsx';
 import { GROUPS, META } from './noticeTexts.ts';
 import { TravellerPicker } from './TravellerPicker.tsx';
 import type { NoticeRule, Values } from './values.ts';
@@ -195,7 +195,7 @@ export const NotificationsSection = () => {
   const disabled = useDisabled();
 
   return (
-    <SectionAnchor id="notifications">
+    <FormPage id="notifications">
       <Form.Section
         title={t('Notifications')}
         description={t(
@@ -234,6 +234,6 @@ export const NotificationsSection = () => {
           }}
         />
       </Form.Section>
-    </SectionAnchor>
+    </FormPage>
   );
 };

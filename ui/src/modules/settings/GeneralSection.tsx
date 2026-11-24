@@ -4,7 +4,7 @@ import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { SearchPicker } from '~/components/Forms.tsx';
 import { CURRENCY_CODES } from '~/lib/format.ts';
-import { SectionAnchor } from './SectionAnchor.tsx';
+import { FormPage } from './FormPage.tsx';
 import type { Values } from './values.ts';
 
 const ZONES = [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])];
@@ -110,13 +110,13 @@ export const GeneralSection = () => {
   const { t } = useTranslation('tms');
 
   return (
-    <SectionAnchor id="general">
+    <FormPage id="general">
       <Form.Section title={t('General')} description={t('Where you work and what you charge in.')}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TimeZoneField />
           <CurrencyField />
         </div>
       </Form.Section>
-    </SectionAnchor>
+    </FormPage>
   );
 };

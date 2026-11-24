@@ -1,7 +1,7 @@
 import { Form, InputGroup, Switch } from 'erxes-ui';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { SectionAnchor, useDisabled } from './SectionAnchor.tsx';
+import { FormPage, useDisabled } from './FormPage.tsx';
 import { MAX_CLOSE_HOURS, type Values } from './values.ts';
 
 const wholeIn = (value: string, min: number, max: number) => {
@@ -116,7 +116,7 @@ export const SalesSection = () => {
   const { t } = useTranslation('tms');
 
   return (
-    <SectionAnchor id="sales">
+    <FormPage id="sales">
       <Form.Section
         title={t('Sales and deposits')}
         description={t('When sales close and what is paid up front.')}
@@ -127,6 +127,6 @@ export const SalesSection = () => {
           <ConfirmField />
         </div>
       </Form.Section>
-    </SectionAnchor>
+    </FormPage>
   );
 };
