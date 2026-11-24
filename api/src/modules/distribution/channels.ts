@@ -27,6 +27,8 @@ import { assertPortalFree, joinPortal, PortalChoice } from './portals.ts';
 
 const Channel = createSelectSchema(channels, { portalScopes: z.array(z.enum(API_SCOPES)) }).omit({
   orgId: true,
+  origins: true,
+  portalShared: true,
 });
 
 const Fields = z.object({

@@ -79,8 +79,8 @@ const PortalField = ({ channel }: { channel: Channel }) => {
   const { can } = useAccess();
   const { portalId } = channel;
   const canManage = can('tms.channel.manage');
-  // A channel without a portal opens on the chooser.
-  const [changing, setChanging] = useState(!portalId);
+  // Closed until the member opens it: its form puts the cursor in its first field.
+  const [changing, setChanging] = useState(false);
   const portals = usePortals();
   const name = portals.data?.find((portal) => portal.id === portalId)?.name;
 
