@@ -268,9 +268,12 @@ const attach = callsCore(PERMISSIONS.channelManage)
         'That portal already has a sales channel on it — a portal takes one',
       );
 
-    // Core's attach goes last in the channel's transaction: when core refuses, nothing here changed.
+    // Core's attach runs inside the channel's transaction, so a refusal from core changes nothing
+    // here, and before the channel's audit entry: that entry holds the organisation's audit
+    // chain until commit, and core's own entry for the attach would wait on it.
     return withOrg(member.orgId, async (tx) => {
       await keepSharedPortal(tx, channel.id, input.portalId, portal.origins);
+      await attachPortal(member.orgId, channel.id, input.portalId);
       await recordAudit(tx, {
         orgId: member.orgId,
         userId: member.userId,
@@ -280,7 +283,6 @@ const attach = callsCore(PERMISSIONS.channelManage)
         targetLabel: channel.name,
         changes: { portalId: input.portalId },
       });
-      await attachPortal(member.orgId, channel.id, input.portalId);
 
       return loadChannel(tx, channel.id);
     });
