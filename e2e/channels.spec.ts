@@ -45,6 +45,7 @@ test('a member opens a website channel and sets in Website API what its website 
   // The panel names the channel's portal and leads to Settings › Website API for it.
   const [channel] = (await tms.channels.list({ search: name })).items;
 
+  await openTab(page, 'Дэлгэрэнгүй');
   await page.getByRole('link', { name: 'Вэбсайтын API тохиргоо' }).click();
   await expect(page).toHaveURL(`/tms/settings/website?channel=${channel?.id ?? ''}`);
   await expect(page.getByRole('combobox', { name: 'Суваг' })).toContainText(name);
