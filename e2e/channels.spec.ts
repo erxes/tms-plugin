@@ -27,7 +27,7 @@ test('a member opens a website channel and sets what its portal may do, the webs
   // The channel, from the channels page.
   await page.goto('/tms/channels');
   await page.getByRole('button', { name: 'Шинэ суваг' }).first().click();
-  await page.getByRole('textbox', { name: 'Нэр' }).fill(name);
+  await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill(name);
   await page.getByRole('button', { name: 'Суваг үүсгэх' }).click();
   await expect
     .poll(async () => (await tms.channels.list({ search: name })).items)

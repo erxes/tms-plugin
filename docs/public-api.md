@@ -7,12 +7,12 @@ is in the currency's smallest unit.
 `/api/openapi/portal.json`, shown in core's Settings › Developer › API reference. Before
 2026-11-23 the address was `/public/v1`, which still answers while sites move.
 
-**Portal token:** each channel is a portal in erxes. Its apps and server call with a portal key:
+**Portal token:** a channel runs on a portal in erxes. Its apps and server call with a portal key:
 
 1. In erxes, open Settings › API keys › Portal keys and make a key for the channel's portal
-   (it has the channel's name), of one of two kinds:
+   (the one picked on the channel), of one of two kinds:
    - **Publishable** (`erxpk_…`) for a website or mobile app: it goes inside the app, where
-     anyone can read it. A browser may trade it and call only from the channel's web
+     anyone can read it. A browser may trade it and call only from the portal's web
      addresses; a mobile app sends no `Origin`.
    - **Secret** (`erxp_…`) for your own server: keep it there, never in browser or app code.
      A browser holding a secret key's token gets 403 `ORIGIN_NOT_ALLOWED`.

@@ -1,12 +1,14 @@
 import { IconCategory, IconNotes, IconPercentage, IconShare } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import type { TRecordDraftProps } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { BOOKING_CHANNELS, oneOf } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
+import { choiceOf, NEW_PORTAL, PortalChoiceField } from './PortalChoiceField.tsx';
 
 const fieldsOf = (form: FormData) => ({
   name: text(form, 'name'),
@@ -15,12 +17,18 @@ const fieldsOf = (form: FormData) => ({
   notes: text(form, 'notes'),
 });
 
-const ChannelFields = () => {
+const ChannelFields = ({ onName }: { onName: (name: string) => void }) => {
   const { t } = useTranslation('tms');
 
   return (
     <>
-      <FormInput icon={IconShare} label={t('Name')} name="name" required />
+      <FormInput
+        icon={IconShare}
+        label={t('Name')}
+        name="name"
+        required
+        onChange={(event) => onName(event.target.value)}
+      />
       <FormSelect
         icon={IconCategory}
         label={t('Kind')}
@@ -46,6 +54,8 @@ const ChannelFields = () => {
 
 export const ChannelNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
+  const [name, setName] = useState('');
+  const [portal, setPortal] = useState(NEW_PORTAL);
 
   const create = useMutation(
     orpc.channels.create.mutationOptions(
@@ -55,13 +65,18 @@ export const ChannelNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
 
   return (
     <SaveForm
-      save={(form) => create.mutate(fieldsOf(form))}
+      save={(form) => {
+        const fields = fieldsOf(form);
+
+        create.mutate({ ...fields, portal: choiceOf(portal, fields.name) });
+      }}
       error={create.error}
       pending={create.isPending}
       submit={t('Create channel')}
       onCancel={onCancel}
     >
-      <ChannelFields />
+      <ChannelFields onName={setName} />
+      <PortalChoiceField value={portal} onChange={setPortal} channelName={name.trim()} allowNone />
     </SaveForm>
   );
 };

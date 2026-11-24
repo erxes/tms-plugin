@@ -174,13 +174,15 @@ A booking records its channel, and the channel's commission is on its price.
 `tms.channel.publish` decides what a channel sells. A switched-off channel
 sells nothing and its portal's calls stop.
 
-Each channel is a portal in core (`portals.save`, scope `portals:write`),
-with the web addresses its owner lists. Travellers sign in to that portal,
-so a traveller account belongs to one channel. TMS saves the portal when a
-channel is added, renamed or its addresses change, and keeps core's id in
-`portal_id`; a channel without one gets it the first time it is opened. The
-customer API maps the token's portal to its channel and shows only that
-channel's bookings. Channels are never deleted, so their portals stay.
+A channel runs on a portal in core (scope `portals:write`) only when a member
+picks one, on the new channel or later on the channel: a portal made in
+Settings › Portals that has no channel (`portals.attach`), or a new one with a
+name and web addresses (`portals.save`). TMS keeps core's id in `portal_id`
+and never makes, renames or re-addresses a portal on its own: the portal's name
+and web addresses are edited in Settings › Portals. A portal takes one channel.
+Travellers sign in to that portal, so a traveller account belongs to one
+channel. The customer API maps the token's portal to its channel and shows
+only that channel's bookings. Channels are never deleted, so their portals stay.
 
 ## Public API
 

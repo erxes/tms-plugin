@@ -230,12 +230,11 @@ export const channels = table(
     commissionPercent: percent().notNull().default(0),
     active: boolean().notNull().default(true),
     notes: text().notNull().default(''),
-    /** The web addresses its site runs on: travellers sign in only there. */
-    origins: text().array().notNull().default([]),
-    /** Its portal in core (`portals.save`), the id its portal tokens and customer tokens name. */
+    /**
+     * Its portal in core, the id its portal tokens and customer tokens name; null until a member
+     * picks one. Core owns the portal's name and web addresses (Settings › Portals).
+     */
     portalId: text(),
-    /** The channel shares a portal made in Settings › Portals (`portals.attach`); core owns its origins. */
-    portalShared: boolean().notNull().default(false),
     /** What the portal's server, with its portal key, may do through the website API. */
     portalScopes: text()
       .array()

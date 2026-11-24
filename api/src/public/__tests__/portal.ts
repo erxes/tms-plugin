@@ -45,6 +45,7 @@ export const channelOnPortal = async (
     kind: 'website',
     commissionPercent: 5,
     portalScopes,
+    portal: { kind: 'new', name, origins: [] },
   });
 
   const portalId = text(channel.portalId);

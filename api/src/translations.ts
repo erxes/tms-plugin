@@ -165,8 +165,8 @@ const MN: Record<string, string> = {
   'Approve actual costs': 'Бодит зардал батлах',
   'Change tour settings': 'Аяллын тохиргоо өөрчлөх',
   'Manage sales channels': 'Борлуулалтын суваг удирдах',
-  'Channels, their commission, web addresses and what their portals may do':
-    'Сувгууд, тэдний шимтгэл, вэб хаяг ба порталын эрх',
+  'Channels, their commission, the portal each runs on and what it may do':
+    'Сувгууд, тэдний шимтгэл, ажиллах портал ба порталын эрх',
   'List tours on sales channels': 'Аяллыг борлуулалтын сувагт байршуулах',
   'Tours staff': 'Аяллын ажилтан',
   'Sells and runs tours: bookings, payments, tasks and check-in':

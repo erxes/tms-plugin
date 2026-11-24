@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { addCustomer } from '#/test/fake-core.ts';
 import { coreInvoices } from '#/test/fake-payments.ts';
+import { setPortalOrigins } from '#/test/fake-portals.ts';
 import { channelOnPortal, shop, text, tokens, usePortalApi } from './portal.ts';
 
 const { at, plans, call, asTraveller, book } = usePortalApi();
@@ -210,9 +211,9 @@ describe("a signed-in traveller's /me routes", () => {
   });
 
   it("keeps /customer while apps move, giving data to browsers only on the channel's own web addresses", async () => {
-    const { client, channel, me } = await bookedWhileSignedIn();
+    const { org, portalId, me } = await bookedWhileSignedIn();
 
-    await client.channels.update({ id: channel.id, origins: ['https://Acme.Tours.example.com'] });
+    setPortalOrigins(org, portalId, ['https://acme.tours.example.com']);
 
     const own = await fromPage('https://acme.tours.example.com', me.token);
     const stranger = await fromPage('https://evil.example.com', me.token);
