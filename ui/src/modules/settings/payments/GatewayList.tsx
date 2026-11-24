@@ -1,17 +1,11 @@
 import { IconArrowDown, IconArrowUp } from '@tabler/icons-react';
-import { Button, Checkbox } from 'erxes-ui';
+import { Badge, Button, Checkbox } from 'erxes-ui';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Outputs } from '~/lib/api.ts';
 import { CoreLink, INTEGRATIONS_PATH } from './CoreLink.tsx';
 
 type Gateway = Outputs['settings']['payments']['gateways'][number];
-
-/** The ticked accounts first, in their order, then the rest in core's. */
-const inOrder = (gateways: Gateway[], picked: string[]) => [
-  ...picked.flatMap((id) => gateways.filter((gateway) => gateway.id === id)),
-  ...gateways.filter((gateway) => !picked.includes(gateway.id)),
-];
 
 /** `id` moved one place up (`-1`) or down (`1`) in the ticked list. */
 const moved = (picked: string[], id: string, by: -1 | 1) => {
@@ -47,8 +41,9 @@ const GatewayRow = ({
   const id = useId();
   const ticked = position >= 0;
 
+  // Ticking never moves or resizes a row: the badge, the buttons and their room are always there.
   return (
-    <li className="flex items-center gap-3 px-3 py-2">
+    <li className="flex min-h-11 items-center gap-3 px-3 py-2">
       <Checkbox
         id={id}
         checked={ticked}
@@ -61,9 +56,17 @@ const GatewayRow = ({
       >
         <span className="truncate font-medium">{gateway.name}</span>
         <span className="text-xs text-muted-foreground">{gateway.kind}</span>
+        {ticked && (
+          <span className="sr-only">
+            {t('gateway-position', 'Order {{position}}', { position: position + 1 })}
+          </span>
+        )}
       </label>
-      {ticked && count > 1 && (
-        <div className="flex shrink-0 gap-1">
+      <span className="flex w-6 shrink-0 justify-center" aria-hidden>
+        {ticked && <Badge variant="secondary">{position + 1}</Badge>}
+      </span>
+      {ticked && count > 1 ? (
+        <div className="flex w-15 shrink-0 gap-1">
           <Button
             type="button"
             size="icon"
@@ -85,13 +88,17 @@ const GatewayRow = ({
             <IconArrowDown />
           </Button>
         </div>
+      ) : (
+        <span className="w-15 shrink-0" aria-hidden />
       )}
     </li>
   );
 };
 
 /**
- * Part 1 of the Payments card: the payment accounts offered, in order (first shown first). None
+ * Part 1 of the Payments card: core's payment accounts, always in core's order, so a quick second
+ * click lands on the row it aimed at. The ticked ones are offered in their own order (first shown
+ * first), which each badge shows and only the arrows change; a newly ticked one goes last. None
  * ticked: `fallback` says what is used instead.
  */
 export const GatewayList = ({
@@ -120,7 +127,7 @@ export const GatewayList = ({
       {gateways.length ? (
         <>
           <ul className="flex flex-col divide-y rounded-md border">
-            {inOrder(gateways, picked).map((gateway) => (
+            {gateways.map((gateway) => (
               <GatewayRow
                 key={gateway.id}
                 gateway={gateway}

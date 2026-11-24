@@ -4,6 +4,7 @@
   "Ebarimt id": "eBarimt тохиргоо",
   "ebarimt-off": "Энэ eBarimt тохиргоо унтарсан: баримт гарахгүй.",
   "Gateway ids": "Төлбөрийн данс",
+  "gateway-position": "Дараалал: {{position}}",
   "gateways-org-default": "Сонгоогүй бол байгууллагын үндсэн төлбөрийн хэрэгсэл.",
   "gateways-tours-default": "Сонгоогүй бол аяллын үндсэн тохиргоо.",
   "manage-ebarimt": "Тохиргоо › eBarimt хэсэгт удирдах",

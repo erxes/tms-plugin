@@ -85,13 +85,15 @@ test('the Receipts page has how receipts print, with the way to eBarimt’s setu
   await expectAccessible(page);
 });
 
-test('a channel gets its own payment account on Payments, saved at once, and goes back to the Tours default', async ({
+test('a channel gets its own payment accounts on Payments, saved at once and ordered by the arrows only, and goes back to the Tours default', async ({
   page,
   api,
   tms,
 }) => {
-  const name = `Карт ${unique()}`;
-  const gateway = await api.integrations.connect({ key: 'test', name, keys: {} });
+  const first = `Карт ${unique()}`;
+  const second = `QPay ${unique()}`;
+  const card = await api.integrations.connect({ key: 'test', name: first, keys: {} });
+  const qpay = await api.integrations.connect({ key: 'test', name: second, keys: {} });
   const channel = await tms.channels.create({ name: `Вэбсайт ${unique()}` });
   const tours = await tms.settings.payments({});
   const own = () => tms.settings.payments({ channelId: channel.id });
@@ -110,9 +112,32 @@ test('a channel gets its own payment account on Payments, saved at once, and goe
   await expect(
     page.getByRole('link', { name: 'Тохиргоо › Интеграц хэсэгт удирдах' }),
   ).toHaveAttribute('href', '/settings/integrations');
-  await page.getByRole('checkbox', { name: new RegExp(name) }).check();
-  await expect.poll(async () => (await own()).gatewayIds).toEqual([gateway.id]);
+
+  const rows = page.getByRole('listitem').filter({ has: page.getByRole('checkbox') });
+  const row = (name: string) => rows.filter({ hasText: name });
+
+  const places = async () => {
+    const texts = await rows.allTextContents();
+
+    return [first, second].map((name) => texts.findIndex((text) => text.includes(name)));
+  };
+
+  const before = await places();
+
+  // Ticked in quick succession, the later one first: no row moves, and each shows its place.
+  await row(second).getByRole('checkbox').check();
+  await row(first).getByRole('checkbox').check();
+  await expect.poll(async () => (await own()).gatewayIds).toEqual([qpay.id, card.id]);
+  expect(await places()).toEqual(before);
+  await expect(row(second).getByText('1', { exact: true })).toBeVisible();
+  await expect(row(first).getByText('2', { exact: true })).toBeVisible();
   await expectAccessible(page);
+
+  // Only the arrows change the order, and the rows stay put.
+  await page.getByRole('button', { name: `Дээш зөөх: ${first}` }).click();
+  await expect.poll(async () => (await own()).gatewayIds).toEqual([card.id, qpay.id]);
+  expect(await places()).toEqual(before);
+  await expect(row(first).getByText('1', { exact: true })).toBeVisible();
 
   // Off again: the channel uses the Tours default, which stayed as it was.
   await ownSwitch.click();
@@ -126,5 +151,6 @@ test('a channel gets its own payment account on Payments, saved at once, and goe
   await expect(page).toHaveURL('/tms/settings/payments');
   await expect(page.getByRole('switch', { name: 'Өөрийн тохиргоо' })).toHaveCount(0);
 
-  await api.integrations.remove({ key: 'test', id: gateway.id });
+  await api.integrations.remove({ key: 'test', id: card.id });
+  await api.integrations.remove({ key: 'test', id: qpay.id });
 });
