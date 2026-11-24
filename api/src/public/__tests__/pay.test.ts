@@ -156,7 +156,8 @@ describe('payment accounts on the website', () => {
 
     const offered = await call(key, 'GET', '/payments/gateways');
 
-    expect(offered.body).toEqual([
+    expect(offered.status).toBe(200);
+    expect(Object.values(offered.body)).toEqual([
       { id: qpay.id, name: 'QPay', kind: 'QPay' },
       { id: card.id, name: 'Card', kind: 'Golomt' },
     ]);
