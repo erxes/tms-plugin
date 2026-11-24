@@ -16638,6 +16638,9 @@
                               }
                             ]
                           },
+                          "portalShared": {
+                            "type": "boolean"
+                          },
                           "portalScopes": {
                             "type": "array",
                             "items": {
@@ -16665,6 +16668,7 @@
                           "notes",
                           "origins",
                           "portalId",
+                          "portalShared",
                           "portalScopes",
                           "createdBy"
                         ]
@@ -16775,6 +16779,9 @@
                         }
                       ]
                     },
+                    "portalShared": {
+                      "type": "boolean"
+                    },
                     "portalScopes": {
                       "type": "array",
                       "items": {
@@ -16802,6 +16809,7 @@
                     "notes",
                     "origins",
                     "portalId",
+                    "portalShared",
                     "portalScopes",
                     "createdBy"
                   ]
@@ -16938,6 +16946,9 @@
                         }
                       ]
                     },
+                    "portalShared": {
+                      "type": "boolean"
+                    },
                     "portalScopes": {
                       "type": "array",
                       "items": {
@@ -16965,6 +16976,7 @@
                     "notes",
                     "origins",
                     "portalId",
+                    "portalShared",
                     "portalScopes",
                     "createdBy"
                   ]
@@ -17106,6 +17118,9 @@
                         }
                       ]
                     },
+                    "portalShared": {
+                      "type": "boolean"
+                    },
                     "portalScopes": {
                       "type": "array",
                       "items": {
@@ -17133,6 +17148,320 @@
                     "notes",
                     "origins",
                     "portalId",
+                    "portalShared",
+                    "portalScopes",
+                    "createdBy"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/channels/portals": {
+      "post": {
+        "operationId": "channels.portals",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "plugins": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "plugins"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/channels/attach": {
+      "post": {
+        "operationId": "channels.attach",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "portalId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id",
+                  "portalId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "direct",
+                        "agent",
+                        "website",
+                        "api"
+                      ],
+                      "type": "string"
+                    },
+                    "commissionPercent": {
+                      "type": "number",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "origins": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "portalId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "portalShared": {
+                      "type": "boolean"
+                    },
+                    "portalScopes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "catalog:read",
+                          "bookings:read",
+                          "bookings:write",
+                          "bookings:confirm"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "name",
+                    "kind",
+                    "commissionPercent",
+                    "active",
+                    "notes",
+                    "origins",
+                    "portalId",
+                    "portalShared",
+                    "portalScopes",
+                    "createdBy"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/channels/detach": {
+      "post": {
+        "operationId": "channels.detach",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "direct",
+                        "agent",
+                        "website",
+                        "api"
+                      ],
+                      "type": "string"
+                    },
+                    "commissionPercent": {
+                      "type": "number",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "origins": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "portalId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "portalShared": {
+                      "type": "boolean"
+                    },
+                    "portalScopes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "catalog:read",
+                          "bookings:read",
+                          "bookings:write",
+                          "bookings:confirm"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "name",
+                    "kind",
+                    "commissionPercent",
+                    "active",
+                    "notes",
+                    "origins",
+                    "portalId",
+                    "portalShared",
                     "portalScopes",
                     "createdBy"
                   ]

@@ -1,0 +1,1 @@
+ALTER TABLE "tms_channels" ADD COLUMN "portal_shared" boolean DEFAULT false NOT NULL;

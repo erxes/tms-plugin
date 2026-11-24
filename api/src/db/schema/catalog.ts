@@ -234,6 +234,8 @@ export const channels = table(
     origins: text().array().notNull().default([]),
     /** Its portal in core (`portals.save`), the id its portal tokens and customer tokens name. */
     portalId: text(),
+    /** The channel shares a portal made in Settings › Portals (`portals.attach`); core owns its origins. */
+    portalShared: boolean().notNull().default(false),
     /** What the portal's server, with its portal key, may do through the website API. */
     portalScopes: text()
       .array()
