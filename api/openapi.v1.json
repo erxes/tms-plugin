@@ -4173,6 +4173,11 @@
                     ],
                     "type": "string",
                     "default": "balance"
+                  },
+                  "gatewayId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -4286,6 +4291,46 @@
                     "links",
                     "expiresAt"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/v1/payments/gateways": {
+      "get": {
+        "operationId": "payments.gateways",
+        "summary": "The payment accounts this channel's travellers pay through, in the order to show them; `gatewayId` when paying picks one",
+        "tags": [
+          "Payments"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "kind"
+                    ]
+                  }
                 }
               }
             }
@@ -5172,6 +5217,11 @@
                     ],
                     "type": "string",
                     "default": "balance"
+                  },
+                  "gatewayId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }

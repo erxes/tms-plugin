@@ -99,6 +99,12 @@ unless the code is another tour's. An invoice for a booking has one line for
 the tour's product. Prices stay in TMS. The `core.link` job gives older tours
 a product.
 
+Settings › Payments picks which of core's payment accounts (gateways) and which eBarimt config
+the bookings use: the Tours default, and a sales channel's own, field by field (none: the Tours
+default; none there: core's defaults). An invoice goes through the account the traveller or
+member picked among them, else the first. TMS stores only core's ids and passes over ones core
+no longer has.
+
 Core issues the eBarimt tax receipt for a paid invoice when the organisation
 has eBarimt on for TMS, from that line and the invoice's `taxBuyer`. A payment
 request names the buyer: a person by default, a person by their 8-digit

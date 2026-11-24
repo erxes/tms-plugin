@@ -38,9 +38,15 @@ export const fetches = (scope: ApiScope) => base.use(inOrg([scope], false));
 
 export const changes = (...scopes: ApiScope[]) => base.use(inOrg(scopes, true));
 
-export const callsCore = (...scopes: ApiScope[]) =>
+const outsideTx = (scopes: ApiScope[], change: boolean) =>
   base.use(({ context: { caller, plan }, next }) =>
     next({
-      context: { member: allowed(caller, plan, scopes, true), channelId: caller.channelId },
+      context: { member: allowed(caller, plan, scopes, change), channelId: caller.channelId },
     }),
   );
+
+/** A change that calls core: no transaction is open. */
+export const callsCore = (...scopes: ApiScope[]) => outsideTx(scopes, true);
+
+/** A read from core: no transaction is open, and a read-only plan may still read. */
+export const readsCore = (...scopes: ApiScope[]) => outsideTx(scopes, false);

@@ -1,7 +1,6 @@
 import { IconShare } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { buttonVariants, Empty, Label, Select, Skeleton } from 'erxes-ui';
-import { useId } from 'react';
+import { buttonVariants, Empty, Skeleton } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorText } from '~/components/Page.tsx';
@@ -9,6 +8,7 @@ import { useAccess } from '~/lib/access.tsx';
 import { withSaved } from '~/lib/options.ts';
 import type { Channel } from '~/lib/api.ts';
 import { orpc } from '~/orpc.ts';
+import { ChannelPicker } from '@/settings/ChannelPicker.tsx';
 import { AddressCard } from './AddressCard.tsx';
 import { ApiCard } from './ApiCard.tsx';
 import { PortalCard } from './PortalCard.tsx';
@@ -19,44 +19,6 @@ const WEB_KINDS: readonly string[] = ['website', 'api'];
 const byWebFirst = (a: Channel, b: Channel) =>
   Number(WEB_KINDS.includes(b.kind)) - Number(WEB_KINDS.includes(a.kind)) ||
   a.name.localeCompare(b.name);
-
-const ChannelPicker = ({
-  channels,
-  value,
-  onChange,
-}: {
-  channels: Channel[];
-  value: string;
-  onChange: (id: string) => void;
-}) => {
-  const { t } = useTranslation('tms');
-  const id = useId();
-
-  return (
-    <div className="flex flex-col gap-1.5 sm:max-w-sm">
-      <Label htmlFor={id}>{t('Channel')}</Label>
-      <Select
-        value={value}
-        onValueChange={(next) => {
-          if (typeof next === 'string') onChange(next);
-        }}
-      >
-        <Select.Trigger id={id}>
-          <Select.Value>
-            {(current: unknown) => channels.find((channel) => channel.id === current)?.name ?? ''}
-          </Select.Value>
-        </Select.Trigger>
-        <Select.Content align="start">
-          {channels.map((channel) => (
-            <Select.Item key={channel.id} value={channel.id}>
-              {channel.name}
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select>
-    </div>
-  );
-};
 
 const NoChannels = () => {
   const { t } = useTranslation('tms');

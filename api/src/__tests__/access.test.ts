@@ -106,6 +106,7 @@ const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'payments.request': change(P.paymentManage),
   'payments.refund': change(P.paymentManage),
   'payments.refresh': change(P.bookingView),
+  'payments.gateways': read(P.paymentManage),
   'receipts.list': read(P.bookingView),
   'receipts.setBuyer': change(P.paymentManage),
   'receipts.print': read(P.bookingView),
@@ -153,6 +154,8 @@ const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'listings.remove': change(P.channelPublish),
   'settings.get': read(P.view),
   'settings.update': change(P.settingsManage),
+  'settings.payments': read(P.settingsManage),
+  'settings.setPayments': change(P.settingsManage),
   'properties.get': read(P.bookingView),
   'properties.save': change(P.bookingManage),
 };

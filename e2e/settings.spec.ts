@@ -1,4 +1,4 @@
-import { expect, expectAccessible, test } from './fixtures.ts';
+import { expect, expectAccessible, test, unique } from './fixtures.ts';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -83,4 +83,74 @@ test('the Receipts page has how receipts print, with the way to eBarimt’s setu
   // It saves on its own: no Save bar while nothing else changed.
   await expect(page.getByRole('button', { name: 'Тохиргоо хадгалах' })).toHaveCount(0);
   await expectAccessible(page);
+});
+
+test('a channel gets its own payment accounts on Payments, saved at once and ordered by the arrows only, and goes back to the Tours default', async ({
+  page,
+  api,
+  tms,
+}) => {
+  const first = `Карт ${unique()}`;
+  const second = `QPay ${unique()}`;
+  const card = await api.integrations.connect({ key: 'test', name: first, keys: {} });
+  const qpay = await api.integrations.connect({ key: 'test', name: second, keys: {} });
+  const channel = await tms.channels.create({ name: `Вэбсайт ${unique()}` });
+  const tours = await tms.settings.payments({});
+  const own = () => tms.settings.payments({ channelId: channel.id });
+
+  await page.goto(`/tms/settings/payments?channel=${channel.id}`);
+  await expect(page.getByRole('combobox', { name: 'Суваг' })).toContainText(channel.name);
+  await expect(page.getByText('Аяллын үндсэн тохиргоог ашиглана')).toBeVisible();
+  // It saves at once: no Save bar.
+  await expect(page.getByRole('button', { name: 'Тохиргоо хадгалах' })).toHaveCount(0);
+  await expectAccessible(page);
+
+  const ownSwitch = page.getByRole('switch', { name: 'Өөрийн тохиргоо' });
+
+  await ownSwitch.click();
+  await expect(page.getByText('Сонгоогүй бол аяллын үндсэн тохиргоо.')).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Тохиргоо › Интеграц хэсэгт удирдах' }),
+  ).toHaveAttribute('href', '/settings/integrations');
+
+  const rows = page.getByRole('listitem').filter({ has: page.getByRole('checkbox') });
+  const row = (name: string) => rows.filter({ hasText: name });
+
+  const places = async () => {
+    const texts = await rows.allTextContents();
+
+    return [first, second].map((name) => texts.findIndex((text) => text.includes(name)));
+  };
+
+  const before = await places();
+
+  // Ticked in quick succession, the later one first: no row moves, and each shows its place.
+  await row(second).getByRole('checkbox').check();
+  await row(first).getByRole('checkbox').check();
+  await expect.poll(async () => (await own()).gatewayIds).toEqual([qpay.id, card.id]);
+  expect(await places()).toEqual(before);
+  await expect(row(second).getByText('1', { exact: true })).toBeVisible();
+  await expect(row(first).getByText('2', { exact: true })).toBeVisible();
+  await expectAccessible(page);
+
+  // Only the arrows change the order, and the rows stay put.
+  await page.getByRole('button', { name: `Дээш зөөх: ${first}` }).click();
+  await expect.poll(async () => (await own()).gatewayIds).toEqual([card.id, qpay.id]);
+  expect(await places()).toEqual(before);
+  await expect(row(first).getByText('1', { exact: true })).toBeVisible();
+
+  // Off again: the channel uses the Tours default, which stayed as it was.
+  await ownSwitch.click();
+  await expect.poll(async () => (await own()).gatewayIds).toEqual([]);
+  await expect(page.getByText('Аяллын үндсэн тохиргоог ашиглана')).toBeVisible();
+  expect((await tms.settings.payments({})).gatewayIds).toEqual(tours.gatewayIds);
+
+  // All channels is the Tours default, with no channel in the address.
+  await page.getByRole('combobox', { name: 'Суваг' }).click();
+  await page.getByRole('option', { name: 'Бүх суваг (аяллын үндсэн)' }).click();
+  await expect(page).toHaveURL('/tms/settings/payments');
+  await expect(page.getByRole('switch', { name: 'Өөрийн тохиргоо' })).toHaveCount(0);
+
+  await api.integrations.remove({ key: 'test', id: card.id });
+  await api.integrations.remove({ key: 'test', id: qpay.id });
 });

@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import type { EbarimtReceipt, Invoice, InvoiceLineInput, TaxBuyer } from '@erxes/core-contract';
+import type {
+  EbarimtReceipt,
+  Invoice,
+  InvoiceLineInput,
+  PaymentGateway,
+  TaxBuyer,
+} from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
-import { ebarimtState, putReceipt } from './fake-ebarimt.ts';
+import { ebarimtConfigsOf, ebarimtState, putReceipt } from './fake-ebarimt.ts';
 import { now } from './fake-rows.ts';
 
 const invoicesByOrg = new Map<string, Invoice[]>();
@@ -17,7 +23,55 @@ export const coreInvoices = (orgId: string) => {
   return invoices;
 };
 
+const gatewaysByOrg = new Map<string, PaymentGateway[]>();
+
+const gatewaysOf = (orgId: string) => {
+  let gateways = gatewaysByOrg.get(orgId);
+
+  if (!gateways) {
+    gateways = [];
+    gatewaysByOrg.set(orgId, gateways);
+  }
+
+  return gateways;
+};
+
+/** A gateway connected on core's Settings › Integrations. */
+export const addGateway = (
+  orgId: string,
+  name: string,
+  {
+    integrationName = 'QPay',
+    status = 'active',
+  }: { integrationName?: string; status?: PaymentGateway['status'] } = {},
+) => {
+  const gateway: PaymentGateway = {
+    id: randomUUID(),
+    key: 'test',
+    name,
+    settings: {},
+    status,
+    createdAt: now(),
+    integrationName,
+    pays: 'bank-qr',
+  };
+
+  gatewaysOf(orgId).push(gateway);
+
+  return gateway;
+};
+
+/** The gateway removed from core's Settings › Integrations. */
+export const removeGateway = (orgId: string, id: string) => {
+  gatewaysByOrg.set(
+    orgId,
+    gatewaysOf(orgId).filter((gateway) => gateway.id !== id),
+  );
+};
+
 interface NewInvoice {
+  gatewayId?: string;
+  ebarimtId?: string;
   amount: number;
   currency?: string;
   description: string;
@@ -44,10 +98,19 @@ export const paymentsOf = (orgId: string) => {
   const invoices = coreInvoices(orgId);
 
   return {
+    gateways: async () => ({ data: structuredClone(gatewaysOf(orgId)) }),
     createInvoice: async (input: NewInvoice) => {
       const same = input.dedupeKey && deduped.get(`${orgId}:${input.dedupeKey}`);
 
       if (same) return structuredClone(same);
+
+      if (input.gatewayId && !gatewaysOf(orgId).some((row) => row.id === input.gatewayId)) {
+        throw new ORPCError('NOT_FOUND', { status: 404 });
+      }
+
+      if (input.ebarimtId && !ebarimtConfigsOf(orgId).some((row) => row.id === input.ebarimtId)) {
+        throw new ORPCError('NOT_FOUND', { status: 404 });
+      }
 
       const lines = (input.lines ?? []).map((line) => ({
         productId: line.productId ?? null,
@@ -64,7 +127,7 @@ export const paymentsOf = (orgId: string) => {
 
       const invoice: Invoice = {
         id: randomUUID(),
-        gatewayId: 'gateway',
+        gatewayId: input.gatewayId ?? 'gateway',
         method: 'gateway',
         source: 'tms',
         referenceType: input.referenceType,
@@ -85,7 +148,7 @@ export const paymentsOf = (orgId: string) => {
         lines,
         taxBuyer: input.taxBuyer ?? null,
         taxReceipt: input.taxReceipt ?? true,
-        ebarimtId: null,
+        ebarimtId: input.ebarimtId ?? null,
         paidAmount: null,
         refundedAmount: 0,
         expiresAt: new Date(Date.now() + (input.expiresInMinutes ?? 30) * 60_000).toISOString(),

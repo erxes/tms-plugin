@@ -9,6 +9,7 @@ import { publishEvent } from '#/db/outbox.ts';
 import { bookings, payments } from '#/db/schema/bookings.ts';
 import { tours } from '#/db/schema/catalog.ts';
 import { callsCore } from '#/orpc.ts';
+import { invoiceRouting } from '../settings/payments.ts';
 import { conflict, found, Id, Money } from '../shared.ts';
 import { BuyerFields, checkBuyer, taxBuyerOf } from './buyer.ts';
 import { whilePaying } from './claim.ts';
@@ -142,7 +143,7 @@ export const dueOf = (booking: ToPay['booking']) =>
 
 type InvoiceExtras = Pick<
   Parameters<ReturnType<typeof core.forOrg>['payments']['createInvoice']>[0],
-  'expiresInMinutes' | 'taxBuyer' | 'taxReceipt'
+  'expiresInMinutes' | 'taxBuyer' | 'taxReceipt' | 'gatewayId' | 'ebarimtId'
 > & { dedupeKey: string };
 
 const ENDED = ['expired', 'cancelled', 'failed'] as const;
@@ -265,6 +266,8 @@ const request = callsCore(PERMISSIONS.paymentManage)
           .min(1)
           .max(60 * 24 * 7)
           .optional(),
+        /** One of the booking's payment accounts (`payments.gateways`); else its seller's first. */
+        gatewayId: Id.optional(),
         ...BuyerFields.shape,
       }),
     ),
@@ -274,6 +277,7 @@ const request = callsCore(PERMISSIONS.paymentManage)
     whilePaying(member.orgId, input.bookingId, async () => {
       const open = await pendingOf(member.orgId, input.bookingId);
       const { booking, tour } = await withOrg(member.orgId, (tx) => loadToPay(tx, input.bookingId));
+      const routing = await invoiceRouting(member.orgId, booking.channelId, input.gatewayId);
       const due = dueOf(booking) - open.reduce((total, { payment }) => total + payment.amount, 0);
       const amount = input.amount ?? due;
 
@@ -290,7 +294,8 @@ const request = callsCore(PERMISSIONS.paymentManage)
         expiresInMinutes: input.expiresInMinutes,
         taxBuyer: taxBuyerOf(input),
         taxReceipt: input.taxReceipt,
-        dedupeKey: `${await attemptKey(member.orgId, booking, open.length, amount)}:${buyer ?? 'person'}`,
+        ...routing,
+        dedupeKey: `${await attemptKey(member.orgId, booking, open.length, amount)}:${buyer ?? 'person'}:${routing.gatewayId ?? 'default'}`,
       });
     }),
   );

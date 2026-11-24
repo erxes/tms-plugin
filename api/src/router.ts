@@ -24,6 +24,7 @@ import { reportProcedures } from '#/modules/reports/reports.ts';
 import { assignmentProcedures } from '#/modules/resources/assignments.ts';
 import type { RESOURCE_FILTER, RESOURCE_SORTABLE } from '#/modules/resources/resources.ts';
 import { resourceProcedures } from '#/modules/resources/resources.ts';
+import { bookingGateways, paymentSettingsProcedures } from '#/modules/settings/payments.ts';
 import { settingsProcedures } from '#/modules/settings/settings.ts';
 import type { SUPPLIER_FILTER, SUPPLIER_SORTABLE } from '#/modules/suppliers/suppliers.ts';
 import { supplierProcedures } from '#/modules/suppliers/suppliers.ts';
@@ -47,7 +48,7 @@ export const router = {
   },
   passengers: passengerProcedures,
   customers: travelProcedures,
-  payments: paymentProcedures,
+  payments: { ...paymentProcedures, gateways: bookingGateways },
   receipts: receiptProcedures,
   operations: operationProcedures,
   tasks: taskProcedures,
@@ -58,7 +59,7 @@ export const router = {
   reports: reportProcedures,
   channels: channelProcedures,
   listings: listingProcedures,
-  settings: settingsProcedures,
+  settings: { ...settingsProcedures, ...paymentSettingsProcedures },
   properties: propertyProcedures,
 };
 

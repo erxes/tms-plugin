@@ -9691,6 +9691,11 @@
                     "minimum": 1,
                     "maximum": 10080
                   },
+                  "gatewayId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
                   "companyNo": {
                     "type": "string",
                     "pattern": "^(\\d{7}|\\d{11}|\\d{12}|\\d{14}|[А-ЯЁӨҮ]{2}\\d{8})$"
@@ -10048,6 +10053,62 @@
                     "status",
                     "createdBy"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/gateways": {
+      "post": {
+        "operationId": "payments.gateways",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bookingId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "bookingId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "kind"
+                    ]
+                  }
                 }
               }
             }
@@ -16644,6 +16705,22 @@
                               "type": "string"
                             }
                           },
+                          "paymentGatewayIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "ebarimtId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "createdBy": {
                             "type": "string"
                           }
@@ -16659,6 +16736,8 @@
                           "notes",
                           "portalId",
                           "portalScopes",
+                          "paymentGatewayIds",
+                          "ebarimtId",
                           "createdBy"
                         ]
                       }
@@ -16774,6 +16853,22 @@
                         "type": "string"
                       }
                     },
+                    "paymentGatewayIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "ebarimtId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -16789,6 +16884,8 @@
                     "notes",
                     "portalId",
                     "portalScopes",
+                    "paymentGatewayIds",
+                    "ebarimtId",
                     "createdBy"
                   ]
                 }
@@ -16969,6 +17066,22 @@
                         "type": "string"
                       }
                     },
+                    "paymentGatewayIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "ebarimtId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -16984,6 +17097,8 @@
                     "notes",
                     "portalId",
                     "portalScopes",
+                    "paymentGatewayIds",
+                    "ebarimtId",
                     "createdBy"
                   ]
                 }
@@ -17121,6 +17236,22 @@
                         "type": "string"
                       }
                     },
+                    "paymentGatewayIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "ebarimtId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -17136,6 +17267,8 @@
                     "notes",
                     "portalId",
                     "portalScopes",
+                    "paymentGatewayIds",
+                    "ebarimtId",
                     "createdBy"
                   ]
                 }
@@ -17332,6 +17465,22 @@
                         "type": "string"
                       }
                     },
+                    "paymentGatewayIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "ebarimtId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -17347,6 +17496,8 @@
                     "notes",
                     "portalId",
                     "portalScopes",
+                    "paymentGatewayIds",
+                    "ebarimtId",
                     "createdBy"
                   ]
                 }
@@ -18400,6 +18551,193 @@
                     "userId",
                     "permissions",
                     "readOnly"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/payments": {
+      "post": {
+        "operationId": "settings.payments",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gateways": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "kind"
+                        ]
+                      }
+                    },
+                    "ebarimtConfigs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "isDefault": {
+                            "type": "boolean"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "isDefault",
+                          "active"
+                        ]
+                      }
+                    },
+                    "gatewayIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "ebarimtId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "gateways",
+                    "ebarimtConfigs",
+                    "gatewayIds",
+                    "ebarimtId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/setPayments": {
+      "post": {
+        "operationId": "settings.setPayments",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "gatewayIds": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "ebarimtId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "gatewayIds",
+                  "ebarimtId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gatewayIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "ebarimtId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "gatewayIds",
+                    "ebarimtId"
                   ]
                 }
               }

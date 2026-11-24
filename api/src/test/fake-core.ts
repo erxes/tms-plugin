@@ -237,7 +237,7 @@ export const fakeCore = {
       products: products(data),
       companies: companies(data),
       payments: paymentsOf(orgId),
-      ebarimt: ebarimtOf(ebarimtState(orgId), coreInvoices(orgId)),
+      ebarimt: ebarimtOf(orgId, ebarimtState(orgId), coreInvoices(orgId)),
       fields: fieldsOf(data.fields),
       portals: portalsOf(orgId),
       ...teamFor(orgId, (id) => data.customers.has(id)),
