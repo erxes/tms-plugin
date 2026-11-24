@@ -37,7 +37,7 @@ for (const path of PAGES) {
 
     expect(label).toMatch(/[Ѐ-ӿ]/);
     await link.click();
-    await expect(page).toHaveURL(`/tms/${path}`);
+    await expect(page).toHaveURL(path === 'settings' ? '/tms/settings/general' : `/tms/${path}`);
     await expect(page.locator('header').nth(1)).toContainText(label, { ignoreCase: true });
     await expectAccessible(page);
     expect(errors).toEqual([]);

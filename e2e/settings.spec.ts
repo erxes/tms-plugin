@@ -46,27 +46,35 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('settings have the sidebar to themselves: their groups, a summary of each page and the way back', async ({
+test('settings open their first section, with grouped sidebar links and the way back', async ({
   page,
 }) => {
-  await page.goto('/tms/settings');
-
-  const back = page.getByRole('link', { name: 'Аялал руу буцах' });
-
-  await expect(back).toBeVisible();
+  await page.goto('/tms/overview');
+  await page.getByRole('link', { name: 'Тохиргоо', exact: true }).click();
+  await expect(page).toHaveURL('/tms/settings/general');
+  await expect(page.getByRole('link', { name: 'Бүх тохиргоо', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Вэбсайтын API', exact: true })).toHaveAttribute(
+    'href',
+    '/tms/settings/website',
+  );
 
   for (const group of ['Ерөнхий', 'Захиалга', 'Мөнгө', 'Үйл ажиллагаа', 'Хандалт ба холболт']) {
-    await expect(page.getByRole('region', { name: group, exact: true })).toBeVisible();
+    await expect(page.getByText(group, { exact: true }).first()).toBeVisible();
   }
 
-  // Each page says what it is set to; Website API is last, under access and connections.
-  await expect(page.getByText(/^Дараагийн захиалга /)).toBeVisible();
-  await expect(
-    page.getByRole('region', { name: 'Хандалт ба холболт' }).getByRole('link').last(),
-  ).toHaveAttribute('href', '/tms/settings/website');
   await expectAccessible(page);
 
-  await back.click();
+  // The root redirect replaces its entry, so Back returns to Tours.
+  await page.goBack();
+  await expect(page).toHaveURL('/tms/overview');
+
+  for (const path of ['/tms/settings', '/tms/settings/']) {
+    await page.goto(path);
+    await expect(page).toHaveURL('/tms/settings/general');
+    await expect(page.getByRole('link', { name: 'Бүх тохиргоо', exact: true })).toHaveCount(0);
+  }
+
+  await page.getByRole('link', { name: 'Аялал руу буцах' }).click();
   await expect(page).toHaveURL('/tms/overview');
 });
 

@@ -15,8 +15,7 @@ import { NotificationsSection } from './NotificationsSection.tsx';
 import { PaymentsPage } from './payments/PaymentsPage.tsx';
 import { ReceiptsSection } from './ReceiptsSection.tsx';
 import { SalesSection } from './SalesSection.tsx';
-import { SETTINGS_HOME, sectionOf } from './sections.ts';
-import { SettingsHome } from './SettingsHome.tsx';
+import { SETTINGS_HOME, sectionOf, settingsByGroup } from './sections.ts';
 import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSections.tsx';
 import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
 import { WebsiteApi } from './website/WebsiteApi.tsx';
@@ -127,7 +126,7 @@ const Failed = ({ error, retry }: { error: Error; retry: () => void }) => {
   );
 };
 
-/** `/tms/settings` lists every page; `/tms/settings/<id>` is one of them. */
+/** The root opens the first page the member may access, in sidebar order. */
 export const SettingsPage = () => {
   const { t } = useTranslation('tms');
   const { can, readOnly } = useAccess();
@@ -135,6 +134,12 @@ export const SettingsPage = () => {
   const { section: id } = useParams();
   const section = sectionOf(id);
   const ofForm = can('tms.settings.manage');
+
+  if (id === undefined) {
+    const first = settingsByGroup(can)[0]?.sections[0];
+
+    return first ? <Navigate to={`${SETTINGS_HOME}/${first.id}`} replace /> : null;
+  }
 
   if (id !== undefined && (!section || !can(section.action))) {
     return <Navigate to={SETTINGS_HOME} replace />;
@@ -144,7 +149,7 @@ export const SettingsPage = () => {
     ? [{ label: t('Settings'), to: SETTINGS_HOME }, { label: t(section.name) }]
     : [{ label: t('Settings') }];
 
-  // The summary and the form pages need the settings; the pages that save at once don't.
+  // The form pages need the settings; the pages that save at once don't.
   const failure = section?.saves === 'instant' || settings.data ? null : settings.error;
 
   return (
@@ -165,7 +170,6 @@ export const SettingsPage = () => {
                   {t('You can see these settings but not change them.')}
                 </p>
               )}
-              {!section && <SettingsHome settings={settings.data} />}
               {/* The pages that save at once, each drawn only while it is open. */}
               {section?.id === 'payments' && <PaymentsPage />}
               {section?.id === 'receipts' && <ReceiptsSection />}
