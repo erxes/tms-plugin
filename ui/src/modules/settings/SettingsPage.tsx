@@ -141,13 +141,9 @@ export const SettingsPage = () => {
     return first ? <Navigate to={`${SETTINGS_HOME}/${first.id}`} replace /> : null;
   }
 
-  if (id !== undefined && (!section || !can(section.action))) {
-    return <Navigate to={SETTINGS_HOME} replace />;
-  }
+  if (!section || !can(section.action)) return <Navigate to={SETTINGS_HOME} replace />;
 
-  const crumbs = section
-    ? [{ label: t('Settings'), to: SETTINGS_HOME }, { label: t(section.name) }]
-    : [{ label: t('Settings') }];
+  const crumbs = [{ label: t('Settings'), to: SETTINGS_HOME }, { label: t(section.name) }];
 
   // The form pages need the settings; the pages that save at once don't.
   const failure = section?.saves === 'instant' || settings.data ? null : settings.error;
