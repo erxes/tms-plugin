@@ -217,7 +217,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/tours/get": {
@@ -370,7 +374,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/tours/create": {
@@ -617,7 +625,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/tours/update": {
@@ -867,7 +878,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/tours/duplicate": {
@@ -1031,7 +1045,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/tours/setStatus": {
@@ -1193,7 +1210,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.publish"
+        ]
       }
     },
     "/itineraries/list": {
@@ -1294,7 +1314,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/itineraries/get": {
@@ -1495,7 +1519,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/itineraries/createDraft": {
@@ -1592,7 +1620,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/itineraries/saveDays": {
@@ -1903,7 +1934,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/itineraries/publish": {
@@ -1995,7 +2029,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.publish"
+        ]
       }
     },
     "/itineraries/removeDraft": {
@@ -2040,7 +2077,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/departures/list": {
@@ -2326,7 +2366,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/departures/get": {
@@ -2534,7 +2578,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/departures/create": {
@@ -2818,7 +2866,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/departures/update": {
@@ -3089,7 +3140,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/departures/setCapacity": {
@@ -3303,7 +3357,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/departures/remove": {
@@ -3348,7 +3405,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/departures/open": {
@@ -3556,7 +3616,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/departures/close": {
@@ -3764,7 +3827,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/departures/start": {
@@ -3972,7 +4038,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/departures/complete": {
@@ -4180,7 +4249,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/departures/cancel": {
@@ -4401,7 +4473,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.cancel"
+        ]
       }
     },
     "/prices/list": {
@@ -4566,7 +4641,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/prices/create": {
@@ -4784,7 +4863,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.price.manage"
+        ]
       }
     },
     "/prices/update": {
@@ -5000,7 +5082,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.price.manage"
+        ]
       }
     },
     "/prices/remove": {
@@ -5045,7 +5130,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.price.manage"
+        ]
       }
     },
     "/prices/quote": {
@@ -5208,7 +5296,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/holds/create": {
@@ -5336,7 +5428,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/holds/get": {
@@ -5448,7 +5543,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ]
       }
     },
     "/holds/release": {
@@ -5560,7 +5659,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/bookings/list": {
@@ -6015,7 +6117,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ]
       }
     },
     "/bookings/get": {
@@ -6623,7 +6729,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ]
       }
     },
     "/bookings/update": {
@@ -7008,7 +7118,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/bookings/create": {
@@ -7553,7 +7666,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/bookings/confirm": {
@@ -7885,7 +8001,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.confirm"
+        ]
       }
     },
     "/bookings/cancel": {
@@ -8229,7 +8348,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.cancel"
+        ]
       }
     },
     "/bookings/changeDeparture": {
@@ -8567,7 +8689,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/bookings/reinstate": {
@@ -8899,7 +9024,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.cancel"
+        ]
       }
     },
     "/passengers/add": {
@@ -9168,7 +9296,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/passengers/update": {
@@ -9402,7 +9533,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/passengers/remove": {
@@ -9447,7 +9581,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/customers/travel": {
@@ -9534,7 +9671,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.passenger.personal"
+        ]
       }
     },
     "/customers/saveTravel": {
@@ -9663,7 +9804,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.passenger.personal"
+        ]
       }
     },
     "/payments/request": {
@@ -9839,7 +9983,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.manage"
+        ]
       }
     },
     "/payments/refund": {
@@ -9953,7 +10100,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.manage"
+        ]
       }
     },
     "/payments/refresh": {
@@ -10052,7 +10202,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ]
       }
     },
     "/receipts/list": {
@@ -10284,7 +10437,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ]
       }
     },
     "/receipts/setBuyer": {
@@ -10340,7 +10497,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.manage"
+        ]
       }
     },
     "/receipts/print": {
@@ -10394,7 +10554,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ]
       }
     },
     "/receipts/email": {
@@ -10444,7 +10608,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.manage"
+        ]
       }
     },
     "/operations/readiness": {
@@ -10748,7 +10915,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/operations/markReady": {
@@ -11056,7 +11227,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/operations/manifest": {
@@ -11427,7 +11601,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ]
       }
     },
     "/operations/attendance": {
@@ -11488,7 +11666,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/tasks/list": {
@@ -11638,7 +11819,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/tasks/create": {
@@ -11818,7 +12003,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/tasks/addChecklist": {
@@ -11955,7 +12143,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/tasks/update": {
@@ -12143,7 +12334,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/tasks/remove": {
@@ -12188,7 +12382,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/resources/list": {
@@ -12413,7 +12610,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/resources/get": {
@@ -12565,7 +12766,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/resources/create": {
@@ -12810,7 +13015,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.resource.manage"
+        ]
       }
     },
     "/resources/update": {
@@ -13059,7 +13267,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.resource.manage"
+        ]
       }
     },
     "/assignments/list": {
@@ -13188,7 +13399,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/assignments/assign": {
@@ -13328,7 +13543,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.resource.manage"
+        ]
       }
     },
     "/assignments/release": {
@@ -13373,7 +13591,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.resource.manage"
+        ]
       }
     },
     "/suppliers/list": {
@@ -13590,7 +13811,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/suppliers/get": {
@@ -13837,7 +14062,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/suppliers/create": {
@@ -14051,7 +14280,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.supplier.manage"
+        ]
       }
     },
     "/suppliers/update": {
@@ -14248,7 +14480,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.supplier.manage"
+        ]
       }
     },
     "/suppliers/setStatus": {
@@ -14407,7 +14642,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.supplier.approve"
+        ]
       }
     },
     "/suppliers/addService": {
@@ -14592,7 +14830,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.supplier.manage"
+        ]
       }
     },
     "/suppliers/updateService": {
@@ -14774,7 +15015,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.supplier.manage"
+        ]
       }
     },
     "/costs/list": {
@@ -15005,7 +15249,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.cost.view"
+        ]
       }
     },
     "/costs/addPlanned": {
@@ -15310,7 +15558,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.manage",
+          "tms.cost.view"
+        ]
       }
     },
     "/costs/updatePlanned": {
@@ -15573,7 +15825,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.manage",
+          "tms.cost.view"
+        ]
       }
     },
     "/costs/recordActual": {
@@ -15818,7 +16074,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.manage",
+          "tms.cost.view"
+        ]
       }
     },
     "/costs/approve": {
@@ -16046,7 +16306,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.approve",
+          "tms.cost.view"
+        ]
       }
     },
     "/costs/remove": {
@@ -16091,7 +16355,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.manage",
+          "tms.cost.view"
+        ]
       }
     },
     "/reports/profitability": {
@@ -16245,7 +16513,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.cost.view"
+        ]
       }
     },
     "/reports/overview": {
@@ -16408,7 +16680,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/reports/channelSales": {
@@ -16515,7 +16791,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.cost.view"
+        ]
       }
     },
     "/channels/list": {
@@ -16693,7 +16973,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/channels/get": {
@@ -16817,7 +17101,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/channels/create": {
@@ -16984,7 +17272,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.manage"
+        ]
       }
     },
     "/channels/update": {
@@ -17156,7 +17447,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.manage"
+        ]
       }
     },
     "/channels/portals": {
@@ -17215,7 +17509,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.manage"
+        ]
       }
     },
     "/channels/attach": {
@@ -17345,7 +17642,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.manage"
+        ]
       }
     },
     "/channels/detach": {
@@ -17469,7 +17769,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.manage"
+        ]
       }
     },
     "/listings/list": {
@@ -17619,7 +17922,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/listings/save": {
@@ -17823,7 +18130,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.publish"
+        ]
       }
     },
     "/listings/remove": {
@@ -17868,7 +18178,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.publish"
+        ]
       }
     },
     "/settings/get": {
@@ -18069,7 +18382,11 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true,
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ]
       }
     },
     "/settings/update": {
@@ -18485,7 +18802,10 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.settings.manage"
+        ]
       }
     },
     "/settings/me": {
@@ -18521,7 +18841,8 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true
       }
     },
     "/properties/get": {
@@ -18592,7 +18913,8 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true
       }
     },
     "/properties/save": {

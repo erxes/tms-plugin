@@ -1,3 +1,4 @@
+import { readsByPost } from '@erxes/core-contract/common';
 import { type PluginMember, passCoreError } from '@erxes/plugin-sdk';
 import { and, eq, inArray, sql, type Table } from 'drizzle-orm';
 import { z } from 'zod';
@@ -93,6 +94,7 @@ const store = async (
 };
 
 const get = signedIn
+  .route({ spec: readsByPost })
   .input(Ref)
   .output(Values)
   .handler(async ({ input, context: { member } }) => {

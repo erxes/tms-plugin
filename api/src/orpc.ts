@@ -1,4 +1,6 @@
+import { readsByPost } from '@erxes/core-contract/common';
 import type { PluginMember } from '@erxes/plugin-sdk';
+import { checksPermission } from '@erxes/plugin-sdk/openapi';
 import { os } from '@orpc/server';
 import type { Permission } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
@@ -17,15 +19,23 @@ export const allowed = (member: PluginMember, action: Permission, change: boolea
   }
 };
 
+/** The API document names `actions` on each route, so the assistant offers it only to who holds them. */
 const inOrg = (actions: Permission[], change: boolean) =>
-  base.middleware(({ context: { member }, next }) => {
-    for (const action of actions) allowed(member, action, change);
+  checksPermission(
+    base.middleware(({ context: { member }, next }) => {
+      for (const action of actions) allowed(member, action, change);
 
-    return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
-  });
+      return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
+    }),
+    actions,
+  );
 
-/** A read: the member holds every action; `context.tx` is their organisation's transaction. */
-export const reads = (...actions: [Permission, ...Permission[]]) => base.use(inOrg(actions, false));
+/**
+ * A read: the member holds every action; `context.tx` is their organisation's transaction. The API
+ * document marks it a read (`readsByPost`), so agents and MCP clients run it without asking.
+ */
+export const reads = (...actions: [Permission, ...Permission[]]) =>
+  base.route({ spec: readsByPost }).use(inOrg(actions, false));
 
 /** A change: like `reads`, and refused while the organisation is read-only. */
 export const writes = (...actions: [Permission, ...Permission[]]) => base.use(inOrg(actions, true));
@@ -34,17 +44,24 @@ export const writes = (...actions: [Permission, ...Permission[]]) => base.use(in
 export const signedIn = base;
 
 const outsideTx = (action: Permission, change: boolean) =>
-  base.use(({ context: { member }, next }) => {
-    allowed(member, action, change);
+  checksPermission(
+    base.middleware(({ context: { member }, next }) => {
+      allowed(member, action, change);
 
-    return next();
-  });
+      return next();
+    }),
+    [action],
+  );
 
-/** A read from core: no transaction is open, and read-only organisations may still read. */
-export const readsCore = (action: Permission) => outsideTx(action, false);
+/**
+ * A read from core: no transaction is open, and read-only organisations may still read. The API
+ * document marks it a read.
+ */
+export const readsCore = (action: Permission) =>
+  base.route({ spec: readsByPost }).use(outsideTx(action, false));
 
 /**
  * A change that calls core: no transaction is open, so the handler runs its
  * own `withOrg` steps around the core call and a failed call rolls nothing back.
  */
-export const callsCore = (action: Permission) => outsideTx(action, true);
+export const callsCore = (action: Permission) => base.use(outsideTx(action, true));

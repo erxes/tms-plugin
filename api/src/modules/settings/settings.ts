@@ -1,3 +1,4 @@
+import { readsByPost } from '@erxes/core-contract/common';
 import { getTableColumns, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
@@ -151,6 +152,7 @@ const update = writes(PERMISSIONS.settingsManage)
 
 /** Who is signed in and which TMS actions they hold, so the UI hides what the API would refuse. */
 const me = signedIn
+  .route({ spec: readsByPost })
   .output(z.object({ userId: z.string(), permissions: z.array(z.string()), readOnly: z.boolean() }))
   .handler(({ context: { member } }) => ({
     userId: member.userId,
