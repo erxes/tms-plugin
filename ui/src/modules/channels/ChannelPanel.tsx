@@ -62,7 +62,12 @@ const PortalSharing = ({ channel }: { channel: Channel }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const [portalId, setPortalId] = useState('');
-  const list = useQuery(orpc.channels.portals.queryOptions({ input: { id: channel.id } }));
+  const canManage = can('tms.channel.manage');
+
+  const list = useQuery({
+    ...orpc.channels.portals.queryOptions({ input: { id: channel.id } }),
+    enabled: canManage && !channel.portalShared,
+  });
 
   const attach = useMutation(
     orpc.channels.attach.mutationOptions(useAfterChange([orpc.channels.key()])),
@@ -81,7 +86,7 @@ const PortalSharing = ({ channel }: { channel: Channel }) => {
             'This channel shares a portal made in Settings › Portals. Its web addresses and sign-in are managed there, and travellers sign in once for every plugin on it.',
           )}
         </span>
-        {can('tms.channel.manage') && (
+        {canManage && (
           <Button
             type="button"
             size="sm"
@@ -98,7 +103,8 @@ const PortalSharing = ({ channel }: { channel: Channel }) => {
 
   const free = (list.data ?? []).filter((portal) => !portal.plugins.includes('tms'));
 
-  if (!can('tms.channel.manage') || (list.data && !free.length)) return null;
+  // Nothing to pick while the portals load, when they fail, or when each has a channel.
+  if (!canManage || !free.length) return null;
 
   return (
     <Field label={t('share-portal', 'Share a portal')} icon={IconId}>
@@ -110,7 +116,11 @@ const PortalSharing = ({ channel }: { channel: Channel }) => {
       </span>
       <div className="flex items-center gap-2">
         <Select value={portalId} onValueChange={setPortalId}>
-          <Select.Trigger variant="bordered" className="max-w-xs">
+          <Select.Trigger
+            variant="bordered"
+            className="max-w-xs"
+            aria-label={t('share-portal', 'Share a portal')}
+          >
             <Select.Value placeholder={t('pick-portal', 'Pick a portal')} />
           </Select.Trigger>
           <Select.Content>

@@ -1,8 +1,10 @@
+import { passCoreError } from '@erxes/plugin-sdk';
 import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
 import { type AnyColumn, and, eq } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
+import { PLUGIN } from '#/config.ts';
 import { PERMISSIONS, core } from '#/core.ts';
 import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
 import type { PluginMember } from '@erxes/plugin-sdk';
@@ -224,11 +226,25 @@ const update = callsCore(PERMISSIONS.channelManage)
     return { ...saved, portalId: await savePortal(member.orgId, saved) };
   });
 
+/** A portal of the organisation in core, with its plugins; 404 when core has no such portal. */
+const sharedPortal = (orgId: string, portalId: string) =>
+  core
+    .forOrg(orgId)
+    .portals.get({ id: portalId })
+    .catch((error: unknown) => {
+      if (error instanceof ORPCError && error.code === 'NOT_FOUND')
+        throw refuse('NOT_FOUND', 'No such portal');
+
+      return passCoreError('portals')(error);
+    });
+
 /** The portals a channel may join, each with the plugins already on it. */
 const portals = callsCore(PERMISSIONS.channelManage)
   .input(z.object({ id: Id }))
   .output(z.array(z.object({ id: z.string(), name: z.string(), plugins: z.array(z.string()) })))
-  .handler(async ({ context: { member } }) => {
+  .handler(async ({ input, context: { member } }) => {
+    await withOrg(member.orgId, (tx) => loadChannel(tx, input.id));
+
     const { data } = await core.forOrg(member.orgId).portals.list({});
 
     return data.map((portal) => ({ id: portal.id, name: portal.name, plugins: portal.plugins }));
@@ -244,21 +260,15 @@ const attach = callsCore(PERMISSIONS.channelManage)
   .handler(async ({ input, context: { member } }) => {
     const channel = await withOrg(member.orgId, (tx) => loadChannel(tx, input.id));
 
-    const portal = await core
-      .forOrg(member.orgId)
-      .portals.get({ id: input.portalId })
-      .catch(() => {
-        throw refuse('NOT_FOUND', 'No such portal');
-      });
+    const portal = await sharedPortal(member.orgId, input.portalId);
 
-    if (portal.plugins.includes('tms'))
+    if (portal.plugins.includes(PLUGIN))
       throw refuse(
         'BAD_REQUEST',
         'That portal already has a sales channel on it — a portal takes one',
       );
 
-    await attachPortal(member.orgId, channel.id, input.portalId);
-
+    // Core's attach goes last in the channel's transaction: when core refuses, nothing here changed.
     return withOrg(member.orgId, async (tx) => {
       await keepSharedPortal(tx, channel.id, input.portalId, portal.origins);
       await recordAudit(tx, {
@@ -270,6 +280,7 @@ const attach = callsCore(PERMISSIONS.channelManage)
         targetLabel: channel.name,
         changes: { portalId: input.portalId },
       });
+      await attachPortal(member.orgId, channel.id, input.portalId);
 
       return loadChannel(tx, channel.id);
     });
@@ -293,9 +304,19 @@ const detach = callsCore(PERMISSIONS.channelManage)
       throw error;
     });
 
-    const portalId = await savePortal(member.orgId, channel);
+    // The channel's own portal starts at the shared portal's web addresses as they are now.
+    const origins = channel.portalId
+      ? await core
+          .forOrg(member.orgId)
+          .portals.get({ id: channel.portalId })
+          .then((portal) => portal.origins)
+          .catch(() => channel.origins)
+      : channel.origins;
+
+    const portalId = await savePortal(member.orgId, { ...channel, origins });
 
     return withOrg(member.orgId, async (tx) => {
+      await tx.update(channels).set({ origins }).where(eq(channels.id, channel.id));
       await recordAudit(tx, {
         orgId: member.orgId,
         userId: member.userId,

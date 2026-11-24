@@ -111,6 +111,7 @@ describe('channels as portals travellers sign in to', () => {
 
     expect(own.portalShared).toBe(false);
     expect(own.portalId).not.toBe(shared.id);
+    expect(own.origins).toEqual(['https://temptation.example.mn']);
     await expect(client.channels.detach({ id: channel.id })).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     });

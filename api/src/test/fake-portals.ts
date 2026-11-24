@@ -2,9 +2,12 @@ import { randomUUID } from 'node:crypto';
 import type { Portal } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 
+/**
+ * A portal as `portals.service.ts` keeps it: one record per plugin, and a record is on one
+ * portal. `detach` takes a record off and leaves the portal and its accounts.
+ */
 interface Entry {
   portal: Portal;
-  autoCreated: boolean;
   plugins: Map<string, string>;
 }
 
@@ -70,10 +73,6 @@ const unlinkRecord = (portals: Portals, recordId: string) => {
   for (const [plugin, record] of entry.plugins) {
     if (record === recordId) entry.plugins.delete(plugin);
   }
-
-  if (entry.autoCreated && entry.plugins.size === 0) {
-    portals.byId.delete(entry.portal.id);
-  }
 };
 
 /** Core's portals this plugin's channels run, per organisation: `core.forOrg(orgId).portals`. */
@@ -94,13 +93,9 @@ export const portalsOf = (orgId: string) => {
         return entry.portal;
       }
 
-      const portal = { ...newPortal(input.name, input.origins), id: `portal-${input.recordId}` };
+      const portal = newPortal(input.name, input.origins);
 
-      portals.byId.set(portal.id, {
-        portal,
-        autoCreated: true,
-        plugins: new Map([['tms', input.recordId]]),
-      });
+      portals.byId.set(portal.id, { portal, plugins: new Map([['tms', input.recordId]]) });
 
       return portal;
     },
@@ -135,7 +130,7 @@ export const portalsOf = (orgId: string) => {
 
       const entry = portals.byId.get(id);
 
-      if (!entry) throw new ORPCError('UNKNOWN_PORTAL', { status: 400 });
+      if (!entry) throw new ORPCError('NOT_FOUND', { status: 404 });
 
       unlinkRecord(portals, recordId);
       entry.plugins.set('tms', recordId);
@@ -161,7 +156,7 @@ export const addPortal = (orgId: string, name: string, origins: string[] = []) =
   const portals = portalsIn(orgId);
   const portal = newPortal(name, origins);
 
-  portals.byId.set(portal.id, { portal, autoCreated: false, plugins: new Map() });
+  portals.byId.set(portal.id, { portal, plugins: new Map() });
 
   return portal;
 };
