@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-const leavingLink = (event: MouseEvent) => {
+const leavingLink = (event: MouseEvent, within: string | undefined) => {
   if (event.defaultPrevented || event.button !== 0) return null;
 
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
@@ -20,10 +20,16 @@ const leavingLink = (event: MouseEvent) => {
 
   const path = `${url.pathname}${url.search}${url.hash}`;
 
-  return url.pathname === window.location.pathname ? null : path;
+  if (url.pathname === window.location.pathname) return null;
+
+  return within && `${url.pathname}/`.startsWith(`${within}/`) ? null : path;
 };
 
-export const LeaveGuard = ({ dirty }: { dirty: boolean }) => {
+/**
+ * Asks before a link leaves a form with changes. Links under `within` stay on the form: its
+ * pages share one form, which keeps their changes.
+ */
+export const LeaveGuard = ({ dirty, within }: { dirty: boolean; within?: string }) => {
   const { t } = useTranslation('tms');
   const navigate = useNavigate();
   const { confirm } = useConfirm();
@@ -34,7 +40,7 @@ export const LeaveGuard = ({ dirty }: { dirty: boolean }) => {
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
 
     const hold = (event: MouseEvent) => {
-      const path = leavingLink(event);
+      const path = leavingLink(event, within);
 
       if (!path) return;
 
@@ -58,7 +64,7 @@ export const LeaveGuard = ({ dirty }: { dirty: boolean }) => {
       window.removeEventListener('beforeunload', warn);
       document.removeEventListener('click', hold, true);
     };
-  }, [dirty, confirm, navigate, t]);
+  }, [dirty, within, confirm, navigate, t]);
 
   return null;
 };

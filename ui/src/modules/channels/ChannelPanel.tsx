@@ -1,21 +1,18 @@
 import {
   IconCategory,
   IconCircleCheck,
-  IconExternalLink,
   IconLetterCase,
   IconNotes,
   IconPercentage,
   IconWorldWww,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, buttonVariants, PanelSection, type TRecordSlotProps } from 'erxes-ui';
-import { useState, type ReactNode } from 'react';
+import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { CopyButton } from '~/components/CopyButton.tsx';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Editable, EditChoice, EditNumber, EditText } from '~/components/EditFields.tsx';
-import { SaveForm } from '~/components/Forms.tsx';
 import { Field, Loaded, MemberRow, PanelTitle, TabBody } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -24,14 +21,7 @@ import { BOOKING_CHANNELS } from '~/lib/options.ts';
 import { CHANNEL } from '~/lib/records.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { PortalAccess } from './PortalAccess.tsx';
-import {
-  choiceOf,
-  NEW_PORTAL,
-  PortalChoiceField,
-  type PortalDraft,
-  usePortals,
-} from './PortalChoiceField.tsx';
+import { usePortals } from './PortalChoiceField.tsx';
 import { Listings } from './Listings.tsx';
 
 const useChannel = (id: string) => useQuery(orpc.channels.get.queryOptions({ input: { id } }));
@@ -40,92 +30,33 @@ export const ChannelTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle query={useChannel(contentId)} title={(channel) => channel.name} />
 );
 
-const PORTALS_PATH = '/settings/portals';
-
-/** Picks another portal for the channel, or its first one. */
-const ChangePortal = ({ channel, onDone }: { channel: Channel; onDone: () => void }) => {
-  const { t } = useTranslation('tms');
-  const [draft, setDraft] = useState<PortalDraft>({ ...NEW_PORTAL, name: channel.name });
-
-  const change = useMutation(
-    orpc.channels.setPortal.mutationOptions(useAfterChange([orpc.channels.key()], onDone)),
-  );
-
-  return (
-    <SaveForm
-      save={() => {
-        const portal = choiceOf(draft, channel.name);
-
-        if (portal) change.mutate({ id: channel.id, portal });
-      }}
-      error={change.error}
-      pending={change.isPending}
-      submit={channel.portalId ? t('Change portal') : t('Pick portal')}
-      onCancel={onDone}
-    >
-      <PortalChoiceField
-        value={draft}
-        onChange={setDraft}
-        channelName={channel.name}
-        currentId={channel.portalId}
-      />
-    </SaveForm>
-  );
-};
-
-/** The portal the channel's travellers sign in to, which website developers make keys for. */
+/** The channel's portal in one line, with the way to the page where it is changed. */
 const PortalField = ({ channel }: { channel: Channel }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const { portalId } = channel;
-  const canManage = can('tms.channel.manage');
-  // Closed until the member opens it: its form puts the cursor in its first field.
-  const [changing, setChanging] = useState(false);
   const portals = usePortals();
   const name = portals.data?.find((portal) => portal.id === portalId)?.name;
 
   return (
-    <>
-      <Field label="Portal" icon={IconWorldWww}>
-        {portalId ? (
-          <>
-            {name && <span className="font-medium">{name}</span>}
-            <code className="break-all text-xs">{portalId}</code>
-            <CopyButton value={portalId} variant="ghost" />
-          </>
-        ) : (
-          <span className="text-xs text-muted-foreground">
-            {t(
-              'no-portal',
-              "No portal yet — travellers can't sign in and the website API has no portal keys until you pick one.",
-            )}
+    <Field label="Portal" icon={IconWorldWww}>
+      <span className={portalId ? 'font-medium' : 'text-muted-foreground'}>
+        {portalId ? (name ?? portalId) : t('No portal yet')}
+      </span>
+      {can('tms.channel.manage') && (
+        <>
+          <span aria-hidden className="text-muted-foreground">
+            ·
           </span>
-        )}
-        <span className="text-xs text-muted-foreground">
-          {t(
-            'portal-hint',
-            'Its name and web addresses are edited in Settings › Portals. Website developers send its key’s token as X-Portal-Token.',
-          )}
-        </span>
-        <span className="flex flex-wrap gap-1.5">
           <Link
-            to={portalId ? `${PORTALS_PATH}/${encodeURIComponent(portalId)}` : PORTALS_PATH}
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            to={`/tms/settings/website?channel=${encodeURIComponent(channel.id)}`}
+            className="text-primary-text underline underline-offset-2"
           >
-            <IconExternalLink />
-            {t('Open in Settings › Portals')}
+            {t('Website API settings')}
           </Link>
-          {canManage && !changing && (
-            <Button type="button" size="sm" variant="outline" onClick={() => setChanging(true)}>
-              {portalId ? t('Change portal') : t('Pick portal')}
-            </Button>
-          )}
-        </span>
-      </Field>
-      {canManage && changing && (
-        <ChangePortal channel={channel} onDone={() => setChanging(false)} />
+        </>
       )}
-    </>
+    </Field>
   );
 };
 
@@ -235,16 +166,3 @@ const tab =
   );
 
 export const ChannelListingsTab = tab(Listings);
-
-const AccessOrLocked = ({ channel }: { channel: Channel }) => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
-
-  if (!can('tms.channel.manage')) {
-    return <p className="text-xs text-muted-foreground">{t('You need the channel permission.')}</p>;
-  }
-
-  return <PortalAccess channel={channel} />;
-};
-
-export const ChannelPortalTab = tab(AccessOrLocked);

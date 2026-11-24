@@ -3,7 +3,7 @@ import { buttonVariants, Form, ReceiptPrintSettings } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { PLUGIN } from '~/orpc.ts';
-import { SectionAnchor } from './SectionAnchor.tsx';
+import { FormPage } from './FormPage.tsx';
 
 /** Core's eBarimt integration, which issues the bookings' receipts. */
 const EBARIMT_PATH = '/settings/integrations/ebarimt';
@@ -16,7 +16,7 @@ export const ReceiptsSection = () => {
   const { t } = useTranslation('tms');
 
   return (
-    <SectionAnchor id="receipts">
+    <FormPage id="receipts">
       <Form.Section
         title={t('Receipts')}
         description={t(
@@ -31,6 +31,6 @@ export const ReceiptsSection = () => {
       >
         <ReceiptPrintSettings plugin={PLUGIN} />
       </Form.Section>
-    </SectionAnchor>
+    </FormPage>
   );
 };

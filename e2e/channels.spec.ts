@@ -14,7 +14,7 @@ const website = (request: APIRequestContext, pluginURL: string, token: string) =
     }),
 });
 
-test('a member opens a website channel and sets what its portal may do, the website books with its portal key, and the channel switched off stops it', async ({
+test('a member opens a website channel and sets in Website API what its website may do, the website books with its portal key, and the channel switched off stops it', async ({
   page,
   api,
   tms,
@@ -42,18 +42,29 @@ test('a member opens a website channel and sets what its portal may do, the webs
   await page.getByRole('button', { name: 'Жагсаалтад нэмэх' }).click();
   await expect(page.getByRole('cell', { name: tour.name })).toBeVisible();
 
-  // Its portal may hold and book; the member sets it in Mongolian.
-  await openTab(page, 'Порталын эрх');
-  await page.getByRole('checkbox', { name: 'Барих, захиалах, цуцлах' }).check();
-  await page.getByRole('checkbox', { name: 'Захиалга баталгаажуулах' }).check();
-  await page.getByRole('button', { name: 'Хадгалах' }).click();
+  // The panel names the channel's portal and leads to Settings › Website API for it.
+  const [channel] = (await tms.channels.list({ search: name })).items;
+
+  await page.getByRole('link', { name: 'Вэбсайтын API тохиргоо' }).click();
+  await expect(page).toHaveURL(`/tms/settings/website?channel=${channel?.id ?? ''}`);
+  await expect(page.getByRole('combobox', { name: 'Суваг' })).toContainText(name);
+  await expect(page.getByRole('switch', { name: 'Вэбсайтын API идэвхтэй' })).toBeChecked();
+  await expect(page.getByText('Порталын ID')).toBeVisible();
+  await expect(page.getByText('Хаяг ба токен')).toBeVisible();
+
+  // Its website may hold and book; each box saves when ticked.
+  const write = page.getByRole('checkbox', { name: /Барих, захиалах, цуцлах/ });
+  const confirm = page.getByRole('checkbox', { name: /Захиалга баталгаажуулах/ });
+
+  await write.check();
+  await expect(confirm).toBeEnabled();
+  await confirm.check();
   await expect
     .poll(async () => (await tms.channels.list({ search: name })).items)
     .toMatchObject([{ portalScopes: ['catalog:read', 'bookings:write', 'bookings:confirm'] }]);
   await expectAccessible(page);
 
   // The website's server gets a portal key for the channel's portal and trades it at core.
-  const [channel] = (await tms.channels.list({ search: name })).items;
   const portalId = (await tms.channels.get({ id: channel?.id ?? '' })).portalId ?? '';
   const made = await api.portals.createKey({ id: portalId, name: 'Вэбсайтын сервер' });
   const { accessToken } = await api.portalAuth.token({ key: made.secret });
@@ -83,7 +94,10 @@ test('a member opens a website channel and sets what its portal may do, the webs
     .poll(async () => (await tms.bookings.list({ departureId: departure.id })).items)
     .toMatchObject([{ channelName: name, customerName: 'Энхжин Сүх' }]);
 
-  // Switched off, the channel's portal stops at once.
-  await tms.channels.update({ id: channel?.id ?? '', active: false });
+  // With the website API switched off, the channel's portal stops at once.
+  await page.getByRole('switch', { name: 'Вэбсайтын API идэвхтэй' }).click();
+  await expect
+    .poll(async () => (await tms.channels.get({ id: channel?.id ?? '' })).active)
+    .toBe(false);
   expect((await shop.get('/tours')).status()).toBe(401);
 });

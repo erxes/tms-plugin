@@ -10,7 +10,7 @@ is in the currency's smallest unit.
 **Portal token:** a channel runs on a portal in erxes. Its apps and server call with a portal key:
 
 1. In erxes, open Settings › API keys › Portal keys and make a key for the channel's portal
-   (the one picked on the channel), of one of two kinds:
+   (shown in Tours › Settings › Website API for the channel), of one of two kinds:
    - **Publishable** (`erxpk_…`) for a website or mobile app: it goes inside the app, where
      anyone can read it. A browser may trade it and call only from the portal's web
      addresses; a mobile app sends no `Origin`.
@@ -23,8 +23,8 @@ is in the currency's smallest unit.
 
 - A token sees only its own organisation, and only the tours and departures listed for its
   channel. Another channel's holds and bookings answer 404.
-- What the portal may do is set on the channel, in Tours › Channels › the channel › Portal
-  access: `catalog:read`, `bookings:read`, `bookings:write`, `bookings:confirm`. Give a website
+- What the portal may do is set in Tours › Settings › Website API, per channel:
+  `catalog:read`, `bookings:read`, `bookings:write`, `bookings:confirm`. Give a website
   only what it needs. A new channel may only `catalog:read`.
 - Revoke the key in erxes and its tokens stop within 15 minutes. Switch the channel off and
   they stop at once.

@@ -1,5 +1,6 @@
 import type { Icon } from '@tabler/icons-react';
 import {
+  Button,
   Combobox,
   Command,
   Input,
@@ -13,6 +14,7 @@ import {
 import {
   type ComponentProps,
   createContext,
+  type SubmitEvent,
   type ReactNode,
   use,
   useId,
@@ -271,40 +273,41 @@ const problemsOf = (form: HTMLFormElement, t: Translate) => {
   return found;
 };
 
-export const SaveForm = ({
-  save,
-  error,
-  pending,
-  submit,
-  onCancel,
-  children,
-}: {
+interface SaveFormProps {
   save: (form: FormData) => void;
   error: { message: string } | null;
   pending: boolean;
   submit?: string;
   onCancel?: () => void;
   children: ReactNode;
-}) => {
+}
+
+/** Checks the fields in the member's language on submit, then saves the form's data. */
+const useChecked = (save: (form: FormData) => void) => {
   const { t } = useTranslation('tms');
-  const form = useRef<HTMLFormElement>(null);
   const [problems, setProblems] = useState<Record<string, string>>({});
 
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const found = problemsOf(event.currentTarget, t);
+
+    setProblems(found);
+
+    if (!Object.keys(found).length) save(new FormData(event.currentTarget));
+  };
+
+  return { problems, onSubmit };
+};
+
+/** A form in the side panel: its rows, then Cancel and Save. */
+export const SaveForm = ({ save, error, pending, submit, onCancel, children }: SaveFormProps) => {
+  const { t } = useTranslation('tms');
+  const form = useRef<HTMLFormElement>(null);
+  const { problems, onSubmit } = useChecked(save);
+
   return (
-    <form
-      ref={form}
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-
-        const found = problemsOf(event.currentTarget, t);
-
-        setProblems(found);
-
-        if (!Object.keys(found).length) save(new FormData(event.currentTarget));
-      }}
-      className="flex min-h-0 flex-1 flex-col"
-    >
+    <form ref={form} noValidate onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
       <FormErrors value={problems}>
         <PanelFormLayout
           onCancel={onCancel ?? (() => form.current?.reset())}
@@ -314,6 +317,34 @@ export const SaveForm = ({
           {children}
           <ErrorText error={error} />
         </PanelFormLayout>
+      </FormErrors>
+    </form>
+  );
+};
+
+/**
+ * A form inside a page's card: its rows, then Save, and Cancel with `onCancel`. Unlike the
+ * panel's, it leaves the focus where it is when it shows.
+ */
+export const CardForm = ({ save, error, pending, submit, onCancel, children }: SaveFormProps) => {
+  const { t } = useTranslation('tms');
+  const { problems, onSubmit } = useChecked(save);
+
+  return (
+    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3">
+      <FormErrors value={problems}>
+        {children}
+        <ErrorText error={error} />
+        <div className="flex justify-end gap-2">
+          {onCancel && (
+            <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
+              {t('Cancel')}
+            </Button>
+          )}
+          <Button type="submit" disabled={pending}>
+            {submit ?? t('Save')}
+          </Button>
+        </div>
       </FormErrors>
     </form>
   );

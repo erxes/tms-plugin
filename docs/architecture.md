@@ -175,7 +175,7 @@ A booking records its channel, and the channel's commission is on its price.
 sells nothing and its portal's calls stop.
 
 A channel runs on a portal in core (scope `portals:write`) only when a member
-picks one, on the new channel or later on the channel: a portal made in
+picks one, on the new channel or later in Settings › Website API: a portal made in
 Settings › Portals that has no channel (`portals.attach`), or a new one with a
 name and web addresses (`portals.save`). TMS keeps core's id in `portal_id`
 and never makes, renames or re-addresses a portal on its own: the portal's name
@@ -198,7 +198,7 @@ kept while sites move. `docs/public-api.md` is the guide for
 callers; the manifest's `api.docs` lists the document (audience `portal`), so
 core's API reference shows it.
 
-- What a channel's portal may do is set on the channel (`portal_scopes`:
+- What a channel's portal may do is set in Settings › Website API (`portal_scopes`:
   `catalog:read`, `bookings:read`, `bookings:write`, `bookings:confirm`;
   `catalog:read` alone until changed), audited when changed. Revoking the key
   in core stops its tokens within 15 minutes; switching the channel off stops

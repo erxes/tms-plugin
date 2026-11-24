@@ -137,10 +137,7 @@ const NewPortal = ({
       <FormTextarea
         icon={IconWorldWww}
         label={t('Web addresses')}
-        hint={t(
-          'portal-origins-hint',
-          'One per line, like https://tours.example.mn. Travellers sign in only there.',
-        )}
+        hint={t('portal-origins-hint', 'One per line, such as https://shop.example.mn')}
         name="portalOrigins"
         rows={2}
         value={draft.origins}

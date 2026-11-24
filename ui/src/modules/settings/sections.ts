@@ -1,0 +1,97 @@
+import {
+  IconAdjustmentsHorizontal,
+  IconBell,
+  IconCash,
+  IconCircleX,
+  IconClockPause,
+  IconHash,
+  IconListCheck,
+  IconReceipt,
+  IconReceiptRefund,
+  IconUserCheck,
+  IconWorld,
+  type Icon,
+} from '@tabler/icons-react';
+import type { Action } from '~/lib/access.tsx';
+
+/** The sidebar's groups of settings pages, in order. The English name is the translation key. */
+const SETTINGS_GROUPS = [
+  'General',
+  'Bookings',
+  'Money',
+  'Operations',
+  'Access and connections',
+] as const;
+
+export const SETTINGS_HOME = '/tms/settings';
+
+interface SettingsSection {
+  id: string;
+  group: (typeof SETTINGS_GROUPS)[number];
+  /** The English name, which is the translation key. */
+  name: string;
+  icon: Icon;
+  /**
+   * `form`: a page of the one settings form, saved by its Save bar. `instant`: a page whose
+   * changes save at once, so it shows no Save bar.
+   */
+  saves: 'form' | 'instant';
+  /** What the member needs to open the page. */
+  action: Action;
+  /** An editor with a preview needs more room than a column of fields. */
+  wide?: boolean;
+}
+
+const FORM = { saves: 'form', action: 'tms.settings.manage' } as const;
+
+/** The settings pages in the sidebar's order, group by group: `/tms/settings/<id>`. */
+const SETTINGS_SECTIONS = [
+  { id: 'general', group: 'General', name: 'General', icon: IconAdjustmentsHorizontal, ...FORM },
+  { id: 'bookings', group: 'Bookings', name: 'Booking numbers', icon: IconHash, ...FORM },
+  { id: 'holds', group: 'Bookings', name: 'Seat holds', icon: IconClockPause, ...FORM },
+  { id: 'details', group: 'Bookings', name: 'Passenger details', icon: IconUserCheck, ...FORM },
+  { id: 'reasons', group: 'Bookings', name: 'Cancel reasons', icon: IconCircleX, ...FORM },
+  { id: 'sales', group: 'Money', name: 'Sales and deposits', icon: IconCash, ...FORM },
+  { id: 'refunds', group: 'Money', name: 'Refunds', icon: IconReceiptRefund, ...FORM },
+  {
+    id: 'receipts',
+    group: 'Money',
+    name: 'Receipts',
+    icon: IconReceipt,
+    saves: 'instant',
+    action: 'tms.settings.manage',
+    wide: true,
+  },
+  {
+    id: 'checklist',
+    group: 'Operations',
+    name: 'Readiness checklist',
+    icon: IconListCheck,
+    ...FORM,
+  },
+  { id: 'notifications', group: 'Operations', name: 'Notifications', icon: IconBell, ...FORM },
+  {
+    id: 'website',
+    group: 'Access and connections',
+    name: 'Website API',
+    icon: IconWorld,
+    saves: 'instant',
+    action: 'tms.channel.manage',
+  },
+] as const satisfies SettingsSection[];
+
+export type SectionId = (typeof SETTINGS_SECTIONS)[number]['id'];
+
+export const sectionOf = (id: string | undefined): SettingsSection | undefined =>
+  SETTINGS_SECTIONS.find((section) => section.id === id);
+
+/** Each group with the pages the member may open, in the sidebar's order; empty groups left out. */
+export const settingsByGroup = (can: (action: Action) => boolean) =>
+  SETTINGS_GROUPS.map((group) => ({
+    group,
+    sections: SETTINGS_SECTIONS.filter((section) => section.group === group && can(section.action)),
+  })).filter(({ sections }) => sections.length > 0);
+
+/** What lets the member into settings: the need of a page they may open, else the form's. */
+export const settingsAction = (can: (action: Action) => boolean): Action =>
+  SETTINGS_SECTIONS.find((section) => can(section.action))?.action ?? FORM.action;

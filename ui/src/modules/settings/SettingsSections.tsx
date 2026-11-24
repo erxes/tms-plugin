@@ -11,7 +11,7 @@ import {
   type Values,
 } from './values.ts';
 
-import { SectionAnchor, useDisabled } from './SectionAnchor.tsx';
+import { FormPage, useDisabled } from './FormPage.tsx';
 
 const NumberPreview = () => {
   const { t } = useTranslation('tms');
@@ -34,7 +34,7 @@ export const BookingsSection = ({ lowestNext }: { lowestNext: number }) => {
   const disabled = useDisabled();
 
   return (
-    <SectionAnchor id="bookings">
+    <FormPage id="bookings">
       <Form.Section
         title={t('Booking numbers')}
         description={t('Every booking gets the next number. Numbers never repeat.')}
@@ -101,7 +101,7 @@ export const BookingsSection = ({ lowestNext }: { lowestNext: number }) => {
           {!disabled && <NumberPreview />}
         </div>
       </Form.Section>
-    </SectionAnchor>
+    </FormPage>
   );
 };
 
@@ -114,7 +114,7 @@ export const HoldsSection = () => {
   const id = useId();
 
   return (
-    <SectionAnchor id="holds">
+    <FormPage id="holds">
       <Form.Section
         title={t('Seat holds')}
         description={t(
@@ -175,7 +175,7 @@ export const HoldsSection = () => {
           )}
         />
       </Form.Section>
-    </SectionAnchor>
+    </FormPage>
   );
 };
 
@@ -185,7 +185,7 @@ export const RefundsSection = () => {
   const disabled = useDisabled();
 
   return (
-    <SectionAnchor id="refunds">
+    <FormPage id="refunds">
       <Form.Section
         title={t('Refunds')}
         description={t(
@@ -204,6 +204,6 @@ export const RefundsSection = () => {
           )}
         />
       </Form.Section>
-    </SectionAnchor>
+    </FormPage>
   );
 };
