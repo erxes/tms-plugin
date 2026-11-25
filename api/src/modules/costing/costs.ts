@@ -68,6 +68,10 @@ const loadCost = async (tx: Tx, id: string) =>
   );
 
 const list = reads(PERMISSIONS.costView)
+  .route({
+    summary:
+      "List a departure's cost lines by category, with planned and actual totals in the tour currency's minor units",
+  })
   .input(z.object({ departureId: Id }))
   .output(z.array(Cost))
   .handler(async ({ input, context: { tx } }) => {
@@ -90,6 +94,10 @@ const MANAGE = [PERMISSIONS.costManage, PERMISSIONS.costView] as const;
  * rate too for a member who may see supplier rates (`tms.supplier.contract`).
  */
 const addPlanned = writes(...MANAGE)
+  .route({
+    summary:
+      'Add a planned cost line to a departure, in minor units, defaulting rate and category from a supplier service',
+  })
   .input(
     z.object({
       departureId: Id,
@@ -166,6 +174,10 @@ const addPlanned = writes(...MANAGE)
   });
 
 const updatePlanned = writes(...MANAGE)
+  .route({
+    summary:
+      "Change a cost line's planned quantity, unit cost (minor units), currency or rate until it is approved",
+  })
   .input(
     z.object({
       id: Id,
@@ -190,6 +202,10 @@ const updatePlanned = writes(...MANAGE)
 
 /** What it really cost, once the tour runs. */
 const recordActual = writes(...MANAGE)
+  .route({
+    summary:
+      'Record the actual quantity and unit cost (minor units) of a line once its departure has started, and publish an event',
+  })
   .input(
     z.object({
       id: Id,
@@ -235,6 +251,7 @@ const recordActual = writes(...MANAGE)
   });
 
 const approve = writes(PERMISSIONS.costApprove, PERMISSIONS.costView)
+  .route({ summary: 'Approve a recorded cost line, making it final, and write audit' })
   .input(z.object({ id: Id }))
   .output(Cost)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -264,6 +281,7 @@ const approve = writes(PERMISSIONS.costApprove, PERMISSIONS.costView)
   });
 
 const remove = writes(...MANAGE)
+  .route({ summary: 'Delete a cost line that has no actual cost recorded yet' })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx } }) => {

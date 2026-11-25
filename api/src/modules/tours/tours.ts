@@ -121,6 +121,9 @@ const TOUR_SORTS = {
 } satisfies Record<(typeof TOUR_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary: 'List tours, newest first, by name, code or days, searched, filtered and by status',
+  })
   .input(Page.extend({ ...listQuery(TOUR_SORTABLE), status: z.enum(TOUR_STATUSES).optional() }))
   .output(z.object({ items: z.array(Tour), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -151,6 +154,7 @@ const list = reads(PERMISSIONS.view)
   });
 
 const get = reads(PERMISSIONS.view)
+  .route({ summary: 'Get one tour by id' })
   .input(z.object({ id: Id }))
   .output(Tour)
   .handler(async ({ input, context: { tx } }) => loadTour(tx, input.id));
@@ -207,6 +211,10 @@ const productChanges = (current: TourRow, fields: Partial<ProductFields>) =>
   );
 
 const create = callsCore(PERMISSIONS.tourManage)
+  .route({
+    summary:
+      'Create a tour and its core product, picking a free code from the name and days when none is given',
+  })
   .input(Fields.extend({ code: TourCode.optional() }))
   .output(Tour)
   .handler(async ({ input: typed, context: { member } }) => {
@@ -272,6 +280,10 @@ const assertCurrencyFree = async (tx: Tx, id: string) => {
 };
 
 const update = callsCore(PERMISSIONS.tourManage)
+  .route({
+    summary:
+      'Change a tour and sync its core product; the currency changes only before it has prices or departures',
+  })
   .input(Fields.partial().extend({ id: Id }))
   .output(Tour)
   .handler(async ({ input: { id, ...fields }, context: { member } }) => {

@@ -174,6 +174,10 @@ export const invoiceRouting = async (
 
 /** The organisation's payment accounts and eBarimt configs in core, and which ones the seller uses. */
 const payments = readsCore(PERMISSIONS.settingsManage)
+  .route({
+    summary:
+      "List core's active payment accounts and eBarimt configs, and which ones the Tours default or a channel uses",
+  })
   .input(Seller)
   .output(
     z.object({
@@ -255,6 +259,10 @@ const same = (a: Choice, b: Choice) =>
  * Core is asked first, outside the transaction that writes the audit entry.
  */
 const setPayments = callsCore(PERMISSIONS.settingsManage)
+  .route({
+    summary:
+      'Set the payment accounts in order, eBarimt config and bank account of the Tours default or a channel; writes audit',
+  })
   .input(
     Seller.extend({
       gatewayIds: GatewayIds,
@@ -288,6 +296,10 @@ const setPayments = callsCore(PERMISSIONS.settingsManage)
 
 /** The payment accounts the booking can be paid through, in order: its channel's or the Tours default. */
 export const bookingGateways = readsCore(PERMISSIONS.paymentManage)
+  .route({
+    summary:
+      "List the active payment accounts a booking can be paid through, in order: its channel's or the Tours default",
+  })
   .input(z.object({ bookingId: Id }))
   .output(PaymentGateways)
   .handler(async ({ input, context: { member } }) => {

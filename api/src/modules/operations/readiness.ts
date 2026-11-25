@@ -97,12 +97,20 @@ const Readiness = z.object({
 });
 
 const get = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Get a departure's readiness: required checklist tasks done, what blocks sign-off and warnings",
+  })
   .input(z.object({ id: Id }))
   .output(Readiness)
   .handler(async ({ input, context: { tx } }) => readinessOf(tx, input.id));
 
 /** Operations sign off the departure: every checklist task is done. */
 const markReady = writes(PERMISSIONS.operationManage)
+  .route({
+    summary:
+      'Sign a departure off as ready once nothing blocks it, or take the sign-off back, and write audit',
+  })
   .input(z.object({ id: Id, ready: z.boolean().default(true) }))
   .output(Readiness)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -144,6 +152,9 @@ const ManifestRow = Passenger.extend({ bookingNumber: z.string(), bookingStatus:
 
 /** Who travels: passengers of confirmed bookings (and those already on the road), by last name. */
 const manifest = reads(PERMISSIONS.bookingView)
+  .route({
+    summary: "Get a departure's manifest: passengers of seat-taking bookings, by last name",
+  })
   .input(z.object({ departureId: Id }))
   .output(z.object({ departure: Departure, passengers: z.array(ManifestRow) }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -180,6 +191,10 @@ const manifest = reads(PERMISSIONS.bookingView)
 
 /** Check-in or no-show once the departure has started; a booking whose every passenger missed it becomes a no-show. */
 const attendance = writes(PERMISSIONS.operationManage)
+  .route({
+    summary:
+      'Check passengers in or mark them no-show once the departure has started; a booking all missed becomes no-show',
+  })
   .input(z.object({ passengerIds: z.array(Id).min(1).max(500), attendance: z.enum(ATTENDANCE) }))
   .output(z.object({ updated: z.int() }))
   .handler(async ({ input, context: { tx } }) => {

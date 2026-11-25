@@ -66,6 +66,9 @@ const explainedReceipt = (error: unknown): never => {
 
 /** The booking's tax receipts, newest first: issued, returned and replaced ones. */
 const list = readsCore(PERMISSIONS.bookingView)
+  .route({
+    summary: "List a booking's eBarimt tax receipts from core: issued, returned and replaced ones",
+  })
   .input(z.object({ bookingId: Id }))
   .output(z.array(Receipt))
   .handler(async ({ input, context: { member } }) => {
@@ -95,6 +98,10 @@ const { orgId, ...paymentColumns } = getTableColumns(payments);
  * `taxReceipt: false` returns an issued receipt; `true` issues one again.
  */
 const setBuyer = callsCore(PERMISSIONS.paymentManage)
+  .route({
+    summary:
+      "Change who a paid payment's eBarimt receipt is for; core replaces an issued one, or returns it with taxReceipt false",
+  })
   .input(checkBuyer(z.object({ paymentId: Id, ...BuyerFields.shape })))
   .output(z.object({ ok: z.literal(true) }))
   .handler(async ({ input, context: { member } }) => {
@@ -119,6 +126,10 @@ const setBuyer = callsCore(PERMISSIONS.paymentManage)
 
 /** An issued receipt as a whole HTML page, in the organisation's print template for TMS. */
 const print = readsCore(PERMISSIONS.bookingView)
+  .route({
+    summary:
+      "Render an issued eBarimt receipt as a full HTML page in the org's TMS print template, with its paper size",
+  })
   .input(z.object({ id: Id }))
   .output(z.object({ paperSize: z.enum(['58mm', '80mm', 'a4']), html: z.string() }))
   .handler(async ({ input, context: { member } }) =>
@@ -127,6 +138,9 @@ const print = readsCore(PERMISSIONS.bookingView)
 
 /** Emails an issued receipt, in the same template, and audits who sent it where. */
 const email = callsCore(PERMISSIONS.paymentManage)
+  .route({
+    summary: 'Email an issued eBarimt receipt to an address through core and write an audit entry',
+  })
   .input(z.object({ id: Id, to: z.email() }))
   .output(z.object({ ok: z.literal(true) }))
   .handler(async ({ input, context: { member } }) => {

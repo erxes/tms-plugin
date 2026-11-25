@@ -63,11 +63,19 @@ const travelOf = async (tx: Tx, customerId: string) => {
 };
 
 const travel = reads(PERMISSIONS.passengerPersonal)
+  .route({
+    summary:
+      "Get a core customer's travel details: birth date, nationality, travel document, emergency contact and diet",
+  })
   .input(z.object({ customerId: Id }))
   .output(TravelDetails)
   .handler(async ({ input, context: { tx } }) => travelOf(tx, input.customerId));
 
 const saveTravel = callsCore(PERMISSIONS.passengerPersonal)
+  .route({
+    summary:
+      "Change a core customer's travel details, with YYYY-MM-DD birth and document expiry dates, and write audit",
+  })
   .input(Changes)
   .output(TravelDetails)
   .handler(async ({ input: { customerId, ...fields }, context: { member } }) => {

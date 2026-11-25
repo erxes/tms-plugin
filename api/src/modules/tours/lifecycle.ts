@@ -57,6 +57,10 @@ const copyPrices = async (tx: Tx, from: string, to: string) => {
 
 /** A copy as a draft, with its latest itinerary and its tour-level prices. */
 const duplicate = callsCore(PERMISSIONS.tourManage)
+  .route({
+    summary:
+      'Copy a tour as a draft with a new core product, its latest itinerary and its tour-level prices',
+  })
   .input(z.object({ id: Id, code: TourCode.optional(), name: Name }))
   .output(Tour)
   .handler(async ({ input, context: { member } }) => {
@@ -149,6 +153,10 @@ const tourToSet = (member: PluginMember, id: string, status: TourRow['status']) 
   });
 
 const setStatus = callsCore(PERMISSIONS.tourPublish)
+  .route({
+    summary:
+      "Set a tour's status, archiving or restoring its core product; publishing needs a description, itinerary and adult price",
+  })
   .input(z.object({ id: Id, status: z.enum(TOUR_STATUSES) }))
   .output(Tour)
   .handler(async ({ input, context: { member } }) => {

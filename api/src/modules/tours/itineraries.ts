@@ -87,6 +87,7 @@ const editedDaysOf = (tx: Tx, id: string) =>
     .orderBy(asc(itineraryDays.dayNumber), asc(itineraryDays.position));
 
 const list = reads(PERMISSIONS.view)
+  .route({ summary: "List a tour's itinerary versions, newest first, each with its day count" })
   .input(z.object({ tourId: Id }))
   .output(z.array(Itinerary.extend({ dayCount: z.int() })))
   .handler(async ({ input, context: { tx } }) =>
@@ -100,6 +101,7 @@ const list = reads(PERMISSIONS.view)
   );
 
 const get = reads(PERMISSIONS.view)
+  .route({ summary: 'Get one itinerary with its days in order, each with its supplier name' })
   .input(z.object({ id: Id }))
   .output(Itinerary.extend({ days: z.array(EditedDay) }))
   .handler(async ({ input, context: { tx } }) => ({
@@ -109,6 +111,10 @@ const get = reads(PERMISSIONS.view)
 
 /** The next version as a draft, starting from the latest version's days. */
 const createDraft = writes(PERMISSIONS.tourManage)
+  .route({
+    summary:
+      "Start a tour's next itinerary version as a draft, copying the latest version's days; one draft at a time",
+  })
   .input(z.object({ tourId: Id, notes: Text.default('') }))
   .output(Itinerary)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -148,6 +154,10 @@ const createDraft = writes(PERMISSIONS.tourManage)
 
 /** Replaces a draft's days with these, in this order. */
 const saveDays = writes(PERMISSIONS.tourManage)
+  .route({
+    summary:
+      "Replace a draft itinerary's days, in the given order, with HH:MM start and end times, and its notes",
+  })
   .input(z.object({ id: Id, notes: Text.optional(), days: z.array(DayInput).max(500) }))
   .output(Itinerary.extend({ days: z.array(EditedDay) }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -201,6 +211,10 @@ const checkDays = (days: { dayNumber: number }[], durationDays: number) => {
 };
 
 const publish = writes(PERMISSIONS.tourPublish)
+  .route({
+    summary:
+      'Publish a draft itinerary once it covers every day of the tour and none past its last day',
+  })
   .input(z.object({ id: Id }))
   .output(Itinerary)
   .handler(async ({ input, context: { tx } }) => {
@@ -219,6 +233,7 @@ const publish = writes(PERMISSIONS.tourPublish)
   });
 
 const removeDraft = writes(PERMISSIONS.tourManage)
+  .route({ summary: 'Delete a draft itinerary and its days; a published one never changes' })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx } }) => {

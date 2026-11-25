@@ -74,6 +74,9 @@ const CHANNEL_SORTS = {
 } satisfies Record<(typeof CHANNEL_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary: 'List sales channels, searched by name, filtered and sorted, a page at a time',
+  })
   .input(Page.extend(listQuery(CHANNEL_SORTABLE)))
   .output(z.object({ items: z.array(Channel), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -104,6 +107,7 @@ const list = reads(PERMISSIONS.view)
 
 /** One channel, with the id of its portal in core, or null before a member picks one. */
 const get = reads(PERMISSIONS.view)
+  .route({ summary: 'Get one sales channel by id, with the id of its core portal or null' })
   .input(z.object({ id: Id }))
   .output(Channel)
   .handler(async ({ input, context: { tx } }) => loadChannel(tx, input.id));
@@ -169,6 +173,10 @@ const setPortalOf = async (
  * not put on its portal is still made, without one; the member picks it again on the channel.
  */
 const create = callsCore(PERMISSIONS.channelManage)
+  .route({
+    summary:
+      'Create a sales channel (commission in percent) and put it on an existing or new core portal, if one is picked',
+  })
   .input(Fields.extend({ portal: PortalChoice.optional() }))
   .output(Channel)
   .handler(async ({ input: { portal, ...fields }, context: { member } }) => {
@@ -243,6 +251,10 @@ const updateRow = async (tx: Tx, member: PluginMember, id: string, fields: Chann
 
 /** Saves the channel. Its portal's name and web addresses are core's, set in Settings › Portals. */
 const update = writes(PERMISSIONS.channelManage)
+  .route({
+    summary:
+      "Change a sales channel's name, kind, commission percent, active switch, notes or portal scopes, and write audit",
+  })
   .input(Fields.partial().extend({ id: Id }))
   .output(Channel)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) =>
@@ -251,6 +263,9 @@ const update = writes(PERMISSIONS.channelManage)
 
 /** The organisation's portals a channel may join, each with the plugins already on it. */
 const portals = callsCore(PERMISSIONS.channelManage)
+  .route({
+    summary: "List the organisation's core portals a channel may join, each with the plugins on it",
+  })
   .input(z.object({}))
   .output(z.array(z.object({ id: z.string(), name: z.string(), plugins: z.array(z.string()) })))
   .handler(async ({ context: { member } }) => {
@@ -264,6 +279,9 @@ const portals = callsCore(PERMISSIONS.channelManage)
 
 /** Moves the channel to a portal made in Settings › Portals, or to a new one. */
 const setPortal = callsCore(PERMISSIONS.channelManage)
+  .route({
+    summary: 'Move a sales channel to an existing core portal or set up a new one, and write audit',
+  })
   .input(z.object({ id: Id, portal: PortalChoice }))
   .output(Channel)
   .handler(async ({ input, context: { member } }) => {

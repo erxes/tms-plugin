@@ -122,6 +122,10 @@ export const moveAssignments = async (tx: Tx, departureId: string, from: Dates, 
 };
 
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'List up to 1000 resource assignments of a departure or resource, overlapping an ISO date-time range, by start',
+  })
   .input(
     z.object({
       departureId: Id.optional(),
@@ -146,6 +150,10 @@ const list = reads(PERMISSIONS.view)
   );
 
 const assign = writes(PERMISSIONS.resourceManage)
+  .route({
+    summary:
+      "Assign an active, free resource to a departure, by default for its whole dates in the organisation's time zone",
+  })
   .input(
     z.object({
       departureId: Id,
@@ -211,6 +219,7 @@ const assign = writes(PERMISSIONS.resourceManage)
   });
 
 const release = writes(PERMISSIONS.resourceManage)
+  .route({ summary: 'Release a resource from a departure by deleting its assignment' })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx } }) =>

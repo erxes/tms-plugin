@@ -177,6 +177,14 @@ const MN: Record<string, string> = {
   'Tours manager': 'Аяллын менежер',
   'Everything in Tours, with prices, costs, suppliers, channels and settings':
     'Аяллын бүх зүйл, үнэ, зардал, нийлүүлэгч, суваг, тохиргооны хамт',
+  'Set up a new tour and put its first departure on sale':
+    'Шинэ аялал үүсгэж, эхний хуваарийг нь худалдаанд гаргана',
+  'Find a departure with seats, book travellers on it, take payment and confirm':
+    'Суудалтай хуваарь олж, аялагчдыг захиалж, төлбөр авч баталгаажуулна',
+  'Get a departure ready to leave: checklist, guides and vehicles, sign-off, start':
+    'Хуваарийг гарахад бэлдэнэ: шалгах жагсаалт, хөтөч ба тээвэр, баталгаа, эхлүүлэх',
+  'Plan and record what a departure costs, then report revenue, cost and margin':
+    'Хуваарийн зардлыг төлөвлөж бүртгээд, орлого, зардал, ашгийг тайлагнана',
 };
 
 export const TRANSLATIONS = { mn: MN } satisfies PluginManifest['translations'];

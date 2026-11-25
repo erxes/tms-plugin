@@ -256,6 +256,10 @@ export const pendingOf = async (orgOf: string, bookingId: string) => {
 
 /** An invoice through core for what is left to pay, or for `amount`; its tax receipt is for the company or person named, a person by default, or none with `taxReceipt: false`. */
 const request = callsCore(PERMISSIONS.paymentManage)
+  .route({
+    summary:
+      'Open a core invoice for what is left to pay or `amount` (minor units), with QR and payment links and its tax receipt buyer',
+  })
   .input(
     checkBuyer(
       z.object({
@@ -302,6 +306,10 @@ const request = callsCore(PERMISSIONS.paymentManage)
 
 /** Gives money back through core: all that is left of the payment unless `amount`. */
 const refund = callsCore(PERMISSIONS.paymentManage)
+  .route({
+    summary:
+      "Refund a paid payment through core, all that is left or `amount` in minor units, and update the booking's totals",
+  })
   .input(
     z.object({
       paymentId: Id,
@@ -334,6 +342,10 @@ const refund = callsCore(PERMISSIONS.paymentManage)
 
 /** Asks core for the invoice again, for a payment the event stream hasn't reached yet. */
 const refresh = callsCore(PERMISSIONS.bookingView)
+  .route({
+    summary:
+      "Fetch a payment's invoice from core again and sync its status and the booking's paid and refunded totals",
+  })
   .input(z.object({ paymentId: Id }))
   .output(createSelectSchema(payments).omit({ orgId: true }))
   .handler(async ({ input, context: { member } }) => {

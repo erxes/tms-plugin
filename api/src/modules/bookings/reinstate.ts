@@ -10,6 +10,10 @@ import { placeHold } from './holds.ts';
 import { Booking, bookingColumns, lockBooking, passengersOf, reprice } from './model.ts';
 
 const reinstate = writes(PERMISSIONS.bookingCancel)
+  .route({
+    summary:
+      'Reinstate a cancelled booking: hold its seats again, put it on hold and reprice it; writes audit',
+  })
   .input(z.object({ id: Id }))
   .output(Booking)
   .handler(async ({ input, context: { tx, member } }) => {

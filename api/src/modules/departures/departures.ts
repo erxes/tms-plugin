@@ -6,7 +6,6 @@ import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
 import { DEPARTURE_STATUSES, departures, itineraries, tours } from '#/db/schema/catalog.ts';
-import { bookings, holds } from '#/db/schema/bookings.ts';
 import { addDays, daysBetween } from '#/lib/days.ts';
 import { reads, writes } from '#/orpc.ts';
 import {
@@ -22,7 +21,6 @@ import {
   Text,
   TimeOfDay,
 } from '../shared.ts';
-import { dropProperties } from '../properties/properties.ts';
 import { moveAssignments } from '../resources/assignments.ts';
 import { loadTour } from '../tours/tours.ts';
 import { lockDeparture, seatCounts, seatsOf, withSeats } from './capacity.ts';
@@ -108,6 +106,10 @@ const DEPARTURE_SORTS = {
 } satisfies Record<(typeof DEPARTURE_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'List departures with seat counts, upcoming first, by tour, status or YYYY-MM-DD date range, searched and filtered',
+  })
   .input(
     Page.extend({
       ...listQuery(DEPARTURE_SORTABLE),
@@ -157,11 +159,16 @@ const list = reads(PERMISSIONS.view)
   });
 
 const get = reads(PERMISSIONS.view)
+  .route({ summary: 'Get one departure with its confirmed, held and available seats' })
   .input(z.object({ id: Id }))
   .output(Departure)
   .handler(async ({ input, context: { tx } }) => loadDeparture(tx, input.id));
 
 const create = writes(PERMISSIONS.departureManage)
+  .route({
+    summary:
+      "Schedule a departure of a tour on a YYYY-MM-DD date, ending after the tour's days, with its latest published itinerary",
+  })
   .input(
     Schedule.extend({
       tourId: Id,
@@ -219,6 +226,10 @@ const create = writes(PERMISSIONS.departureManage)
 
 /** Reschedules or edits a departure that hasn't run. */
 const update = writes(PERMISSIONS.departureManage)
+  .route({
+    summary:
+      'Edit or reschedule a departure that has not run, moving its resource assignments and booking cutoff with it',
+  })
   .input(Schedule.partial().extend({ id: Id, itineraryId: Id.nullable().optional() }))
   .output(Departure)
   .handler(async ({ input: { id, itineraryId, ...fields }, context: { tx, member } }) => {
@@ -284,6 +295,7 @@ const update = writes(PERMISSIONS.departureManage)
 
 /** Never below the seats already taken. */
 const setCapacity = writes(PERMISSIONS.departureManage)
+  .route({ summary: "Change a departure's seats, never below those already confirmed or held" })
   .input(z.object({ id: Id, capacity: z.int().min(1).max(100_000) }))
   .output(Departure)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -320,35 +332,4 @@ const setCapacity = writes(PERMISSIONS.departureManage)
     return loadDeparture(tx, departure.id);
   });
 
-/** Only a draft with no bookings or holds. */
-const remove = writes(PERMISSIONS.departureManage)
-  .input(z.object({ id: Id }))
-  .output(z.object({ id: z.string() }))
-  .handler(async ({ input, context: { tx } }) => {
-    const departure = await lockDeparture(tx, input.id);
-
-    const [booking] = await tx
-      .select({ id: bookings.id })
-      .from(bookings)
-      .where(eq(bookings.departureId, departure.id))
-      .limit(1);
-
-    const [hold] = await tx
-      .select({ id: holds.id })
-      .from(holds)
-      .where(eq(holds.departureId, departure.id))
-      .limit(1);
-
-    if (departure.status !== 'draft' || booking || hold) {
-      throw conflict(
-        'Only a draft departure without bookings can be deleted; cancel this one instead',
-      );
-    }
-
-    await tx.delete(departures).where(eq(departures.id, departure.id));
-    await dropProperties(tx, 'departure', [departure.id]);
-
-    return { id: departure.id };
-  });
-
-export const departureProcedures = { list, get, create, update, setCapacity, remove };
+export const departureProcedures = { list, get, create, update, setCapacity };

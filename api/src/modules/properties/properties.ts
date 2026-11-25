@@ -92,7 +92,13 @@ const store = async (
   });
 };
 
-const get = signedIn
+const kinds = Object.values(RECORDS);
+
+const get = signedIn([...new Set(kinds.map((kind) => kind.view))], false)
+  .route({
+    summary:
+      'Get the custom field values of one booking, departure, tour, supplier, resource or channel',
+  })
   .input(Ref)
   .output(Values)
   .handler(async ({ input, context: { member } }) => {
@@ -101,7 +107,11 @@ const get = signedIn
     return withOrg(member.orgId, (tx) => valuesOf(tx, input.type, input.id));
   });
 
-const save = signedIn
+const save = signedIn([...new Set(kinds.map((kind) => kind.manage))], true)
+  .route({
+    summary:
+      "Patch a record's custom field values, checked by core's fields, refused if changed meanwhile, and write audit",
+  })
   .input(Ref.extend({ patch: Patch }))
   .output(Values)
   .handler(async ({ input: { type, id, patch }, context: { member } }) => {

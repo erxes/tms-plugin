@@ -58,6 +58,10 @@ const checkPeriod = (rule: { validFrom?: string | null; validUntil?: string | nu
 
 /** The tour's rules, with the code and start of a departure-level rule's departure. */
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "List a tour's price rules by passenger type, each with its departure's code and start date when it has one",
+  })
   .input(z.object({ tourId: Id }))
   .output(
     z.array(
@@ -85,6 +89,10 @@ const list = reads(PERMISSIONS.view)
   );
 
 const create = writes(PERMISSIONS.priceManage)
+  .route({
+    summary:
+      'Add a price rule to a tour, departure or channel, in minor units, valid between optional YYYY-MM-DD dates',
+  })
   .input(Fields.extend({ tourId: Id }))
   .output(PriceRule)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -103,6 +111,7 @@ const create = writes(PERMISSIONS.priceManage)
   });
 
 const update = writes(PERMISSIONS.priceManage)
+  .route({ summary: 'Change a price rule; amounts in minor units, dates YYYY-MM-DD' })
   .input(Fields.partial().extend({ id: Id }))
   .output(PriceRule)
   .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
@@ -126,6 +135,7 @@ const update = writes(PERMISSIONS.priceManage)
   });
 
 const remove = writes(PERMISSIONS.priceManage)
+  .route({ summary: 'Delete a price rule' })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx } }) =>
@@ -142,6 +152,10 @@ const remove = writes(PERMISSIONS.priceManage)
 
 /** What a group would pay on a departure now. Nothing is kept. */
 const quoteProcedure = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'Price a group of passengers on a departure now, with discount in minor units and commission percent; saves nothing',
+  })
   .input(
     z.object({
       departureId: Id,
