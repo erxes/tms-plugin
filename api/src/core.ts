@@ -114,6 +114,8 @@ export const manifest = {
   scopes: [
     'customers:read',
     'customers:write',
+    // Tour photos on channels' websites (`public/images.ts`).
+    'files:read',
     'notifications:write',
     'payments:read',
     'payments:write',

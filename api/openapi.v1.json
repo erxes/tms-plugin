@@ -168,6 +168,12 @@
                               "archived"
                             ],
                             "type": "string"
+                          },
+                          "images": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -187,7 +193,8 @@
                           "included",
                           "excluded",
                           "currency",
-                          "status"
+                          "status",
+                          "images"
                         ]
                       }
                     },
@@ -320,6 +327,12 @@
                       ],
                       "type": "string"
                     },
+                    "images": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "itinerary": {
                       "type": "array",
                       "items": {
@@ -421,6 +434,7 @@
                     "excluded",
                     "currency",
                     "status",
+                    "images",
                     "itinerary"
                   ]
                 }
