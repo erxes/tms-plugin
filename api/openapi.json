@@ -10265,9 +10265,16 @@
                         "maxLength": 64
                       },
                       "invoiceId": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "settingsId": {
                         "anyOf": [
@@ -10411,6 +10418,9 @@
                       "currency": {
                         "type": "string"
                       },
+                      "recorded": {
+                        "type": "boolean"
+                      },
                       "inactiveAt": {
                         "anyOf": [
                           {
@@ -10447,6 +10457,7 @@
                       "qrData",
                       "error",
                       "currency",
+                      "recorded",
                       "inactiveAt",
                       "createdAt"
                     ]

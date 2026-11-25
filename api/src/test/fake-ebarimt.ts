@@ -127,6 +127,8 @@ export const putReceipt = (
     referenceType: invoice.referenceType,
     referenceId: invoice.referenceId,
     currency: invoice.currency,
+    // Core sent it; a plugin's own recorded receipt is `recorded: true`.
+    recorded: false,
     ...fields,
   };
 
