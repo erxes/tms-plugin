@@ -116,6 +116,10 @@ const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
 };
 
 const profitability = reads(PERMISSIONS.costView)
+  .route({
+    summary:
+      'Report revenue, commission, paid, cost and margin in minor units per departure starting between two YYYY-MM-DD dates',
+  })
   .input(Range)
   .output(z.array(Row))
   .handler(async ({ input, context: { tx } }) => profitabilityOf(tx, input));
@@ -142,6 +146,10 @@ const moneyByCurrency = (rows: ReportRow[]) =>
 
 /** One screen of the business: what is selling, what leaves soon, what is ready and what it earns. */
 const overview = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'Count seats, bookings, ready departures, open incidents and overdue tasks between two YYYY-MM-DD dates, with money if allowed',
+  })
   .input(Range.omit({ tourId: true }))
   .output(
     z.object({
@@ -240,6 +248,10 @@ const overview = reads(PERMISSIONS.view)
 const taking = sql`${bookings.status} in (${seatTaking})`;
 
 const channelSales = reads(PERMISSIONS.costView)
+  .route({
+    summary:
+      'Report bookings, cancellations, revenue and commission in minor units per sales channel and currency, by departure dates',
+  })
   .input(Range)
   .output(
     z.array(

@@ -17,6 +17,10 @@ import { dueOf, INVOICE_REFERENCE, linesOf, loadToPay, syncInvoiceIn } from './p
 
 /** A bank transfer that reached the seller's account, recorded by hand as a paid core invoice. */
 export const recordPayment = callsCore(PERMISSIONS.paymentRecord)
+  .route({
+    summary:
+      'Record a bank transfer that reached the seller as a paid core invoice (minor units, up to what is due); writes audit',
+  })
   .input(
     z.object({
       bookingId: Id,

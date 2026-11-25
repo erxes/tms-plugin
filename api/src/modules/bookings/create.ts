@@ -296,6 +296,10 @@ export const createBooking = async (
 };
 
 const create = callsCore(PERMISSIONS.bookingManage)
+  .route({
+    summary:
+      'Book a departure for passengers: links core customers, prices it, holds seats unless `hold` is false; idempotent by key',
+  })
   .input(CreateInput)
   .output(Booking)
   .handler(async ({ input, context: { member } }) => {

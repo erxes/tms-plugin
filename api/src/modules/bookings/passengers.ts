@@ -97,6 +97,10 @@ const loadPassenger = async (tx: Tx, id: string) =>
   found((await selectPassengers(tx).where(eq(passengers.id, id)))[0], 'No such passenger');
 
 const add = callsCore(PERMISSIONS.bookingManage)
+  .route({
+    summary:
+      'Add a passenger to a booking, linking a core customer, taking a seat and repricing it',
+  })
   .input(PassengerInput.extend({ bookingId: Id }))
   .output(Passenger)
   .handler(async ({ input: { bookingId, ...fields }, context: { member } }) => {
@@ -137,6 +141,10 @@ const add = callsCore(PERMISSIONS.bookingManage)
   });
 
 const update = writes(PERMISSIONS.bookingManage)
+  .route({
+    summary:
+      "Change a passenger's type, room, requirements or travel details; a new type or single room reprices the booking",
+  })
   .input(
     PassengerInput.omit({
       customerId: true,
@@ -188,6 +196,10 @@ const update = writes(PERMISSIONS.bookingManage)
   });
 
 const remove = writes(PERMISSIONS.bookingManage)
+  .route({
+    summary:
+      'Remove a passenger from a booking, freeing a held seat and repricing it; the last passenger cannot be removed',
+  })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx, member } }) => {

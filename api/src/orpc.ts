@@ -1,4 +1,5 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
+import { checksPermission } from '@erxes/plugin-sdk/openapi';
 import { os } from '@orpc/server';
 import type { Permission } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
@@ -6,6 +7,8 @@ import { refuse } from '#/modules/shared.ts';
 
 /** server.ts has verified the session token: `context.member` is the signed-in member. */
 const base = os.$context<{ member: PluginMember }>();
+
+type Actions = [Permission, ...Permission[]];
 
 export const allowed = (member: PluginMember, action: Permission, change: boolean) => {
   if (!member.can(action)) {
@@ -17,28 +20,45 @@ export const allowed = (member: PluginMember, action: Permission, change: boolea
   }
 };
 
-const inOrg = (actions: Permission[], change: boolean) =>
-  base.middleware(({ context: { member }, next }) => {
-    for (const action of actions) allowed(member, action, change);
+const inOrg = (actions: Actions, change: boolean) =>
+  checksPermission(
+    base.middleware(({ context: { member }, next }) => {
+      for (const action of actions) allowed(member, action, change);
 
-    return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
-  });
+      return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
+    }),
+    [actions[0]],
+    { reads: !change },
+  );
 
 /** A read: the member holds every action; `context.tx` is their organisation's transaction. */
-export const reads = (...actions: [Permission, ...Permission[]]) => base.use(inOrg(actions, false));
+export const reads = (...actions: Actions) => base.use(inOrg(actions, false));
 
 /** A change: like `reads`, and refused while the organisation is read-only. */
-export const writes = (...actions: [Permission, ...Permission[]]) => base.use(inOrg(actions, true));
+export const writes = (...actions: Actions) => base.use(inOrg(actions, true));
 
-/** Any signed-in member, with no transaction: for what the member may do. */
-export const signedIn = base;
+/** Any signed-in member, with no transaction: the handler checks which of `actions` it needs. */
+export const signedIn = (actions: readonly Permission[], change: boolean) =>
+  base.use(
+    checksPermission(
+      base.middleware(({ next }) => next()),
+      actions,
+      { reads: !change },
+    ),
+  );
 
 const outsideTx = (action: Permission, change: boolean) =>
-  base.use(({ context: { member }, next }) => {
-    allowed(member, action, change);
+  base.use(
+    checksPermission(
+      base.middleware(({ context: { member }, next }) => {
+        allowed(member, action, change);
 
-    return next();
-  });
+        return next();
+      }),
+      [action],
+      { reads: !change },
+    ),
+  );
 
 /** A read from core: no transaction is open, and read-only organisations may still read. */
 export const readsCore = (action: Permission) => outsideTx(action, false);

@@ -60,6 +60,10 @@ const current = async (tx: Tx, target: z.infer<typeof Target>) =>
   )[0];
 
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'List channel listings of tours and departures, by tour name and start date, for one channel or tour',
+  })
   .input(z.object({ channelId: Id.optional(), tourId: Id.optional() }))
   .output(z.array(Listed))
   .handler(async ({ input, context: { tx } }) =>
@@ -106,6 +110,10 @@ const announce = async (tx: Tx, member: PluginMember, listing: ListingRow, publi
 };
 
 const save = writes(PERMISSIONS.channelPublish)
+  .route({
+    summary:
+      'List a tour or one departure on a channel, or change its listing (commission percent, allocation, cutoff days)',
+  })
   .input(Target.extend(Fields.shape))
   .output(Listing)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -136,6 +144,7 @@ const save = writes(PERMISSIONS.channelPublish)
   });
 
 const remove = writes(PERMISSIONS.channelPublish)
+  .route({ summary: 'Delete a channel listing, taking it off sale' })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx, member } }) => {

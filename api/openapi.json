@@ -8,6 +8,7 @@
     "/tours/list": {
       "post": {
         "operationId": "tours.list",
+        "summary": "List tours, newest first, by name, code or days, searched, filtered and by status",
         "requestBody": {
           "required": true,
           "content": {
@@ -217,12 +218,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/tours/get": {
       "post": {
         "operationId": "tours.get",
+        "summary": "Get one tour by id",
         "requestBody": {
           "required": true,
           "content": {
@@ -370,12 +376,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/tours/create": {
       "post": {
         "operationId": "tours.create",
+        "summary": "Create a tour and its core product, picking a free code from the name and days when none is given",
         "requestBody": {
           "required": true,
           "content": {
@@ -617,12 +628,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/tours/update": {
       "post": {
         "operationId": "tours.update",
+        "summary": "Change a tour and sync its core product; the currency changes only before it has prices or departures",
         "requestBody": {
           "required": true,
           "content": {
@@ -867,12 +882,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/tours/duplicate": {
       "post": {
         "operationId": "tours.duplicate",
+        "summary": "Copy a tour as a draft with a new core product, its latest itinerary and its tour-level prices",
         "requestBody": {
           "required": true,
           "content": {
@@ -1031,12 +1050,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/tours/setStatus": {
       "post": {
         "operationId": "tours.setStatus",
+        "summary": "Set a tour's status, archiving or restoring its core product; publishing needs a description, itinerary and adult price",
         "requestBody": {
           "required": true,
           "content": {
@@ -1193,12 +1216,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.publish"
+        ]
       }
     },
     "/itineraries/list": {
       "post": {
         "operationId": "itineraries.list",
+        "summary": "List a tour's itinerary versions, newest first, each with its day count",
         "requestBody": {
           "required": true,
           "content": {
@@ -1294,12 +1321,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/itineraries/get": {
       "post": {
         "operationId": "itineraries.get",
+        "summary": "Get one itinerary with its days in order, each with its supplier name",
         "requestBody": {
           "required": true,
           "content": {
@@ -1495,12 +1527,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/itineraries/createDraft": {
       "post": {
         "operationId": "itineraries.createDraft",
+        "summary": "Start a tour's next itinerary version as a draft, copying the latest version's days; one draft at a time",
         "requestBody": {
           "required": true,
           "content": {
@@ -1592,12 +1629,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/itineraries/saveDays": {
       "post": {
         "operationId": "itineraries.saveDays",
+        "summary": "Replace a draft itinerary's days, in the given order, with HH:MM start and end times, and its notes",
         "requestBody": {
           "required": true,
           "content": {
@@ -1903,12 +1944,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/itineraries/publish": {
       "post": {
         "operationId": "itineraries.publish",
+        "summary": "Publish a draft itinerary once it covers every day of the tour and none past its last day",
         "requestBody": {
           "required": true,
           "content": {
@@ -1995,12 +2040,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.publish"
+        ]
       }
     },
     "/itineraries/removeDraft": {
       "post": {
         "operationId": "itineraries.removeDraft",
+        "summary": "Delete a draft itinerary and its days; a published one never changes",
         "requestBody": {
           "required": true,
           "content": {
@@ -2040,12 +2089,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
       }
     },
     "/departures/list": {
       "post": {
         "operationId": "departures.list",
+        "summary": "List departures with seat counts, upcoming first, by tour, status or YYYY-MM-DD date range, searched and filtered",
         "requestBody": {
           "required": true,
           "content": {
@@ -2326,12 +2379,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/departures/get": {
       "post": {
         "operationId": "departures.get",
+        "summary": "Get one departure with its confirmed, held and available seats",
         "requestBody": {
           "required": true,
           "content": {
@@ -2534,12 +2592,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/departures/create": {
       "post": {
         "operationId": "departures.create",
+        "summary": "Schedule a departure of a tour on a YYYY-MM-DD date, ending after the tour's days, with its latest published itinerary",
         "requestBody": {
           "required": true,
           "content": {
@@ -2818,12 +2881,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/departures/update": {
       "post": {
         "operationId": "departures.update",
+        "summary": "Edit or reschedule a departure that has not run, moving its resource assignments and booking cutoff with it",
         "requestBody": {
           "required": true,
           "content": {
@@ -3089,12 +3156,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/departures/setCapacity": {
       "post": {
         "operationId": "departures.setCapacity",
+        "summary": "Change a departure's seats, never below those already confirmed or held",
         "requestBody": {
           "required": true,
           "content": {
@@ -3303,57 +3374,16 @@
               }
             }
           }
-        }
-      }
-    },
-    "/departures/remove": {
-      "post": {
-        "operationId": "departures.remove",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  }
-                },
-                "required": [
-                  "id"
-                ]
-              }
-            }
-          }
         },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ]
-                }
-              }
-            }
-          }
-        }
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/departures/open": {
       "post": {
         "operationId": "departures.open",
+        "summary": "Put a draft or closed departure on sale; its tour must be published",
         "requestBody": {
           "required": true,
           "content": {
@@ -3556,12 +3586,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/departures/close": {
       "post": {
         "operationId": "departures.close",
+        "summary": "Stop new sales on an open departure; held seats can still be confirmed",
         "requestBody": {
           "required": true,
           "content": {
@@ -3764,12 +3798,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/departures/start": {
       "post": {
         "operationId": "departures.start",
+        "summary": "Start a ready departure: cancel unconfirmed bookings, release holds, and set confirmed bookings in progress",
         "requestBody": {
           "required": true,
           "content": {
@@ -3972,12 +4010,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/departures/complete": {
       "post": {
         "operationId": "departures.complete",
+        "summary": "Complete an in-progress departure and its in-progress bookings",
         "requestBody": {
           "required": true,
           "content": {
@@ -4180,12 +4222,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/departures/cancel": {
       "post": {
         "operationId": "departures.cancel",
+        "summary": "Cancel a departure with every live booking at a full refund, release its holds and resources, and write audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -4401,12 +4447,65 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.cancel"
+        ]
+      }
+    },
+    "/departures/remove": {
+      "post": {
+        "operationId": "departures.remove",
+        "summary": "Delete a draft departure that has no bookings or holds, with its custom properties",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.departure.manage"
+        ]
       }
     },
     "/prices/list": {
       "post": {
         "operationId": "prices.list",
+        "summary": "List a tour's price rules by passenger type, each with its departure's code and start date when it has one",
         "requestBody": {
           "required": true,
           "content": {
@@ -4566,12 +4665,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/prices/create": {
       "post": {
         "operationId": "prices.create",
+        "summary": "Add a price rule to a tour, departure or channel, in minor units, valid between optional YYYY-MM-DD dates",
         "requestBody": {
           "required": true,
           "content": {
@@ -4784,12 +4888,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.price.manage"
+        ]
       }
     },
     "/prices/update": {
       "post": {
         "operationId": "prices.update",
+        "summary": "Change a price rule; amounts in minor units, dates YYYY-MM-DD",
         "requestBody": {
           "required": true,
           "content": {
@@ -5000,12 +5108,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.price.manage"
+        ]
       }
     },
     "/prices/remove": {
       "post": {
         "operationId": "prices.remove",
+        "summary": "Delete a price rule",
         "requestBody": {
           "required": true,
           "content": {
@@ -5045,12 +5157,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.price.manage"
+        ]
       }
     },
     "/prices/quote": {
       "post": {
         "operationId": "prices.quote",
+        "summary": "Price a group of passengers on a departure now, with discount in minor units and commission percent; saves nothing",
         "requestBody": {
           "required": true,
           "content": {
@@ -5208,12 +5324,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/holds/create": {
       "post": {
         "operationId": "holds.create",
+        "summary": "Hold seats on an on-sale departure for some minutes (org default if unset); a repeated idempotency key returns the first hold",
         "requestBody": {
           "required": true,
           "content": {
@@ -5336,12 +5457,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/holds/get": {
       "post": {
         "operationId": "holds.get",
+        "summary": "Get one seat hold by id, with whether it is still live (active and unexpired)",
         "requestBody": {
           "required": true,
           "content": {
@@ -5448,12 +5573,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/holds/release": {
       "post": {
         "operationId": "holds.release",
+        "summary": "Release an active hold and free its seats; a hold that became a booking is refused",
         "requestBody": {
           "required": true,
           "content": {
@@ -5560,12 +5690,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/bookings/list": {
       "post": {
         "operationId": "bookings.list",
+        "summary": "List bookings with customer, tour and departure, amount to pay and refund due, searched, filtered and sorted",
         "requestBody": {
           "required": true,
           "content": {
@@ -6015,12 +6149,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/bookings/get": {
       "post": {
         "operationId": "bookings.get",
+        "summary": "Get one booking with its passengers, payments and live hold expiry",
         "requestBody": {
           "required": true,
           "content": {
@@ -6623,12 +6762,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/bookings/update": {
       "post": {
         "operationId": "bookings.update",
+        "summary": "Change a booking's booker, agent, deposit, reference, notes or discount (minor units); a new discount reprices it",
         "requestBody": {
           "required": true,
           "content": {
@@ -7008,12 +7152,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/bookings/create": {
       "post": {
         "operationId": "bookings.create",
+        "summary": "Book a departure for passengers: links core customers, prices it, holds seats unless `hold` is false; idempotent by key",
         "requestBody": {
           "required": true,
           "content": {
@@ -7553,12 +7701,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/bookings/confirm": {
       "post": {
         "operationId": "bookings.confirm",
+        "summary": "Confirm a pending or held booking, turning its hold into sold seats; settings may require the deposit and passenger details",
         "requestBody": {
           "required": true,
           "content": {
@@ -7885,12 +8037,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.confirm"
+        ]
       }
     },
     "/bookings/cancel": {
       "post": {
         "operationId": "bookings.cancel",
+        "summary": "Cancel a booking with a reason: frees its seats, closes open invoices, sets the policy refund share, writes audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -8229,12 +8385,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.cancel"
+        ]
       }
     },
     "/bookings/changeDeparture": {
       "post": {
         "operationId": "bookings.changeDeparture",
+        "summary": "Move a booking and its seats to another on-sale departure of the same tour, repriced; writes audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -8567,12 +8727,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/bookings/reinstate": {
       "post": {
         "operationId": "bookings.reinstate",
+        "summary": "Reinstate a cancelled booking: hold its seats again, put it on hold and reprice it; writes audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -8899,12 +9063,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.cancel"
+        ]
       }
     },
     "/passengers/add": {
       "post": {
         "operationId": "passengers.add",
+        "summary": "Add a passenger to a booking, linking a core customer, taking a seat and repricing it",
         "requestBody": {
           "required": true,
           "content": {
@@ -9168,12 +9336,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/passengers/update": {
       "post": {
         "operationId": "passengers.update",
+        "summary": "Change a passenger's type, room, requirements or travel details; a new type or single room reprices the booking",
         "requestBody": {
           "required": true,
           "content": {
@@ -9402,12 +9574,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/passengers/remove": {
       "post": {
         "operationId": "passengers.remove",
+        "summary": "Remove a passenger from a booking, freeing a held seat and repricing it; the last passenger cannot be removed",
         "requestBody": {
           "required": true,
           "content": {
@@ -9447,12 +9623,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
       }
     },
     "/customers/travel": {
       "post": {
         "operationId": "customers.travel",
+        "summary": "Get a core customer's travel details: birth date, nationality, travel document, emergency contact and diet",
         "requestBody": {
           "required": true,
           "content": {
@@ -9534,12 +9714,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.passenger.personal"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/customers/saveTravel": {
       "post": {
         "operationId": "customers.saveTravel",
+        "summary": "Change a core customer's travel details, with YYYY-MM-DD birth and document expiry dates, and write audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -9663,12 +9848,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.passenger.personal"
+        ]
       }
     },
     "/payments/request": {
       "post": {
         "operationId": "payments.request",
+        "summary": "Open a core invoice for what is left to pay or `amount` (minor units), with QR and payment links and its tax receipt buyer",
         "requestBody": {
           "required": true,
           "content": {
@@ -9844,12 +10033,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.manage"
+        ]
       }
     },
     "/payments/refund": {
       "post": {
         "operationId": "payments.refund",
+        "summary": "Refund a paid payment through core, all that is left or `amount` in minor units, and update the booking's totals",
         "requestBody": {
           "required": true,
           "content": {
@@ -9958,12 +10151,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.manage"
+        ]
       }
     },
     "/payments/refresh": {
       "post": {
         "operationId": "payments.refresh",
+        "summary": "Fetch a payment's invoice from core again and sync its status and the booking's paid and refunded totals",
         "requestBody": {
           "required": true,
           "content": {
@@ -10057,12 +10254,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ]
       }
     },
     "/payments/gateways": {
       "post": {
         "operationId": "payments.gateways",
+        "summary": "List the active payment accounts a booking can be paid through, in order: its channel's or the Tours default",
         "requestBody": {
           "required": true,
           "content": {
@@ -10113,12 +10314,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.manage"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/payments/record": {
       "post": {
         "operationId": "payments.record",
+        "summary": "Record a bank transfer that reached the seller as a paid core invoice (minor units, up to what is due); writes audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -10223,12 +10429,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.record"
+        ]
       }
     },
     "/receipts/list": {
       "post": {
         "operationId": "receipts.list",
+        "summary": "List a booking's eBarimt tax receipts from core: issued, returned and replaced ones",
         "requestBody": {
           "required": true,
           "content": {
@@ -10466,12 +10676,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/receipts/setBuyer": {
       "post": {
         "operationId": "receipts.setBuyer",
+        "summary": "Change who a paid payment's eBarimt receipt is for; core replaces an issued one, or returns it with taxReceipt false",
         "requestBody": {
           "required": true,
           "content": {
@@ -10522,12 +10737,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.manage"
+        ]
       }
     },
     "/receipts/print": {
       "post": {
         "operationId": "receipts.print",
+        "summary": "Render an issued eBarimt receipt as a full HTML page in the org's TMS print template, with its paper size",
         "requestBody": {
           "required": true,
           "content": {
@@ -10576,12 +10795,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/receipts/email": {
       "post": {
         "operationId": "receipts.email",
+        "summary": "Email an issued eBarimt receipt to an address through core and write an audit entry",
         "requestBody": {
           "required": true,
           "content": {
@@ -10626,12 +10850,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.manage"
+        ]
       }
     },
     "/operations/readiness": {
       "post": {
         "operationId": "operations.readiness",
+        "summary": "Get a departure's readiness: required checklist tasks done, what blocks sign-off and warnings",
         "requestBody": {
           "required": true,
           "content": {
@@ -10930,12 +11158,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/operations/markReady": {
       "post": {
         "operationId": "operations.markReady",
+        "summary": "Sign a departure off as ready once nothing blocks it, or take the sign-off back, and write audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -11238,12 +11471,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/operations/manifest": {
       "post": {
         "operationId": "operations.manifest",
+        "summary": "Get a departure's manifest: passengers of seat-taking bookings, by last name",
         "requestBody": {
           "required": true,
           "content": {
@@ -11609,12 +11846,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/operations/attendance": {
       "post": {
         "operationId": "operations.attendance",
+        "summary": "Check passengers in or mark them no-show once the departure has started; a booking all missed becomes no-show",
         "requestBody": {
           "required": true,
           "content": {
@@ -11670,12 +11912,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/tasks/list": {
       "post": {
         "operationId": "tasks.list",
+        "summary": "List up to 500 tasks of a departure, or the member's own, by status, soonest due first",
         "requestBody": {
           "required": true,
           "content": {
@@ -11820,12 +12066,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/tasks/create": {
       "post": {
         "operationId": "tasks.create",
+        "summary": "Add a task to an open departure, due at an ISO date-time, and announce its assignee if one is set",
         "requestBody": {
           "required": true,
           "content": {
@@ -12000,12 +12251,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/tasks/addChecklist": {
       "post": {
         "operationId": "tasks.addChecklist",
+        "summary": "Add the organisation's readiness checklist to a departure as required tasks, skipping ones it already has",
         "requestBody": {
           "required": true,
           "content": {
@@ -12137,12 +12392,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/tasks/update": {
       "post": {
         "operationId": "tasks.update",
+        "summary": "Change, assign or complete a task; reopening a checklist task takes back the departure sign-off",
         "requestBody": {
           "required": true,
           "content": {
@@ -12325,12 +12584,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/tasks/remove": {
       "post": {
         "operationId": "tasks.remove",
+        "summary": "Delete a task",
         "requestBody": {
           "required": true,
           "content": {
@@ -12370,12 +12633,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
       }
     },
     "/resources/list": {
       "post": {
         "operationId": "resources.list",
+        "summary": "List guides, drivers, vehicles and other resources by type and status, searched, filtered and sorted, a page at a time",
         "requestBody": {
           "required": true,
           "content": {
@@ -12595,12 +12862,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/resources/get": {
       "post": {
         "operationId": "resources.get",
+        "summary": "Get one resource by id; its day rate shows only to members who may view costs",
         "requestBody": {
           "required": true,
           "content": {
@@ -12747,12 +13019,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/resources/create": {
       "post": {
         "operationId": "resources.create",
+        "summary": "Add a resource, optionally linked to a core team member, with a day rate in minor units",
         "requestBody": {
           "required": true,
           "content": {
@@ -12992,12 +13269,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.resource.manage"
+        ]
       }
     },
     "/resources/update": {
       "post": {
         "operationId": "resources.update",
+        "summary": "Change a resource's details, status, team member or day rate (minor units)",
         "requestBody": {
           "required": true,
           "content": {
@@ -13241,12 +13522,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.resource.manage"
+        ]
       }
     },
     "/assignments/list": {
       "post": {
         "operationId": "assignments.list",
+        "summary": "List up to 1000 resource assignments of a departure or resource, overlapping an ISO date-time range, by start",
         "requestBody": {
           "required": true,
           "content": {
@@ -13370,12 +13655,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/assignments/assign": {
       "post": {
         "operationId": "assignments.assign",
+        "summary": "Assign an active, free resource to a departure, by default for its whole dates in the organisation's time zone",
         "requestBody": {
           "required": true,
           "content": {
@@ -13510,12 +13800,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.resource.manage"
+        ]
       }
     },
     "/assignments/release": {
       "post": {
         "operationId": "assignments.release",
+        "summary": "Release a resource from a departure by deleting its assignment",
         "requestBody": {
           "required": true,
           "content": {
@@ -13555,12 +13849,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.resource.manage"
+        ]
       }
     },
     "/suppliers/list": {
       "post": {
         "operationId": "suppliers.list",
+        "summary": "List suppliers by status or core company, searched by name or contact, filtered and sorted, a page at a time",
         "requestBody": {
           "required": true,
           "content": {
@@ -13772,12 +14070,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/suppliers/get": {
       "post": {
         "operationId": "suppliers.get",
+        "summary": "Get one supplier with its services; contract terms and rates show only to members who may see contracts",
         "requestBody": {
           "required": true,
           "content": {
@@ -14019,12 +14322,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/suppliers/create": {
       "post": {
         "operationId": "suppliers.create",
+        "summary": "Add a supplier pending approval, from a core company or by name, which creates a core company",
         "requestBody": {
           "required": true,
           "content": {
@@ -14233,12 +14541,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.supplier.manage"
+        ]
       }
     },
     "/suppliers/update": {
       "post": {
         "operationId": "suppliers.update",
+        "summary": "Change a supplier's type, contact, service area, contract terms, currency, rating (1 to 5) or notes",
         "requestBody": {
           "required": true,
           "content": {
@@ -14430,12 +14742,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.supplier.manage"
+        ]
       }
     },
     "/suppliers/setStatus": {
       "post": {
         "operationId": "suppliers.setStatus",
+        "summary": "Approve, deactivate or send a supplier back to pending, and write audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -14589,12 +14905,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.supplier.approve"
+        ]
       }
     },
     "/suppliers/addService": {
       "post": {
         "operationId": "suppliers.addService",
+        "summary": "Add a service to a supplier, with its unit cost in minor units and currency",
         "requestBody": {
           "required": true,
           "content": {
@@ -14774,12 +15094,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.supplier.manage"
+        ]
       }
     },
     "/suppliers/updateService": {
       "post": {
         "operationId": "suppliers.updateService",
+        "summary": "Change a supplier service or its unit cost (minor units); costs already planned keep the old rate",
         "requestBody": {
           "required": true,
           "content": {
@@ -14956,12 +15280,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.supplier.manage"
+        ]
       }
     },
     "/costs/list": {
       "post": {
         "operationId": "costs.list",
+        "summary": "List a departure's cost lines by category, with planned and actual totals in the tour currency's minor units",
         "requestBody": {
           "required": true,
           "content": {
@@ -15187,12 +15515,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/costs/addPlanned": {
       "post": {
         "operationId": "costs.addPlanned",
+        "summary": "Add a planned cost line to a departure, in minor units, defaulting rate and category from a supplier service",
         "requestBody": {
           "required": true,
           "content": {
@@ -15492,12 +15825,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.manage"
+        ]
       }
     },
     "/costs/updatePlanned": {
       "post": {
         "operationId": "costs.updatePlanned",
+        "summary": "Change a cost line's planned quantity, unit cost (minor units), currency or rate until it is approved",
         "requestBody": {
           "required": true,
           "content": {
@@ -15755,12 +16092,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.manage"
+        ]
       }
     },
     "/costs/recordActual": {
       "post": {
         "operationId": "costs.recordActual",
+        "summary": "Record the actual quantity and unit cost (minor units) of a line once its departure has started, and publish an event",
         "requestBody": {
           "required": true,
           "content": {
@@ -16000,12 +16341,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.manage"
+        ]
       }
     },
     "/costs/approve": {
       "post": {
         "operationId": "costs.approve",
+        "summary": "Approve a recorded cost line, making it final, and write audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -16228,12 +16573,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.approve"
+        ]
       }
     },
     "/costs/remove": {
       "post": {
         "operationId": "costs.remove",
+        "summary": "Delete a cost line that has no actual cost recorded yet",
         "requestBody": {
           "required": true,
           "content": {
@@ -16273,12 +16622,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.manage"
+        ]
       }
     },
     "/reports/profitability": {
       "post": {
         "operationId": "reports.profitability",
+        "summary": "Report revenue, commission, paid, cost and margin in minor units per departure starting between two YYYY-MM-DD dates",
         "requestBody": {
           "required": true,
           "content": {
@@ -16427,12 +16780,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/reports/overview": {
       "post": {
         "operationId": "reports.overview",
+        "summary": "Count seats, bookings, ready departures, open incidents and overdue tasks between two YYYY-MM-DD dates, with money if allowed",
         "requestBody": {
           "required": true,
           "content": {
@@ -16590,12 +16948,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/reports/channelSales": {
       "post": {
         "operationId": "reports.channelSales",
+        "summary": "Report bookings, cancellations, revenue and commission in minor units per sales channel and currency, by departure dates",
         "requestBody": {
           "required": true,
           "content": {
@@ -16697,12 +17060,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.cost.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/channels/list": {
       "post": {
         "operationId": "channels.list",
+        "summary": "List sales channels, searched by name, filtered and sorted, a page at a time",
         "requestBody": {
           "required": true,
           "content": {
@@ -16882,12 +17250,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/channels/get": {
       "post": {
         "operationId": "channels.get",
+        "summary": "Get one sales channel by id, with the id of its core portal or null",
         "requestBody": {
           "required": true,
           "content": {
@@ -17013,12 +17386,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/channels/create": {
       "post": {
         "operationId": "channels.create",
+        "summary": "Create a sales channel (commission in percent) and put it on an existing or new core portal, if one is picked",
         "requestBody": {
           "required": true,
           "content": {
@@ -17226,12 +17604,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.manage"
+        ]
       }
     },
     "/channels/update": {
       "post": {
         "operationId": "channels.update",
+        "summary": "Change a sales channel's name, kind, commission percent, active switch, notes or portal scopes, and write audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -17396,12 +17778,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.manage"
+        ]
       }
     },
     "/channels/portals": {
       "post": {
         "operationId": "channels.portals",
+        "summary": "List the organisation's core portals a channel may join, each with the plugins on it",
         "requestBody": {
           "required": true,
           "content": {
@@ -17445,12 +17831,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.manage"
+        ]
       }
     },
     "/channels/setPortal": {
       "post": {
         "operationId": "channels.setPortal",
+        "summary": "Move a sales channel to an existing core portal or set up a new one, and write audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -17625,12 +18015,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.manage"
+        ]
       }
     },
     "/listings/list": {
       "post": {
         "operationId": "listings.list",
+        "summary": "List channel listings of tours and departures, by tour name and start date, for one channel or tour",
         "requestBody": {
           "required": true,
           "content": {
@@ -17775,12 +18169,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/listings/save": {
       "post": {
         "operationId": "listings.save",
+        "summary": "List a tour or one departure on a channel, or change its listing (commission percent, allocation, cutoff days)",
         "requestBody": {
           "required": true,
           "content": {
@@ -17979,12 +18378,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.publish"
+        ]
       }
     },
     "/listings/remove": {
       "post": {
         "operationId": "listings.remove",
+        "summary": "Delete a channel listing, taking it off sale",
         "requestBody": {
           "required": true,
           "content": {
@@ -18024,12 +18427,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.channel.publish"
+        ]
       }
     },
     "/settings/get": {
       "post": {
         "operationId": "settings.get",
+        "summary": "Get the organisation's TMS settings: booking numbers, hold minutes, sales-close hours, deposit, time zone, notices",
         "responses": {
           "200": {
             "description": "OK",
@@ -18225,12 +18632,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/settings/update": {
       "post": {
         "operationId": "settings.update",
+        "summary": "Change TMS settings (hold in minutes, sales close in hours, IANA time zone); booking numbers only go up; writes audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -18641,12 +19053,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.settings.manage"
+        ]
       }
     },
     "/settings/me": {
       "post": {
         "operationId": "settings.me",
+        "summary": "Get the signed-in member, the TMS actions they hold, and whether they are read-only",
         "responses": {
           "200": {
             "description": "OK",
@@ -18677,12 +19093,14 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-reads": true
       }
     },
     "/settings/payments": {
       "post": {
         "operationId": "settings.payments",
+        "summary": "List core's active payment accounts and eBarimt configs, and which ones the Tours default or a channel uses",
         "requestBody": {
           "required": true,
           "content": {
@@ -18821,12 +19239,17 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.settings.manage"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/settings/setPayments": {
       "post": {
         "operationId": "settings.setPayments",
+        "summary": "Set the payment accounts in order, eBarimt config and bank account of the Tours default or a channel; writes audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -18981,12 +19404,16 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.settings.manage"
+        ]
       }
     },
     "/properties/get": {
       "post": {
         "operationId": "properties.get",
+        "summary": "Get the custom field values of one booking, departure, tour, supplier, resource or channel",
         "requestBody": {
           "required": true,
           "content": {
@@ -19052,12 +19479,18 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view",
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/properties/save": {
       "post": {
         "operationId": "properties.save",
+        "summary": "Patch a record's custom field values, checked by core's fields, refused if changed meanwhile, and write audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -19158,7 +19591,15 @@
               }
             }
           }
-        }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage",
+          "tms.departure.manage",
+          "tms.tour.manage",
+          "tms.supplier.manage",
+          "tms.resource.manage",
+          "tms.channel.manage"
+        ]
       }
     }
   }

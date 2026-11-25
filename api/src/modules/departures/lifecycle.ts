@@ -13,6 +13,7 @@ import { writes } from '#/orpc.ts';
 import { cancelBookings } from '../bookings/lifecycle.ts';
 import { bookingColumns } from '../bookings/model.ts';
 import { readinessOf } from '../operations/readiness.ts';
+import { dropProperties } from '../properties/properties.ts';
 import { conflict, Id } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { type DepartureRow, lockDeparture, seatsOf } from './capacity.ts';
@@ -103,12 +104,12 @@ const open = moveTo(PERMISSIONS.departureManage, 'open', async (tx, _member, dep
   if (tour.status !== 'published') throw conflict('Publish the tour before opening its departures');
 
   await setStatus(tx, departure.id, 'open');
-});
+}).route({ summary: 'Put a draft or closed departure on sale; its tour must be published' });
 
 /** Stops new sales; held seats can still be confirmed. */
 const close = moveTo(PERMISSIONS.departureManage, 'close', async (tx, _member, departure) => {
   await setStatus(tx, departure.id, 'closed');
-});
+}).route({ summary: 'Stop new sales on an open departure; held seats can still be confirmed' });
 
 /**
  * The tour leaves: operations signed off readiness, and nothing blocks it now (a task or
@@ -146,6 +147,9 @@ const start = moveTo(PERMISSIONS.operationManage, 'start', async (tx, member, de
     ...placeOf(departure),
     passengers: (await seatsOf(tx, departure.id)).confirmed,
   });
+}).route({
+  summary:
+    'Start a ready departure: cancel unconfirmed bookings, release holds, and set confirmed bookings in progress',
 });
 
 /** The tour is back: its bookings are completed and actual costs can be recorded. */
@@ -156,10 +160,14 @@ const complete = moveTo(PERMISSIONS.operationManage, 'complete', async (tx, memb
     .where(and(eq(bookings.departureId, departure.id), eq(bookings.status, 'in_progress')));
   await setStatus(tx, departure.id, 'completed');
   await announce(tx, member, departure, 'tms.departure.completed', placeOf(departure));
-});
+}).route({ summary: 'Complete an in-progress departure and its in-progress bookings' });
 
 /** Cancels the departure with every live booking and hold on it; refunds follow per booking. */
 const cancel = writes(PERMISSIONS.departureCancel)
+  .route({
+    summary:
+      'Cancel a departure with every live booking at a full refund, release its holds and resources, and write audit',
+  })
   .input(z.object({ id: Id, reason: z.string().trim().min(1).max(500) }))
   .output(Departure.extend({ cancelledBookings: z.array(z.string()) }))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -219,4 +227,38 @@ const cancel = writes(PERMISSIONS.departureCancel)
     };
   });
 
-export const departureLifecycle = { open, close, start, complete, cancel };
+/** Only a draft with no bookings or holds. */
+const remove = writes(PERMISSIONS.departureManage)
+  .route({
+    summary: 'Delete a draft departure that has no bookings or holds, with its custom properties',
+  })
+  .input(z.object({ id: Id }))
+  .output(z.object({ id: z.string() }))
+  .handler(async ({ input, context: { tx } }) => {
+    const departure = await lockDeparture(tx, input.id);
+
+    const [booking] = await tx
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(eq(bookings.departureId, departure.id))
+      .limit(1);
+
+    const [hold] = await tx
+      .select({ id: holds.id })
+      .from(holds)
+      .where(eq(holds.departureId, departure.id))
+      .limit(1);
+
+    if (departure.status !== 'draft' || booking || hold) {
+      throw conflict(
+        'Only a draft departure without bookings can be deleted; cancel this one instead',
+      );
+    }
+
+    await tx.delete(departures).where(eq(departures.id, departure.id));
+    await dropProperties(tx, 'departure', [departure.id]);
+
+    return { id: departure.id };
+  });
+
+export const departureLifecycle = { open, close, start, complete, cancel, remove };

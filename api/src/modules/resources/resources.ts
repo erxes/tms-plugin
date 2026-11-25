@@ -103,6 +103,10 @@ const RESOURCE_SORTS = {
 } satisfies Record<(typeof RESOURCE_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'List guides, drivers, vehicles and other resources by type and status, searched, filtered and sorted, a page at a time',
+  })
   .input(
     Page.extend({
       ...listQuery(RESOURCE_SORTABLE),
@@ -146,6 +150,9 @@ const loadResource = async (tx: Tx, id: string) =>
   );
 
 const get = reads(PERMISSIONS.view)
+  .route({
+    summary: 'Get one resource by id; its day rate shows only to members who may view costs',
+  })
   .input(z.object({ id: Id }))
   .output(Resource)
   .handler(async ({ input, context: { tx, member } }) =>
@@ -164,6 +171,10 @@ const announce = (tx: Tx, member: PluginMember, resource: ResourceRow, changed?:
   });
 
 const create = writes(PERMISSIONS.resourceManage)
+  .route({
+    summary:
+      'Add a resource, optionally linked to a core team member, with a day rate in minor units',
+  })
   .input(Fields)
   .output(Resource)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -183,6 +194,7 @@ const create = writes(PERMISSIONS.resourceManage)
   });
 
 const update = writes(PERMISSIONS.resourceManage)
+  .route({ summary: "Change a resource's details, status, team member or day rate (minor units)" })
   .input(Fields.partial().extend({ id: Id }))
   .output(Resource)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {

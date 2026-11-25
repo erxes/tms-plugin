@@ -61,6 +61,10 @@ const assertDepartureOpen = async (tx: Tx, departureId: string) => {
 };
 
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "List up to 500 tasks of a departure, or the member's own, by status, soonest due first",
+  })
   .input(
     z.object({
       departureId: Id.optional(),
@@ -86,6 +90,10 @@ const list = reads(PERMISSIONS.view)
   );
 
 const create = writes(PERMISSIONS.operationManage)
+  .route({
+    summary:
+      'Add a task to an open departure, due at an ISO date-time, and announce its assignee if one is set',
+  })
   .input(Fields.extend({ departureId: Id }))
   .output(Task)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -104,6 +112,10 @@ const create = writes(PERMISSIONS.operationManage)
   });
 
 const addChecklist = writes(PERMISSIONS.operationManage)
+  .route({
+    summary:
+      "Add the organisation's readiness checklist to a departure as required tasks, skipping ones it already has",
+  })
   .input(z.object({ departureId: Id }))
   .output(z.array(Task))
   .handler(async ({ input, context: { tx, member } }) => {
@@ -146,6 +158,10 @@ const addChecklist = writes(PERMISSIONS.operationManage)
   });
 
 const update = writes(PERMISSIONS.operationManage)
+  .route({
+    summary:
+      'Change, assign or complete a task; reopening a checklist task takes back the departure sign-off',
+  })
   .input(Fields.partial().extend({ id: Id, status: z.enum(TASK_STATUSES).optional() }))
   .output(Task)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
@@ -206,6 +222,7 @@ const update = writes(PERMISSIONS.operationManage)
   });
 
 const remove = writes(PERMISSIONS.operationManage)
+  .route({ summary: 'Delete a task' })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx } }) =>

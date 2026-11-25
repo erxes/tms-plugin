@@ -79,10 +79,18 @@ const shown = <T extends { notifications: unknown }>(row: T) => ({
 });
 
 const get = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      "Get the organisation's TMS settings: booking numbers, hold minutes, sales-close hours, deposit, time zone, notices",
+  })
   .output(Settings)
   .handler(async ({ context: { tx, member } }) => shown(await settingsOf(tx, member.orgId)));
 
 const update = writes(PERMISSIONS.settingsManage)
+  .route({
+    summary:
+      'Change TMS settings (hold in minutes, sales close in hours, IANA time zone); booking numbers only go up; writes audit',
+  })
   .input(
     z.object({
       bookingPrefix: z
@@ -150,7 +158,10 @@ const update = writes(PERMISSIONS.settingsManage)
   });
 
 /** Who is signed in and which TMS actions they hold, so the UI hides what the API would refuse. */
-const me = signedIn
+const me = signedIn([], false)
+  .route({
+    summary: 'Get the signed-in member, the TMS actions they hold, and whether they are read-only',
+  })
   .output(z.object({ userId: z.string(), permissions: z.array(z.string()), readOnly: z.boolean() }))
   .handler(({ context: { member } }) => ({
     userId: member.userId,

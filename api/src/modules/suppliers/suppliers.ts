@@ -8,8 +8,6 @@ import type { PluginMember } from '@erxes/plugin-sdk';
 import type { Tx } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent, recordAudit } from '#/db/outbox.ts';
 import {
-  COST_CATEGORIES,
-  SERVICE_UNITS,
   SUPPLIER_COMPANY_INDEX,
   SUPPLIER_STATUSES,
   supplierServices,
@@ -23,7 +21,6 @@ import {
   found,
   Id,
   listQuery,
-  Money,
   Name,
   Page,
   pageOf,
@@ -33,15 +30,11 @@ import {
   Text,
 } from '../shared.ts';
 import { type CompanyChoice, companyCopy, resolveCompany } from './company.ts';
+import { Service, serviceColumns, serviceProcedures, shownService } from './services.ts';
 
 const { orgId, syncedAt, ...columns } = getTableColumns(suppliers);
-const { orgId: _serviceOrg, ...serviceColumns } = getTableColumns(supplierServices);
 
 const Supplier = createSelectSchema(suppliers).omit({ orgId: true, syncedAt: true });
-
-const Service = createSelectSchema(supplierServices)
-  .omit({ orgId: true })
-  .extend({ unitCost: Money.nullable() });
 
 const Fields = z.object({
   type: Short.optional(),
@@ -51,17 +44,6 @@ const Fields = z.object({
   paymentTerms: Short.optional(),
   currency: Currency.nullable().optional(),
   rating: z.int().min(1).max(5).nullable().optional(),
-  notes: Text.optional(),
-});
-
-const ServiceFields = z.object({
-  name: Name,
-  category: z.enum(COST_CATEGORIES).optional(),
-  unit: z.enum(SERVICE_UNITS).optional(),
-  unitCost: Money,
-  currency: Currency,
-  capacity: z.int().min(1).max(100_000).nullable().optional(),
-  active: z.boolean().optional(),
   notes: Text.optional(),
 });
 
@@ -98,15 +80,10 @@ const assertNotSupplier = (orgOf: string, choice: CompanyChoice) =>
 
 type SupplierRow = z.infer<typeof Supplier>;
 
-type ServiceRow = Omit<typeof supplierServices.$inferSelect, 'orgId'>;
-
 const CONTRACT = PERMISSIONS.supplierContract;
 
 const shown = (member: PluginMember) => (supplier: SupplierRow) =>
   member.can(CONTRACT) ? supplier : { ...supplier, contractReference: '', paymentTerms: '' };
-
-const shownService = (member: PluginMember) => (service: ServiceRow) =>
-  member.can(CONTRACT) ? service : { ...service, unitCost: null };
 
 const STATUS_WORDS = {
   pending: 'Sent back for approval:',
@@ -157,6 +134,10 @@ const SUPPLIER_SORTS = {
 } satisfies Record<(typeof SUPPLIER_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'List suppliers by status or core company, searched by name or contact, filtered and sorted, a page at a time',
+  })
   .input(
     Page.extend({
       ...listQuery(SUPPLIER_SORTABLE),
@@ -194,6 +175,10 @@ const list = reads(PERMISSIONS.view)
   });
 
 const get = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'Get one supplier with its services; contract terms and rates show only to members who may see contracts',
+  })
   .input(z.object({ id: Id }))
   .output(Supplier.extend({ services: z.array(Service) }))
   .handler(async ({ input, context: { tx, member } }) => ({
@@ -209,6 +194,10 @@ const get = reads(PERMISSIONS.view)
 
 /** New suppliers wait for approval. */
 const create = callsCore(PERMISSIONS.supplierManage)
+  .route({
+    summary:
+      'Add a supplier pending approval, from a core company or by name, which creates a core company',
+  })
   .input(NewSupplier)
   .output(Supplier)
   .handler(async ({ input: { companyId, name, email, phone, ...own }, context: { member } }) => {
@@ -236,6 +225,10 @@ const create = callsCore(PERMISSIONS.supplierManage)
   });
 
 const update = writes(PERMISSIONS.supplierManage)
+  .route({
+    summary:
+      "Change a supplier's type, contact, service area, contract terms, currency, rating (1 to 5) or notes",
+  })
   .input(Fields.partial().extend({ id: Id }))
   .output(Supplier)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
@@ -271,6 +264,7 @@ const update = writes(PERMISSIONS.supplierManage)
   });
 
 const setStatus = writes(PERMISSIONS.supplierApprove)
+  .route({ summary: 'Approve, deactivate or send a supplier back to pending, and write audit' })
   .input(z.object({ id: Id, status: z.enum(SUPPLIER_STATUSES) }))
   .output(Supplier)
   .handler(async ({ input, context: { tx, member } }) => {
@@ -301,54 +295,11 @@ const setStatus = writes(PERMISSIONS.supplierApprove)
     return shown(member)(saved);
   });
 
-const addService = writes(PERMISSIONS.supplierManage)
-  .input(ServiceFields.extend({ supplierId: Id }))
-  .output(Service)
-  .handler(async ({ input, context: { tx, member } }) => {
-    assertMay(member, CONTRACT, true, 'a service rate');
-    found(
-      (
-        await tx
-          .select({ id: suppliers.id })
-          .from(suppliers)
-          .where(eq(suppliers.id, input.supplierId))
-      )[0],
-      'No such supplier',
-    );
-
-    const [service] = await tx
-      .insert(supplierServices)
-      .values({ ...input, orgId: member.orgId })
-      .returning(serviceColumns);
-
-    return found(service, 'The service was not saved');
-  });
-
-/** Planned costs copied the old rate, so changing it never touches them. */
-const updateService = writes(PERMISSIONS.supplierManage)
-  .input(ServiceFields.partial().extend({ id: Id }))
-  .output(Service)
-  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
-    assertMay(member, CONTRACT, fields.unitCost !== undefined, 'a service rate');
-
-    // The table has no updatedAt to bump, so an edit that sends nothing only reads.
-    const [service] = Object.keys(fields).length
-      ? await tx
-          .update(supplierServices)
-          .set(fields)
-          .where(eq(supplierServices.id, id))
-          .returning(serviceColumns)
-      : await tx.select(serviceColumns).from(supplierServices).where(eq(supplierServices.id, id));
-
-    return shownService(member)(found(service, 'No such service'));
-  });
-
 export const supplierProcedures = {
   list,
   get,
   create,
   update,
   setStatus,
-  addService,
-  updateService,
+  ...serviceProcedures,
 };

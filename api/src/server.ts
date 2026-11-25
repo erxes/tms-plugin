@@ -1,7 +1,6 @@
 import { bearerOf, verifyPluginSession } from '@erxes/plugin-sdk';
-import { pluginOpenApi } from '@erxes/plugin-sdk/openapi';
+import { pluginOpenApi, pluginRestHandler } from '@erxes/plugin-sdk/openapi';
 import { onError, ORPCError } from '@orpc/server';
-import { OpenAPIHandler } from '@orpc/openapi/node';
 import { RPCHandler } from '@orpc/server/node';
 import cors from 'cors';
 import express from 'express';
@@ -24,7 +23,7 @@ const failed = (error: unknown) => {
 
 // The member procedures twice: RPC for the plugin UI, REST (documented below) for scripts.
 const rpc = new RPCHandler(router, { interceptors: [onError(failed)] });
-const memberRest = new OpenAPIHandler(router, { interceptors: [onError(failed)] });
+const memberRest = pluginRestHandler(router, { interceptors: [onError(failed)] });
 
 /** Settings › Developer › API reference in core shows them (the manifest's `api.docs`). */
 const docs = {

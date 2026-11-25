@@ -117,6 +117,10 @@ export const confirmBooking = async (
 };
 
 const confirm = writes(PERMISSIONS.bookingConfirm)
+  .route({
+    summary:
+      'Confirm a pending or held booking, turning its hold into sold seats; settings may require the deposit and passenger details',
+  })
   .input(z.object({ id: Id }))
   .output(Booking)
   .handler(async ({ input, context: { tx, member } }) => confirmBooking(tx, member, input.id));
@@ -216,6 +220,10 @@ export const cancelBooking = async (tx: Tx, member: PluginMember, id: string, re
 };
 
 const cancel = writes(PERMISSIONS.bookingCancel)
+  .route({
+    summary:
+      'Cancel a booking with a reason: frees its seats, closes open invoices, sets the policy refund share, writes audit',
+  })
   .input(z.object({ id: Id, reason: Reason }))
   .output(Cancelled)
   .handler(async ({ input, context: { tx, member } }) =>
@@ -224,6 +232,10 @@ const cancel = writes(PERMISSIONS.bookingCancel)
 
 /** Moves a booking to another departure of the same tour, with its seats. */
 const changeDeparture = writes(PERMISSIONS.bookingManage)
+  .route({
+    summary:
+      'Move a booking and its seats to another on-sale departure of the same tour, repriced; writes audit',
+  })
   .input(z.object({ id: Id, departureId: Id }))
   .output(Booking)
   .handler(async ({ input, context: { tx, member } }) => {

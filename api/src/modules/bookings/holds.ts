@@ -152,16 +152,26 @@ export const HoldInput = z.object({
 });
 
 const create = writes(PERMISSIONS.bookingManage)
+  .route({
+    summary:
+      'Hold seats on an on-sale departure for some minutes (org default if unset); a repeated idempotency key returns the first hold',
+  })
   .input(HoldInput)
   .output(Hold)
   .handler(async ({ input, context: { tx, member } }) => shown(await placeHold(tx, member, input)));
 
 const get = reads(PERMISSIONS.bookingView)
+  .route({
+    summary: 'Get one seat hold by id, with whether it is still live (active and unexpired)',
+  })
   .input(z.object({ id: Id }))
   .output(Hold)
   .handler(async ({ input, context: { tx } }) => shown(await loadHold(tx, input.id)));
 
 const release = writes(PERMISSIONS.bookingManage)
+  .route({
+    summary: 'Release an active hold and free its seats; a hold that became a booking is refused',
+  })
   .input(z.object({ id: Id }))
   .output(Hold)
   .handler(async ({ input, context: { tx, member } }) => {

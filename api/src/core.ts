@@ -1,6 +1,7 @@
 import type { PluginManifest } from '@erxes/core-contract';
 import { createCoreClient } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
+import { ASSISTANT_SKILLS } from '#/assistant.ts';
 import { config, PLUGIN } from '#/config.ts';
 import { NOTIFICATION_KINDS } from '#/modules/notifications/notices.ts';
 import { RELATIONS } from '#/relations.ts';
@@ -202,4 +203,5 @@ export const manifest = {
       permissions: Object.values(PERMISSIONS),
     },
   ],
+  assistant: { skills: ASSISTANT_SKILLS },
 } satisfies PluginManifest;

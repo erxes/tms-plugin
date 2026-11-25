@@ -124,6 +124,10 @@ const BOOKING_SORTS = {
 } satisfies Record<(typeof BOOKING_SORTABLE)[number], AnyColumn>;
 
 const list = reads(PERMISSIONS.bookingView)
+  .route({
+    summary:
+      'List bookings with customer, tour and departure, amount to pay and refund due, searched, filtered and sorted',
+  })
   .input(
     Page.extend({
       ...listQuery(BOOKING_SORTABLE),
@@ -192,6 +196,7 @@ export const bookingDetail = async (tx: Tx, member: PluginMember, id: string) =>
 };
 
 const get = reads(PERMISSIONS.bookingView)
+  .route({ summary: 'Get one booking with its passengers, payments and live hold expiry' })
   .input(z.object({ id: Id }))
   .output(Detail)
   .handler(async ({ input, context: { tx, member } }) => bookingDetail(tx, member, input.id));
@@ -304,6 +309,10 @@ export const updateBooking = async (
 };
 
 const update = callsCore(PERMISSIONS.bookingManage)
+  .route({
+    summary:
+      "Change a booking's booker, agent, deposit, reference, notes or discount (minor units); a new discount reprices it",
+  })
   .input(Changes)
   .output(Booking)
   .handler(async ({ input, context: { member } }) => {
