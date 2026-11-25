@@ -188,7 +188,8 @@ test('the Bank transfer card saves the account once every field is filled, and a
   expect(await stored()).toBeNull();
 
   await page.getByRole('combobox', { name: 'Банк' }).click();
-  await page.getByRole('option', { name: 'Хаан банк' }).click();
+  // Exact: "Чингис хаан банк" contains the name too.
+  await page.getByRole('option', { name: 'Хаан банк', exact: true }).click();
 
   // The account number keeps digits only.
   const number = page.getByRole('textbox', { name: 'Дансны дугаар' });
