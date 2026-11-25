@@ -1,4 +1,5 @@
 import { ACCOUNT_BANKS } from '@erxes/core-contract/mongolianBanks';
+import { IconAlertCircle } from '@tabler/icons-react';
 import { Form, Input, Label, Select, Switch } from 'erxes-ui';
 import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,7 +35,9 @@ const Row = ({
       <Label htmlFor={id}>{label}</Label>
       {children}
       {missing && (
-        <p id={`${id}-missing`} className="text-sm text-destructive">
+        // The red is the icon's: shown while the card is open, red text on the card falls below 4.5:1.
+        <p id={`${id}-missing`} className="flex items-center gap-1.5 text-sm text-foreground">
+          <IconAlertCircle aria-hidden className="size-4 shrink-0 text-destructive" />
           {t('bank-transfer-needed', 'Needed to offer bank transfer.')}
         </p>
       )}
