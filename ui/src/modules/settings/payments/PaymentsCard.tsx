@@ -3,15 +3,16 @@ import { Form, Label, Skeleton, Switch } from 'erxes-ui';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '~/components/Page.tsx';
-import type { Inputs } from '~/lib/api.ts';
+import type { Inputs, Outputs } from '~/lib/api.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { BankTransferCard } from './BankTransferCard.tsx';
 import { EbarimtPicker } from './EbarimtPicker.tsx';
 import { GatewayList } from './GatewayList.tsx';
 
 type Choice = Omit<Inputs['settings']['setPayments'], 'channelId'>;
 
-const NONE: Choice = { gatewayIds: [], ebarimtId: null };
+const NONE: Choice = { gatewayIds: [], ebarimtId: null, bankTransfer: null };
 
 /** A channel's "Use own settings" switch: off, it uses the Tours default. */
 const OwnSwitch = ({
@@ -39,10 +40,70 @@ const OwnSwitch = ({
   );
 };
 
+type Payments = Outputs['settings']['payments'];
+
+/** The payment accounts and the eBarimt config, and a channel's "Use own settings" switch. */
+const PaymentsSection = ({
+  channelId,
+  own,
+  disabled,
+  gateways,
+  ebarimtConfigs,
+  shown,
+  onOwn,
+  onChange,
+}: Pick<Payments, 'gateways' | 'ebarimtConfigs'> & {
+  channelId: string | undefined;
+  own: boolean;
+  disabled: boolean;
+  shown: Choice;
+  onOwn: (on: boolean) => void;
+  onChange: (next: Choice) => void;
+}) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <Form.Section
+      title={t('Payments')}
+      description={t(
+        'payments-hint',
+        'How customers pay here and which eBarimt config issues the receipts.',
+      )}
+    >
+      <div className="flex flex-col gap-5">
+        {channelId && <OwnSwitch on={own} disabled={disabled} onChange={onOwn} />}
+        {own && (
+          <>
+            <GatewayList
+              gateways={gateways}
+              picked={shown.gatewayIds}
+              disabled={disabled}
+              fallback={
+                channelId
+                  ? t('gateways-tours-default', 'None picked: the Tours default.')
+                  : t('gateways-org-default', 'None picked: the organisation’s default gateway.')
+              }
+              onChange={(gatewayIds) => onChange({ ...shown, gatewayIds })}
+            />
+            <EbarimtPicker
+              configs={ebarimtConfigs}
+              value={shown.ebarimtId}
+              disabled={disabled}
+              fallback={channelId ? t('Tours default') : t('Organisation default')}
+              onChange={(ebarimtId) => onChange({ ...shown, ebarimtId })}
+            />
+          </>
+        )}
+      </div>
+    </Form.Section>
+  );
+};
+
 /**
- * Settings › Payments: the payment accounts and the eBarimt config of the Tours default, or of
- * one sales channel (`channelId`), which uses the Tours default until it has its own. Each change
- * saves at once; the saves run one after another, so a quick second click is never lost.
+ * Settings › Payments: the payment accounts, the eBarimt config and the bank-transfer account of
+ * the Tours default, or of one sales channel (`channelId`), which uses the Tours default until it
+ * has its own. Each change saves at once; the saves run one after another, so a quick second click
+ * is never lost.
  */
 export const PaymentsCard = ({
   channelId,
@@ -51,7 +112,6 @@ export const PaymentsCard = ({
   channelId: string | undefined;
   editable: boolean;
 }) => {
-  const { t } = useTranslation('tms');
   const query = useQuery(orpc.settings.payments.queryOptions({ input: { channelId } }));
 
   const save = useMutation({
@@ -71,7 +131,10 @@ export const PaymentsCard = ({
 
   const { gateways, ebarimtConfigs, ...stored } = query.data;
   const shown = draft && (save.isPending || refreshing) ? draft : stored;
-  const hasOwn = shown.gatewayIds.length > 0 || shown.ebarimtId !== null;
+
+  const hasOwn =
+    shown.gatewayIds.length > 0 || shown.ebarimtId !== null || shown.bankTransfer !== null;
+
   const own = !channelId || hasOwn || ownOn;
   const disabled = !editable;
 
@@ -87,38 +150,26 @@ export const PaymentsCard = ({
   };
 
   return (
-    <Form.Section
-      title={t('Payments')}
-      description={t(
-        'payments-hint',
-        'How customers pay here and which eBarimt config issues the receipts.',
+    <>
+      <PaymentsSection
+        channelId={channelId}
+        own={own}
+        disabled={disabled}
+        gateways={gateways}
+        ebarimtConfigs={ebarimtConfigs}
+        shown={shown}
+        onOwn={switchOwn}
+        onChange={change}
+      />
+      {own && (
+        <BankTransferCard
+          value={shown.bankTransfer}
+          forChannel={Boolean(channelId)}
+          disabled={disabled}
+          onChange={(bankTransfer) => change({ ...shown, bankTransfer })}
+        />
       )}
-    >
-      <div className="flex flex-col gap-5">
-        {channelId && <OwnSwitch on={own} disabled={disabled} onChange={switchOwn} />}
-        {own && (
-          <>
-            <GatewayList
-              gateways={gateways}
-              picked={shown.gatewayIds}
-              disabled={disabled}
-              fallback={
-                channelId
-                  ? t('gateways-tours-default', 'None picked: the Tours default.')
-                  : t('gateways-org-default', 'None picked: the organisation’s default gateway.')
-              }
-              onChange={(gatewayIds) => change({ ...shown, gatewayIds })}
-            />
-            <EbarimtPicker
-              configs={ebarimtConfigs}
-              value={shown.ebarimtId}
-              disabled={disabled}
-              fallback={channelId ? t('Tours default') : t('Organisation default')}
-              onChange={(ebarimtId) => change({ ...shown, ebarimtId })}
-            />
-          </>
-        )}
-      </div>
-    </Form.Section>
+      <ErrorText error={save.error} />
+    </>
   );
 };

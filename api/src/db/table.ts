@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { bigint, numeric, pgTableCreator, text, timestamp } from 'drizzle-orm/pg-core';
+import { bigint, jsonb, numeric, pgTableCreator, text, timestamp } from 'drizzle-orm/pg-core';
 
 /**
  * Every table is `tms_<name>`: the plugin shares core's database, and core
@@ -35,3 +35,17 @@ export const percent = () => numeric({ precision: 5, scale: 2, mode: 'number' })
 
 /** An exchange rate, kept with the amount it converted. */
 export const rate = () => numeric({ precision: 18, scale: 8, mode: 'number' });
+
+/**
+ * A seller's own bank account travellers transfer to; staff confirm the payment by hand. Offered
+ * only while `offered` is on and every field is filled. `bankCode` is one of core's
+ * `MONGOLIAN_BANKS`.
+ */
+export interface BankTransferAccount {
+  offered: boolean;
+  bankCode: string | null;
+  accountNumber: string;
+  recipient: string;
+}
+
+export const bankTransferAccount = () => jsonb().$type<BankTransferAccount>();

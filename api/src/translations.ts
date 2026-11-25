@@ -151,6 +151,9 @@ const MN: Record<string, string> = {
   'Passenger documents, birth dates and emergency contacts':
     'Аялагчийн бичиг баримт, төрсөн огноо, яаралтай үед холбогдох хүн',
   'Ask for payments and refund them': 'Төлбөр нэхэмжлэх, буцаах',
+  'Record bank transfers': 'Банкны шилжүүлэг бүртгэх',
+  'Mark a booking paid once its transfer reaches the account':
+    'Шилжүүлэг дансанд орсны дараа захиалгыг төлсөн гэж тэмдэглэх',
   'Run operations: tasks, readiness, check-in':
     'Үйл ажиллагаа явуулах: даалгавар, бэлэн байдал, бүртгэл',
   'Manage and assign guides, drivers and vehicles':

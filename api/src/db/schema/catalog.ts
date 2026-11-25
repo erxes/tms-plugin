@@ -12,7 +12,7 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { base, money, percent, table } from '../table.ts';
+import { bankTransferAccount, base, money, percent, table } from '../table.ts';
 
 export const TOUR_STATUSES = ['draft', 'published', 'archived'] as const;
 export const ITINERARY_STATUSES = ['draft', 'published'] as const;
@@ -252,6 +252,8 @@ export const channels = table(
     paymentGatewayIds: text().array().notNull().default([]),
     /** Its own eBarimt config in core; null: the Tours default (`tms_settings.ebarimt_id`). */
     ebarimtId: text(),
+    /** Its own bank-transfer account; null: the Tours default (`tms_settings.bank_transfer`). */
+    bankTransfer: bankTransferAccount(),
     createdBy: text().notNull(),
   },
   (t) => [
@@ -346,6 +348,11 @@ export const settings = table(
     paymentGatewayIds: text().array().notNull().default([]),
     /** The eBarimt config in core that issues the receipts; null: the organisation's default. */
     ebarimtId: text(),
+    /**
+     * The bank account travellers may transfer to, unless the booking's channel has its own;
+     * null: none.
+     */
+    bankTransfer: bankTransferAccount(),
   },
   (t) => [uniqueIndex('tms_settings_org_key').on(t.orgId)],
 );

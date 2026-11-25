@@ -25,7 +25,11 @@ describe('payment accounts and eBarimt for bookings', () => {
     const config = addEbarimtConfig(org, 'Main till');
     const { client, booking } = await booked(org);
 
-    await client.settings.setPayments({ gatewayIds: [card.id, qpay.id], ebarimtId: config.id });
+    await client.settings.setPayments({
+      gatewayIds: [card.id, qpay.id],
+      ebarimtId: config.id,
+      bankTransfer: null,
+    });
 
     await expect(client.settings.payments({})).resolves.toMatchObject({
       gateways: [
@@ -72,7 +76,11 @@ describe('payment accounts and eBarimt for bookings', () => {
     const config = addEbarimtConfig(org, 'Till');
     const { client, booking } = await booked(org);
 
-    await client.settings.setPayments({ gatewayIds: [first.id, second.id], ebarimtId: config.id });
+    await client.settings.setPayments({
+      gatewayIds: [first.id, second.id],
+      ebarimtId: config.id,
+      bankTransfer: null,
+    });
     removeGateway(org, first.id);
     removeEbarimtConfig(org, config.id);
 
@@ -96,20 +104,40 @@ describe('payment accounts and eBarimt for bookings', () => {
     const qpay = addGateway(org, 'QPay');
 
     await expect(
-      client.settings.setPayments({ gatewayIds: [off.id], ebarimtId: null }),
+      client.settings.setPayments({ gatewayIds: [off.id], ebarimtId: null, bankTransfer: null }),
     ).rejects.toMatchObject({ status: 400 });
     await expect(
-      client.settings.setPayments({ gatewayIds: ['no-such-gateway'], ebarimtId: null }),
+      client.settings.setPayments({
+        gatewayIds: ['no-such-gateway'],
+        ebarimtId: null,
+        bankTransfer: null,
+      }),
     ).rejects.toMatchObject({ status: 400 });
     await expect(
-      client.settings.setPayments({ gatewayIds: [], ebarimtId: 'no-such-config' }),
+      client.settings.setPayments({
+        gatewayIds: [],
+        ebarimtId: 'no-such-config',
+        bankTransfer: null,
+      }),
     ).rejects.toMatchObject({ status: 400 });
     await expect(
-      client.settings.setPayments({ gatewayIds: [qpay.id, qpay.id], ebarimtId: null }),
+      client.settings.setPayments({
+        gatewayIds: [qpay.id, qpay.id],
+        ebarimtId: null,
+        bankTransfer: null,
+      }),
     ).rejects.toMatchObject({ status: 400 });
 
-    await client.settings.setPayments({ gatewayIds: [qpay.id], ebarimtId: null });
-    await client.settings.setPayments({ gatewayIds: [qpay.id], ebarimtId: null });
+    await client.settings.setPayments({
+      gatewayIds: [qpay.id],
+      ebarimtId: null,
+      bankTransfer: null,
+    });
+    await client.settings.setPayments({
+      gatewayIds: [qpay.id],
+      ebarimtId: null,
+      bankTransfer: null,
+    });
 
     const changes = (await auditOf(org)).filter(
       (entry) => entry.action === 'tms.settings.payments_changed',
@@ -126,7 +154,11 @@ describe('payment accounts and eBarimt for bookings', () => {
     const client = clientAs(org);
     const channel = await client.channels.create({ name: 'Website', kind: 'website' });
 
-    await client.settings.setPayments({ gatewayIds: [tours.id], ebarimtId: config.id });
+    await client.settings.setPayments({
+      gatewayIds: [tours.id],
+      ebarimtId: config.id,
+      bankTransfer: null,
+    });
 
     await expect(client.settings.payments({ channelId: channel.id })).resolves.toMatchObject({
       gatewayIds: [],
@@ -137,6 +169,7 @@ describe('payment accounts and eBarimt for bookings', () => {
       channelId: channel.id,
       gatewayIds: [own.id],
       ebarimtId: null,
+      bankTransfer: null,
     });
 
     await expect(client.settings.payments({ channelId: channel.id })).resolves.toMatchObject({
@@ -174,7 +207,11 @@ describe('payment accounts and eBarimt for bookings', () => {
     const client = clientAs(org);
     const channel = await client.channels.create({ name: 'Website', kind: 'website' });
 
-    await client.settings.setPayments({ gatewayIds: [qpay.id], ebarimtId: null });
+    await client.settings.setPayments({
+      gatewayIds: [qpay.id],
+      ebarimtId: null,
+      bankTransfer: null,
+    });
 
     const other = clientAs(newOrg());
 
@@ -183,12 +220,13 @@ describe('payment accounts and eBarimt for bookings', () => {
       ebarimtConfigs: [],
       gatewayIds: [],
       ebarimtId: null,
+      bankTransfer: null,
     });
     await expect(other.settings.payments({ channelId: channel.id })).rejects.toMatchObject({
       status: 404,
     });
     await expect(
-      other.settings.setPayments({ gatewayIds: [qpay.id], ebarimtId: null }),
+      other.settings.setPayments({ gatewayIds: [qpay.id], ebarimtId: null, bankTransfer: null }),
     ).rejects.toMatchObject({ status: 400 });
   });
 
@@ -198,7 +236,7 @@ describe('payment accounts and eBarimt for bookings', () => {
 
     await expect(viewer.settings.payments({})).rejects.toMatchObject({ status: 403 });
     await expect(
-      viewer.settings.setPayments({ gatewayIds: [], ebarimtId: null }),
+      viewer.settings.setPayments({ gatewayIds: [], ebarimtId: null, bankTransfer: null }),
     ).rejects.toMatchObject({ status: 403 });
   });
 });

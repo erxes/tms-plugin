@@ -29,6 +29,8 @@ const Channel = createSelectSchema(channels, { portalScopes: z.array(z.enum(API_
   orgId: true,
   origins: true,
   portalShared: true,
+  // Settings › Payments serves it (`settings.payments`).
+  bankTransfer: true,
 });
 
 const Fields = z.object({

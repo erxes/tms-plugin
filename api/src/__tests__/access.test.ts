@@ -107,6 +107,7 @@ const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'payments.refund': change(P.paymentManage),
   'payments.refresh': change(P.bookingView),
   'payments.gateways': read(P.paymentManage),
+  'payments.record': change(P.paymentRecord),
   'receipts.list': read(P.bookingView),
   'receipts.setBuyer': change(P.paymentManage),
   'receipts.print': read(P.bookingView),

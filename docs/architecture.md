@@ -105,6 +105,14 @@ default; none there: core's defaults). An invoice goes through the account the t
 member picked among them, else the first. TMS stores only core's ids and passes over ones core
 no longer has.
 
+The same page keeps the bank account travellers may transfer to (bank code from core's
+`MONGOLIAN_BANKS`, account number, recipient), the Tours default and a channel's own. It is
+offered only while switched on with every field filled. A booking paid by transfer stays unpaid:
+the portal answers with the account, the amount and the booking number as the reference, and
+cancels the booking's open online invoices. When the money arrives, a member with
+`tms.payment.record` records it on the booking (`payments.record`): core keeps it as a paid
+invoice (`method: transfer`), so the totals, the receipt and `tms.booking.paid` follow.
+
 Core issues the eBarimt tax receipt for a paid invoice when the organisation
 has eBarimt on for TMS, from that line and the invoice's `taxBuyer`. A payment
 request names the buyer: a person by default, a person by their 8-digit

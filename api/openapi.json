@@ -10116,6 +10116,116 @@
         }
       }
     },
+    "/payments/record": {
+      "post": {
+        "operationId": "payments.record",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bookingId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000000
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "default": ""
+                  }
+                },
+                "required": [
+                  "bookingId",
+                  "amount"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "bookingId": {
+                      "type": "string"
+                    },
+                    "invoiceId": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paidAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundedAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "status": {
+                      "enum": [
+                        "pending",
+                        "paid",
+                        "refunded",
+                        "cancelled",
+                        "expired",
+                        "failed"
+                      ],
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "bookingId",
+                    "invoiceId",
+                    "amount",
+                    "paidAmount",
+                    "refundedAmount",
+                    "status",
+                    "createdBy"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/receipts/list": {
       "post": {
         "operationId": "receipts.list",
@@ -18650,13 +18760,51 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "bankTransfer": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "offered": {
+                              "type": "boolean"
+                            },
+                            "bankCode": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "accountNumber": {
+                              "type": "string"
+                            },
+                            "recipient": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "offered",
+                            "bankCode",
+                            "accountNumber",
+                            "recipient"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "gateways",
                     "ebarimtConfigs",
                     "gatewayIds",
-                    "ebarimtId"
+                    "ebarimtId",
+                    "bankTransfer"
                   ]
                 }
               }
@@ -18700,11 +18848,52 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "bankTransfer": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "offered": {
+                            "type": "boolean"
+                          },
+                          "bankCode": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "accountNumber": {
+                            "type": "string",
+                            "maxLength": 30,
+                            "pattern": "^\\d*$"
+                          },
+                          "recipient": {
+                            "type": "string",
+                            "maxLength": 120
+                          }
+                        },
+                        "required": [
+                          "offered",
+                          "bankCode",
+                          "accountNumber",
+                          "recipient"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "gatewayIds",
-                  "ebarimtId"
+                  "ebarimtId",
+                  "bankTransfer"
                 ]
               }
             }
@@ -18733,11 +18922,49 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "bankTransfer": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "offered": {
+                              "type": "boolean"
+                            },
+                            "bankCode": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "accountNumber": {
+                              "type": "string"
+                            },
+                            "recipient": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "offered",
+                            "bankCode",
+                            "accountNumber",
+                            "recipient"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "gatewayIds",
-                    "ebarimtId"
+                    "ebarimtId",
+                    "bankTransfer"
                   ]
                 }
               }

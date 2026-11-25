@@ -63,14 +63,25 @@ export const OnlinePayment = PublicPayment.extend(
 
 export const Part = z.enum(['balance', 'deposit']).default('balance');
 
-/** Cancels the booking's open invoices on other payment accounts: the traveller pays another way. */
-const switchTo = async (orgId: string, bookingId: string, gatewayId: string) => {
+/**
+ * Cancels the booking's open invoices on other payment accounts, or every open one for `null` (a
+ * bank transfer): the traveller pays another way.
+ */
+export const switchTo = async (orgId: string, bookingId: string, gatewayId: string | null) => {
   const open = await pendingOf(orgId, bookingId);
 
   await inOrder(
     open.filter(({ invoice }) => invoice.gatewayId !== gatewayId),
     async ({ invoice }) => closeInvoice(orgId, invoice.id),
   );
+};
+
+/** What is left of the deposit (capped at what is due), or all that is due. */
+export const partDue = (booking: Parameters<typeof dueOf>[0], part: z.infer<typeof Part>) => {
+  const due = dueOf(booking);
+  const deposit = booking.depositAmount - booking.paidAmount + booking.refundedAmount;
+
+  return { due, wanted: part === 'deposit' ? Math.min(deposit, due) : due };
 };
 
 /**
@@ -97,9 +108,7 @@ export const payPart = (
 
     const open = await pendingOf(member.orgId, bookingId);
     const { booking, tour } = await withOrg(member.orgId, (tx) => loadToPay(tx, bookingId));
-    const due = dueOf(booking);
-    const deposit = booking.depositAmount - booking.paidAmount + booking.refundedAmount;
-    const wanted = part === 'deposit' ? Math.min(deposit, due) : due;
+    const { due, wanted } = partDue(booking, part);
     const same = open.find(({ payment }) => payment.amount === wanted);
 
     if (same) return shownWith(same.payment, same.invoice);

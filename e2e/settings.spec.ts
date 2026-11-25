@@ -162,3 +162,62 @@ test('a channel gets its own payment accounts on Payments, saved at once and ord
   await api.integrations.remove({ key: 'test', id: card.id });
   await api.integrations.remove({ key: 'test', id: qpay.id });
 });
+
+test('the Bank transfer card saves the account once every field is filled, and a channel gets its own', async ({
+  page,
+  tms,
+}) => {
+  const before = await tms.settings.payments({});
+  const routing = { gatewayIds: before.gatewayIds, ebarimtId: before.ebarimtId };
+  const stored = async () => (await tms.settings.payments({})).bankTransfer;
+  const channel = await tms.channels.create({ name: `Банк ${unique()}` });
+
+  await tms.settings.setPayments({ ...routing, bankTransfer: null });
+  await page.goto('/tms/settings/payments');
+  await expect(page.getByText('Банкны шилжүүлэг', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(
+      'Харилцагч энэ дансанд шилжүүлнэ; мөнгө орж ирэхэд ажилтан төлбөрийг баталгаажуулна.',
+    ),
+  ).toBeVisible();
+
+  // Offered with empty fields: each is marked, and nothing is saved yet.
+  await page.getByRole('switch', { name: 'Санал болгох' }).click();
+  await expect(page.getByText('Банкны шилжүүлэг санал болгоход шаардлагатай.')).toHaveCount(3);
+  await expectAccessible(page);
+  expect(await stored()).toBeNull();
+
+  await page.getByRole('combobox', { name: 'Банк' }).click();
+  await page.getByRole('option', { name: 'Хаан банк' }).click();
+
+  // The account number keeps digits only.
+  const number = page.getByRole('textbox', { name: 'Дансны дугаар' });
+
+  await number.fill('50 1234-5678');
+  await expect(number).toHaveValue('5012345678');
+  await page.getByRole('textbox', { name: 'Хүлээн авагч' }).fill('Тал Турс ХХК');
+  await page.getByRole('textbox', { name: 'Хүлээн авагч' }).press('Tab');
+
+  await expect.poll(stored).toEqual({
+    offered: true,
+    bankCode: '050000',
+    accountNumber: '5012345678',
+    recipient: 'Тал Турс ХХК',
+  });
+  await expect(page.getByText('Банкны шилжүүлэг санал болгоход шаардлагатай.')).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'Санал болгох' })).toBeChecked();
+  await expect(page.getByRole('combobox', { name: 'Банк' })).toContainText('Хаан банк');
+  await expect(page.getByRole('textbox', { name: 'Дансны дугаар' })).toHaveValue('5012345678');
+
+  // A channel shows the card once it uses its own settings, unset until it is filled in.
+  await page.goto(`/tms/settings/payments?channel=${channel.id}`);
+  await expect(page.getByText('Банкны шилжүүлэг', { exact: true })).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Өөрийн тохиргоо' }).click();
+  await expect(page.getByText('Энд тохируулаагүй: аяллын үндсэн тохиргоо үйлчилнэ.')).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Санал болгох' })).not.toBeChecked();
+  await expectAccessible(page);
+
+  await tms.settings.setPayments({ ...routing, bankTransfer: before.bankTransfer });
+});
