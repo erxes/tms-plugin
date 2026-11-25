@@ -94,6 +94,61 @@ export const whileInvoicing = (orgId: string, meanwhile: () => Promise<unknown>)
   onNextInvoice.set(orgId, meanwhile);
 };
 
+/** A payment taken outside a gateway: core keeps it as an invoice paid at once. */
+const recordPaymentIn =
+  (orgId: string, invoices: Invoice[]) =>
+  async ({
+    method,
+    ...input
+  }: Omit<NewInvoice, 'gatewayId' | 'expiresInMinutes'> & {
+    method: 'cash' | 'card' | 'transfer';
+  }) => {
+    const same = input.dedupeKey && deduped.get(`${orgId}:${input.dedupeKey}`);
+
+    if (same) return structuredClone(same);
+
+    const at = now();
+
+    const invoice: Invoice = {
+      id: randomUUID(),
+      gatewayId: null,
+      method,
+      source: 'tms',
+      referenceType: input.referenceType,
+      referenceId: input.referenceId,
+      amount: input.amount,
+      currency: input.currency ?? 'MNT',
+      description: input.description,
+      status: 'paid',
+      payment: {
+        qrText: null,
+        qrImage: null,
+        shortUrl: null,
+        links: [],
+        inApp: null,
+        bankTransfer: null,
+      },
+      metadata: input.metadata ?? {},
+      lines: [],
+      taxBuyer: input.taxBuyer ?? null,
+      taxReceipt: input.taxReceipt ?? true,
+      ebarimtId: input.ebarimtId ?? null,
+      paidAmount: input.amount,
+      refundedAmount: 0,
+      expiresAt: at,
+      paidAt: at,
+      createdAt: at,
+      gatewayKind: null,
+      refundable: { amount: 0, gateway: 'none' },
+    };
+
+    invoices.push(invoice);
+
+    if (input.dedupeKey) deduped.set(`${orgId}:${input.dedupeKey}`, invoice);
+
+    return structuredClone(invoice);
+  };
+
 export const paymentsOf = (orgId: string) => {
   const invoices = coreInvoices(orgId);
 
@@ -169,6 +224,7 @@ export const paymentsOf = (orgId: string) => {
 
       return structuredClone(invoice);
     },
+    recordPayment: recordPaymentIn(orgId, invoices),
     getInvoice: async ({ id }: { id: string }) => {
       const invoice = invoices.find((row) => row.id === id);
 

@@ -7,6 +7,7 @@ import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
 import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { reinstateProcedures } from '#/modules/bookings/reinstate.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
+import { recordPayment } from '#/modules/bookings/record.ts';
 import { receiptProcedures } from '#/modules/bookings/receipts.ts';
 import { costProcedures } from '#/modules/costing/costs.ts';
 import { travelProcedures } from '#/modules/customers/travel.ts';
@@ -48,7 +49,7 @@ export const router = {
   },
   passengers: passengerProcedures,
   customers: travelProcedures,
-  payments: { ...paymentProcedures, gateways: bookingGateways },
+  payments: { ...paymentProcedures, gateways: bookingGateways, record: recordPayment },
   receipts: receiptProcedures,
   operations: operationProcedures,
   tasks: taskProcedures,

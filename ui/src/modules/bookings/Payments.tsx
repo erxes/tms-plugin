@@ -15,6 +15,7 @@ import { dateTime, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { Receipts } from './Receipts.tsx';
+import { RecordPaymentForm } from './RecordPaymentForm.tsx';
 import { BuyerFields, BuyerForm, buyerOf } from './TaxBuyer.tsx';
 
 type Payment = BookingDetail['payments'][number];
@@ -180,6 +181,7 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const [requesting, setRequesting] = useState(false);
+  const [recording, setRecording] = useState(false);
   const [refunding, setRefunding] = useState<Payment | null>(null);
   const [buyerOfPayment, setBuyerOfPayment] = useState<Payment | null>(null);
 
@@ -188,10 +190,15 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
   );
 
   const manage = can('tms.payment.manage');
+  const records = can('tms.payment.record');
   const due = booking.toPay;
 
   if (requesting) {
     return <RequestForm booking={booking} due={due} onClose={() => setRequesting(false)} />;
+  }
+
+  if (recording) {
+    return <RecordPaymentForm booking={booking} due={due} onClose={() => setRecording(false)} />;
   }
 
   if (buyerOfPayment) {
@@ -225,8 +232,16 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
       <Section
         title={t('Payments')}
         actions={
-          manage &&
-          due > 0 && <Button onClick={() => setRequesting(true)}>{t('Ask to pay')}</Button>
+          due > 0 && (
+            <div className="flex gap-2">
+              {records && (
+                <Button variant="outline" onClick={() => setRecording(true)}>
+                  {t('Record payment')}
+                </Button>
+              )}
+              {manage && <Button onClick={() => setRequesting(true)}>{t('Ask to pay')}</Button>}
+            </div>
+          )
         }
       >
         <DataList

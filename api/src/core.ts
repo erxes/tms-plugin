@@ -53,6 +53,7 @@ export const PERMISSIONS = {
   priceOverride: 'tms.booking.price_override',
   passengerPersonal: 'tms.passenger.personal',
   paymentManage: 'tms.payment.manage',
+  paymentRecord: 'tms.payment.record',
   operationManage: 'tms.operation.manage',
   resourceManage: 'tms.resource.manage',
   supplierManage: 'tms.supplier.manage',
@@ -76,6 +77,7 @@ const STAFF: Permission[] = [
   PERMISSIONS.bookingCancel,
   PERMISSIONS.passengerPersonal,
   PERMISSIONS.paymentManage,
+  PERMISSIONS.paymentRecord,
   PERMISSIONS.operationManage,
 ];
 
@@ -158,6 +160,11 @@ export const manifest = {
       'Passenger documents, birth dates and emergency contacts',
     ),
     permission(PERMISSIONS.paymentManage, 'Ask for payments and refund them'),
+    permission(
+      PERMISSIONS.paymentRecord,
+      'Record bank transfers',
+      'Mark a booking paid once its transfer reaches the account',
+    ),
     permission(PERMISSIONS.operationManage, 'Run operations: tasks, readiness, check-in'),
     permission(PERMISSIONS.resourceManage, 'Manage and assign guides, drivers and vehicles'),
     permission(PERMISSIONS.supplierManage, 'Manage suppliers and their services'),

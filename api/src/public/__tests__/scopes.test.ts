@@ -60,6 +60,9 @@ const EXPECTED: Record<string, { needs: ApiScope[]; changes: boolean }> = {
   'bookings.pay': { needs: ['bookings:write'], changes: true },
   // What paying offers: a read, so a read-only organisation may still list them.
   'payments.gateways': { needs: ['bookings:write'], changes: false },
+  'payments.bankTransfer': { needs: ['bookings:write'], changes: false },
+  // Paying by transfer cancels the booking's open online invoices.
+  'bookings.bankTransfer': { needs: ['bookings:write'], changes: true },
   // The signed-in traveller's own: their token decides, not the channel's scopes.
   'me.me': { needs: [], changes: false },
   'me.bookings.list': { needs: [], changes: false },

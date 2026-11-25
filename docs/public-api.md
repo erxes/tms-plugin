@@ -68,6 +68,8 @@ always needs `X-Portal-Token` with it.
 | Bookings   | `POST /bookings/find`                                   | `bookings:read`                         | A booking by its number and contact email          |
 | Payments   | `POST /bookings/{id}/payments`                          | `bookings:write`                        | Pay the deposit or the rest online                 |
 | Payments   | `GET /payments/gateways`                                | `bookings:write`                        | The payment accounts to offer, in order            |
+| Payments   | `GET /payments/bank-transfer`                           | `bookings:write`                        | The bank account to transfer to, when offered      |
+| Payments   | `POST /bookings/{id}/bank-transfer`                     | `bookings:write`                        | Pay by transfer: account, amount and reference     |
 
 Seats left are the smaller of the departure's free seats and what the channel's allocation
 still allows. A tour's `cancellationPolicy` lists its refund rules: the share refunded when a
@@ -101,6 +103,12 @@ Answers never show the office's notes, who in the office made a record, supplier
    invoices in erxes right after, so they can't be paid; one paid just before still
    counts. Otherwise the office can't take back an open website invoice; it lapses on its
    own. A discount given while an invoice is open doesn't shrink that invoice.
+   Or by bank transfer, when `GET /payments/bank-transfer` answers `offered: true` (Settings ›
+   Payments › Bank transfer): `POST /bookings/{id}/bank-transfer` with `part` answers with the
+   bank (`bankCode`, `bankName`, `bankNameMn`), `accountNumber`, `recipient`, the `amount` and
+   the `reference` (the booking number) to write in the transfer note. It cancels the open
+   online invoices; the booking stays unpaid until the office records the transfer. 400 when
+   the channel offers no bank transfer.
 4. A traveller looks up a booking with `POST /bookings/find`, `number` (any case) and
    `email`. A wrong pair and a booking of another channel both answer 404. The answer shows
    passengers' names only, never their documents or birth dates. `POST /bookings/{id}/cancel`

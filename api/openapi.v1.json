@@ -4298,6 +4298,101 @@
         }
       }
     },
+    "/portal/v1/bookings/{id}/bank-transfer": {
+      "post": {
+        "operationId": "bookings.bankTransfer",
+        "summary": "Pay what is left, or the deposit, by bank transfer: the account, the amount and the reference to write in the transfer note",
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "part": {
+                    "enum": [
+                      "balance",
+                      "deposit"
+                    ],
+                    "type": "string",
+                    "default": "balance"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bankCode": {
+                      "type": "string"
+                    },
+                    "bankName": {
+                      "type": "string"
+                    },
+                    "bankNameMn": {
+                      "type": "string"
+                    },
+                    "accountNumber": {
+                      "type": "string"
+                    },
+                    "recipient": {
+                      "type": "string"
+                    },
+                    "bookingId": {
+                      "type": "string"
+                    },
+                    "reference": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "currency": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "bankCode",
+                    "bankName",
+                    "bankNameMn",
+                    "accountNumber",
+                    "recipient",
+                    "bookingId",
+                    "reference",
+                    "amount",
+                    "currency"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/portal/v1/payments/gateways": {
       "get": {
         "operationId": "payments.gateways",
@@ -4331,6 +4426,70 @@
                       "kind"
                     ]
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/v1/payments/bank-transfer": {
+      "get": {
+        "operationId": "payments.bankTransfer",
+        "summary": "The bank account this channel's travellers may transfer to, when it offers bank transfer; staff confirm the payment by hand",
+        "tags": [
+          "Payments"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "offered": {
+                          "const": false
+                        }
+                      },
+                      "required": [
+                        "offered"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "bankCode": {
+                          "type": "string"
+                        },
+                        "bankName": {
+                          "type": "string"
+                        },
+                        "bankNameMn": {
+                          "type": "string"
+                        },
+                        "accountNumber": {
+                          "type": "string"
+                        },
+                        "recipient": {
+                          "type": "string"
+                        },
+                        "offered": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "bankCode",
+                        "bankName",
+                        "bankNameMn",
+                        "accountNumber",
+                        "recipient",
+                        "offered"
+                      ]
+                    }
+                  ]
                 }
               }
             }

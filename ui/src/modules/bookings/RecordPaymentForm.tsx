@@ -1,0 +1,72 @@
+import { IconBuildingBank, IconCoins, IconNote } from '@tabler/icons-react';
+import { useMutation } from '@tanstack/react-query';
+import { PanelSection, fromAmountInput, toAmountInput } from 'erxes-ui';
+import { useTranslation } from 'react-i18next';
+import { FormInput, SaveForm } from '~/components/Forms.tsx';
+import type { BookingDetail } from '~/lib/api.ts';
+import { text } from '~/lib/form.ts';
+import { useAfterChange } from '~/lib/mutate.ts';
+import { orpc } from '~/orpc.ts';
+
+/** A bank transfer that reached the account, recorded by hand: the booking counts it as paid. */
+export const RecordPaymentForm = ({
+  booking,
+  due,
+  onClose,
+}: {
+  booking: BookingDetail;
+  due: number;
+  onClose: () => void;
+}) => {
+  const { t } = useTranslation('tms');
+
+  const record = useMutation(
+    orpc.payments.record.mutationOptions(
+      useAfterChange([orpc.bookings.key(), orpc.receipts.key()], onClose),
+    ),
+  );
+
+  return (
+    <PanelSection title={t('Record payment')}>
+      <SaveForm
+        save={(form) =>
+          record.mutate({
+            bookingId: booking.id,
+            amount: fromAmountInput(text(form, 'amount'), booking.currency),
+            note: text(form, 'note'),
+          })
+        }
+        error={record.error}
+        pending={record.isPending}
+        submit={t('Record payment')}
+        onCancel={onClose}
+      >
+        <FormInput
+          icon={IconBuildingBank}
+          label={t('Method')}
+          name="method"
+          value={t('Bank transfer')}
+          readOnly
+        />
+        <FormInput
+          icon={IconCoins}
+          label={t('Amount')}
+          name="amount"
+          hint={t('In {{currency}}.', { currency: booking.currency })}
+          required
+          type="number"
+          step="any"
+          min={0}
+          defaultValue={toAmountInput(due, booking.currency)}
+        />
+        <FormInput
+          icon={IconNote}
+          label={t('Note')}
+          name="note"
+          hint={t('record-payment-note', 'Who sent it, or the bank’s reference.')}
+          maxLength={200}
+        />
+      </SaveForm>
+    </PanelSection>
+  );
+};

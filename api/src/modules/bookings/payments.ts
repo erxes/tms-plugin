@@ -49,7 +49,7 @@ export const loadToPay = async (tx: Tx, bookingId: string) => {
 
 const LINE_NAME_MAX = 200;
 
-const linesOf = (
+export const linesOf = (
   tour: { name: string; productId: string | null } | undefined,
   number: string,
   amount: number,
@@ -103,7 +103,7 @@ const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: st
 };
 
 /** Brings the stored payment in line with core's invoice. */
-const syncInvoiceIn = async (
+export const syncInvoiceIn = async (
   tx: Tx,
   orgOf: string,
   invoice: Invoice,

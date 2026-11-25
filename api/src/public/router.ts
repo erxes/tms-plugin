@@ -1,6 +1,7 @@
 import { pluginOpenApi } from '@erxes/plugin-sdk/openapi';
 import { PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
+import { bankTransferRoutes } from './bankTransfer.ts';
 import { bookingRoutes } from './bookings.ts';
 import { catalogRoutes } from './catalog.ts';
 import { meRouter } from './customer.ts';
@@ -12,8 +13,12 @@ export const PORTAL_PREFIX = '/portal/v1';
 export const publicRouter = {
   ...catalogRoutes,
   holds: bookingRoutes.holds,
-  bookings: { ...bookingRoutes.bookings, ...paymentRoutes.bookings },
-  payments: paymentRoutes.payments,
+  bookings: {
+    ...bookingRoutes.bookings,
+    ...paymentRoutes.bookings,
+    ...bankTransferRoutes.bookings,
+  },
+  payments: { ...paymentRoutes.payments, ...bankTransferRoutes.payments },
   /** The signed-in traveller's own: `/me`, `/me/bookings/*`. */
   me: meRouter,
 };

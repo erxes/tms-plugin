@@ -9,11 +9,13 @@ import { callsCore, readsCore } from '#/orpc.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { loadChannel } from '../distribution/allocation.ts';
 import { found, Id, refuse } from '../shared.ts';
+import { BankTransfer, BankTransferRow, sameAccount } from './bankTransfer.ts';
 import { settingsOf } from './settings.ts';
 
 // Core keeps the payment accounts (gateways on Settings › Integrations) and the eBarimt configs.
-// TMS keeps which ones its bookings use: the Tours default on the settings row, and a sales
-// channel's own, field by field (no accounts or no config: the Tours default).
+// TMS keeps which ones its bookings use, and the bank account travellers may transfer to: the Tours
+// default on the settings row, and a sales channel's own, field by field (no accounts, no config or
+// no bank-transfer block: the Tours default).
 
 /** A payment account a traveller can pay through: its name, and the service's (`QPay`). */
 const Gateway = z.object({ id: z.string(), name: z.string(), kind: z.string() });
@@ -28,9 +30,16 @@ const EbarimtConfig = z.object({
   active: z.boolean(),
 });
 
-const Choice = z.object({ gatewayIds: z.array(z.string()), ebarimtId: z.string().nullable() });
+const Choice = z.object({
+  gatewayIds: z.array(z.string()),
+  ebarimtId: z.string().nullable(),
+  bankTransfer: BankTransferRow.nullable(),
+});
 
 type Choice = z.infer<typeof Choice>;
+
+/** What invoices go through: the payment accounts and the eBarimt config. */
+type Routing = Pick<Choice, 'gatewayIds' | 'ebarimtId'>;
 
 /** The Tours default, or a sales channel's own with `channelId`. */
 const Seller = z.object({ channelId: Id.optional() });
@@ -57,7 +66,7 @@ const ebarimtConfigs = async (orgId: string) => {
 
 /** The stored ids core still has, in their order: a removed account or config is passed over. */
 const known = <T extends { id: string }>(
-  stored: Choice,
+  stored: Routing,
   gateways: readonly T[],
   configs: readonly { id: string }[] | null,
 ) => ({
@@ -75,7 +84,11 @@ const storedOf = async (tx: Tx, org: string, channelId: string | undefined) => {
 
     return {
       label: channel.name,
-      choice: { gatewayIds: channel.paymentGatewayIds, ebarimtId: channel.ebarimtId },
+      choice: {
+        gatewayIds: channel.paymentGatewayIds,
+        ebarimtId: channel.ebarimtId,
+        bankTransfer: channel.bankTransfer,
+      },
     };
   }
 
@@ -83,12 +96,16 @@ const storedOf = async (tx: Tx, org: string, channelId: string | undefined) => {
 
   return {
     label: undefined,
-    choice: { gatewayIds: row.paymentGatewayIds, ebarimtId: row.ebarimtId },
+    choice: {
+      gatewayIds: row.paymentGatewayIds,
+      ebarimtId: row.ebarimtId,
+      bankTransfer: row.bankTransfer,
+    },
   };
 };
 
 /** What a booking on the channel (or with none) is paid through: the channel's own, else the Tours default. */
-const choiceFor = async (tx: Tx, channelId: string | null): Promise<Choice> => {
+const choiceFor = async (tx: Tx, channelId: string | null): Promise<Routing> => {
   const [tours] = await tx
     .select({ gatewayIds: settings.paymentGatewayIds, ebarimtId: settings.ebarimtId })
     .from(settings);
@@ -107,7 +124,7 @@ const choiceFor = async (tx: Tx, channelId: string | null): Promise<Choice> => {
 };
 
 /** The seller's accounts core still has active, in order, else every active one when none is. */
-const offeredOf = (stored: Choice, active: z.infer<typeof Gateway>[]) => {
+const offeredOf = (stored: Routing, active: z.infer<typeof Gateway>[]) => {
   const { gateways } = known(stored, active, null);
 
   return { listed: gateways.length > 0, gateways: gateways.length ? gateways : active };
@@ -182,6 +199,7 @@ const payments = readsCore(PERMISSIONS.settingsManage)
       ebarimtConfigs: configs,
       gatewayIds: shown.gateways.map((gateway) => gateway.id),
       ebarimtId: shown.ebarimtId,
+      bankTransfer: stored.bankTransfer,
     };
   });
 
@@ -191,7 +209,7 @@ const GatewayIds = z
   .refine((ids) => new Set(ids).size === ids.length, 'each payment account once');
 
 /** Refuses an account or config core doesn't have (or has turned off) right now. */
-const assertInCore = async (orgId: string, choice: Choice) => {
+const assertInCore = async (orgId: string, choice: Routing) => {
   const [gateways, configs] = await Promise.all([
     choice.gatewayIds.length ? activeGateways(orgId) : [],
     choice.ebarimtId ? ebarimtConfigs(orgId) : [],
@@ -214,7 +232,11 @@ const assertInCore = async (orgId: string, choice: Choice) => {
 };
 
 const save = (tx: Tx, channelId: string | undefined, choice: Choice) => {
-  const fields = { paymentGatewayIds: choice.gatewayIds, ebarimtId: choice.ebarimtId };
+  const fields = {
+    paymentGatewayIds: choice.gatewayIds,
+    ebarimtId: choice.ebarimtId,
+    bankTransfer: choice.bankTransfer,
+  };
 
   return channelId
     ? tx.update(channels).set(fields).where(eq(channels.id, channelId))
@@ -222,15 +244,24 @@ const save = (tx: Tx, channelId: string | undefined, choice: Choice) => {
 };
 
 const same = (a: Choice, b: Choice) =>
-  a.ebarimtId === b.ebarimtId && a.gatewayIds.join() === b.gatewayIds.join();
+  a.ebarimtId === b.ebarimtId &&
+  a.gatewayIds.join() === b.gatewayIds.join() &&
+  sameAccount(a.bankTransfer, b.bankTransfer);
 
 /**
- * Sets the payment accounts (in the order travellers see them) and the eBarimt config of the Tours
- * default, or of a sales channel with `channelId`: none for a channel means the Tours default.
+ * Sets the payment accounts (in the order travellers see them), the eBarimt config and the bank
+ * account travellers may transfer to, of the Tours default or of a sales channel with `channelId`:
+ * none for a channel means the Tours default.
  * Core is asked first, outside the transaction that writes the audit entry.
  */
 const setPayments = callsCore(PERMISSIONS.settingsManage)
-  .input(Seller.extend({ gatewayIds: GatewayIds, ebarimtId: Id.nullable() }))
+  .input(
+    Seller.extend({
+      gatewayIds: GatewayIds,
+      ebarimtId: Id.nullable(),
+      bankTransfer: BankTransfer.nullable(),
+    }),
+  )
   .output(Choice)
   .handler(async ({ input: { channelId, ...choice }, context: { member } }) => {
     await assertInCore(member.orgId, choice);

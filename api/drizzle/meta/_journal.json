@@ -155,6 +155,13 @@
       "when": 1795547736710,
       "tag": "0021_perpetual_vivisector",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795567936213,
+      "tag": "0022_stiff_maestro",
+      "breakpoints": true
     }
   ]
 }

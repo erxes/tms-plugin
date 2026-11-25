@@ -152,6 +152,7 @@ describe('payment accounts on the website', () => {
       channelId,
       gatewayIds: [qpay.id, card.id],
       ebarimtId: null,
+      bankTransfer: null,
     });
 
     const offered = await call(key, 'GET', '/payments/gateways');
