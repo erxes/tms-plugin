@@ -139,6 +139,17 @@ const products = (data: OrgData) => {
 
   return {
     get,
+    lookup: async ({ ids }: { ids: string }) => {
+      assertUp(data, 'products');
+
+      return {
+        data: ids.split(',').flatMap((id) => {
+          const product = data.products.get(id);
+
+          return product ? [product] : [];
+        }),
+      };
+    },
     create: async (input: ProductInput & { kind: Product['kind'] }) => {
       assertUp(data, 'products');
 
@@ -240,6 +251,9 @@ export const fakeCore = {
       ebarimt: ebarimtOf(orgId, ebarimtState(orgId), coreInvoices(orgId)),
       fields: fieldsOf(data.fields),
       portals: portalsOf(orgId),
+      files: {
+        get: async ({ id }: { id: string }) => ({ id, downloadUrl: `https://files.test/${id}` }),
+      },
       ...teamFor(orgId, (id) => data.customers.has(id)),
     };
   },

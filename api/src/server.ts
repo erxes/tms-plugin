@@ -14,6 +14,7 @@ import { logger } from '#/logger.ts';
 import { corePlan, type PlanOf } from '#/public/caller.ts';
 import { CUSTOMER_PREFIX } from '#/public/customer.ts';
 import { customerApi, portalApi } from '#/public/http.ts';
+import { imagesRouter } from '#/public/images.ts';
 import { PORTAL_PREFIX, portalDoc } from '#/public/router.ts';
 import { router } from '#/router.ts';
 
@@ -105,6 +106,8 @@ export const createApp = ({
   app.use(PORTAL_PREFIX, portalApi(planOf, PORTAL_PREFIX));
   app.use('/public/v1', portalApi(planOf, '/public/v1'));
   app.use(CUSTOMER_PREFIX, customerApi(planOf));
+  // Tour photos for the channels' websites: no token.
+  app.use('/public/images', imagesRouter());
 
   if (config.uiDir) app.use('/ui', express.static(config.uiDir));
 

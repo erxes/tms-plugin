@@ -17,7 +17,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Tx } from '#/db/client.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
 import { dayIn } from '#/lib/days.ts';
 import { departures, tours } from '#/db/schema/catalog.ts';
 import { listings } from '#/db/schema/distribution.ts';
@@ -31,11 +31,15 @@ import { timezoneOf } from '#/modules/settings/settings.ts';
 import { Day, Id, pageOf, Short } from '#/modules/shared.ts';
 import { daysOf, ItineraryDay } from '#/modules/tours/itineraries.ts';
 import { Tour } from '#/modules/tours/tours.ts';
-import { fetches } from './orpc.ts';
+import { photosOf, withImages } from './images.ts';
+import { fetches, readsCore } from './orpc.ts';
 
 const { orgId, createdBy, ...tourColumns } = getTableColumns(tours);
 
-const PublicTour = Tour.omit({ createdBy: true, productId: true });
+/** `images`: the tour's photos, the main one first, as addresses an `<img src>` opens with no key. */
+const PublicTour = Tour.omit({ createdBy: true, productId: true }).extend({
+  images: z.array(z.string()),
+});
 
 const PublicDay = ItineraryDay.omit({ supplierId: true, notes: true });
 
@@ -153,7 +157,7 @@ const offeredOne = async (tx: Tx, channelId: string, id: string) => {
   return departure;
 };
 
-const listTours = fetches('catalog:read')
+const listTours = readsCore('catalog:read')
   .route({
     method: 'GET',
     path: '/tours',
@@ -162,28 +166,33 @@ const listTours = fetches('catalog:read')
   })
   .input(Paging.extend({ search: Short.optional() }))
   .output(z.object({ items: z.array(PublicTour), nextCursor: z.string().nullable() }))
-  .handler(async ({ input, context: { tx, channelId } }) => {
+  .handler(async ({ input, context: { member, channelId } }) => {
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
 
-    const rows = await tx
-      .select(tourColumns)
-      .from(tours)
-      .where(
-        and(
-          sold(tx, channelId),
-          pattern ? or(ilike(tours.name, pattern), ilike(tours.destination, pattern)) : undefined,
-          input.cursor
-            ? sql`(${tours.createdAt}, ${tours.id}) < (select created_at, id from ${tours} where id = ${input.cursor})`
-            : undefined,
-        ),
-      )
-      .orderBy(desc(tours.createdAt), desc(tours.id))
-      .limit(input.limit + 1);
+    const rows = await withOrg(member.orgId, (tx) =>
+      tx
+        .select(tourColumns)
+        .from(tours)
+        .where(
+          and(
+            sold(tx, channelId),
+            pattern ? or(ilike(tours.name, pattern), ilike(tours.destination, pattern)) : undefined,
+            input.cursor
+              ? sql`(${tours.createdAt}, ${tours.id}) < (select created_at, id from ${tours} where id = ${input.cursor})`
+              : undefined,
+          ),
+        )
+        .orderBy(desc(tours.createdAt), desc(tours.id))
+        .limit(input.limit + 1),
+    );
 
-    return pageOf(rows, input.limit);
+    const page = pageOf(rows, input.limit);
+    const photos = await photosOf(member.orgId, page.items);
+
+    return { ...page, items: page.items.map(withImages(member.orgId, photos)) };
   });
 
-const getTour = fetches('catalog:read')
+const getTour = readsCore('catalog:read')
   .route({
     method: 'GET',
     path: '/tours/{id}',
@@ -192,17 +201,21 @@ const getTour = fetches('catalog:read')
   })
   .input(z.object({ id: Id }))
   .output(PublicTour.extend({ itinerary: z.array(PublicDay) }))
-  .handler(async ({ input, context: { tx, channelId } }) => {
-    const [tour] = await tx
-      .select(tourColumns)
-      .from(tours)
-      .where(and(eq(tours.id, input.id), sold(tx, channelId)));
+  .handler(async ({ input, context: { member, channelId } }) => {
+    const tour = await withOrg(member.orgId, async (tx) => {
+      const [found] = await tx
+        .select(tourColumns)
+        .from(tours)
+        .where(and(eq(tours.id, input.id), sold(tx, channelId)));
 
-    if (!tour) throw new ORPCError('NOT_FOUND', { message: 'No such tour' });
+      if (!found) throw new ORPCError('NOT_FOUND', { message: 'No such tour' });
 
-    const itineraryId = await itineraryFor(tx, tour.id);
+      const itineraryId = await itineraryFor(tx, found.id);
 
-    return { ...tour, itinerary: itineraryId ? await daysOf(tx, itineraryId) : [] };
+      return { ...found, itinerary: itineraryId ? await daysOf(tx, itineraryId) : [] };
+    });
+
+    return withImages(member.orgId, await photosOf(member.orgId, [tour]))(tour);
   });
 
 const listDepartures = fetches('catalog:read')
