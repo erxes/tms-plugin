@@ -11,7 +11,7 @@ import { recordPayment } from '#/modules/bookings/record.ts';
 import { receiptProcedures } from '#/modules/bookings/receipts.ts';
 import { costProcedures } from '#/modules/costing/costs.ts';
 import { travelProcedures } from '#/modules/customers/travel.ts';
-import type { DEPARTURE_FILTER, DEPARTURE_SORTABLE } from '#/modules/departures/departures.ts';
+import type { DEPARTURE_FILTER, DEPARTURE_SORTABLE } from '#/modules/departures/listFields.ts';
 import { departureProcedures } from '#/modules/departures/departures.ts';
 import type { CHANNEL_FILTER, CHANNEL_SORTABLE } from '#/modules/distribution/channels.ts';
 import { channelProcedures } from '#/modules/distribution/channels.ts';

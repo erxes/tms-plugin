@@ -11,7 +11,7 @@ export const inDays = (days: number) => {
 };
 
 /** A published two-day tour, priced for adults, with one open departure of `seats`. */
-export const openDeparture = async (tms: Client, seats: number) => {
+export const openDeparture = async (tms: Client, seats: number, startDate = inDays(30)) => {
   const code = `E2E${unique()}`.toUpperCase();
 
   const tour = await tms.tours.create({
@@ -34,7 +34,7 @@ export const openDeparture = async (tms: Client, seats: number) => {
 
   const departure = await tms.departures.create({
     tourId: tour.id,
-    startDate: inDays(30),
+    startDate,
     capacity: seats,
   });
 

@@ -71,6 +71,7 @@ const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'itineraries.saveDays': change(P.tourManage),
   'itineraries.publish': change(P.tourPublish),
   'itineraries.removeDraft': change(P.tourManage),
+  'departures.calendar': read(P.view),
   'departures.list': read(P.view),
   'departures.get': read(P.view),
   'departures.create': change(P.departureManage),

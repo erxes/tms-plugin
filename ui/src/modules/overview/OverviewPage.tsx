@@ -1,13 +1,12 @@
 import { IconLayoutDashboard } from '@tabler/icons-react';
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { DayRange } from '~/components/DayRange.tsx';
+import { ReportPeriod, type ReportRange } from '~/components/ReportPeriod.tsx';
 import { DataList } from '~/components/DataList.tsx';
 import { DEPARTURE_COLUMNS } from '@/departures/columns.tsx';
 import { ErrorText, Page, Section, Stat } from '~/components/Page.tsx';
 import type { Outputs } from '~/lib/api.ts';
-import { isoDay, label, money } from '~/lib/format.ts';
+import { label, money } from '~/lib/format.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import { orpc } from '~/orpc.ts';
 
@@ -59,33 +58,42 @@ const Figures = ({ data }: { data: Outputs['reports']['overview'] }) => {
 };
 
 /** What sells, what leaves in the next weeks, how ready it is and what it earns. */
-export const OverviewPage = () => {
+const OverviewResults = ({ range }: { range: ReportRange }) => {
   const { t } = useTranslation('tms');
-  const [range, setRange] = useState({ from: isoDay(0), to: isoDay(30) });
-  const settled = { enabled: Boolean(range.from && range.to), placeholderData: keepPreviousData };
-  const overview = useQuery(orpc.reports.overview.queryOptions({ input: range, ...settled }));
+  const overview = useQuery(orpc.reports.overview.queryOptions({ input: range }));
 
   const departures = useInfiniteQuery(
-    orpc.departures.list.infiniteOptions({ ...pagesOf({ ...range, limit: 20 }), ...settled }),
+    orpc.departures.list.infiniteOptions(pagesOf({ ...range, limit: 20 })),
   );
+
+  return (
+    <>
+      <ErrorText error={overview.error} />
+      {overview.data && <Figures data={overview.data} />}
+      <Section title={t('Departures in this period')}>
+        <DataList
+          rows={rowsOf(departures.data)}
+          more={departures}
+          pending={departures.isPending}
+          error={departures.error}
+          rowKey={(row) => row.id}
+          columns={DEPARTURE_COLUMNS}
+          empty={t('No departures in this period')}
+        />
+      </Section>
+    </>
+  );
+};
+
+export const OverviewPage = () => {
+  const { t } = useTranslation('tms');
 
   return (
     <Page icon={IconLayoutDashboard} crumbs={[{ label: t('Overview') }]}>
       <div className="flex flex-col gap-6 p-4">
-        <DayRange value={range} onChange={setRange} />
-        <ErrorText error={overview.error} />
-        {overview.data && <Figures data={overview.data} />}
-        <Section title={t('Departures in this period')}>
-          <DataList
-            rows={rowsOf(departures.data)}
-            more={departures}
-            pending={departures.isPending}
-            error={departures.error}
-            rowKey={(row) => row.id}
-            columns={DEPARTURE_COLUMNS}
-            empty={t('No departures in this period')}
-          />
-        </Section>
+        <ReportPeriod fromDays={0} toDays={30}>
+          {(range) => <OverviewResults range={range} />}
+        </ReportPeriod>
       </div>
     </Page>
   );

@@ -27,7 +27,8 @@ import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { MoreOnScroll } from './MoreOnScroll.tsx';
-import { ErrorText, Page } from './Page.tsx';
+import { ListQueryError } from './ListQueryError.tsx';
+import { Page } from './Page.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
 
 export interface ListField<P extends string> {
@@ -146,7 +147,7 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
     ) : (
       <>
         <Groups spec={spec} rows={rows} />
-        <MoreOnScroll query={query} />
+        {!query.error && <MoreOnScroll query={query} />}
       </>
     );
   }
@@ -162,7 +163,10 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
       sortable={spec.sortable}
       onSortChange={(next) => void setSort(next)}
     >
-      <RecordTable.CursorProvider dataLength={rows.length} hasNextPage={query.hasNextPage}>
+      <RecordTable.CursorProvider
+        dataLength={rows.length}
+        hasNextPage={query.hasNextPage && !query.error}
+      >
         <RecordTable>
           <RecordTable.Header />
           <RecordTable.Body>
@@ -220,8 +224,10 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
         </ViewBar>
       }
     >
-      <ErrorText error={query.error} />
-      {!query.error && <Rows spec={spec} rows={rows} query={query} />}
+      {(!query.error || query.isFetchNextPageError) && (
+        <Rows spec={spec} rows={rows} query={query} />
+      )}
+      <ListQueryError query={query} />
       {!query.isPending && !query.error && !rows.length && (
         <ListFilterEmpty
           records={t(spec.records)}

@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '~/components/ContactName.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { ExportCsv } from '~/components/ExportCsv.tsx';
-import { ErrorText } from '~/components/Page.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
 import { BOOKING } from '~/lib/records.ts';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -13,6 +13,8 @@ import type { Departure, Outputs } from '~/lib/api.ts';
 import { label } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+
+import { allPassengers, ManifestFilters, matchesPassenger } from './ManifestFilters.tsx';
 
 type Row = Outputs['operations']['manifest']['passengers'][number];
 
@@ -25,6 +27,8 @@ const CheckIn = ({ row }: { row: Row }) => {
     ),
   );
 
+  const passenger = [row.firstName, row.lastName, row.bookingNumber].filter(Boolean).join(' ');
+
   const set = (attendance: 'expected' | 'checked_in' | 'no_show') =>
     mark.mutate({ passengerIds: [row.id], attendance });
 
@@ -35,17 +39,30 @@ const CheckIn = ({ row }: { row: Row }) => {
           size="sm"
           variant="outline"
           disabled={mark.isPending}
+          aria-label={`${t('Check in')} · ${passenger}`}
           onClick={() => set('checked_in')}
         >
           {t('Check in')}
         </Button>
       )}
       {row.attendance === 'expected' ? (
-        <Button size="sm" variant="ghost" disabled={mark.isPending} onClick={() => set('no_show')}>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={mark.isPending}
+          aria-label={`${t('No show')} · ${passenger}`}
+          onClick={() => set('no_show')}
+        >
           {t('No show')}
         </Button>
       ) : (
-        <Button size="sm" variant="ghost" disabled={mark.isPending} onClick={() => set('expected')}>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={mark.isPending}
+          aria-label={`${t('Undo')} · ${passenger}`}
+          onClick={() => set('expected')}
+        >
           {t('Undo')}
         </Button>
       )}
@@ -123,32 +140,50 @@ const ACTION: Column<Row> = { header: 'Check-in', cell: (row) => <CheckIn row={r
 /** Passengers of confirmed bookings, for the guide: who came, what they need. */
 export const Manifest = ({ departure }: { departure: Departure }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
+  const { can, readOnly } = useAccess();
+  const [filter, setFilter] = useState(allPassengers);
 
   const manifest = useQuery(
     orpc.operations.manifest.queryOptions({ input: { departureId: departure.id } }),
   );
 
   const rows = manifest.data?.passengers ?? [];
+  const visible = rows.filter((row) => matchesPassenger(row, filter));
+  const filtered = Boolean(filter.search.trim() || filter.attendance !== 'all');
   const checkedIn = rows.filter((row) => row.attendance === 'checked_in').length;
 
-  const checking = can('tms.operation.manage') && departure.status === 'in_progress';
+  const checking = !readOnly && can('tms.operation.manage') && departure.status === 'in_progress';
 
   return (
     <div className="flex flex-col gap-3">
-      <ErrorText error={manifest.error} />
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          {t('{{checkedIn}} of {{total}} checked in', { checkedIn, total: rows.length })}
-        </p>
-        <ExportCsv name={`manifest-${departure.code}`} header={HEADER} rows={rows.map(exported)} />
-      </div>
+      {manifest.data && <ManifestFilters value={filter} change={setFilter} />}
+      {manifest.data && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            {t('{{checkedIn}} of {{total}} checked in', { checkedIn, total: rows.length })}
+          </p>
+          <ExportCsv
+            name={`manifest-${departure.code}${filtered ? '-filtered' : ''}`}
+            header={HEADER}
+            rows={visible.map(exported)}
+          />
+        </div>
+      )}
+      {filtered && manifest.data && (
+        <output className="text-xs text-muted-foreground">
+          {t('Showing {{shown}} of {{total}} passengers', {
+            shown: visible.length,
+            total: rows.length,
+          })}
+        </output>
+      )}
       <DataList
-        rows={rows}
+        rows={visible}
+        error={manifest.error}
         pending={manifest.isPending}
         rowKey={(row) => row.id}
         columns={checking ? [...COLUMNS, ACTION] : COLUMNS}
-        empty={t('No passengers yet')}
+        empty={rows.length ? t('No matching passengers') : t('No passengers yet')}
       />
     </div>
   );
