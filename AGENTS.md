@@ -70,3 +70,8 @@ without line-by-line review.
   table or column, `verify` before calling a change done.
 - What core promises plugins, and what counts as a breaking change, is core's
   `plugin-contract` skill (erxes repo, branch `postgre`).
+
+- Data Extensions: `objects.ts` declares the six record types. Their views expose
+  `custom_fields` from `tms_properties` by field id; saves use `dataValues.check`
+  with the member and empty `appliesTo` (these types have no group limits).
+  UI record types register `dataFields`.

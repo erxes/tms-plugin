@@ -249,7 +249,7 @@ export const fakeCore = {
       companies: companies(data),
       payments: paymentsOf(orgId),
       ebarimt: ebarimtOf(orgId, ebarimtState(orgId), coreInvoices(orgId)),
-      fields: fieldsOf(data.fields),
+      dataValues: fieldsOf(data.fields),
       portals: portalsOf(orgId),
       files: {
         get: async ({ id }: { id: string }) => ({ id, downloadUrl: `https://files.test/${id}` }),

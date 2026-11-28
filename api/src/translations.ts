@@ -7,6 +7,11 @@ import type { PluginManifest } from '@erxes/core-contract';
  */
 const MN: Record<string, string> = {
   Tours: 'Аялал',
+  Bookings: 'Захиалга',
+  Departures: 'Хуваарь',
+  Suppliers: 'Нийлүүлэгчид',
+  Resources: 'Нөөц',
+  Channels: 'Сувгууд',
   'Tour products, departures, capacity, bookings, passengers, resources, suppliers and costing':
     'Аяллын бүтээгдэхүүн, хуваарь, багтаамж, захиалга, аялагч, нөөц, нийлүүлэгч ба зардал',
 

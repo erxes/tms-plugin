@@ -8,8 +8,8 @@ describe('custom fields on TMS records', () => {
     const org = newOrg();
     const client = clientAs(org);
     const { tour, departure } = await openDeparture(client);
-    const guide = addField(org, { contentType: 'tms.departure', type: 'text' });
-    const seats = addField(org, { contentType: 'tms.departure', type: 'number' });
+    const guide = addField(org, { recordType: 'tms.departure', type: 'text' });
+    const seats = addField(org, { recordType: 'tms.departure', type: 'number' });
 
     await expect(client.properties.get({ type: 'departure', id: departure.id })).resolves.toEqual(
       {},
@@ -41,18 +41,22 @@ describe('custom fields on TMS records', () => {
     const org = newOrg();
     const client = clientAs(org);
     const { tour, departure } = await openDeparture(client);
-    const rating = addField(org, { contentType: 'tms.tour', type: 'select', options: ['A', 'B'] });
+    const rating = addField(org, { recordType: 'tms.tour', type: 'select', options: ['A', 'B'] });
 
     await expect(
       client.properties.save({ type: 'tour', id: tour.id, patch: { [rating.id]: 'C' } }),
     ).rejects.toMatchObject({
-      code: 'INVALID_FIELD_VALUE',
+      code: 'INVALID_INPUT',
       status: 400,
-      data: { fieldId: rating.id },
+      data: { issues: [{ path: ['patch', rating.id] }] },
     });
     await expect(
       client.properties.save({ type: 'departure', id: departure.id, patch: { [rating.id]: 'A' } }),
-    ).rejects.toMatchObject({ code: 'INVALID_FIELD', status: 400, data: { fieldId: rating.id } });
+    ).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+      status: 400,
+      data: { issues: [{ path: ['patch', rating.id] }] },
+    });
     await expect(
       client.properties.save({ type: 'tour', id: 'no-such-tour', patch: { [rating.id]: 'A' } }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
@@ -67,7 +71,7 @@ describe('custom fields on TMS records', () => {
   it("needs the record type's view to read and its manage permission to change", async () => {
     const org = newOrg();
     const { tour } = await openDeparture(clientAs(org));
-    const field = addField(org, { contentType: 'tms.tour', type: 'text' });
+    const field = addField(org, { recordType: 'tms.tour', type: 'text' });
     const viewer = clientAs(org, [PERMISSIONS.view]);
 
     await expect(viewer.properties.get({ type: 'tour', id: tour.id })).resolves.toEqual({});

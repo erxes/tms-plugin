@@ -67,7 +67,7 @@ const TimeZoneField = () => {
   );
 };
 
-const CurrencyField = () => {
+const DefaultCurrencySetting = () => {
   const { t } = useTranslation('tms');
   const { control } = useFormContext<Values>();
   const id = useId();
@@ -114,7 +114,7 @@ export const GeneralSection = () => {
       <Form.Section title={t('General')} description={t('Where you work and what you charge in.')}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TimeZoneField />
-          <CurrencyField />
+          <DefaultCurrencySetting />
         </div>
       </Form.Section>
     </FormPage>

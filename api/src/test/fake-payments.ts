@@ -48,6 +48,7 @@ export const addGateway = (
   const gateway: PaymentGateway = {
     id: randomUUID(),
     key: 'test',
+    ownerId: null,
     name,
     settings: {},
     status,

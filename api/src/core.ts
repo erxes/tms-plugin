@@ -4,6 +4,7 @@ import { ORPCError } from '@orpc/server';
 import { ASSISTANT_SKILLS } from '#/assistant.ts';
 import { config, PLUGIN } from '#/config.ts';
 import { NOTIFICATION_KINDS } from '#/modules/notifications/notices.ts';
+import { OBJECTS } from '#/objects.ts';
 import { RELATIONS } from '#/relations.ts';
 import { TIMELINE_MANIFEST } from '#/timelines.ts';
 import { TRANSLATIONS } from '#/translations.ts';
@@ -143,6 +144,7 @@ export const manifest = {
   ],
   // Bookings and trips in core's customer filter (`relations.ts`).
   relations: RELATIONS,
+  objects: OBJECTS,
   ...TIMELINE_MANIFEST,
   notificationKinds: NOTIFICATION_KINDS,
   permissions: [
