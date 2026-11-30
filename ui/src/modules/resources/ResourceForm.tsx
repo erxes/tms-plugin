@@ -11,7 +11,13 @@ import {
   IconUserCircle,
   IconUsers,
 } from '@tabler/icons-react';
-import { PanelFormRow, SelectMember, type TRecordDraftProps, fromAmountInput } from 'erxes-ui';
+import {
+  PanelFormRow,
+  SelectMember,
+  type TDataValue,
+  type TRecordDraftProps,
+  fromAmountInput,
+} from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
@@ -21,6 +27,7 @@ import { list, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { isPerson, oneOf, RESOURCE_TYPES } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
+import { FieldRows } from '@/fields/FieldRows.tsx';
 import { useMemberName } from './ResourceFacts.tsx';
 
 const minorRate = (rate: string, currency: string | null) => {
@@ -114,6 +121,7 @@ export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const nameOf = useMemberName();
   const [member, setMember] = useState<string | null>(null);
   const [type, setType] = useState<string>('guide');
+  const [values, setValues] = useState<Record<string, TDataValue>>({});
   const person = isPerson(type);
 
   const create = useMutation(
@@ -124,7 +132,7 @@ export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
 
   return (
     <SaveForm
-      save={(form) => create.mutate({ ...fieldsOf(form), userId: person ? member : null })}
+      save={(form) => create.mutate({ ...fieldsOf(form), userId: person ? member : null, values })}
       error={create.error}
       pending={create.isPending}
       submit={t('Create resource')}
@@ -155,6 +163,7 @@ export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
         </PanelFormRow>
       )}
       <ResourceFields type={type} name={member ? nameOf(member) : undefined} currency={currency} />
+      <FieldRows recordType="tms.resource" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );
 };

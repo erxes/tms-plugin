@@ -8,6 +8,7 @@ export interface FakeField {
   recordType: string;
   type: 'text' | 'number' | 'select';
   options?: string[];
+  required?: boolean;
 }
 
 const invalidValue = (fieldId: string) =>
@@ -30,6 +31,7 @@ export const fieldsOf = (fields: Map<string, FakeField>) => ({
     recordType: string;
     current: Record<string, FieldValue>;
     patch: Record<string, FieldValue | null>;
+    create?: boolean;
   }) => {
     const values = { ...input.current };
 
@@ -46,6 +48,12 @@ export const fieldsOf = (fields: Map<string, FakeField>) => ({
         values[id] = value;
       } else {
         throw invalidValue(id);
+      }
+    }
+
+    for (const field of fields.values()) {
+      if (input.create && field.required && field.recordType === input.recordType) {
+        if (values[field.id] === undefined) throw invalidValue(field.id);
       }
     }
 

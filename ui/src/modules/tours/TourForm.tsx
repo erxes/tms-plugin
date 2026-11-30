@@ -6,13 +6,15 @@ import {
   IconNotes,
   IconUsers,
 } from '@tabler/icons-react';
-import type { TRecordDraftProps } from 'erxes-ui';
+import type { TDataValue, TRecordDraftProps } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormInput, FormTextarea, SaveForm } from '~/components/Forms.tsx';
 import { int, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { FieldRows } from '@/fields/FieldRows.tsx';
 
 const fieldsOf = (form: FormData) => ({
   name: text(form, 'name'),
@@ -56,6 +58,7 @@ const TourFields = ({ currency }: { currency?: string }) => {
 export const TourNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const settings = useQuery(orpc.settings.get.queryOptions());
+  const [values, setValues] = useState<Record<string, TDataValue>>({});
 
   const create = useMutation(
     orpc.tours.create.mutationOptions(
@@ -65,13 +68,14 @@ export const TourNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
 
   return (
     <SaveForm
-      save={(form) => create.mutate(fieldsOf(form))}
+      save={(form) => create.mutate({ ...fieldsOf(form), values })}
       error={create.error}
       pending={create.isPending}
       submit={t('Create tour')}
       onCancel={onCancel}
     >
       <TourFields currency={settings.data?.defaultCurrency ?? undefined} />
+      <FieldRows recordType="tms.tour" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );
 };

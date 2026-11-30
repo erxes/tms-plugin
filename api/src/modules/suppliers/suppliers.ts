@@ -29,6 +29,7 @@ import {
   sortedKeyset,
   Text,
 } from '../shared.ts';
+import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { type CompanyChoice, companyCopy, resolveCompany } from './company.ts';
 import { Service, serviceColumns, serviceProcedures, shownService } from './services.ts';
 
@@ -198,31 +199,39 @@ const create = callsCore(PERMISSIONS.supplierManage)
     summary:
       'Add a supplier pending approval, from a core company or by name, which creates a core company',
   })
-  .input(NewSupplier)
+  .input(NewSupplier.extend({ values: NewValues.default({}) }))
   .output(Supplier)
-  .handler(async ({ input: { companyId, name, email, phone, ...own }, context: { member } }) => {
-    const choice = { companyId, name, email, phone };
+  .handler(
+    async ({
+      input: { companyId, name, email, phone, values: patch, ...own },
+      context: { member },
+    }) => {
+      const choice = { companyId, name, email, phone };
 
-    assertMay(member, CONTRACT, Boolean(own.contractReference || own.paymentTerms), 'a contract');
+      assertMay(member, CONTRACT, Boolean(own.contractReference || own.paymentTerms), 'a contract');
 
-    await assertNotSupplier(member.orgId, choice);
+      await assertNotSupplier(member.orgId, choice);
 
-    const company = await resolveCompany(member.orgId, choice);
+      const values = await checkNewValues(member, 'supplier', patch);
 
-    return withOrg(member.orgId, async (tx) => {
-      const [supplier] = await tx
-        .insert(suppliers)
-        .values({ ...own, ...companyCopy(company), orgId: member.orgId })
-        .returning(columns)
-        .catch(alreadySupplier);
+      const company = await resolveCompany(member.orgId, choice);
 
-      const saved = found(supplier, 'The supplier was not saved');
+      return withOrg(member.orgId, async (tx) => {
+        const [supplier] = await tx
+          .insert(suppliers)
+          .values({ ...own, ...companyCopy(company), orgId: member.orgId })
+          .returning(columns)
+          .catch(alreadySupplier);
 
-      await announce(tx, member, saved, 'tms.supplier.created', `Added supplier ${saved.name}`);
+        const saved = found(supplier, 'The supplier was not saved');
 
-      return shown(member)(saved);
-    });
-  });
+        await announce(tx, member, saved, 'tms.supplier.created', `Added supplier ${saved.name}`);
+        await storeNew(tx, member, 'supplier', saved.id, values);
+
+        return shown(member)(saved);
+      });
+    },
+  );
 
 const update = writes(PERMISSIONS.supplierManage)
   .route({

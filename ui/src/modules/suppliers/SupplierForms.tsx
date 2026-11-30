@@ -11,7 +11,13 @@ import {
   IconTool,
   IconUser,
 } from '@tabler/icons-react';
-import { Button, PanelSection, type TRecordDraftProps, fromAmountInput } from 'erxes-ui';
+import {
+  Button,
+  PanelSection,
+  type TDataValue,
+  type TRecordDraftProps,
+  fromAmountInput,
+} from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
@@ -26,6 +32,7 @@ import { label, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { COST_CATEGORIES, oneOf, SERVICE_UNITS } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
+import { FieldRows } from '@/fields/FieldRows.tsx';
 import { type CompanyChoice, CompanyField } from './CompanyField.tsx';
 
 type Service = Outputs['suppliers']['get']['services'][number];
@@ -59,6 +66,7 @@ const SupplierFields = () => {
 export const SupplierNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const [company, setCompany] = useState<CompanyChoice | null>(null);
+  const [values, setValues] = useState<Record<string, TDataValue>>({});
 
   const create = useMutation(
     orpc.suppliers.create.mutationOptions(
@@ -76,6 +84,7 @@ export const SupplierNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
             phone: text(form, 'phone'),
             email: text(form, 'email') || undefined,
           }),
+      values,
     });
 
   return (
@@ -94,6 +103,7 @@ export const SupplierNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
         </>
       )}
       <SupplierFields />
+      <FieldRows recordType="tms.supplier" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );
 };

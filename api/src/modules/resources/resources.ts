@@ -4,7 +4,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { type Tx, uniqueViolation } from '#/db/client.ts';
+import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
 import {
   PERSON_RESOURCE_TYPES,
@@ -13,7 +13,7 @@ import {
   RESOURCE_TYPES,
   resources,
 } from '#/db/schema/operations.ts';
-import { reads, writes } from '#/orpc.ts';
+import { callsCore, reads, writes } from '#/orpc.ts';
 import {
   assertMay,
   conflict,
@@ -32,6 +32,7 @@ import {
   Tags,
   Text,
 } from '../shared.ts';
+import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 
 const { orgId, ...columns } = getTableColumns(resources);
 
@@ -170,27 +171,32 @@ const announce = (tx: Tx, member: PluginMember, resource: ResourceRow, changed?:
     actorUserId: member.userId,
   });
 
-const create = writes(PERMISSIONS.resourceManage)
+const create = callsCore(PERMISSIONS.resourceManage)
   .route({
     summary:
       'Add a resource, optionally linked to a core team member, with a day rate in minor units',
   })
-  .input(Fields)
+  .input(Fields.extend({ values: NewValues.default({}) }))
   .output(Resource)
-  .handler(async ({ input, context: { tx, member } }) => {
+  .handler(async ({ input: { values: patch, ...input }, context: { member } }) => {
     assertMay(member, PERMISSIONS.costView, input.costRate != null, 'a day rate');
 
-    const [saved] = await tx
-      .insert(resources)
-      .values({ ...input, orgId: member.orgId })
-      .returning(columns)
-      .catch(memberTaken(input.userId));
+    const values = await checkNewValues(member, 'resource', patch);
 
-    const resource = checked(found(saved, 'The resource was not saved'));
+    return withOrg(member.orgId, async (tx) => {
+      const [saved] = await tx
+        .insert(resources)
+        .values({ ...input, orgId: member.orgId })
+        .returning(columns)
+        .catch(memberTaken(input.userId));
 
-    await announce(tx, member, resource);
+      const resource = checked(found(saved, 'The resource was not saved'));
 
-    return shown(member)(resource);
+      await announce(tx, member, resource);
+      await storeNew(tx, member, 'resource', resource.id, values);
+
+      return shown(member)(resource);
+    });
   });
 
 const update = writes(PERMISSIONS.resourceManage)

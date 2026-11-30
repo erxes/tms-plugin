@@ -82,4 +82,35 @@ describe('custom fields on TMS records', () => {
       clientAs(org, [PERMISSIONS.view]).properties.get({ type: 'booking', id: 'any' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
+
+  it('checks the field values a create sends and asks for the required ones', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const note = addField(org, { recordType: 'tms.tour', type: 'text' });
+    const needed = addField(org, { recordType: 'tms.tour', type: 'text', required: true });
+
+    await expect(
+      client.tours.create({ name: 'No fields', durationDays: 1, currency: 'MNT' }),
+    ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    await expect(
+      client.tours.create({
+        name: 'Wrong type',
+        durationDays: 1,
+        currency: 'MNT',
+        values: { [note.id]: 'VIP', [needed.id]: 12 },
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+
+    const tour = await client.tours.create({
+      name: 'With fields',
+      durationDays: 1,
+      currency: 'MNT',
+      values: { [note.id]: 'VIP', [needed.id]: 'yes' },
+    });
+
+    await expect(client.properties.get({ type: 'tour', id: tour.id })).resolves.toEqual({
+      [note.id]: 'VIP',
+      [needed.id]: 'yes',
+    });
+  });
 });
