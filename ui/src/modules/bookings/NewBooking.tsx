@@ -12,13 +12,14 @@ import {
   IconUserStar,
 } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, type TRecordDraftProps } from 'erxes-ui';
+import { Button, type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { channelOf, ChannelSelect, useChannelsOf } from '@/channels/ChannelSelect.tsx';
+import { FieldRows } from '@/fields/FieldRows.tsx';
 import { checked, optionalNumber, text } from '~/lib/form.ts';
 import { isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -125,6 +126,7 @@ const ContactFields = () => {
 export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const [rows, setRows] = useState([0]);
+  const [values, setValues] = useState<Record<string, TDataValue>>({});
   const departureId = typeof defaults.departureId === 'string' ? defaults.departureId : undefined;
 
   const create = useMutation(
@@ -147,6 +149,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
       commissionPercent: optionalNumber(form, 'commissionPercent') ?? undefined,
       notes: text(form, 'notes'),
       passengers: rows.map((id) => passengerOf(form, id)),
+      values,
     });
 
   return (
@@ -180,6 +183,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
         </Button>
       </div>
       <FormTextarea label={t('Notes')} icon={IconNotes} name="notes" rows={2} />
+      <FieldRows recordType="tms.booking" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );
 };

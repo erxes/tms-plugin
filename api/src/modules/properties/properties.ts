@@ -56,6 +56,7 @@ const checkPatch = (
   type: PropertyType,
   current: Record<string, PropertyValue>,
   patch: Record<string, PropertyValue | null>,
+  create?: boolean,
 ) =>
   core
     .forOrg(member.orgId)
@@ -65,6 +66,7 @@ const checkPatch = (
       patch,
       userId: member.userId,
       appliesTo: {},
+      ...(create && { create }),
     })
     .catch(checked);
 
@@ -132,6 +134,29 @@ const save = signedIn([...new Set(kinds.map((kind) => kind.manage))], true)
   });
 
 export const propertyProcedures = { get, save };
+
+/** The patch a create takes for its record type's fields. */
+export const NewValues = Patch;
+
+/**
+ * The values a new record's fields take, checked as on a save and as a create (defaults fill,
+ * a required field left empty is refused). `storeNew` writes them once the record's row exists.
+ */
+export const checkNewValues = async (
+  member: PluginMember,
+  type: PropertyType,
+  patch: Record<string, PropertyValue | null>,
+) => (await checkPatch(member, type, {}, patch, true)).values;
+
+export const storeNew = async (
+  tx: Tx,
+  member: PluginMember,
+  type: PropertyType,
+  id: string,
+  values: Record<string, PropertyValue>,
+) => {
+  if (Object.keys(values).length) await store(tx, member, type, id, {}, values);
+};
 
 export const dropProperties = (tx: Tx, type: PropertyType, ids: string[]) =>
   ids.length

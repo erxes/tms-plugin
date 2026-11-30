@@ -3,11 +3,11 @@ import { type AnyColumn, and, eq, getTableColumns, gte, lte, sql } from 'drizzle
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
 import { DEPARTURE_STATUSES, departures, itineraries, tours } from '#/db/schema/catalog.ts';
 import { addDays, daysBetween } from '#/lib/days.ts';
-import { reads, writes } from '#/orpc.ts';
+import { callsCore, reads, writes } from '#/orpc.ts';
 import {
   conflict,
   Day,
@@ -21,6 +21,7 @@ import {
   Text,
   TimeOfDay,
 } from '../shared.ts';
+import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { moveAssignments } from '../resources/assignments.ts';
 import { loadTour } from '../tours/tours.ts';
 import { lockDeparture, seatCounts, seatsOf, withSeats } from './capacity.ts';
@@ -164,7 +165,7 @@ const get = reads(PERMISSIONS.view)
   .output(Departure)
   .handler(async ({ input, context: { tx } }) => loadDeparture(tx, input.id));
 
-const create = writes(PERMISSIONS.departureManage)
+const create = callsCore(PERMISSIONS.departureManage)
   .route({
     summary:
       "Schedule a departure of a tour on a YYYY-MM-DD date, ending after the tour's days, with its latest published itinerary",
@@ -176,52 +177,60 @@ const create = writes(PERMISSIONS.departureManage)
       code: z.string().trim().min(1).max(60).optional(),
       capacity: z.int().min(1).max(100_000),
       minParticipants: z.int().min(1).max(10_000).default(1),
+      values: NewValues.default({}),
     }),
   )
   .output(Departure)
-  .handler(async ({ input, context: { tx, member } }) => {
+  .handler(async ({ input: { values: patch, ...input }, context: { member } }) => {
     checkParticipants(input.minParticipants, input.capacity);
 
-    const tour = await loadTour(tx, input.tourId);
+    const values = await checkNewValues(member, 'departure', patch);
 
-    if (tour.status === 'archived') throw conflict('This tour is archived');
+    return withOrg(member.orgId, async (tx) => {
+      const tour = await loadTour(tx, input.tourId);
 
-    const endDate = input.endDate ?? addDays(input.startDate, tour.durationDays - 1);
+      if (tour.status === 'archived') throw conflict('This tour is archived');
 
-    if (endDate < input.startDate) throw conflict('A departure ends on or after its start');
+      const endDate = input.endDate ?? addDays(input.startDate, tour.durationDays - 1);
 
-    const [saved] = await tx
-      .insert(departures)
-      .values({
-        ...input,
-        bookingCutoff: await cutoffFor(tx, member.orgId, input),
-        endDate,
+      if (endDate < input.startDate) throw conflict('A departure ends on or after its start');
+
+      const [saved] = await tx
+        .insert(departures)
+        .values({
+          ...input,
+          bookingCutoff: await cutoffFor(tx, member.orgId, input),
+          endDate,
+          orgId: member.orgId,
+          itineraryId: await itineraryFor(tx, tour.id, input.itineraryId),
+          code:
+            input.code ??
+            (await nextCode(tx, `${tour.code}-${input.startDate.replaceAll('-', '')}`)),
+          createdBy: member.userId,
+        })
+        .returning(columns);
+
+      const departure = found(saved, 'The departure was not saved');
+
+      await publishEvent(tx, {
         orgId: member.orgId,
-        itineraryId: await itineraryFor(tx, tour.id, input.itineraryId),
-        code:
-          input.code ?? (await nextCode(tx, `${tour.code}-${input.startDate.replaceAll('-', '')}`)),
-        createdBy: member.userId,
-      })
-      .returning(columns);
+        type: 'tms.departure.created',
+        entityType: 'departure',
+        entityId: departure.id,
+        payload: {
+          departureId: departure.id,
+          tourId: tour.id,
+          startDate: departure.startDate,
+          capacity: departure.capacity,
+        },
+        summary: `Scheduled ${tour.name} on ${departure.startDate}`,
+        actorUserId: member.userId,
+      });
 
-    const departure = found(saved, 'The departure was not saved');
+      await storeNew(tx, member, 'departure', departure.id, values);
 
-    await publishEvent(tx, {
-      orgId: member.orgId,
-      type: 'tms.departure.created',
-      entityType: 'departure',
-      entityId: departure.id,
-      payload: {
-        departureId: departure.id,
-        tourId: tour.id,
-        startDate: departure.startDate,
-        capacity: departure.capacity,
-      },
-      summary: `Scheduled ${tour.name} on ${departure.startDate}`,
-      actorUserId: member.userId,
+      return withSeats(departure, { confirmed: 0, held: 0 });
     });
-
-    return withSeats(departure, { confirmed: 0, held: 0 });
   });
 
 /** Reschedules or edits a departure that hasn't run. */

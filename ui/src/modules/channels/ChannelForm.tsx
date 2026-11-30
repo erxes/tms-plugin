@@ -1,6 +1,6 @@
 import { IconCategory, IconNotes, IconPercentage, IconShare } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import type { TRecordDraftProps } from 'erxes-ui';
+import type { TDataValue, TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
@@ -8,6 +8,7 @@ import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { BOOKING_CHANNELS, oneOf } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
+import { FieldRows } from '@/fields/FieldRows.tsx';
 import { choiceOf, NEW_PORTAL, PortalChoiceField } from './PortalChoiceField.tsx';
 
 const fieldsOf = (form: FormData) => ({
@@ -56,6 +57,7 @@ export const ChannelNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
   const [name, setName] = useState('');
   const [portal, setPortal] = useState(NEW_PORTAL);
+  const [values, setValues] = useState<Record<string, TDataValue>>({});
 
   const create = useMutation(
     orpc.channels.create.mutationOptions(
@@ -68,7 +70,7 @@ export const ChannelNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       save={(form) => {
         const fields = fieldsOf(form);
 
-        create.mutate({ ...fields, portal: choiceOf(portal, fields.name) });
+        create.mutate({ ...fields, portal: choiceOf(portal, fields.name), values });
       }}
       error={create.error}
       pending={create.isPending}
@@ -76,6 +78,7 @@ export const ChannelNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       onCancel={onCancel}
     >
       <ChannelFields onName={setName} />
+      <FieldRows recordType="tms.channel" appliesTo={{}} values={values} onChange={setValues} />
       <PortalChoiceField value={portal} onChange={setPortal} channelName={name.trim()} allowNone />
     </SaveForm>
   );

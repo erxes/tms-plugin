@@ -32,6 +32,7 @@ import {
   Tags,
   Text,
 } from '../shared.ts';
+import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { withTourCode } from './code.ts';
 import { createProduct, productCopy, type ProductFields, updateProduct } from './product.ts';
 
@@ -215,10 +216,12 @@ const create = callsCore(PERMISSIONS.tourManage)
     summary:
       'Create a tour and its core product, picking a free code from the name and days when none is given',
   })
-  .input(Fields.extend({ code: TourCode.optional() }))
+  .input(Fields.extend({ code: TourCode.optional(), values: NewValues.default({}) }))
   .output(Tour)
-  .handler(async ({ input: typed, context: { member } }) => {
+  .handler(async ({ input: { values: patch, ...typed }, context: { member } }) => {
     checkGroup(typed.minGroupSize ?? 1, typed.maxGroupSize ?? null);
+
+    const values = await checkNewValues(member, 'tour', patch);
 
     return withTourCode(
       member.orgId,
@@ -249,6 +252,7 @@ const create = callsCore(PERMISSIONS.tourManage)
           const tour = found(saved, 'The tour was not saved');
 
           await announce(tx, member, 'tms.tour.created', tour);
+          await storeNew(tx, member, 'tour', tour.id, values);
 
           return tour;
         });

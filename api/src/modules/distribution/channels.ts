@@ -22,6 +22,7 @@ import {
   sortedKeyset,
   Text,
 } from '../shared.ts';
+import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { channelColumns, loadChannel } from './allocation.ts';
 import { assertPortalFree, joinPortal, PortalChoice } from './portals.ts';
 
@@ -177,10 +178,12 @@ const create = callsCore(PERMISSIONS.channelManage)
     summary:
       'Create a sales channel (commission in percent) and put it on an existing or new core portal, if one is picked',
   })
-  .input(Fields.extend({ portal: PortalChoice.optional() }))
+  .input(Fields.extend({ portal: PortalChoice.optional(), values: NewValues.default({}) }))
   .output(Channel)
-  .handler(async ({ input: { portal, ...fields }, context: { member } }) => {
+  .handler(async ({ input: { portal, values: patch, ...fields }, context: { member } }) => {
     if (portal?.kind === 'existing') await assertPortalFree(member.orgId, portal.portalId);
+
+    const values = await checkNewValues(member, 'channel', patch);
 
     const saved = await withOrg(member.orgId, async (tx) => {
       const [channel] = await tx
@@ -192,6 +195,7 @@ const create = callsCore(PERMISSIONS.channelManage)
       const row = found(channel, 'The channel was not saved');
 
       await announce(tx, member, row);
+      await storeNew(tx, member, 'channel', row.id, values);
 
       return row;
     });

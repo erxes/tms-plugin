@@ -6,7 +6,7 @@ import {
   IconNotes,
   IconUsers,
 } from '@tabler/icons-react';
-import type { TRecordDraftProps } from 'erxes-ui';
+import type { TDataValue, TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormInput, FormTextarea, SaveForm } from '~/components/Forms.tsx';
@@ -17,6 +17,7 @@ import { int, optional, optionalInstant, text } from '~/lib/form.ts';
 import { localInput } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { FieldRows } from '@/fields/FieldRows.tsx';
 
 const fieldsOf = (form: FormData) => ({
   startDate: text(form, 'startDate'),
@@ -168,6 +169,7 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
   const { t } = useTranslation('tms');
   const given = typeof defaults.tourId === 'string' ? defaults.tourId : '';
   const [picked, setPicked] = useState('');
+  const [values, setValues] = useState<Record<string, TDataValue>>({});
   const tourId = given || picked;
 
   const tour = useQuery({
@@ -188,6 +190,7 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
       minParticipants: tour.data?.minGroupSize ?? 1,
       ...fieldsOf(form),
       bookingCutoff: optionalInstant(form, 'bookingCutoff') ?? undefined,
+      values,
     });
 
   return (
@@ -202,6 +205,7 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
         <TourPicker name="tourId" required onChange={(choice) => setPicked(choice?.id ?? '')} />
       )}
       <DepartureFields tour={tour.data} />
+      <FieldRows recordType="tms.departure" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );
 };

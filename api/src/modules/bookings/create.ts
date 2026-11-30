@@ -20,6 +20,7 @@ import {
 import { assertOnSale, type DepartureRow, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { quote } from '../pricing/quote.ts';
+import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { depositShare, nextBookingNumber, settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id, Money, Percent, refuse, Short, Text } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
@@ -300,9 +301,9 @@ const create = callsCore(PERMISSIONS.bookingManage)
     summary:
       'Book a departure for passengers: links core customers, prices it, holds seats unless `hold` is false; idempotent by key',
   })
-  .input(CreateInput)
+  .input(CreateInput.extend({ values: NewValues.default({}) }))
   .output(Booking)
-  .handler(async ({ input, context: { member } }) => {
+  .handler(async ({ input: { values: patch, ...input }, context: { member } }) => {
     for (const passenger of input.passengers) assertPersonalAllowed(member, passenger);
 
     const same = await repeatedBooking(member.orgId, input.idempotencyKey);
@@ -310,8 +311,15 @@ const create = callsCore(PERMISSIONS.bookingManage)
     if (same) return same;
 
     const people = await resolvePeople(member.orgId, input);
+    const values = await checkNewValues(member, 'booking', patch);
 
-    return withOrg(member.orgId, (tx) => createBooking(tx, member, input, people));
+    return withOrg(member.orgId, async (tx) => {
+      const booking = await createBooking(tx, member, input, people);
+
+      await storeNew(tx, member, 'booking', booking.id, values);
+
+      return booking;
+    });
   });
 
 export const createProcedures = { create };
