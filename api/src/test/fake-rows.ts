@@ -28,7 +28,7 @@ const contact = () => ({
   convertedAt: null,
   lastActivityAt: now(),
   tagIds: [],
-  customFields: {},
+  values: {},
   createdAt: now(),
   updatedAt: now(),
 });
@@ -72,7 +72,6 @@ export const blankProduct = (fields: Partial<Product>): Product => ({
   widthMm: null,
   heightMm: null,
   plugins: [],
-  customFields: {},
   createdAt: now(),
   updatedAt: now(),
   archivedAt: null,

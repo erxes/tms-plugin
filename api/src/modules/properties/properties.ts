@@ -25,7 +25,7 @@ const RECORDS = {
   channel: { table: channels, view: PERMISSIONS.view, manage: PERMISSIONS.channelManage },
 } satisfies Record<PropertyType, { table: Table; view: Permission; manage: Permission }>;
 
-const Value = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]);
+const Value = z.json();
 const Values = z.record(z.string(), Value);
 const Patch = z.record(z.string().min(1).max(100), Value.nullable());
 
@@ -49,7 +49,7 @@ const valuesOf = async (tx: Tx, type: PropertyType, id: string) => {
   return row?.values ?? {};
 };
 
-const checked = passCoreError('fields');
+const checked = passCoreError('dataValues');
 
 const checkPatch = (
   member: PluginMember,
@@ -59,7 +59,13 @@ const checkPatch = (
 ) =>
   core
     .forOrg(member.orgId)
-    .fields.check({ contentType: `tms.${type}`, current, patch })
+    .dataValues.check({
+      recordType: `tms.${type}`,
+      current,
+      patch,
+      userId: member.userId,
+      appliesTo: {},
+    })
     .catch(checked);
 
 const store = async (
@@ -110,7 +116,7 @@ const get = signedIn([...new Set(kinds.map((kind) => kind.view))], false)
 const save = signedIn([...new Set(kinds.map((kind) => kind.manage))], true)
   .route({
     summary:
-      "Patch a record's custom field values, checked by core's fields, refused if changed meanwhile, and write audit",
+      "Patch a record's custom field values, checked by core's Data Extensions, refused if changed meanwhile, and write audit",
   })
   .input(Ref.extend({ patch: Patch }))
   .output(Values)

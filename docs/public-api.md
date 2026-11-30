@@ -136,7 +136,7 @@ traveller accounts: the same person on two channels has two accounts.
 3. Create an account: `GET <erxes address>/core/v1/portal/auth/fields` lists the extra
    fields travellers may fill in. `POST /core/v1/portal/auth/sign-up` with
    `{ "kind": "email", "value": "bat@example.mn", "firstName", "lastName"?, "birthDate"?,
-   "customFields"? }` emails a code; `POST /core/v1/portal/auth/sign-up/confirm` with
+   "values"? }` emails a code; `POST /core/v1/portal/auth/sign-up/confirm` with
    `{ "kind", "value", "code" }` makes the account and signs in. An address that already has
    one gets a code too, and confirming it signs in.
 4. Sign in: `POST /core/v1/portal/auth/code` with `{ "kind", "value" }` emails a code to an

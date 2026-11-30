@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { jsonb, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { table } from '../table.ts';
 
@@ -12,7 +13,7 @@ export const PROPERTY_TYPES = [
 
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
 
-export type PropertyValue = string | number | boolean | string[];
+export type PropertyValue = z.infer<ReturnType<typeof z.json>>;
 
 export const properties = table(
   'properties',

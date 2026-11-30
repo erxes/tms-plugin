@@ -56,9 +56,9 @@ departure takes it out of the panel. Each record's events carry `entity_type` `t
 core's Activity tab shows them. A booking's events also go to its customer's
 timeline, and a supplier's events to its company's timeline.
 
-Each record type also has core's Properties tab. Owners add the fields in
-core's Settings, under Tours › Properties; TMS keeps each record's values in
-`tms_properties` after core's `fields.check` accepts them.
+Each record type also has core's Fields tab. Owners add the fields in
+core's Settings › Data model; TMS keeps each record's values in
+`tms_properties` after core's `dataValues.check` accepts them.
 
 On core's customers and companies, TMS adds a "Travel details" section for
 members with `tms.passenger.personal`, a Bookings tab (as booker or passenger)

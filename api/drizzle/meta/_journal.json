@@ -162,6 +162,13 @@
       "when": 1795567936213,
       "tag": "0022_stiff_maestro",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795860000000,
+      "tag": "0023_data_extension_views",
+      "breakpoints": true
     }
   ]
 }

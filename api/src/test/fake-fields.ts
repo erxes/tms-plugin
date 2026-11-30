@@ -1,19 +1,20 @@
+import type { z } from 'zod';
 import { ORPCError } from '@orpc/server';
 
-type FieldValue = string | number | boolean | string[];
+type FieldValue = z.infer<ReturnType<typeof z.json>>;
 
 export interface FakeField {
   id: string;
-  contentType: string;
+  recordType: string;
   type: 'text' | 'number' | 'select';
   options?: string[];
 }
 
 const invalidValue = (fieldId: string) =>
-  new ORPCError('INVALID_FIELD_VALUE', {
+  new ORPCError('INVALID_INPUT', {
     status: 400,
     message: 'This value does not fit the field',
-    data: { fieldId },
+    data: { issues: [{ path: ['patch', fieldId], message: 'Invalid field value' }] },
   });
 
 const fitsField = (field: FakeField, value: FieldValue) => {
@@ -26,7 +27,7 @@ const fitsField = (field: FakeField, value: FieldValue) => {
 
 export const fieldsOf = (fields: Map<string, FakeField>) => ({
   check: async (input: {
-    contentType: string;
+    recordType: string;
     current: Record<string, FieldValue>;
     patch: Record<string, FieldValue | null>;
   }) => {
@@ -35,12 +36,8 @@ export const fieldsOf = (fields: Map<string, FakeField>) => ({
     for (const [id, value] of Object.entries(input.patch)) {
       const field = fields.get(id);
 
-      if (field?.contentType !== input.contentType) {
-        throw new ORPCError('INVALID_FIELD', {
-          status: 400,
-          message: `Unknown ${input.contentType} field`,
-          data: { fieldId: id },
-        });
+      if (field?.recordType !== input.recordType) {
+        throw invalidValue(id);
       }
 
       if (value === null || value === '') {

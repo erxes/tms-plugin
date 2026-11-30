@@ -17,7 +17,7 @@ import {
   IconUsersGroup,
   IconWallet,
 } from '@tabler/icons-react';
-import type { IUIConfig, TRecordProperties } from 'erxes-ui';
+import type { IUIConfig, TRecordDataFields } from 'erxes-ui';
 import { type ComponentType, lazy } from 'react';
 import { addConfigWords } from '~/i18n/configWords.ts';
 import { RECORD_CONTACTS } from '~/lib/recordContacts.ts';
@@ -48,7 +48,7 @@ const later = <P extends object>(load: () => Promise<ComponentType<P>>) =>
 
 type PropertyType = Parameters<typeof client.properties.save>[0]['type'];
 
-const propertiesOf = (type: PropertyType): TRecordProperties => ({
+const dataFieldsOf = (type: PropertyType): TRecordDataFields => ({
   type: `${PLUGIN}.${type}`,
   values: (id) => orpc.properties.get.queryOptions({ input: { type, id } }),
   save: (id, patch) => client.properties.save({ type, id, patch }),
@@ -103,7 +103,7 @@ export const CONFIG: IUIConfig = {
       New: later(async () => (await import('@/bookings/NewBooking.tsx')).BookingNew),
       contacts: RECORD_CONTACTS.booking,
       activity: timelineOf(BOOKING),
-      properties: propertiesOf('booking'),
+      dataFields: dataFieldsOf('booking'),
     },
     {
       contentType: DEPARTURE,
@@ -150,7 +150,7 @@ export const CONFIG: IUIConfig = {
       New: later(async () => (await import('@/departures/DepartureForm.tsx')).DepartureNew),
       contacts: RECORD_CONTACTS.departure,
       activity: timelineOf(DEPARTURE),
-      properties: propertiesOf('departure'),
+      dataFields: dataFieldsOf('departure'),
     },
     {
       contentType: TOUR,
@@ -182,7 +182,7 @@ export const CONFIG: IUIConfig = {
       ],
       New: later(async () => (await import('@/tours/TourForm.tsx')).TourNew),
       activity: timelineOf(TOUR),
-      properties: propertiesOf('tour'),
+      dataFields: dataFieldsOf('tour'),
     },
     {
       contentType: SUPPLIER,
@@ -203,7 +203,7 @@ export const CONFIG: IUIConfig = {
       New: later(async () => (await import('@/suppliers/SupplierForms.tsx')).SupplierNew),
       contacts: RECORD_CONTACTS.supplier,
       activity: timelineOf(SUPPLIER),
-      properties: propertiesOf('supplier'),
+      dataFields: dataFieldsOf('supplier'),
     },
     {
       contentType: RESOURCE,
@@ -222,7 +222,7 @@ export const CONFIG: IUIConfig = {
       ],
       New: later(async () => (await import('@/resources/ResourceForm.tsx')).ResourceNew),
       activity: timelineOf(RESOURCE),
-      properties: propertiesOf('resource'),
+      dataFields: dataFieldsOf('resource'),
     },
     {
       contentType: CHANNEL,
@@ -242,7 +242,7 @@ export const CONFIG: IUIConfig = {
       ],
       New: later(async () => (await import('@/channels/ChannelForm.tsx')).ChannelNew),
       activity: timelineOf(CHANNEL),
-      properties: propertiesOf('channel'),
+      dataFields: dataFieldsOf('channel'),
     },
   ],
   recordSections: [
