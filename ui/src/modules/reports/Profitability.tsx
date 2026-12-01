@@ -1,3 +1,4 @@
+import { IconCoins } from '@tabler/icons-react';
 import { toAmountInput } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
@@ -92,15 +93,16 @@ const Totals = ({ rows }: { rows: Row[] }) => {
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {[...byCurrency].map(([currency, group]) => {
-        const sum = (pick: (row: Row) => number) =>
-          money(
-            group.reduce((total, row) => total + pick(row), 0),
-            currency,
-          );
+        const total = (pick: (row: Row) => number) =>
+          group.reduce((sum, row) => sum + pick(row), 0);
+
+        const sum = (pick: (row: Row) => number) => money(total(pick), currency);
 
         return (
           <Stat
             key={currency}
+            icon={IconCoins}
+            tone={total((row) => row.margin) < 0 ? 'danger' : 'success'}
             label={t('Margin ({{currency}})', { currency })}
             value={sum((row) => row.margin)}
             hint={t('Revenue {{revenue}}, cost {{cost}}', {

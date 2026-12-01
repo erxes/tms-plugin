@@ -1,4 +1,12 @@
-import { IconLayoutDashboard } from '@tabler/icons-react';
+import {
+  IconAlertTriangle,
+  IconCalendarEvent,
+  IconCoins,
+  IconLayoutDashboard,
+  IconMap2,
+  IconTicket,
+  IconUsers,
+} from '@tabler/icons-react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ReportPeriod, type ReportRange } from '~/components/ReportPeriod.tsx';
@@ -16,8 +24,10 @@ const Figures = ({ data }: { data: Outputs['reports']['overview'] }) => {
 
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <Stat label={t('Published tours')} value={data.activeTours} />
+      <Stat icon={IconMap2} label={t('Published tours')} value={data.activeTours} />
       <Stat
+        icon={IconCalendarEvent}
+        tone="info"
         label={t('Departures')}
         value={data.departures}
         hint={t('{{soldOut}} sold out, {{ready}} ready', {
@@ -26,11 +36,15 @@ const Figures = ({ data }: { data: Outputs['reports']['overview'] }) => {
         })}
       />
       <Stat
+        icon={IconUsers}
+        tone="info"
         label={t('Passengers')}
         value={data.passengers}
         hint={t('{{held}} seats held, {{used}}% of seats sold', { held: data.heldSeats, used })}
       />
       <Stat
+        icon={IconAlertTriangle}
+        tone={data.openIncidents || data.overdueTasks ? 'warning' : 'neutral'}
         label={t('Open incidents')}
         value={data.openIncidents}
         hint={t('{{count}} tasks overdue', { count: data.overdueTasks })}
@@ -38,6 +52,7 @@ const Figures = ({ data }: { data: Outputs['reports']['overview'] }) => {
       {Object.entries(data.bookingsByStatus).map(([status, count]) => (
         <Stat
           key={status}
+          icon={IconTicket}
           label={t('Bookings: {{status}}', { status: label(status) })}
           value={count}
         />
@@ -45,6 +60,8 @@ const Figures = ({ data }: { data: Outputs['reports']['overview'] }) => {
       {data.money?.map((row) => (
         <Stat
           key={row.currency}
+          icon={IconCoins}
+          tone={row.margin < 0 ? 'danger' : 'success'}
           label={t('Margin ({{currency}})', { currency: row.currency })}
           value={money(row.margin, row.currency)}
           hint={t('Revenue {{revenue}}, cost {{cost}}', {
