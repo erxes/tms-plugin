@@ -80,6 +80,22 @@ operator is refused with `INVALID_FILTER`. Bookings filter by customer and
 suppliers by company. A column header sorts by the keys in `*_SORTABLE`, kept
 in the address. Lists page by cursor. Departures list upcoming first.
 
+Tours, departures and bookings tick rows for core's command bar: export the
+ticked rows to CSV, archive tours (one `tours.setStatus` each, since each
+archives a core product), close or cancel departures (`departures.closeMany`,
+`departures.cancelMany`) and cancel bookings (`bookings.cancelMany`). A bulk
+change runs in one transaction, so it lands whole or not at all.
+
+## Sidebar
+
+Overview, then Sales (bookings, channels), Products (tours, departures,
+calendar), Operations (resources, suppliers) and Reports, each page shown to
+members who may see it (`ui/src/lib/nav.ts`). The channel switcher on top sets
+`?channel=`, kept as you move between pages: a view filter, not a partition.
+Tours list those published on the channel, bookings those sold through it and
+the sales-by-channel report only that channel (`channelId` on `tours.list`,
+`bookings.list` and `reports.channelSales`). Other pages ignore it.
+
 ## Team members
 
 Who created a record, who a task is assigned to and who marked a departure

@@ -901,5 +901,20 @@
   "{{seats}} free": "{{seats}} сул",
   "{{soldOut}} sold out, {{ready}} ready": "{{soldOut}} дууссан, {{ready}} бэлэн",
   "{{taken}} seats are already taken or held": "{{taken}} суудал аль хэдийн захиалагдсан эсвэл түр барьсан",
-  "{{taken}} taken.": "{{taken}} захиалагдсан."
+  "{{taken}} taken.": "{{taken}} захиалагдсан.",
+  "Sales": "Борлуулалт",
+  "Products": "Бүтээгдэхүүн",
+  "Switch channel": "Суваг солих",
+  "Sales channels": "Борлуулалтын суваг",
+  "Manage channels": "Сувгуудыг удирдах",
+  "{{total}} selected": "{{total}} сонгосон",
+  "Cancel bookings": "Захиалгуудыг цуцлах",
+  "Cancel {{count}} bookings?": "{{count}} захиалгыг цуцлах уу?",
+  "{{count}} bookings have a refund due": "{{count}} захиалгад буцаан олголт хийх ёстой",
+  "Cancel departures": "Хуваарийг цуцлах",
+  "Cancel {{count}} departures and every live booking on them?": "{{count}} хуваарь болон тэдгээрийн идэвхтэй бүх захиалгыг цуцлах уу?",
+  "Archive {{count}} tours?": "{{count}} аяллыг архивлах уу?",
+  "Archived tours and their products stop selling.": "Архивласан аялал болон тэдгээрийн бүтээгдэхүүний борлуулалт зогсоно.",
+  "{{count}} tours were not archived": "{{count}} аяллыг архивлаж чадсангүй",
+  "Held": "Түр барьсан"
 }

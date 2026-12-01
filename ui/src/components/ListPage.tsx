@@ -19,7 +19,7 @@ import {
   ViewBar,
 } from 'erxes-ui';
 import { createParser, useQueryState } from 'nuqs';
-import type { ReactNode } from 'react';
+import { type ComponentType, type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Action, useAccess } from '~/lib/access.tsx';
 import { label } from '~/lib/format.ts';
@@ -57,14 +57,18 @@ const sortParser = createParser<TRecordTableSort>({
 
 const useListSort = () => useQueryState('sort', sortParser);
 
-export const useListInput = <S extends string>(sortable: readonly S[]) => {
+/** The list's search, filters and sort from the URL, for a list API's input. */
+export const useListParams = <S extends string>(sortable: readonly S[]) => {
   const params = useListFilterParams();
   const [sort] = useListSort();
   const by = oneOf(sortable, sort?.by ?? null);
   const sorted = sort && by ? { by, direction: sort.direction } : undefined;
 
-  return pagesOf({ ...params, sort: sorted });
+  return { ...params, sort: sorted };
 };
+
+export const useListInput = <S extends string>(sortable: readonly S[]) =>
+  pagesOf(useListParams(sortable));
 
 const DISPLAYS = ['table', 'list'] as const;
 
@@ -129,17 +133,27 @@ const Groups = <T extends { id: string }, P extends string, S extends string>({
   );
 };
 
+/** A list's actions on its ticked rows: a `SelectionBar` inside the table, which reads the ticks. */
+type Bulk<T> = ComponentType<{ rows: T[] }>;
+
 const Rows = <T extends { id: string }, P extends string, S extends string>({
   spec,
   rows,
   query,
+  bulk: Bulk,
 }: {
   spec: ListSpec<T, P, S>;
   rows: T[];
   query: UseInfiniteQueryResult<InfiniteData<Paged<T>>>;
+  bulk?: Bulk<T>;
 }) => {
   const [display] = useListDisplay(`${PLUGIN}-${spec.name}`, DISPLAYS);
   const [sort, setSort] = useListSort();
+
+  const columns = useMemo(
+    () => (Bulk ? [RecordTable.checkboxColumnOf<T>(), ...spec.columns] : spec.columns),
+    [Bulk, spec.columns],
+  );
 
   if (display === 'list') {
     return query.isPending ? (
@@ -154,9 +168,9 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
 
   return (
     <RecordTable.Provider
-      columns={spec.columns}
+      columns={columns}
       data={rows}
-      stickyColumns={['name']}
+      stickyColumns={Bulk ? ['checkbox', 'name'] : ['name']}
       tableId={`${PLUGIN}_${spec.name}`}
       className="m-3"
       sort={sort}
@@ -175,6 +189,7 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
           </RecordTable.Body>
         </RecordTable>
       </RecordTable.CursorProvider>
+      {Bulk && <Bulk rows={rows} />}
     </RecordTable.Provider>
   );
 };
@@ -182,9 +197,11 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
 export const ListPage = <T extends { id: string }, P extends string, S extends string>({
   spec,
   query,
+  bulk,
 }: {
   spec: ListSpec<T, P, S>;
   query: UseInfiniteQueryResult<InfiniteData<Paged<T>>>;
+  bulk?: Bulk<T>;
 }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
@@ -225,7 +242,7 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
       }
     >
       {(!query.error || query.isFetchNextPageError) && (
-        <Rows spec={spec} rows={rows} query={query} />
+        <Rows spec={spec} rows={rows} query={query} bulk={bulk} />
       )}
       <ListQueryError query={query} />
       {!query.isPending && !query.error && !rows.length && (

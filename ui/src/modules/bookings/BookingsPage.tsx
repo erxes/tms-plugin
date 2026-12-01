@@ -11,11 +11,14 @@ import {
 } from '@tabler/icons-react';
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
+import { type ListField, ListPage, type ListSpec, useListParams } from '~/components/ListPage.tsx';
+import { pagesOf } from '~/lib/paging.ts';
 import type { BookingListed } from '~/lib/api.ts';
 import { BOOKING_CHANNELS, BOOKING_STATUSES } from '~/lib/options.ts';
 import { BOOKING } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
+import { useChannel } from '@/channels/useChannel.ts';
+import { BookingBulk } from './BookingBulk.tsx';
 import { BOOKING_TABLE, bookingSummary } from './columns.tsx';
 
 const FIELDS: ListField<FilterPaths['bookings']>[] = [
@@ -65,9 +68,15 @@ const SPEC: ListSpec<BookingListed, FilterPaths['bookings'], SortKeys['bookings'
   summary: bookingSummary,
 };
 
-export const BookingsPage = () => (
-  <ListPage
-    spec={SPEC}
-    query={useInfiniteQuery(orpc.bookings.list.infiniteOptions(useListInput(SPEC.sortable)))}
-  />
-);
+export const BookingsPage = () => {
+  const [channel] = useChannel();
+  const input = pagesOf({ ...useListParams(SPEC.sortable), channelId: channel ?? undefined });
+
+  return (
+    <ListPage
+      spec={SPEC}
+      query={useInfiniteQuery(orpc.bookings.list.infiniteOptions(input))}
+      bulk={BookingBulk}
+    />
+  );
+};

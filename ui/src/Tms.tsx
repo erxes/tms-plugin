@@ -1,24 +1,5 @@
-import {
-  IconBuildingStore,
-  IconCalendarEvent,
-  IconCalendarMonth,
-  IconChartBar,
-  IconLayoutDashboard,
-  IconMap2,
-  IconSettings,
-  IconShare,
-  IconTicket,
-  IconUsersGroup,
-} from '@tabler/icons-react';
-import {
-  addPluginStyles,
-  AppLayout,
-  AppLayoutFooterLink,
-  NavigationMenuLinkItem,
-  RecordPage,
-  Sidebar,
-  Spinner,
-} from 'erxes-ui';
+import { IconSettings } from '@tabler/icons-react';
+import { addPluginStyles, AppLayout, AppLayoutFooterLink, RecordPage, Spinner } from 'erxes-ui';
 import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
@@ -33,10 +14,12 @@ import {
   SUPPLIER,
   TOUR,
 } from '~/lib/records.ts';
+import { NAV } from '~/lib/nav.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { registerTranslations } from '~/i18n/i18n.ts';
 import { SETTINGS_HOME, settingsAction } from '@/settings/sections.ts';
 import { SettingsLayout } from '@/settings/SettingsLayout.tsx';
+import { TmsSidebar } from '~/components/TmsSidebar.tsx';
 import css from './styles.css?inline';
 
 addPluginStyles(PLUGIN, css);
@@ -46,23 +29,6 @@ registerTranslations();
 /** Loads a page's named export on first visit, so each page ships as its own chunk. */
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(async () => ({ default: (await loader())[name] }));
-
-const NAV = [
-  { name: 'Overview', path: 'overview', icon: IconLayoutDashboard, action: 'tms.tour.view' },
-  { name: 'Tours', path: 'tours', icon: IconMap2, action: 'tms.tour.view' },
-  { name: 'Departures', path: 'departures', icon: IconCalendarEvent, action: 'tms.tour.view' },
-  {
-    name: 'Departure calendar',
-    path: 'calendar',
-    icon: IconCalendarMonth,
-    action: 'tms.tour.view',
-  },
-  { name: 'Bookings', path: 'bookings', icon: IconTicket, action: 'tms.booking.view' },
-  { name: 'Resources', path: 'resources', icon: IconUsersGroup, action: 'tms.tour.view' },
-  { name: 'Suppliers', path: 'suppliers', icon: IconBuildingStore, action: 'tms.tour.view' },
-  { name: 'Channels', path: 'channels', icon: IconShare, action: 'tms.tour.view' },
-  { name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' },
-] as const satisfies { name: string; path: string; icon: ComponentType; action: Action }[];
 
 const recordPage = (contentType: RecordType, name: string, action: Action) => {
   const Component = () => (
@@ -146,23 +112,6 @@ const Loading = () => (
     <Spinner />
   </div>
 );
-
-const TmsSidebar = () => {
-  const { t } = useTranslation('tms');
-  const { can, failed } = useAccess();
-
-  return (
-    <Sidebar.Group>
-      <Sidebar.GroupContent>
-        <Sidebar.Menu>
-          {NAV.filter((item) => failed !== null || can(item.action)).map(({ path, name, icon }) => (
-            <NavigationMenuLinkItem key={path} to={`/tms/${path}`} icon={icon} name={t(name)} />
-          ))}
-        </Sidebar.Menu>
-      </Sidebar.GroupContent>
-    </Sidebar.Group>
-  );
-};
 
 const Gate = ({ children }: { children: ReactNode }) => {
   const { failed, loading, retry } = useAccess();

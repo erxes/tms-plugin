@@ -14,6 +14,7 @@ import { DEPARTURE_STATUSES } from '~/lib/options.ts';
 import { DEPARTURE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { DEPARTURE_TABLE, departureSummary } from './columns.tsx';
+import { DepartureBulk } from './DepartureBulk.tsx';
 
 const FIELDS: ListField<FilterPaths['departures']>[] = [
   { path: 'subject.code', label: 'Departure', type: 'text', icon: IconHash },
@@ -56,5 +57,6 @@ export const DeparturesPage = () => (
   <ListPage
     spec={SPEC}
     query={useInfiniteQuery(orpc.departures.list.infiniteOptions(useListInput(SPEC.sortable)))}
+    bulk={DepartureBulk}
   />
 );
