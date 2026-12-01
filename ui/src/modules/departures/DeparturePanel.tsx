@@ -36,7 +36,11 @@ import { Waitlist } from './Waitlist.tsx';
 const useDeparture = (id: string) => useQuery(orpc.departures.get.queryOptions({ input: { id } }));
 
 export const DepartureTitle = ({ contentId }: TRecordSlotProps) => (
-  <PanelTitle query={useDeparture(contentId)} title={(departure) => departure.code} />
+  <PanelTitle
+    query={useDeparture(contentId)}
+    title={(departure) => departure.code}
+    status={(departure) => departure.status}
+  />
 );
 
 const TourName = ({ tourId }: { tourId: string }) => {

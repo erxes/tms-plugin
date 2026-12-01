@@ -5,6 +5,8 @@ import {
   IconLetterCase,
   IconNotes,
   IconPercentage,
+  IconPlayerPause,
+  IconPlayerPlay,
   IconWorldWww,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -29,7 +31,11 @@ import { Listings } from './Listings.tsx';
 const useChannel = (id: string) => useQuery(orpc.channels.get.queryOptions({ input: { id } }));
 
 export const ChannelTitle = ({ contentId }: TRecordSlotProps) => (
-  <PanelTitle query={useChannel(contentId)} title={(channel) => channel.name} />
+  <PanelTitle
+    query={useChannel(contentId)}
+    title={(channel) => channel.name}
+    status={(channel) => (channel.active ? 'active' : 'inactive')}
+  />
 );
 
 /** The channel's portal in one line, with the way to the page where it is changed. */
@@ -151,6 +157,7 @@ const ChannelMenu = ({ channel }: { channel: Channel }) => {
       items={[
         {
           label: channel.active ? t('Switch off') : t('Switch on'),
+          icon: channel.active ? IconPlayerPause : IconPlayerPlay,
           shown: can('tms.channel.manage'),
           run: () => update.mutate({ id: channel.id, active: !channel.active }),
           destructive: channel.active,

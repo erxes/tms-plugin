@@ -30,7 +30,11 @@ import { Payments } from './Payments.tsx';
 const useBooking = (id: string) => useQuery(orpc.bookings.get.queryOptions({ input: { id } }));
 
 export const BookingTitle = ({ contentId }: TRecordSlotProps) => (
-  <PanelTitle query={useBooking(contentId)} title={(booking) => booking.number} />
+  <PanelTitle
+    query={useBooking(contentId)}
+    title={(booking) => booking.number}
+    status={(booking) => booking.status}
+  />
 );
 
 const Summary = ({ booking }: { booking: Booking }) => {

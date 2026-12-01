@@ -8,6 +8,7 @@ import { reasonsOf } from '~/lib/mutate.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { RowButton } from './Cells.tsx';
 import { ErrorText } from './Page.tsx';
+import { StatusBadge } from './StatusBadge.tsx';
 
 export const Field = ({
   label,
@@ -23,7 +24,11 @@ export const Field = ({
   return (
     <PanelField label={t(label)} icon={icon} cell={false}>
       <span className="flex min-h-7 min-w-0 flex-wrap items-center gap-1.5 px-2 text-xs whitespace-pre-wrap">
-        {children}
+        {children === null || children === undefined || children === false || children === '' ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          children
+        )}
       </span>
     </PanelField>
   );
@@ -35,18 +40,24 @@ export const MemberRow = ({ label, memberId }: { label: string; memberId: string
   </Field>
 );
 
+/** A record panel's title, with the record's status beside it as PMS's panels show it. */
 export const PanelTitle = <T,>({
   query,
   title,
+  status,
 }: {
   query: UseQueryResult<T>;
   title: (record: T) => string;
+  status?: (record: T) => string;
 }) => {
   if (query.isPending) return <Skeleton className="h-4 w-32" />;
 
   return (
-    <span className="truncate">
-      {query.data ? title(query.data) : query.error && reasonsOf(query.error).join('; ')}
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="truncate">
+        {query.data ? title(query.data) : query.error && reasonsOf(query.error).join('; ')}
+      </span>
+      {query.data && status && <StatusBadge status={status(query.data)} />}
     </span>
   );
 };

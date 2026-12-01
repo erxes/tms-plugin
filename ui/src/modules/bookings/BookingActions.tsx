@@ -1,3 +1,4 @@
+import { IconArrowsExchange, IconCircleCheck, IconRestore, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps, toast } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
@@ -113,21 +114,26 @@ const useBookingMenu = (booking: BookingDetail): MenuItem[] => {
   return [
     {
       label: t('Confirm'),
+      icon: IconCircleCheck,
+      primary: true,
       shown: live && booking.status !== 'confirmed' && can('tms.booking.confirm'),
       run: () => confirm.mutate(input),
     },
     {
       label: t('Move to another departure'),
+      icon: IconArrowsExchange,
       shown: live && can('tms.booking.manage'),
       run: () => form.open('move'),
     },
     {
       label: t('Reinstate'),
+      icon: IconRestore,
       shown: booking.status === 'cancelled' && can('tms.booking.cancel'),
       run: () => reinstate.mutate(input),
     },
     {
       label: t('Cancel booking'),
+      icon: IconX,
       shown: live && can('tms.booking.cancel'),
       run: () => form.open('cancel'),
       destructive: true,

@@ -1,4 +1,13 @@
-import { IconUsers } from '@tabler/icons-react';
+import {
+  IconCalendarCog,
+  IconCircleCheck,
+  IconLock,
+  IconLockOpen,
+  IconPlayerPlay,
+  IconTrash,
+  IconUsers,
+  IconX,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps, useConfirm, useRecordPanel } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
@@ -112,11 +121,39 @@ const useSteps = (departure: Departure): MenuItem[] => {
   const { status } = departure;
 
   return [
-    { label: t('Open for sale'), shown: status === 'draft', run: () => open.mutate(input) },
-    { label: t('Close sales'), shown: status === 'open', run: () => close.mutate(input) },
-    { label: t('Reopen sales'), shown: status === 'closed', run: () => open.mutate(input) },
-    { label: t('Start'), shown: status === 'closed', run: () => start.mutate(input) },
-    { label: t('Complete'), shown: status === 'in_progress', run: () => complete.mutate(input) },
+    {
+      label: t('Open for sale'),
+      icon: IconLockOpen,
+      primary: true,
+      shown: status === 'draft',
+      run: () => open.mutate(input),
+    },
+    {
+      label: t('Close sales'),
+      icon: IconLock,
+      shown: status === 'open',
+      run: () => close.mutate(input),
+    },
+    {
+      label: t('Reopen sales'),
+      icon: IconLockOpen,
+      shown: status === 'closed',
+      run: () => open.mutate(input),
+    },
+    {
+      label: t('Start'),
+      icon: IconPlayerPlay,
+      primary: true,
+      shown: status === 'closed',
+      run: () => start.mutate(input),
+    },
+    {
+      label: t('Complete'),
+      icon: IconCircleCheck,
+      primary: true,
+      shown: status === 'in_progress',
+      run: () => complete.mutate(input),
+    },
   ];
 };
 
@@ -157,18 +194,26 @@ const Menu = ({ departure }: { departure: Departure }) => {
         ...steps.map((step) => ({ ...step, shown: step.shown && manage })),
         {
           label: t('Change schedule'),
+          icon: IconCalendarCog,
           shown: manage && CHANGEABLE.has(departure.status),
           run: () => form.open('schedule'),
         },
-        { label: t('Change seats'), shown: manage && live, run: () => form.open('capacity') },
+        {
+          label: t('Change seats'),
+          icon: IconUsers,
+          shown: manage && live,
+          run: () => form.open('capacity'),
+        },
         {
           label: t('Cancel departure'),
+          icon: IconX,
           shown: live && can('tms.departure.cancel'),
           run: () => form.open('cancel'),
           destructive: true,
         },
         {
           label: t('Delete departure'),
+          icon: IconTrash,
           shown: manage && departure.status === 'draft',
           run: remove,
           destructive: true,
