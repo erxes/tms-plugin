@@ -117,8 +117,7 @@ jobs:
             exit 1
           fi
       - name: Keep the tested image for the push
-        run: |
-          docker save "$TMS_IMAGE" | gzip > tms-plugin.tar.gz
+        run: docker save "$TMS_IMAGE" | gzip > tms-plugin.tar.gz
       - uses: actions/upload-artifact@v7
         with:
           name: tms-image
