@@ -2,13 +2,22 @@ import { type DeliveredEvent, verifyCoreEvent, verifyCoreJob } from '@erxes/plug
 import express, { type Router } from 'express';
 import { z } from 'zod';
 import { config, PLUGIN } from '#/config.ts';
-import { CLOSE_INVOICES_JOB, core, LINK_JOB, NOTIFY_JOB, REMIND_JOB, unlessGone } from '#/core.ts';
+import {
+  CANCEL_OVERDUE_JOB,
+  CLOSE_INVOICES_JOB,
+  core,
+  LINK_JOB,
+  NOTIFY_JOB,
+  REMIND_JOB,
+  unlessGone,
+} from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
 import { closeInvoices } from '#/modules/bookings/close.ts';
 import { INVOICE_REFERENCE, syncInvoice } from '#/modules/bookings/payments.ts';
 import { dropCustomer, mergeCustomers, refreshCustomer } from '#/modules/customers/sync.ts';
 import { linkAll } from '#/modules/link.ts';
+import { cancelOverdue } from '#/modules/bookings/overdue.ts';
 import { sendReminders } from '#/modules/notifications/reminders.ts';
 import { sendNotices } from '#/modules/notifications/send.ts';
 import {
@@ -122,6 +131,7 @@ const JOBS: Record<string, (orgId: string, payload: Record<string, unknown>) => 
   [CLOSE_INVOICES_JOB]: closeInvoices,
   [NOTIFY_JOB]: sendNotices,
   [REMIND_JOB]: sendReminders,
+  [CANCEL_OVERDUE_JOB]: cancelOverdue,
 };
 
 const raw = express.text({ type: '*/*', limit: '256kb' });

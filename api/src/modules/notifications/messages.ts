@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { departures, tours } from '#/db/schema/catalog.ts';
 import { bookings } from '#/db/schema/bookings.ts';
+import { owedBy } from '../bookings/schedule.ts';
 import { seatsOf } from '../departures/capacity.ts';
 import { digitsOf } from '../shared.ts';
 import type { NoticeKey } from './notices.ts';
@@ -36,6 +37,8 @@ const Facts = z.object({
   actual: z.number().optional(),
   assigneeUserId: z.string().nullable().optional(),
   userId: z.string().nullable().optional(),
+  dueDate: z.string().optional(),
+  overdue: z.boolean().optional(),
 });
 
 export const amount = (minor: number, currency: string) =>
@@ -78,6 +81,7 @@ export const bookingFacts = async (tx: Tx, id: string) => {
       customerId: bookings.customerId,
       status: bookings.status,
       paid: bookings.paidAmount,
+      refunded: bookings.refundedAmount,
     })
     .from(bookings)
     .where(eq(bookings.id, id));
@@ -100,8 +104,21 @@ export const ahead = (departure: Departure) => AHEAD.some((status) => status ===
 export const owes = (booking: Booking) =>
   booking.status === 'confirmed' && booking.paid < booking.total && ahead(booking.departure);
 
-export const leftToPay = (booking: Booking) =>
-  `${amount(booking.total - booking.paid, booking.currency)} left to pay`;
+/**
+ * What is left to pay of the payments due by the reminder's due date, or null once they are paid:
+ * `₮300,000 left to pay by 12 Dec`, or `overdue since` once the day has passed.
+ */
+export const leftToPay = async (tx: Tx, booking: Booking, payload: Record<string, unknown>) => {
+  const { dueDate, overdue } = Facts.parse(payload);
+
+  if (!dueDate) return null;
+
+  const owed = await owedBy(tx, { id: booking.id, paid: booking.paid - booking.refunded }, dueDate);
+
+  return owed > 0
+    ? `${amount(owed, booking.currency)} ${overdue ? 'overdue since' : 'left to pay by'} ${day(dueDate)}`
+    : null;
+};
 
 const trip = (departure: Departure) =>
   `${departure.tour} · ${departure.code} · ${day(departure.startDate)}`;
@@ -138,9 +155,11 @@ const bookingMessage = async (
   if (notice === 'tms.booking.cancelled' && facts.reason) details.push(facts.reason);
 
   if (notice === 'tms.booking.balance_due') {
-    if (!owes(booking)) return null;
+    const left = owes(booking) && (await leftToPay(tx, booking, event.payload));
 
-    details.push(leftToPay(booking));
+    if (!left) return null;
+
+    details.push(left);
   }
 
   return {

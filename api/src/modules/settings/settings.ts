@@ -4,11 +4,12 @@ import { z } from 'zod';
 import { type Permission, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { recordAudit } from '#/db/outbox.ts';
-import { PASSENGER_DETAILS, settings } from '#/db/schema/catalog.ts';
+import { PASSENGER_DETAILS } from '#/db/schema/catalog.ts';
+import { settings } from '#/db/schema/settings.ts';
 import { TimeZone } from '#/lib/days.ts';
 import { reads, signedIn, writes } from '#/orpc.ts';
 import { NoticeRules, rulesOf } from '../notifications/notices.ts';
-import { CancellationPolicy, conflict, Currency, found } from '../shared.ts';
+import { CancellationPolicy, conflict, Currency, found, PaymentTerms } from '../shared.ts';
 
 const { orgId, id, createdAt, updatedAt, ...columns } = getTableColumns(settings);
 
@@ -23,12 +24,14 @@ const Lines = z
 const Settings = createSelectSchema(settings, {
   defaultCancellationPolicy: CancellationPolicy,
   notifications: NoticeRules,
+  paymentTerms: PaymentTerms,
 }).pick({
   bookingPrefix: true,
   nextBookingNumber: true,
   holdMinutes: true,
   salesCloseHours: true,
-  depositPercent: true,
+  paymentTerms: true,
+  cancelUnpaidAfterDays: true,
   confirmNeedsDeposit: true,
   confirmNeedsDetails: true,
   readinessChecklist: true,
@@ -49,12 +52,6 @@ export const settingsOf = async (tx: Tx, org: string) => {
 
 export const timezoneOf = async (tx: Tx) =>
   (await tx.select({ timezone: settings.timezone }).from(settings))[0]?.timezone ?? 'UTC';
-
-export const depositShare = async (tx: Tx, total: number) => {
-  const [row] = await tx.select({ percent: settings.depositPercent }).from(settings);
-
-  return Math.round((total * (row?.percent ?? 0)) / 100);
-};
 
 /** `TB-000042`: the counter row is locked until the booking commits, so numbers never repeat. */
 export const nextBookingNumber = async (tx: Tx, org: string) => {
@@ -81,7 +78,7 @@ const shown = <T extends { notifications: unknown }>(row: T) => ({
 const get = reads(PERMISSIONS.view)
   .route({
     summary:
-      "Get the organisation's TMS settings: booking numbers, hold minutes, sales-close hours, deposit, time zone, notices",
+      "Get the organisation's TMS settings: booking numbers, hold minutes, sales-close hours, payment terms, time zone, notices",
   })
   .output(Settings)
   .handler(async ({ context: { tx, member } }) => shown(await settingsOf(tx, member.orgId)));
@@ -110,7 +107,8 @@ const update = writes(PERMISSIONS.settingsManage)
         .max(24 * 90)
         .nullable()
         .optional(),
-      depositPercent: z.int().min(0).max(100).optional(),
+      paymentTerms: PaymentTerms.optional(),
+      cancelUnpaidAfterDays: z.int().min(1).max(365).nullable().optional(),
       confirmNeedsDeposit: z.boolean().optional(),
       confirmNeedsDetails: z
         .array(z.enum(PASSENGER_DETAILS))

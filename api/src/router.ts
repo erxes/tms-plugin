@@ -7,6 +7,7 @@ import { holdProcedures } from '#/modules/bookings/holds.ts';
 import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
 import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { reinstateProcedures } from '#/modules/bookings/reinstate.ts';
+import { scheduleProcedures } from '#/modules/bookings/scheduleEdit.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
 import { recordPayment } from '#/modules/bookings/record.ts';
 import { receiptProcedures } from '#/modules/bookings/receipts.ts';
@@ -48,6 +49,7 @@ export const router = {
     ...createProcedures,
     ...lifecycleProcedures,
     ...reinstateProcedures,
+    ...scheduleProcedures,
     ...bookingBulk,
   },
   passengers: passengerProcedures,

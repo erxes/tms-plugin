@@ -9,6 +9,7 @@ import {
   IconTicket,
   IconUser,
 } from '@tabler/icons-react';
+import { Badge } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
 import { ContactName } from '~/components/ContactName.tsx';
@@ -22,9 +23,20 @@ import { BOOKING } from '~/lib/records.ts';
 const ToPay = ({ row }: { row: BookingListed }) => {
   const { t } = useTranslation('tms');
 
-  return row.refundDue > 0
-    ? t('Refund due {{amount}}', { amount: money(row.refundDue, row.currency) })
-    : money(row.toPay, row.currency);
+  if (row.refundDue > 0) {
+    return t('Refund due {{amount}}', { amount: money(row.refundDue, row.currency) });
+  }
+
+  return (
+    <span className="flex items-center gap-2">
+      {money(row.toPay, row.currency)}
+      {row.overdue > 0 && (
+        <Badge variant="destructive">
+          {t('{{amount}} overdue', { amount: money(row.overdue, row.currency) })}
+        </Badge>
+      )}
+    </span>
+  );
 };
 
 const customer = (row: BookingListed) => (

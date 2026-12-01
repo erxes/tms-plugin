@@ -62,6 +62,19 @@ export const CancellationPolicy = z
   .max(20)
   .transform((tiers) => tiers.toSorted((a, b) => b.daysBefore - a.daysBefore));
 
+/** A deposit as a percent of the total (0 to 100) or a fixed amount per passenger (minor units). */
+export const PaymentTerms = z
+  .object({
+    depositKind: z.enum(['percent', 'per_passenger']),
+    deposit: Money,
+    balanceDaysBefore: z.int().min(0).max(365),
+    installments: z.int().min(0).max(24),
+  })
+  .refine((terms) => terms.depositKind !== 'percent' || terms.deposit <= 100, {
+    message: 'A deposit percent is at most 100',
+    path: ['deposit'],
+  });
+
 export const Page = z.object({
   cursor: z.string().optional(),
   limit: z.int().min(1).max(200).default(50),

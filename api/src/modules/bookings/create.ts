@@ -21,11 +21,12 @@ import { assertOnSale, type DepartureRow, lockDeparture } from '../departures/ca
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { quote } from '../pricing/quote.ts';
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
-import { depositShare, nextBookingNumber, settingsOf } from '../settings/settings.ts';
+import { nextBookingNumber, settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id, Money, Percent, refuse, Short, Text } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { IdempotencyKey, isLive, loadHold, placeHold, resizeHold } from './holds.ts';
 import { assertPersonalAllowed, Booking, bookingColumns, PassengerInput } from './model.ts';
+import { planPayments } from './schedule.ts';
 
 export const CreateInput = z.object({
   departureId: Id,
@@ -39,7 +40,6 @@ export const CreateInput = z.object({
   agentName: Short.default(''),
   commissionPercent: Percent.optional(),
   discount: Money.default(0),
-  depositAmount: Money.optional(),
   passengers: z.array(PassengerInput).min(1).max(500),
   /** Seats already held (by a cart in another plugin): the booking takes them over. */
   holdId: Id.optional(),
@@ -187,25 +187,10 @@ const savePeople = async (
   );
 };
 
-const termsOf = async (
-  tx: Tx,
-  org: string,
-  tour: { cancellationPolicy: CancellationTier[] },
-  total: number,
-  input: Pick<CreateInput, 'depositAmount'>,
-) => {
-  const defaults = await settingsOf(tx, org);
-  const depositAmount = input.depositAmount ?? (await depositShare(tx, total));
-
-  if (depositAmount > total) throw conflict('The deposit is more than the total');
-
-  return {
-    policy: tour.cancellationPolicy.length
-      ? tour.cancellationPolicy
-      : defaults.defaultCancellationPolicy,
-    depositAmount,
-  };
-};
+const policyOf = async (tx: Tx, org: string, tour: { cancellationPolicy: CancellationTier[] }) =>
+  tour.cancellationPolicy.length
+    ? tour.cancellationPolicy
+    : (await settingsOf(tx, org)).defaultCancellationPolicy;
 
 export const createBooking = async (
   tx: Tx,
@@ -247,14 +232,13 @@ export const createBooking = async (
     startDate: departure.startDate,
   });
 
-  const { policy, depositAmount } = await termsOf(tx, member.orgId, tour, price.total, input);
+  const policy = await policyOf(tx, member.orgId, tour);
 
   const [saved] = await tx
     .insert(bookings)
     .values({
       ...input,
       customerId: people.booker.id,
-      depositAmount,
       channel: sale?.channel.kind ?? input.channel,
       orgId: member.orgId,
       number: await nextBookingNumber(tx, member.orgId),
@@ -273,6 +257,10 @@ export const createBooking = async (
   const booking = found(saved, 'The booking was not saved');
 
   await savePeople(tx, member.orgId, booking, input, people);
+  await planPayments(tx, booking.id, {
+    startDate: departure.startDate,
+    passengers: input.passengers.length,
+  });
   await publishEvent(tx, {
     orgId: member.orgId,
     type: 'tms.booking.created',

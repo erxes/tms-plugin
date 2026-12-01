@@ -1,8 +1,9 @@
 import { Form, InputGroup, Switch } from 'erxes-ui';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormPage, useDisabled } from './FormPage.tsx';
-import { MAX_CLOSE_HOURS, type Values } from './values.ts';
+import { TermsFields, termsProblem } from '~/components/PaymentTerms.tsx';
+import { currencyOf, MAX_CLOSE_HOURS, type Values } from './values.ts';
 
 const wholeIn = (value: string, min: number, max: number) => {
   const number = Number(value);
@@ -50,29 +51,71 @@ const SalesCloseField = () => {
   );
 };
 
-const DepositField = () => {
+const TermsField = () => {
+  const { t } = useTranslation('tms');
+  const { control } = useFormContext<Values>();
+  const currency = currencyOf(useWatch({ control, name: 'defaultCurrency' }));
+  const disabled = useDisabled();
+
+  return (
+    <Form.Field
+      control={control}
+      name="paymentTerms"
+      rules={{ validate: (draft) => termsProblem(draft, currency, t) ?? true }}
+      render={({ field }) => (
+        <Form.Item>
+          <Form.Label>{t('Payment terms')}</Form.Label>
+          <fieldset disabled={disabled} className="contents">
+            <TermsFields
+              draft={field.value}
+              currency={currency}
+              onChange={field.onChange}
+              inputRef={field.ref}
+            />
+          </fieldset>
+          <Form.Description>
+            {t(
+              'New bookings pay the deposit when booked, then the installments evenly, and the balance this many days before the start. Booked later than that, all of it is due at once. A channel’s terms come first, then the tour’s, then these.',
+            )}
+          </Form.Description>
+          <Form.Message />
+        </Form.Item>
+      )}
+    />
+  );
+};
+
+const CancelUnpaidField = () => {
   const { t } = useTranslation('tms');
   const { control } = useFormContext<Values>();
 
   return (
     <Form.Field
       control={control}
-      name="depositPercent"
+      name="cancelUnpaidAfterDays"
       rules={{
-        validate: (value) => wholeIn(value, 0, 100) || t('Use a whole percent from 0 to 100'),
+        validate: (value) =>
+          value.trim() === '' ||
+          wholeIn(value, 1, 365) ||
+          t('Use a whole number of days, up to {{max}}', { max: 365 }),
       }}
       render={({ field }) => (
         <Form.Item>
-          <Form.Label>{t('Deposit')}</Form.Label>
-          <InputGroup className="w-36">
+          <Form.Label>{t('Cancel unpaid bookings')}</Form.Label>
+          <InputGroup className="w-56">
             <Form.Control>
-              <InputGroup.Input {...field} inputMode="numeric" autoComplete="off" />
+              <InputGroup.Input
+                {...field}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder={t('Never')}
+              />
             </Form.Control>
-            <InputGroup.Addon align="end">{t('% of the total')}</InputGroup.Addon>
+            <InputGroup.Addon align="end">{t('days after a missed payment')}</InputGroup.Addon>
           </InputGroup>
           <Form.Description>
             {t(
-              'New bookings ask for this share up front. 0 means no deposit. Staff can change it on each booking.',
+              'A booking whose payment is this many days late is cancelled, with the reason recorded. Leave empty to never cancel on its own.',
             )}
           </Form.Description>
           <Form.Message />
@@ -123,7 +166,8 @@ export const SalesSection = () => {
       >
         <div className="flex flex-col gap-4">
           <SalesCloseField />
-          <DepositField />
+          <TermsField />
+          <CancelUnpaidField />
           <ConfirmField />
         </div>
       </Form.Section>

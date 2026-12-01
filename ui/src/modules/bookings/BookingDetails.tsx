@@ -1,4 +1,4 @@
-import { IconHash, IconNotes, IconPercentage, IconUserStar, IconWallet } from '@tabler/icons-react';
+import { IconHash, IconNotes, IconPercentage, IconUserStar } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { PanelSection } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
@@ -52,14 +52,6 @@ export const BookingDetails = ({ booking }: { booking: BookingDetail }) => {
             onSave={(discount) => save({ discount })}
           />
         </Editable>
-        <EditMoney
-          label="Deposit"
-          icon={IconWallet}
-          scope={`${scope}.depositAmount`}
-          currency={booking.currency}
-          value={booking.depositAmount}
-          onSave={(depositAmount) => save({ depositAmount })}
-        />
         <EditText
           label="Notes"
           icon={IconNotes}

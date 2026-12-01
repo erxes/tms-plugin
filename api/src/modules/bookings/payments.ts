@@ -15,6 +15,7 @@ import { BuyerFields, checkBuyer, taxBuyerOf } from './buyer.ts';
 import { whilePaying } from './claim.ts';
 import { queueClosing } from './closeJob.ts';
 import { lockBooking } from './model.ts';
+import { dueAtBooking } from './schedule.ts';
 
 // Core owns the money: invoices, gateways and refunds. TMS keeps which
 // invoice is for which booking, and the booking's paid and refunded totals,
@@ -44,7 +45,7 @@ export const loadToPay = async (tx: Tx, bookingId: string) => {
     .from(tours)
     .where(eq(tours.id, booking.tourId));
 
-  return { booking, tour };
+  return { booking, tour, deposit: await dueAtBooking(tx, booking) };
 };
 
 const LINE_NAME_MAX = 200;

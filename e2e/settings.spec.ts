@@ -20,7 +20,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await save.click();
     await expect(page.getByText('0-ээс 100 хүртэлх бүхэл хувь оруулна уу')).toBeVisible();
     await expect(deposit).toBeFocused();
-    expect((await tms.settings.get()).depositPercent).toBe(before.depositPercent);
+    expect((await tms.settings.get()).paymentTerms).toEqual(before.paymentTerms);
     await deposit.fill('30');
 
     // Another page of the same form keeps the deposit while the member types the prefix there.
@@ -36,12 +36,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await save.click();
 
     await expect(page.getByText('Тохиргоо хадгалагдлаа')).toBeVisible();
-    expect(await tms.settings.get()).toMatchObject({ bookingPrefix: 'TOUR', depositPercent: 30 });
+    expect(await tms.settings.get()).toMatchObject({
+      bookingPrefix: 'TOUR',
+      paymentTerms: { depositKind: 'percent', deposit: 30 },
+    });
 
     // Put back what the other specs book with.
     await tms.settings.update({
       bookingPrefix: before.bookingPrefix,
-      depositPercent: before.depositPercent,
+      paymentTerms: before.paymentTerms,
     });
   });
 }

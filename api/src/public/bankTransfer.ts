@@ -66,8 +66,9 @@ const transfer = callsCore('bookings:write')
 
       await switchTo(member.orgId, input.id, null);
 
-      const { booking } = await withOrg(member.orgId, (tx) => loadToPay(tx, input.id));
-      const { due, wanted } = partDue(booking, input.part);
+      const toPay = await withOrg(member.orgId, (tx) => loadToPay(tx, input.id));
+      const { booking } = toPay;
+      const { due, wanted } = partDue(toPay, input.part);
 
       if (wanted < 1) {
         throw conflict(

@@ -161,6 +161,46 @@
                             "type": "string"
                           },
                           "cancellationPolicy": {},
+                          "paymentTerms": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "depositKind": {
+                                    "enum": [
+                                      "percent",
+                                      "per_passenger"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "deposit": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100000000000
+                                  },
+                                  "balanceDaysBefore": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 365
+                                  },
+                                  "installments": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 24
+                                  }
+                                },
+                                "required": [
+                                  "depositKind",
+                                  "deposit",
+                                  "balanceDaysBefore",
+                                  "installments"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "status": {
                             "enum": [
                               "draft",
@@ -193,6 +233,7 @@
                           "included",
                           "excluded",
                           "currency",
+                          "paymentTerms",
                           "status",
                           "images"
                         ]
@@ -319,6 +360,46 @@
                       "type": "string"
                     },
                     "cancellationPolicy": {},
+                    "paymentTerms": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "depositKind": {
+                              "enum": [
+                                "percent",
+                                "per_passenger"
+                              ],
+                              "type": "string"
+                            },
+                            "deposit": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000000
+                            },
+                            "balanceDaysBefore": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 365
+                            },
+                            "installments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 24
+                            }
+                          },
+                          "required": [
+                            "depositKind",
+                            "deposit",
+                            "balanceDaysBefore",
+                            "installments"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "status": {
                       "enum": [
                         "draft",
@@ -433,6 +514,7 @@
                     "included",
                     "excluded",
                     "currency",
+                    "paymentTerms",
                     "status",
                     "images",
                     "itinerary"
@@ -1602,11 +1684,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -1691,7 +1768,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -2071,11 +2147,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -2142,6 +2213,62 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "schedule": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "deposit",
+                              "installment",
+                              "balance"
+                            ],
+                            "type": "string"
+                          },
+                          "dueDate": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "paidAmount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "status": {
+                            "enum": [
+                              "paid",
+                              "due",
+                              "overdue"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "dueDate",
+                          "amount",
+                          "label",
+                          "currency",
+                          "paidAmount",
+                          "status"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -2160,14 +2287,14 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
                     "confirmedAt",
                     "cancelledAt",
                     "cancelReason",
-                    "refundPercent"
+                    "refundPercent",
+                    "schedule"
                   ]
                 }
               }
@@ -2376,11 +2503,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -2477,6 +2599,11 @@
                       ]
                     },
                     "toPay": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "overdue": {
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
@@ -2632,6 +2759,62 @@
                         ]
                       }
                     },
+                    "schedule": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "deposit",
+                              "installment",
+                              "balance"
+                            ],
+                            "type": "string"
+                          },
+                          "dueDate": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "paidAmount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "status": {
+                            "enum": [
+                              "paid",
+                              "due",
+                              "overdue"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "dueDate",
+                          "amount",
+                          "label",
+                          "currency",
+                          "paidAmount",
+                          "status"
+                        ]
+                      }
+                    },
                     "holdExpiresAt": {
                       "anyOf": [
                         {
@@ -2711,7 +2894,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -2727,8 +2909,10 @@
                     "startDate",
                     "channelName",
                     "toPay",
+                    "overdue",
                     "refundDue",
                     "passengers",
+                    "schedule",
                     "holdExpiresAt",
                     "payments"
                   ]
@@ -2983,11 +3167,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -3072,7 +3251,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -3288,11 +3466,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -3377,7 +3550,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -3613,11 +3785,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -3707,7 +3874,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -3918,11 +4084,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -4013,6 +4174,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "overdue": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "refundDue": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -4099,6 +4265,62 @@
                         ]
                       }
                     },
+                    "schedule": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "deposit",
+                              "installment",
+                              "balance"
+                            ],
+                            "type": "string"
+                          },
+                          "dueDate": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "paidAmount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "status": {
+                            "enum": [
+                              "paid",
+                              "due",
+                              "overdue"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "dueDate",
+                          "amount",
+                          "label",
+                          "currency",
+                          "paidAmount",
+                          "status"
+                        ]
+                      }
+                    },
                     "holdExpiresAt": {
                       "anyOf": [
                         {
@@ -4127,7 +4349,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -4142,9 +4363,11 @@
                     "departureCode",
                     "startDate",
                     "toPay",
+                    "overdue",
                     "refundDue",
                     "passengers",
                     "payments",
+                    "schedule",
                     "holdExpiresAt"
                   ]
                 }
@@ -4788,11 +5011,6 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
-                      "depositAmount": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
                       "paidAmount": {
                         "type": "integer",
                         "minimum": -9007199254740991,
@@ -4883,6 +5101,11 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
+                      "overdue": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
                       "refundDue": {
                         "type": "integer",
                         "minimum": -9007199254740991,
@@ -4904,7 +5127,6 @@
                       "currency",
                       "price",
                       "totalAmount",
-                      "depositAmount",
                       "paidAmount",
                       "refundedAmount",
                       "externalReference",
@@ -4919,6 +5141,7 @@
                       "departureCode",
                       "startDate",
                       "toPay",
+                      "overdue",
                       "refundDue"
                     ]
                   }
@@ -5115,11 +5338,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -5210,6 +5428,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "overdue": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "refundDue": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -5296,6 +5519,62 @@
                         ]
                       }
                     },
+                    "schedule": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "deposit",
+                              "installment",
+                              "balance"
+                            ],
+                            "type": "string"
+                          },
+                          "dueDate": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "paidAmount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "status": {
+                            "enum": [
+                              "paid",
+                              "due",
+                              "overdue"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "dueDate",
+                          "amount",
+                          "label",
+                          "currency",
+                          "paidAmount",
+                          "status"
+                        ]
+                      }
+                    },
                     "holdExpiresAt": {
                       "anyOf": [
                         {
@@ -5324,7 +5603,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -5339,9 +5617,11 @@
                     "departureCode",
                     "startDate",
                     "toPay",
+                    "overdue",
                     "refundDue",
                     "passengers",
                     "payments",
+                    "schedule",
                     "holdExpiresAt"
                   ]
                 }

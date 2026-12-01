@@ -4,7 +4,7 @@ import { NOTIFY_JOB } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import type { TmsEvent } from '#/db/outbox.ts';
 import type { EventType } from '#/timelines.ts';
-import { settings } from '#/db/schema/catalog.ts';
+import { settings } from '#/db/schema/settings.ts';
 import { noticesFor, rulesOf } from './notices.ts';
 
 export const savedRules = async (tx: Tx) =>

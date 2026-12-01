@@ -10,17 +10,31 @@ import { bookings, passengers, PriceSnapshot } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 
 import { quote } from '../pricing/quote.ts';
-import { depositShare } from '../settings/settings.ts';
+import { planPayments } from './schedule.ts';
 import { CancellationPolicy, Day, found, refuse, Short, Text } from '../shared.ts';
 
-const { orgId, idempotencyKey, typedName, typedEmail, typedPhone, payingSince, ...columns } =
-  getTableColumns(bookings);
+const {
+  orgId,
+  idempotencyKey,
+  typedName,
+  typedEmail,
+  typedPhone,
+  payingSince,
+  depositAmount,
+  ...columns
+} = getTableColumns(bookings);
 
 export const bookingColumns = columns;
 
 export type BookingRow = Omit<
   typeof bookings.$inferSelect,
-  'orgId' | 'idempotencyKey' | 'typedName' | 'typedEmail' | 'typedPhone' | 'payingSince'
+  | 'orgId'
+  | 'idempotencyKey'
+  | 'typedName'
+  | 'typedEmail'
+  | 'typedPhone'
+  | 'payingSince'
+  | 'depositAmount'
 >;
 
 export const Booking = createSelectSchema(bookings, {
@@ -33,6 +47,7 @@ export const Booking = createSelectSchema(bookings, {
   typedEmail: true,
   typedPhone: true,
   payingSince: true,
+  depositAmount: true,
 });
 
 const text = (column: AnyPgColumn, typed: AnyPgColumn) =>
@@ -186,31 +201,37 @@ export const passengersOf = (tx: Tx, bookingId: string) =>
 
 /**
  * Prices an unconfirmed booking again from its passengers and the current
- * rules. A confirmed booking keeps the price it was confirmed at.
+ * rules. A confirmed booking keeps the price it was confirmed at. The payment
+ * schedule is planned again when the total changes or the booking `moved` to
+ * another departure.
  */
-export const reprice = async (tx: Tx, booking: BookingRow, startDate: string) => {
-  if (!isOpen(booking)) return;
-
+export const reprice = async (
+  tx: Tx,
+  booking: BookingRow,
+  startDate: string,
+  { moved = false } = {},
+) => {
   const people = await passengersOf(tx, booking.id);
 
-  const price = await quote(tx, booking.tourId, {
-    departureId: booking.departureId,
-    channelId: booking.channelId,
-    startDate,
-    passengers: people,
-    discount: booking.price.discount,
-    commissionPercent: booking.price.commissionPercent,
-  });
+  const price = isOpen(booking)
+    ? await quote(tx, booking.tourId, {
+        departureId: booking.departureId,
+        channelId: booking.channelId,
+        startDate,
+        passengers: people,
+        discount: booking.price.discount,
+        commissionPercent: booking.price.commissionPercent,
+      })
+    : booking.price;
 
-  const followsShare = booking.depositAmount === (await depositShare(tx, booking.totalAmount));
+  if (price.total !== booking.totalAmount) {
+    await tx
+      .update(bookings)
+      .set({ price, totalAmount: price.total })
+      .where(eq(bookings.id, booking.id));
+  }
 
-  const depositAmount = Math.min(
-    followsShare ? await depositShare(tx, price.total) : booking.depositAmount,
-    price.total,
-  );
-
-  await tx
-    .update(bookings)
-    .set({ price, totalAmount: price.total, depositAmount })
-    .where(eq(bookings.id, booking.id));
+  if (moved || price.total !== booking.totalAmount) {
+    await planPayments(tx, booking.id, { startDate, passengers: people.length });
+  }
 };

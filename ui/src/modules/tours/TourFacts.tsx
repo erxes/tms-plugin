@@ -5,6 +5,7 @@ import {
   IconCheck,
   IconCircleCheck,
   IconCoins,
+  IconCreditCard,
   IconHash,
   IconLetterCase,
   IconMapPin,
@@ -18,6 +19,7 @@ import { PanelSection } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Editable, EditList, EditNumber, EditRefunds, EditText } from '~/components/EditFields.tsx';
 import { Field, MemberRow } from '~/components/Panel.tsx';
+import { EditTerms } from '~/components/PaymentTerms.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Inputs, Tour } from '~/lib/api.ts';
@@ -110,6 +112,15 @@ export const TourDetails = ({ tour }: { tour: Tour }) => {
           scope={`${scope}.cancellationPolicy`}
           value={tour.cancellationPolicy}
           onSave={(cancellationPolicy) => save({ cancellationPolicy })}
+        />
+        <EditTerms
+          label="Payments"
+          icon={IconCreditCard}
+          scope={`${scope}.paymentTerms`}
+          value={tour.paymentTerms}
+          currency={tour.currency}
+          fallback={t('the Settings terms')}
+          onSave={(paymentTerms) => save({ paymentTerms })}
         />
         <EditList
           label="Included"

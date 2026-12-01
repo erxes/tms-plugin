@@ -39,6 +39,7 @@ import {
   reprice,
   visible,
 } from './model.ts';
+import { overdueAmount, PaymentDue, scheduleOf } from './schedule.ts';
 
 const { orgId, ...paymentColumns } = getTableColumns(payments);
 
@@ -53,6 +54,8 @@ export const Listed = Booking.extend({
   startDate: z.string(),
   channelName: z.string().nullable(),
   toPay: z.int(),
+  /** What fell due before today and is not paid. */
+  overdue: z.int(),
   refundDue: z.int(),
 });
 
@@ -65,14 +68,16 @@ const listedColumns = {
   departureCode: departures.code,
   startDate: departures.startDate,
   channelName: channels.name,
+  overdue: overdueAmount,
 };
 
-const withAmounts = <T extends BookingRow & { startDate: string }>(row: T) => ({
+const withAmounts = <T extends BookingRow & { startDate: string; overdue: number }>(row: T) => ({
   ...row,
   toPay:
     row.status === 'cancelled'
       ? 0
       : Math.max(row.totalAmount - row.paidAmount + row.refundedAmount, 0),
+  overdue: row.status === 'cancelled' ? 0 : row.overdue,
   refundDue: refundDue(row, row.startDate),
 });
 
@@ -176,6 +181,7 @@ const list = reads(PERMISSIONS.bookingView)
 export const Detail = Listed.extend({
   passengers: z.array(Passenger),
   payments: z.array(Payment),
+  schedule: z.array(PaymentDue),
   holdExpiresAt: z.date().nullable(),
 });
 
@@ -193,12 +199,15 @@ export const bookingDetail = async (tx: Tx, member: PluginMember, id: string) =>
       .from(payments)
       .where(eq(payments.bookingId, booking.id))
       .orderBy(desc(payments.createdAt)),
+    schedule: await scheduleOf(tx, booking),
     holdExpiresAt: hold && isLive(hold) ? hold.expiresAt : null,
   };
 };
 
 const get = reads(PERMISSIONS.bookingView)
-  .route({ summary: 'Get one booking with its passengers, payments and live hold expiry' })
+  .route({
+    summary: 'Get one booking with its passengers, payments, payment schedule and live hold expiry',
+  })
   .input(z.object({ id: Id }))
   .output(Detail)
   .handler(async ({ input, context: { tx, member } }) => bookingDetail(tx, member, input.id));
@@ -210,7 +219,6 @@ export const Changes = z.object({
   contactEmail: z.union([z.email(), z.literal('')]).optional(),
   contactPhone: Short.optional(),
   agentName: Short.optional(),
-  depositAmount: Money.optional(),
   externalReference: Short.nullable().optional(),
   notes: Text.optional(),
   /** Before confirmation only; needs the discount permission. */
@@ -236,14 +244,10 @@ export const resolveBooker = (orgOf: string, input: Changes) => {
 export const updateBooking = async (
   tx: Tx,
   member: PluginMember,
-  { id, discount, agentName, depositAmount, externalReference, notes }: Changes,
+  { id, discount, agentName, externalReference, notes }: Changes,
   booker: Customer | undefined,
 ) => {
   const booking = await lockBooking(tx, id);
-
-  if (depositAmount !== undefined && depositAmount > booking.totalAmount) {
-    throw conflict('The deposit is more than the total');
-  }
 
   if (booker) await linkCustomer(tx, member.orgId, booker);
 
@@ -253,7 +257,6 @@ export const updateBooking = async (
       customerId: booker?.id,
       customerDeletedAt: booker ? null : undefined,
       agentName,
-      depositAmount,
       externalReference,
       notes,
       updatedAt: new Date(),
@@ -276,18 +279,14 @@ export const updateBooking = async (
 
     await reprice(
       tx,
-      {
-        ...booking,
-        depositAmount: depositAmount ?? booking.depositAmount,
-        price: { ...booking.price, discount },
-      },
+      { ...booking, price: { ...booking.price, discount } },
       found(departure, 'No such departure').startDate,
     );
   }
 
   const changed = [
     ...(booker && booker.id !== booking.customerId ? ['booker'] : []),
-    ...changedFields(booking, { agentName, depositAmount, externalReference, notes }),
+    ...changedFields(booking, { agentName, externalReference, notes }),
     ...(discount !== undefined && discount !== booking.price.discount ? ['discount'] : []),
   ];
 
@@ -313,7 +312,7 @@ export const updateBooking = async (
 const update = callsCore(PERMISSIONS.bookingManage)
   .route({
     summary:
-      "Change a booking's booker, agent, deposit, reference, notes or discount (minor units); a new discount reprices it",
+      "Change a booking's booker, agent, reference, notes or discount (minor units); a new discount reprices it",
   })
   .input(Changes)
   .output(Booking)

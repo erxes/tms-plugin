@@ -16,6 +16,7 @@ import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { Receipts } from './Receipts.tsx';
 import { RecordPaymentForm } from './RecordPaymentForm.tsx';
+import { Schedule } from './Schedule.tsx';
 import { BuyerFields, BuyerForm, buyerOf } from './TaxBuyer.tsx';
 
 type Payment = BookingDetail['payments'][number];
@@ -229,6 +230,7 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
 
   return (
     <>
+      <Schedule booking={booking} />
       <Section
         title={t('Payments')}
         actions={

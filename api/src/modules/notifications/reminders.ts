@@ -1,8 +1,8 @@
 import { enqueueJob } from '@erxes/plugin-sdk';
-import { and, between, eq, inArray, lt } from 'drizzle-orm';
+import { and, between, eq, inArray, lte, sql } from 'drizzle-orm';
 import { NOTIFY_JOB } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
-import { bookings } from '#/db/schema/bookings.ts';
+import { bookings, paymentDues } from '#/db/schema/bookings.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { remindersSent } from '#/db/schema/notifications.ts';
 import { addDays, dayIn, hourIn } from '#/lib/days.ts';
@@ -17,6 +17,9 @@ interface Due {
   entityId: string;
   departureId: string;
   startDate: string;
+  /** What `reminders_sent` keys the notice on; the entity's id unless it is sent twice. */
+  recordId?: string;
+  facts?: Record<string, unknown>;
 }
 
 const SEND_HOURS = { from: 9, until: 20 };
@@ -32,23 +35,49 @@ const departuresBetween = (tx: Tx, from: string, to: string) =>
     .from(departures)
     .where(and(inArray(departures.status, AHEAD), between(departures.startDate, from, to)));
 
-const owing = (tx: Tx, from: string, to: string) =>
-  tx
+/**
+ * Each payment of a confirmed booking that falls due within the window and is not covered yet, and
+ * once more each one already past due: the booking's payments cover its rows oldest due first.
+ */
+const owing = async (tx: Tx, from: string, to: string): Promise<Due[]> => {
+  const reached =
+    sql<number>`sum(${paymentDues.amount}) over (partition by ${paymentDues.bookingId} order by ${paymentDues.dueDate}, ${paymentDues.createdAt}, ${paymentDues.id})`.mapWith(
+      Number,
+    );
+
+  const rows = await tx
     .select({
       entityId: bookings.id,
       departureId: bookings.departureId,
-      startDate: departures.startDate,
+      dueDate: paymentDues.dueDate,
+      reached,
+      paid: sql<number>`${bookings.paidAmount} - ${bookings.refundedAmount}`.mapWith(Number),
     })
-    .from(bookings)
+    .from(paymentDues)
+    .innerJoin(bookings, eq(bookings.id, paymentDues.bookingId))
     .innerJoin(departures, eq(departures.id, bookings.departureId))
     .where(
       and(
         eq(bookings.status, 'confirmed'),
-        lt(bookings.paidAmount, bookings.totalAmount),
         inArray(departures.status, AHEAD),
-        between(departures.startDate, from, to),
+        lte(paymentDues.dueDate, to),
       ),
     );
+
+  return rows
+    .filter((row) => row.reached > row.paid)
+    .map(({ entityId, departureId, dueDate }) => {
+      const overdue = dueDate < from;
+
+      return {
+        entityId,
+        departureId,
+        startDate: dueDate,
+        recordId: overdue ? `${entityId}:overdue` : entityId,
+        facts: { dueDate, overdue },
+      };
+    });
+};
 
 const belowMinimum = async (tx: Tx, from: string, to: string) => {
   const rows = await departuresBetween(tx, from, to);
@@ -86,21 +115,27 @@ export const sendReminders = (orgId: string) =>
 
       const due = await FINDERS[notice](tx, today, addDays(today, rule.days));
 
-      await inOrder(due, async ({ entityId, departureId, startDate }) => {
+      await inOrder(due, async ({ entityId, departureId, startDate, recordId, facts }) => {
         const [fresh] = await tx
           .insert(remindersSent)
-          .values({ orgId, notice, recordId: entityId, startDate })
+          .values({ orgId, notice, recordId: recordId ?? entityId, startDate })
           .onConflictDoNothing()
           .returning({ id: remindersSent.id });
 
         if (!fresh) return;
 
-        const key = `${notice}:${entityId}:${startDate}`;
+        const key = `${notice}:${recordId ?? entityId}:${startDate}`;
 
         await enqueueJob(tx, {
           orgId,
           name: NOTIFY_JOB,
-          payload: { key, type: notice, entityId, payload: { departureId }, actorUserId: null },
+          payload: {
+            key,
+            type: notice,
+            entityId,
+            payload: { departureId, ...facts },
+            actorUserId: null,
+          },
           dedupeKey: `${NOTIFY_JOB}:${key}`,
         });
         queued += 1;
