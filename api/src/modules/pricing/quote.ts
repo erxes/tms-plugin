@@ -18,6 +18,31 @@ export interface QuoteRequest {
   commissionPercent: number;
 }
 
+/**
+ * A price from its lines: the discount comes off the subtotal of every line,
+ * add-ons too, and commission is on what is left.
+ */
+export const totalsOf = (
+  lines: PriceSnapshot['lines'],
+  { discount, commissionPercent }: Pick<QuoteRequest, 'discount' | 'commissionPercent'>,
+): PriceSnapshot => {
+  const subtotal = lines.reduce((total, line) => total + line.amount, 0);
+
+  if (discount > subtotal) throw conflict('The discount is more than the price');
+
+  const total = subtotal - discount;
+
+  return {
+    lines,
+    subtotal,
+    discount,
+    total,
+    commissionPercent,
+    commission: Math.round((total * commissionPercent) / 100),
+    quotedAt: new Date().toISOString(),
+  };
+};
+
 const applies = (rule: Rule, request: QuoteRequest, type: PassengerType) =>
   rule.active &&
   rule.passengerType === type &&
@@ -81,21 +106,7 @@ export const priceOf = (rules: Rule[], request: QuoteRequest): PriceSnapshot => 
     }
   }
 
-  const subtotal = lines.reduce((total, line) => total + line.amount, 0);
-
-  if (request.discount > subtotal) throw conflict('The discount is more than the price');
-
-  const total = subtotal - request.discount;
-
-  return {
-    lines,
-    subtotal,
-    discount: request.discount,
-    total,
-    commissionPercent: request.commissionPercent,
-    commission: Math.round((total * request.commissionPercent) / 100),
-    quotedAt: new Date().toISOString(),
-  };
+  return totalsOf(lines, request);
 };
 
 /** Prices from the rules stored for the tour and this departure. */

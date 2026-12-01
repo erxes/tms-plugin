@@ -25,6 +25,7 @@ import { isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { BOOKING_CHANNELS, oneOf, PASSENGER_TYPES } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
+import { chosenAddons, NewBookingAddons } from './NewBookingAddons.tsx';
 
 const passengerOf = (form: FormData, index: number) => ({
   firstName: text(form, `firstName-${index}`),
@@ -68,7 +69,7 @@ const PassengerRow = ({
   );
 };
 
-const OpenDeparture = () => {
+const OpenDeparture = ({ onPick }: { onPick: (departureId: string | undefined) => void }) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -78,6 +79,7 @@ const OpenDeparture = () => {
       filter={{ status: 'open', from: isoDay(0) }}
       keep={(row) => row.availableSeats > 0}
       nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
+      onChange={(picked) => onPick(picked?.id)}
     />
   );
 };
@@ -128,6 +130,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
   const [rows, setRows] = useState([0]);
   const [values, setValues] = useState<Record<string, TDataValue>>({});
   const departureId = typeof defaults.departureId === 'string' ? defaults.departureId : undefined;
+  const [picked, setPicked] = useState<string | undefined>();
 
   const create = useMutation(
     orpc.bookings.create.mutationOptions(
@@ -149,6 +152,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
       commissionPercent: optionalNumber(form, 'commissionPercent') ?? undefined,
       notes: text(form, 'notes'),
       passengers: rows.map((id) => passengerOf(form, id)),
+      addons: chosenAddons(form, rows),
       values,
     });
 
@@ -160,7 +164,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
       submit={t('Create booking')}
       onCancel={onCancel}
     >
-      {!departureId && <OpenDeparture />}
+      {!departureId && <OpenDeparture onPick={setPicked} />}
       <ContactFields />
       {rows.map((id, index) => (
         <PassengerRow
@@ -182,6 +186,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
           {t('Add passenger')}
         </Button>
       </div>
+      <NewBookingAddons departureId={departureId ?? picked} rows={rows} />
       <FormTextarea label={t('Notes')} icon={IconNotes} name="notes" rows={2} />
       <FieldRows recordType="tms.booking" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>

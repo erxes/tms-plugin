@@ -8,7 +8,8 @@ import { callsCore } from '#/orpc.ts';
 import { invoiceRouting } from '../settings/payments.ts';
 import { conflict, found, Id, Money, Short } from '../shared.ts';
 import { whilePaying } from './claim.ts';
-import { dueOf, INVOICE_REFERENCE, linesOf, loadToPay, syncInvoiceIn } from './payments.ts';
+import { linesOf } from './invoiceLines.ts';
+import { dueOf, INVOICE_REFERENCE, loadToPay, syncInvoiceIn } from './payments.ts';
 
 // Erxes moves no money for a bank transfer: the traveller sends it to the seller's account
 // (Settings › Payments › Bank transfer), and a member records it here once it arrives. Core keeps
@@ -52,7 +53,7 @@ export const recordPayment = callsCore(PERMISSIONS.paymentRecord)
         referenceType: INVOICE_REFERENCE,
         referenceId: booking.id,
         metadata: { bookingId: booking.id, number: booking.number, note: input.note },
-        lines: linesOf(tour, booking.number, input.amount),
+        lines: linesOf(tour, booking, input.amount),
         ebarimtId,
         dedupeKey: `${booking.id}:${booking.paidAmount}:${booking.refundedAmount}:transfer:${input.amount}`,
       });

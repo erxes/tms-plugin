@@ -9,6 +9,7 @@ import { PASSENGER_TYPES } from '#/db/schema/catalog.ts';
 import { bookings, passengers, PriceSnapshot } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 
+import { repricedAddons } from '../addons/model.ts';
 import { quote } from '../pricing/quote.ts';
 import { planPayments } from './schedule.ts';
 import { CancellationPolicy, Day, found, refuse, Short, Text } from '../shared.ts';
@@ -201,9 +202,10 @@ export const passengersOf = (tx: Tx, bookingId: string) =>
 
 /**
  * Prices an unconfirmed booking again from its passengers and the current
- * rules. A confirmed booking keeps the price it was confirmed at. The payment
- * schedule is planned again when the total changes or the booking `moved` to
- * another departure.
+ * rules. A confirmed booking keeps the tour price it was confirmed at. Either
+ * way the add-on lines follow the add-ons it holds now. The payment schedule
+ * is planned again when the total changes or the booking `moved` to another
+ * departure.
  */
 export const reprice = async (
   tx: Tx,
@@ -213,7 +215,7 @@ export const reprice = async (
 ) => {
   const people = await passengersOf(tx, booking.id);
 
-  const price = isOpen(booking)
+  const tourPrice = isOpen(booking)
     ? await quote(tx, booking.tourId, {
         departureId: booking.departureId,
         channelId: booking.channelId,
@@ -224,7 +226,12 @@ export const reprice = async (
       })
     : booking.price;
 
-  if (price.total !== booking.totalAmount) {
+  const price = await repricedAddons(tx, booking.id, tourPrice);
+
+  if (
+    price.total !== booking.totalAmount ||
+    JSON.stringify(price.lines) !== JSON.stringify(booking.price.lines)
+  ) {
     await tx
       .update(bookings)
       .set({ price, totalAmount: price.total })

@@ -1,4 +1,6 @@
 import type { RouterClient } from '@orpc/server';
+import { addonProcedures } from '#/modules/addons/catalogue.ts';
+import { bookingAddonProcedures } from '#/modules/addons/taken.ts';
 import type { BOOKING_FILTER, BOOKING_SORTABLE } from '#/modules/bookings/bookings.ts';
 import { bookingProcedures } from '#/modules/bookings/bookings.ts';
 import { bookingBulk } from '#/modules/bookings/bulk.ts';
@@ -43,6 +45,7 @@ export const router = {
   itineraries: itineraryProcedures,
   departures: { ...departureProcedures, ...departureLifecycle, ...departureBulk },
   prices: priceProcedures,
+  addons: addonProcedures,
   holds: holdProcedures,
   bookings: {
     ...bookingProcedures,
@@ -53,6 +56,7 @@ export const router = {
     ...bookingBulk,
   },
   passengers: passengerProcedures,
+  bookingAddons: bookingAddonProcedures,
   customers: travelProcedures,
   payments: { ...paymentProcedures, gateways: bookingGateways, record: recordPayment },
   receipts: receiptProcedures,

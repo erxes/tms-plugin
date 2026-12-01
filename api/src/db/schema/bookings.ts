@@ -59,6 +59,8 @@ export const PriceSnapshot = z.object({
       unitPrice: z.int(),
       amount: z.int(),
       ruleId: z.string(),
+      /** Set on an add-on's line; the tour's own lines have none. */
+      addonId: z.string().optional(),
     }),
   ),
   subtotal: z.int(),
@@ -237,6 +239,7 @@ export const passengers = table(
     checkedInAt: timestamp({ withTimezone: true }),
   },
   (t) => [
+    unique('tms_passengers_org_id_key').on(t.orgId, t.id),
     index('tms_passengers_org_booking_idx').on(t.orgId, t.bookingId),
     index('tms_passengers_org_departure_idx').on(t.orgId, t.departureId, t.typedLastName),
     index('tms_passengers_org_customer_idx').on(t.orgId, t.customerId),

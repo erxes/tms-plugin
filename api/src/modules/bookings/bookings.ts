@@ -11,6 +11,7 @@ import { channels, departures, tours } from '#/db/schema/catalog.ts';
 import { BOOKING_STATUSES, bookings, passengers, payments } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { callsCore, reads } from '#/orpc.ts';
+import { TakenAddon, takenOf } from '../addons/model.ts';
 import { linkCustomer, resolveCustomer, splitName } from '../customers/link.ts';
 import {
   conflict,
@@ -180,6 +181,7 @@ const list = reads(PERMISSIONS.bookingView)
 
 export const Detail = Listed.extend({
   passengers: z.array(Passenger),
+  addons: z.array(TakenAddon),
   payments: z.array(Payment),
   schedule: z.array(PaymentDue),
   holdExpiresAt: z.date().nullable(),
@@ -194,6 +196,7 @@ export const bookingDetail = async (tx: Tx, member: PluginMember, id: string) =>
   return {
     ...booking,
     passengers: (await passengersOf(tx, booking.id)).map(visible(member)),
+    addons: await takenOf(tx, booking.id),
     payments: await tx
       .select(paymentColumns)
       .from(payments)
@@ -206,7 +209,8 @@ export const bookingDetail = async (tx: Tx, member: PluginMember, id: string) =>
 
 const get = reads(PERMISSIONS.bookingView)
   .route({
-    summary: 'Get one booking with its passengers, payments, payment schedule and live hold expiry',
+    summary:
+      'Get one booking with its passengers, add-ons, payments, payment schedule and live hold expiry',
   })
   .input(z.object({ id: Id }))
   .output(Detail)

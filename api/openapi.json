@@ -6339,6 +6339,9 @@
                           },
                           "ruleId": {
                             "type": "string"
+                          },
+                          "addonId": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -6394,6 +6397,635 @@
         },
         "x-erxes-permissions": [
           "tms.tour.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/addons/list": {
+      "post": {
+        "operationId": "addons.list",
+        "summary": "List a tour's add-ons in their order; `active` keeps only those on sale",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tourId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tourId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "tourId": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "unit": {
+                        "enum": [
+                          "per_passenger",
+                          "per_booking"
+                        ],
+                        "type": "string"
+                      },
+                      "price": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "maxQuantity": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "dayNumber": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "createdAt",
+                      "updatedAt",
+                      "tourId",
+                      "name",
+                      "description",
+                      "unit",
+                      "price",
+                      "maxQuantity",
+                      "dayNumber",
+                      "active",
+                      "position"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/addons/create": {
+      "post": {
+        "operationId": "addons.create",
+        "summary": "Add an add-on to a tour: price in minor units of the tour's currency, per passenger or per booking, optionally on one itinerary day",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 5000
+                  },
+                  "unit": {
+                    "enum": [
+                      "per_passenger",
+                      "per_booking"
+                    ],
+                    "type": "string"
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000000
+                  },
+                  "maxQuantity": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dayNumber": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 365
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "position": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "tourId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "name",
+                  "price",
+                  "tourId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "tourId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "enum": [
+                        "per_passenger",
+                        "per_booking"
+                      ],
+                      "type": "string"
+                    },
+                    "price": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "maxQuantity": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "dayNumber": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "position": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "tourId",
+                    "name",
+                    "description",
+                    "unit",
+                    "price",
+                    "maxQuantity",
+                    "dayNumber",
+                    "active",
+                    "position"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
+      }
+    },
+    "/addons/update": {
+      "post": {
+        "operationId": "addons.update",
+        "summary": "Change an add-on; bookings that took it keep the name and price they were sold at",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 5000
+                  },
+                  "unit": {
+                    "enum": [
+                      "per_passenger",
+                      "per_booking"
+                    ],
+                    "type": "string"
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000000
+                  },
+                  "maxQuantity": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dayNumber": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 365
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "position": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "tourId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "enum": [
+                        "per_passenger",
+                        "per_booking"
+                      ],
+                      "type": "string"
+                    },
+                    "price": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "maxQuantity": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "dayNumber": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "position": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "tourId",
+                    "name",
+                    "description",
+                    "unit",
+                    "price",
+                    "maxQuantity",
+                    "dayNumber",
+                    "active",
+                    "position"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
+      }
+    },
+    "/addons/remove": {
+      "post": {
+        "operationId": "addons.remove",
+        "summary": "Delete an add-on no booking took; switch one that was sold off instead",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
+      }
+    },
+    "/addons/summary": {
+      "post": {
+        "operationId": "addons.summary",
+        "summary": "Count each add-on taken on a departure's seat-taking bookings: bookings, passengers and total quantity",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "departureId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "departureId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "addonId": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "unit": {
+                        "enum": [
+                          "per_passenger",
+                          "per_booking"
+                        ],
+                        "type": "string"
+                      },
+                      "dayNumber": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "bookings": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "passengers": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "addonId",
+                      "name",
+                      "unit",
+                      "dayNumber",
+                      "bookings",
+                      "passengers",
+                      "quantity"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
         ],
         "x-erxes-reads": true
       }
@@ -6991,6 +7623,9 @@
                                     },
                                     "ruleId": {
                                       "type": "string"
+                                    },
+                                    "addonId": {
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
@@ -7231,7 +7866,7 @@
     "/bookings/get": {
       "post": {
         "operationId": "bookings.get",
-        "summary": "Get one booking with its passengers, payments, payment schedule and live hold expiry",
+        "summary": "Get one booking with its passengers, add-ons, payments, payment schedule and live hold expiry",
         "requestBody": {
           "required": true,
           "content": {
@@ -7391,6 +8026,9 @@
                                 "maximum": 9007199254740991
                               },
                               "ruleId": {
+                                "type": "string"
+                              },
+                              "addonId": {
                                 "type": "string"
                               }
                             },
@@ -7708,6 +8346,88 @@
                         ]
                       }
                     },
+                    "addons": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "bookingId": {
+                            "type": "string"
+                          },
+                          "addonId": {
+                            "type": "string"
+                          },
+                          "passengerId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "enum": [
+                              "per_passenger",
+                              "per_booking"
+                            ],
+                            "type": "string"
+                          },
+                          "unitPrice": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "dayNumber": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "bookingId",
+                          "addonId",
+                          "passengerId",
+                          "name",
+                          "unit",
+                          "unitPrice",
+                          "quantity",
+                          "dayNumber"
+                        ]
+                      }
+                    },
                     "payments": {
                       "type": "array",
                       "items": {
@@ -7883,6 +8603,7 @@
                     "overdue",
                     "refundDue",
                     "passengers",
+                    "addons",
                     "payments",
                     "schedule",
                     "holdExpiresAt"
@@ -8109,6 +8830,9 @@
                                 "maximum": 9007199254740991
                               },
                               "ruleId": {
+                                "type": "string"
+                              },
+                              "addonId": {
                                 "type": "string"
                               }
                             },
@@ -8468,6 +9192,43 @@
                       }
                     }
                   },
+                  "addons": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "addonId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000,
+                          "default": 1
+                        },
+                        "passengerIndex": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 499
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "addonId"
+                      ]
+                    },
+                    "default": []
+                  },
                   "holdId": {
                     "type": "string",
                     "minLength": 1,
@@ -8742,6 +9503,9 @@
                                 "maximum": 9007199254740991
                               },
                               "ruleId": {
+                                "type": "string"
+                              },
+                              "addonId": {
                                 "type": "string"
                               }
                             },
@@ -9072,6 +9836,9 @@
                                 "maximum": 9007199254740991
                               },
                               "ruleId": {
+                                "type": "string"
+                              },
+                              "addonId": {
                                 "type": "string"
                               }
                             },
@@ -9408,6 +10175,9 @@
                                 "maximum": 9007199254740991
                               },
                               "ruleId": {
+                                "type": "string"
+                              },
+                              "addonId": {
                                 "type": "string"
                               }
                             },
@@ -9751,6 +10521,9 @@
                               },
                               "ruleId": {
                                 "type": "string"
+                              },
+                              "addonId": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -10080,6 +10853,9 @@
                                 "maximum": 9007199254740991
                               },
                               "ruleId": {
+                                "type": "string"
+                              },
+                              "addonId": {
                                 "type": "string"
                               }
                             },
@@ -10550,6 +11326,9 @@
                                   "maximum": 9007199254740991
                                 },
                                 "ruleId": {
+                                  "type": "string"
+                                },
+                                "addonId": {
                                   "type": "string"
                                 }
                               },
@@ -11239,6 +12018,197 @@
       "post": {
         "operationId": "passengers.remove",
         "summary": "Remove a passenger from a booking, freeing a held seat and repricing it; the last passenger cannot be removed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
+      }
+    },
+    "/bookingAddons/add": {
+      "post": {
+        "operationId": "bookingAddons.add",
+        "summary": "Add one of the tour's add-ons to a booking at today's price, for one passenger when it is priced per passenger; reprices the booking and its unpaid schedule",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bookingId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "addonId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "passengerId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "default": 1
+                  }
+                },
+                "required": [
+                  "bookingId",
+                  "addonId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "bookingId": {
+                      "type": "string"
+                    },
+                    "addonId": {
+                      "type": "string"
+                    },
+                    "passengerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "enum": [
+                        "per_passenger",
+                        "per_booking"
+                      ],
+                      "type": "string"
+                    },
+                    "unitPrice": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "dayNumber": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "bookingId",
+                    "addonId",
+                    "passengerId",
+                    "name",
+                    "unit",
+                    "unitPrice",
+                    "quantity",
+                    "dayNumber"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ]
+      }
+    },
+    "/bookingAddons/remove": {
+      "post": {
+        "operationId": "bookingAddons.remove",
+        "summary": "Take an add-on off a booking; reprices the booking and its unpaid schedule",
         "requestBody": {
           "required": true,
           "content": {
@@ -13135,7 +14105,7 @@
     "/operations/manifest": {
       "post": {
         "operationId": "operations.manifest",
-        "summary": "Get a departure's manifest: passengers of seat-taking bookings, by last name",
+        "summary": "Get a departure's manifest: passengers of seat-taking bookings, by last name, with the add-ons each takes",
         "requestBody": {
           "required": true,
           "content": {
@@ -13461,6 +14431,39 @@
                           },
                           "bookingStatus": {
                             "type": "string"
+                          },
+                          "addons": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "dayNumber": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "quantity",
+                                "dayNumber"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -13488,7 +14491,8 @@
                           "phone",
                           "personalHidden",
                           "bookingNumber",
-                          "bookingStatus"
+                          "bookingStatus",
+                          "addons"
                         ]
                       }
                     }

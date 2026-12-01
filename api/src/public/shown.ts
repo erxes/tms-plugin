@@ -38,6 +38,7 @@ export const TravellerDetail = TravellerBooking.extend({
   passengers: z.array(
     Passenger.pick({ id: true, firstName: true, lastName: true, passengerType: true }),
   ),
+  addons: Detail.shape.addons,
   payments: z.array(PublicPayment),
   schedule: Detail.shape.schedule,
   holdExpiresAt: Detail.shape.holdExpiresAt,

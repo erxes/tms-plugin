@@ -90,6 +90,10 @@ export const SERVICE_UNITS = [
   'per_unit',
 ] as const satisfies NonNullable<Inputs['suppliers']['addService']['unit']>[];
 
+export const ADDON_UNITS = ['per_passenger', 'per_booking'] as const satisfies NonNullable<
+  Inputs['addons']['create']['unit']
+>[];
+
 export const API_SCOPES = [
   'catalog:read',
   'bookings:read',

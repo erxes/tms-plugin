@@ -7,6 +7,7 @@ import {
   IconList,
   IconMap2,
   IconPlane,
+  IconPuzzle,
   IconRoute,
   IconSettings,
   IconShare,
@@ -172,6 +173,12 @@ export const CONFIG: IUIConfig = {
           label: 'Prices',
           icon: IconTag,
           component: later(async () => (await tour()).TourPricesTab),
+        },
+        {
+          value: 'addons',
+          label: 'Add-ons',
+          icon: IconPuzzle,
+          component: later(async () => (await tour()).TourAddonsTab),
         },
         {
           value: 'departures',

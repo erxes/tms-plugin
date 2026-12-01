@@ -17,6 +17,8 @@ import {
   resolveCustomers,
   splitName,
 } from '../customers/link.ts';
+import { AddonChoice, choicesOf, saveChoices } from '../addons/choices.ts';
+import { withAddons } from '../addons/model.ts';
 import { assertOnSale, type DepartureRow, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { quote } from '../pricing/quote.ts';
@@ -41,6 +43,8 @@ export const CreateInput = z.object({
   commissionPercent: Percent.optional(),
   discount: Money.default(0),
   passengers: z.array(PassengerInput).min(1).max(500),
+  /** Add-ons of the tour taken with the booking. */
+  addons: z.array(AddonChoice).max(200).default([]),
   /** Seats already held (by a cart in another plugin): the booking takes them over. */
   holdId: Id.optional(),
   /** Hold seats while the booking waits for confirmation. Without it, nothing is kept. */
@@ -173,24 +177,82 @@ const savePeople = async (
   );
   const at = Date.now();
 
-  await tx.insert(passengers).values(
-    input.passengers.map((passenger, index) => ({
-      orgId: orgOf,
-      createdAt: new Date(at + index),
-      bookingId: booking.id,
-      departureId: booking.departureId,
-      customerId: people.travellers[index]?.id,
-      passengerType: passenger.passengerType,
-      singleRoom: passenger.singleRoom,
-      specialRequirements: passenger.specialRequirements,
-    })),
-  );
+  const saved = await tx
+    .insert(passengers)
+    .values(
+      input.passengers.map((passenger, index) => ({
+        orgId: orgOf,
+        createdAt: new Date(at + index),
+        bookingId: booking.id,
+        departureId: booking.departureId,
+        customerId: people.travellers[index]?.id,
+        passengerType: passenger.passengerType,
+        singleRoom: passenger.singleRoom,
+        specialRequirements: passenger.specialRequirements,
+      })),
+    )
+    .returning({ id: passengers.id });
+
+  return saved.map((passenger) => passenger.id);
 };
 
 const policyOf = async (tx: Tx, org: string, tour: { cancellationPolicy: CancellationTier[] }) =>
   tour.cancellationPolicy.length
     ? tour.cancellationPolicy
     : (await settingsOf(tx, org)).defaultCancellationPolicy;
+
+/** The tour's price for the booking's passengers, with the add-ons chosen at today's prices. */
+const priceFor = async (
+  tx: Tx,
+  { tourId, departure }: { tourId: string; departure: DepartureRow },
+  input: CreateInput,
+  commissionPercent: number,
+) => {
+  const quoted = await quote(tx, tourId, {
+    ...input,
+    passengers: input.passengers.map((passenger) => ({
+      passengerType: passenger.passengerType ?? 'adult',
+      singleRoom: passenger.singleRoom ?? false,
+    })),
+    commissionPercent,
+    departureId: departure.id,
+    startDate: departure.startDate,
+  });
+
+  const extras = await choicesOf(tx, tourId, input.addons, input.passengers.length);
+
+  return { price: withAddons(quoted, extras.lines), chosen: extras.chosen };
+};
+
+const announce = (
+  tx: Tx,
+  member: PluginMember,
+  booking: z.infer<typeof Booking>,
+  {
+    tour,
+    departure,
+    travellers,
+  }: { tour: { id: string; name: string }; departure: DepartureRow; travellers: number },
+) =>
+  publishEvent(tx, {
+    orgId: member.orgId,
+    type: 'tms.booking.created',
+    entityType: 'booking',
+    entityId: booking.id,
+    customerId: booking.customerId,
+    payload: {
+      bookingId: booking.id,
+      number: booking.number,
+      tourId: tour.id,
+      departureId: departure.id,
+      channelId: booking.channelId,
+      passengers: travellers,
+      total: booking.totalAmount,
+      currency: booking.currency,
+    },
+    summary: `Booked ${tour.name} (${departure.startDate}) for ${travellers}`,
+    actorUserId: member.userId,
+  });
 
 export const createBooking = async (
   tx: Tx,
@@ -221,16 +283,12 @@ export const createBooking = async (
 
   const holdId = await holdFor(tx, member, departure, input);
 
-  const price = await quote(tx, tour.id, {
-    ...input,
-    passengers: input.passengers.map((passenger) => ({
-      passengerType: passenger.passengerType ?? 'adult',
-      singleRoom: passenger.singleRoom ?? false,
-    })),
-    commissionPercent: input.commissionPercent ?? sale?.commissionPercent ?? 0,
-    departureId: departure.id,
-    startDate: departure.startDate,
-  });
+  const { price, chosen } = await priceFor(
+    tx,
+    { tourId: tour.id, departure },
+    input,
+    input.commissionPercent ?? sale?.commissionPercent ?? 0,
+  );
 
   const policy = await policyOf(tx, member.orgId, tour);
 
@@ -256,30 +314,14 @@ export const createBooking = async (
 
   const booking = found(saved, 'The booking was not saved');
 
-  await savePeople(tx, member.orgId, booking, input, people);
+  const passengerIds = await savePeople(tx, member.orgId, booking, input, people);
+
+  await saveChoices(tx, { orgId: member.orgId, id: booking.id }, chosen, passengerIds);
   await planPayments(tx, booking.id, {
     startDate: departure.startDate,
     passengers: input.passengers.length,
   });
-  await publishEvent(tx, {
-    orgId: member.orgId,
-    type: 'tms.booking.created',
-    entityType: 'booking',
-    entityId: booking.id,
-    customerId: booking.customerId,
-    payload: {
-      bookingId: booking.id,
-      number: booking.number,
-      tourId: tour.id,
-      departureId: departure.id,
-      channelId: booking.channelId,
-      passengers: input.passengers.length,
-      total: booking.totalAmount,
-      currency: booking.currency,
-    },
-    summary: `Booked ${tour.name} (${departure.startDate}) for ${input.passengers.length}`,
-    actorUserId: member.userId,
-  });
+  await announce(tx, member, booking, { tour, departure, travellers: input.passengers.length });
 
   return booking;
 };

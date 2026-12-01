@@ -43,6 +43,7 @@ const Order = CreateInput.pick({
   contactPhone: true,
   externalReference: true,
   notes: true,
+  addons: true,
 }).extend({
   passengers: z.array(PassengerInput).min(1).max(500),
   idempotencyKey: IdempotencyKey.optional(),
