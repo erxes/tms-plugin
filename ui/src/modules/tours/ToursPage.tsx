@@ -25,7 +25,7 @@ const COLUMNS = [
   nameColumn<Tour>('Name', IconLetterCase, TOUR, (row) => row.name, 240),
   column('code', 'Code', IconHash, (row: Tour) => row.code, 120),
   column('destination', 'Destination', IconMapPin, (row: Tour) => row.destination, 180),
-  column('days', 'Days', IconCalendar, (row: Tour) => row.durationDays, 90),
+  column('days', 'Days', IconCalendar, (row: Tour) => row.durationDays, 90, 'end'),
   column('currency', 'Currency', IconCoins, (row: Tour) => row.currency, 100),
   column('status', 'Status', IconCircleCheck, (row: Tour) => <StatusBadge status={row.status} />),
   memberColumn('createdBy', 'Created by', (row: Tour) => row.createdBy),

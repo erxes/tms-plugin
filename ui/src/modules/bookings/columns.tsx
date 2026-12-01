@@ -63,8 +63,8 @@ export const BOOKING_COLUMNS: Column<BookingListed>[] = [
   { header: 'Departure', cell: departure },
   { header: 'Channel', cell: channel },
   { header: 'Status', cell: status },
-  { header: 'Total', cell: total },
-  { header: 'To pay', cell: toPay },
+  { header: 'Total', cell: total, align: 'end' },
+  { header: 'To pay', cell: toPay, align: 'end' },
 ];
 
 export const BOOKING_TABLE = [
@@ -74,8 +74,8 @@ export const BOOKING_TABLE = [
   column('departure', 'Departure', IconCalendarEvent, departure, 180),
   column('channel', 'Channel', IconBuildingStore, channel, 140),
   column('status', 'Status', IconCircleCheck, status, 130),
-  column('total', 'Total', IconCoins, total, 140),
-  column('toPay', 'To pay', IconCash, toPay, 170),
+  column('total', 'Total', IconCoins, total, 140, 'end'),
+  column('toPay', 'To pay', IconCash, toPay, 170, 'end'),
   column(
     'createdAt',
     'Booked',

@@ -26,10 +26,10 @@ const COLUMNS = [
   nameColumn<Resource>('Name', IconLetterCase, RESOURCE, (row) => row.name, 200),
   column('type', 'Type', IconCategory, (row: Resource) => label(row.type), 120),
   memberColumn('userId', 'Team member', (row: Resource) => row.userId),
-  column('seats', 'Seats', IconUsers, (row: Resource) => row.capacity ?? '', 90),
+  column('seats', 'Seats', IconUsers, (row: Resource) => row.capacity ?? '', 90, 'end'),
   column('languages', 'Languages', IconLanguage, (row: Resource) => row.languages.join(', ')),
   column('skills', 'Skills', IconSparkles, (row: Resource) => row.skills.join(', ')),
-  column('rate', 'Day rate', IconCoins, rate, 130),
+  column('rate', 'Day rate', IconCoins, rate, 130, 'end'),
   column('status', 'Status', IconCircleCheck, (row: Resource) => (
     <StatusBadge status={row.status} />
   )),

@@ -27,6 +27,7 @@ const COLUMNS = [
     IconPercentage,
     (row: Channel) => `${row.commissionPercent}%`,
     120,
+    'end',
   ),
   column('status', 'Status', IconCircleCheck, (row: Channel) => (
     <StatusBadge status={stateOf(row)} />

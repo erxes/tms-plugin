@@ -165,7 +165,7 @@ const columnsOf = (manage: boolean, convert: (entry: Entry) => void): Column<Ent
     header: 'Traveller',
     cell: (row) => <ContactName kind="customer" id={row.customerId} name="" />,
   },
-  { header: 'Seats', cell: (row) => row.seats },
+  { header: 'Seats', cell: (row) => row.seats, align: 'end' },
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
   {
     header: 'Offer until',

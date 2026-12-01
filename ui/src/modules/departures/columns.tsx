@@ -35,7 +35,7 @@ export const DEPARTURE_COLUMNS: Column<Departure>[] = [
   },
   { header: 'Starts', cell: starts },
   { header: 'Status', cell: status },
-  { header: 'Seats taken', cell: seats },
+  { header: 'Seats taken', cell: seats, align: 'end' },
   { header: 'Ready', cell: ready },
 ];
 
@@ -44,8 +44,8 @@ export const DEPARTURE_TABLE = [
   column<DepartureListed>('startDate', 'Starts', IconCalendarEvent, starts, 140),
   column<DepartureListed>('endDate', 'Ends', IconCalendarEvent, (row) => day(row.endDate), 140),
   column<DepartureListed>('status', 'Status', IconCircleCheck, status, 130),
-  column<DepartureListed>('seats', 'Seats taken', IconUsers, seats, 140),
-  column<DepartureListed>('waitlisted', 'Waitlist', IconHourglass, waiting, 110),
+  column<DepartureListed>('seats', 'Seats taken', IconUsers, seats, 140, 'end'),
+  column<DepartureListed>('waitlisted', 'Waitlist', IconHourglass, waiting, 110, 'end'),
   column<DepartureListed>('ready', 'Ready', IconChecklist, ready, 100),
   memberColumn('createdBy', 'Created by', (row: DepartureListed) => row.createdBy),
 ];

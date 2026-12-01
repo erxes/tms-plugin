@@ -8,6 +8,8 @@ export interface Column<T> {
   /** English text, translated here. */
   header: string;
   cell: (row: T) => ReactNode;
+  /** `end` for amounts and counts, so their digits line up on the right. */
+  align?: 'end';
 }
 
 /** An infinite query's next page, which `more` loads. */
@@ -49,7 +51,12 @@ export const DataList = <T,>({
           <Table.Header>
             <Table.Row>
               {columns.map((column) => (
-                <Table.Head key={column.header}>{t(column.header)}</Table.Head>
+                <Table.Head
+                  key={column.header}
+                  className={column.align === 'end' ? 'text-right' : undefined}
+                >
+                  {t(column.header)}
+                </Table.Head>
               ))}
             </Table.Row>
           </Table.Header>
@@ -58,7 +65,13 @@ export const DataList = <T,>({
               <Table.Row key={rowKey(row)}>
                 {columns.map((column) => (
                   <Table.Cell key={column.header}>
-                    <span className="flex items-center gap-1.5 px-2 text-sm">
+                    <span
+                      className={
+                        column.align === 'end'
+                          ? 'flex items-center justify-end gap-1.5 px-2 text-sm tabular-nums'
+                          : 'flex items-center gap-1.5 px-2 text-sm'
+                      }
+                    >
                       {column.cell(row)}
                     </span>
                   </Table.Cell>

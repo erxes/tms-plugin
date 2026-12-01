@@ -27,6 +27,7 @@ import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { MoreOnScroll } from './MoreOnScroll.tsx';
+import { moreColumn } from './Columns.tsx';
 import { ListQueryError } from './ListQueryError.tsx';
 import { Page } from './Page.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
@@ -151,8 +152,12 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
   const [sort, setSort] = useListSort();
 
   const columns = useMemo(
-    () => (Bulk ? [RecordTable.checkboxColumnOf<T>(), ...spec.columns] : spec.columns),
-    [Bulk, spec.columns],
+    () => [
+      moreColumn<T>(spec.recordType),
+      ...(Bulk ? [RecordTable.checkboxColumnOf<T>()] : []),
+      ...spec.columns,
+    ],
+    [Bulk, spec.recordType, spec.columns],
   );
 
   if (display === 'list') {
@@ -170,9 +175,9 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
     <RecordTable.Provider
       columns={columns}
       data={rows}
-      stickyColumns={Bulk ? ['checkbox', 'name'] : ['name']}
+      stickyColumns={Bulk ? ['more', 'checkbox', 'name'] : ['more', 'name']}
       tableId={`${PLUGIN}_${spec.name}`}
-      className="m-3"
+      className="m-3 tms-list-table"
       sort={sort}
       sortable={spec.sortable}
       onSortChange={(next) => void setSort(next)}
@@ -249,15 +254,15 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
         <ListFilterEmpty
           records={t(spec.records)}
           fallback={
-            <Empty className="absolute inset-x-0 top-1/3">
+            <Empty className="pointer-events-none absolute inset-x-0 top-10 bottom-0 justify-center">
               <Empty.Header>
                 <Empty.Media variant="icon">
                   <spec.icon />
                 </Empty.Media>
                 <Empty.Title>{t(spec.emptyTitle)}</Empty.Title>
-                <Empty.Description>{t(spec.emptyText)}</Empty.Description>
+                <Empty.Description className="max-w-80">{t(spec.emptyText)}</Empty.Description>
               </Empty.Header>
-              {add}
+              {add && <Empty.Content className="pointer-events-auto">{add}</Empty.Content>}
             </Empty>
           }
         />

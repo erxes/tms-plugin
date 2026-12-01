@@ -19,7 +19,7 @@ const ALL_DEPARTURES = 'all';
 const COLUMNS: Column<Listing>[] = [
   { header: 'Tour', cell: (row) => row.tourName },
   { header: 'Departure', cell: (row) => row.departureCode ?? '' },
-  { header: 'Seats', cell: (row) => row.allocation ?? '' },
+  { header: 'Seats', cell: (row) => row.allocation ?? '', align: 'end' },
   { header: 'Stops (days before)', cell: (row) => row.cutoffDays ?? '' },
   {
     header: 'Commission',

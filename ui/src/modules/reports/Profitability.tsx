@@ -25,14 +25,15 @@ const COLUMNS: Column<Row>[] = [
   { header: 'Tour', cell: (row) => row.tourName },
   { header: 'Starts', cell: (row) => day(row.startDate) },
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
-  { header: 'Passengers', cell: (row) => `${row.passengers} / ${row.capacity}` },
-  { header: 'Revenue', cell: (row) => money(row.revenue, row.currency) },
-  { header: 'Commission', cell: (row) => money(row.commission, row.currency) },
-  { header: 'Paid', cell: (row) => money(row.paid, row.currency) },
-  { header: 'Planned cost', cell: (row) => money(row.plannedCost, row.currency) },
+  { header: 'Passengers', cell: (row) => `${row.passengers} / ${row.capacity}`, align: 'end' },
+  { header: 'Revenue', cell: (row) => money(row.revenue, row.currency), align: 'end' },
+  { header: 'Commission', cell: (row) => money(row.commission, row.currency), align: 'end' },
+  { header: 'Paid', cell: (row) => money(row.paid, row.currency), align: 'end' },
+  { header: 'Planned cost', cell: (row) => money(row.plannedCost, row.currency), align: 'end' },
   {
     header: 'Actual cost',
     cell: (row) => (row.actualCost === null ? '' : money(row.actualCost, row.currency)),
+    align: 'end',
   },
   {
     header: 'Costs not recorded',
@@ -43,7 +44,7 @@ const COLUMNS: Column<Row>[] = [
         ''
       ),
   },
-  { header: 'Margin', cell: (row) => money(row.margin, row.currency) },
+  { header: 'Margin', cell: (row) => money(row.margin, row.currency), align: 'end' },
 ];
 
 const HEADER = [

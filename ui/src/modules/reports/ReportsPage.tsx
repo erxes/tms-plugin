@@ -20,8 +20,8 @@ const CHANNEL_COLUMNS: Column<ChannelRow>[] = [
   { header: 'Channel', cell: channelName },
   { header: 'Bookings', cell: (row) => row.bookings },
   { header: 'Cancelled', cell: (row) => row.cancelled },
-  { header: 'Revenue', cell: (row) => money(row.revenue, row.currency) },
-  { header: 'Commission', cell: (row) => money(row.commission, row.currency) },
+  { header: 'Revenue', cell: (row) => money(row.revenue, row.currency), align: 'end' },
+  { header: 'Commission', cell: (row) => money(row.commission, row.currency), align: 'end' },
 ];
 
 const CHANNEL_HEADER = ['Channel', 'Currency', 'Bookings', 'Cancelled', 'Revenue', 'Commission'];

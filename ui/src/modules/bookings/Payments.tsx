@@ -166,9 +166,9 @@ const PaymentButtons = ({ payment, onRefund, onBuyer }: PaymentActions & { payme
 
 const columnsOf = (currency: string): Column<Payment>[] => [
   { header: 'Requested', cell: (row) => dateTime(row.createdAt) },
-  { header: 'Amount', cell: (row) => money(row.amount, currency) },
-  { header: 'Paid', cell: (row) => money(row.paidAmount, currency) },
-  { header: 'Refunded', cell: (row) => money(row.refundedAmount, currency) },
+  { header: 'Amount', cell: (row) => money(row.amount, currency), align: 'end' },
+  { header: 'Paid', cell: (row) => money(row.paidAmount, currency), align: 'end' },
+  { header: 'Refunded', cell: (row) => money(row.refundedAmount, currency), align: 'end' },
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
 ];
 
