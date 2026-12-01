@@ -5,6 +5,7 @@ import { PLUGIN } from '#/config.ts';
 import { core } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { bookings } from '#/db/schema/bookings.ts';
+import { waitlist } from '#/db/schema/waitlist.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { logger } from '#/logger.ts';
 import { portalOfChannel } from '#/modules/distribution/portals.ts';
@@ -33,6 +34,9 @@ export interface TravellerMessage {
   entityType: string;
   entityId: string;
   dedupeKey: string;
+  /** Where on the portal the traveller acts on it. */
+  link?: string;
+  data?: Record<string, unknown>;
 }
 
 const BATCH = 500;
@@ -145,7 +149,44 @@ const startingSoonMessage = async (
   };
 };
 
+const Offered = z.object({
+  waitlistId: z.string(),
+  channelId: z.string().nullable(),
+  seats: z.int(),
+  holdId: z.string(),
+  expiresAt: z.string(),
+});
+
+const offeredMessage = async (
+  tx: Tx,
+  notice: NoticeKey,
+  event: NoticeEvent,
+): Promise<TravellerMessage | null> => {
+  const departure = await departureFacts(tx, event.entityId);
+  const offer = Offered.parse(event.payload);
+
+  const [entry] = await tx
+    .select({ customerId: waitlist.customerId, status: waitlist.status })
+    .from(waitlist)
+    .where(eq(waitlist.id, offer.waitlistId));
+
+  if (!departure || entry?.status !== 'offered') return null;
+
+  return {
+    recipients: [{ customerId: entry.customerId, channelId: offer.channelId }],
+    title: `${offer.seats === 1 ? 'A seat is' : `${offer.seats} seats are`} free on ${departure.tour}`,
+    body: `${trip(departure)} · Confirm before ${offer.expiresAt.slice(0, 16).replace('T', ' ')} UTC`,
+    entityType: `${PLUGIN}.departure`,
+    entityId: departure.id,
+    dedupeKey: `${notice}:${event.key}`,
+    link: `/me/waitlist/${offer.waitlistId}`,
+    data: { waitlistId: offer.waitlistId, holdId: offer.holdId, expiresAt: offer.expiresAt },
+  };
+};
+
 export const travellerMessageOf = (tx: Tx, notice: NoticeKey, event: NoticeEvent) => {
+  if (notice === 'tms.waitlist.offered') return offeredMessage(tx, notice, event);
+
   if (notice === 'tms.departure.rescheduled') return rescheduledMessage(tx, notice, event);
 
   if (notice === 'tms.departure.starting_soon') return startingSoonMessage(tx, notice, event);

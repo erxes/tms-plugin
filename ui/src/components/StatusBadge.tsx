@@ -28,6 +28,10 @@ const VARIANTS: Record<string, Variant> = {
   archived: 'muted',
   inactive: 'muted',
   refunded: 'secondary',
+  waiting: 'muted',
+  offered: 'warning',
+  converted: 'success',
+  removed: 'muted',
 };
 
 /** A status in its colour: green done, blue running, amber waiting, red stopped. */

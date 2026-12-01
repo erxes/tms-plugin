@@ -39,6 +39,8 @@ const EVENTS = [
   ['tms.booking.passenger_removed', 'Passenger removed', 'IconUsers', ORANGE],
   ['tms.hold.created', 'Seats held', 'IconTicket', GREY],
   ['tms.hold.released', 'Held seats released', 'IconTicket', GREY],
+  ['tms.waitlist.joined', 'Joined a departure waitlist', 'IconUsers', BLUE],
+  ['tms.waitlist.offered', 'Waitlist seats offered', 'IconTicket', GREEN],
   ['tms.resource.created', 'Resource added', 'IconBriefcase', BLUE],
   ['tms.resource.updated', 'Resource changed', 'IconFileText', GREY],
   ['tms.resource.assigned', 'Resource assigned', 'IconUserCheck', BLUE],
@@ -96,6 +98,14 @@ const PASSENGER_FIELDS = [
 ];
 
 const HOLD_FIELDS = [HOLD, DEPARTURE, CHANNEL, field('seats', 'Seats', 'number')];
+
+const WAITLIST_FIELDS = [
+  field('waitlistId', 'Waitlist entry'),
+  DEPARTURE,
+  CHANNEL,
+  field('seats', 'Seats', 'number'),
+];
+
 const SUPPLIER_FIELDS = [SUPPLIER, field('companyId', 'Company'), STATUS];
 
 const LISTING_FIELDS = [
@@ -156,6 +166,8 @@ const EVENT_FIELDS = {
   'tms.booking.passenger_removed': PASSENGER_FIELDS,
   'tms.hold.created': [...HOLD_FIELDS, field('expiresAt', 'Expires', 'date')],
   'tms.hold.released': [...HOLD_FIELDS, field('lapsed', 'Lapsed', 'boolean')],
+  'tms.waitlist.joined': WAITLIST_FIELDS,
+  'tms.waitlist.offered': [...WAITLIST_FIELDS, HOLD, field('expiresAt', 'Expires', 'date')],
   'tms.resource.created': [RESOURCE, RESOURCE_TYPE, NAME],
   'tms.resource.updated': [RESOURCE, RESOURCE_TYPE, NAME, CHANGED],
   'tms.resource.assigned': [
@@ -184,7 +196,8 @@ export type PayloadOf<Type extends EventType> = Record<
 >;
 
 const subjectOf = (type: EventType) => {
-  if (type.startsWith('tms.booking.')) return 'customer' as const;
+  if (type.startsWith('tms.booking.') || type.startsWith('tms.waitlist.'))
+    return 'customer' as const;
 
   return type.startsWith('tms.supplier.') ? ('company' as const) : undefined;
 };

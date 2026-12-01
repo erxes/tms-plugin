@@ -68,6 +68,10 @@ const EXPECTED: Record<string, { needs: ApiScope[]; changes: boolean }> = {
   'me.bookings.list': { needs: [], changes: false },
   'me.bookings.get': { needs: [], changes: false },
   'me.bookings.pay': { needs: [], changes: false },
+  'me.waitlist.join': { needs: [], changes: true },
+  'me.waitlist.list': { needs: [], changes: false },
+  'me.waitlist.get': { needs: [], changes: false },
+  'me.waitlist.leave': { needs: [], changes: true },
 };
 
 describe('every portal route', () => {

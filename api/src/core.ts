@@ -43,6 +43,12 @@ export const REMIND_JOB = 'remind';
 /** Cancels bookings left unpaid past the organisation's grace days (`cancelUnpaidAfterDays`). */
 export const CANCEL_OVERDUE_JOB = 'booking.cancel-overdue';
 
+/**
+ * Offers freed seats to a departure's waitlist and lets lapsed offers go. Queued when seats free
+ * up on a departure with a waitlist; the schedule also catches offers whose hold lapsed.
+ */
+export const WAITLIST_JOB = 'waitlist.offer';
+
 /** The actions members can be granted in core's roles. */
 export const PERMISSIONS = {
   view: 'tms.tour.view',
@@ -145,6 +151,11 @@ export const manifest = {
     { name: NOTIFY_JOB, retry: { attempts: 10, delay: 30, maxDelay: 3600 } },
     { name: REMIND_JOB, cron: '23 * * * *', onInstall: true },
     { name: CANCEL_OVERDUE_JOB, cron: '41 * * * *', onInstall: true },
+    {
+      name: WAITLIST_JOB,
+      cron: '*/10 * * * *',
+      retry: { attempts: 10, delay: 30, maxDelay: 3600 },
+    },
   ],
   // Bookings and trips in core's customer filter (`relations.ts`).
   relations: RELATIONS,

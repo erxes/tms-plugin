@@ -26,6 +26,7 @@ import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts
 import { nextBookingNumber, settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id, Money, Percent, refuse, Short, Text } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
+import { claimOffer } from '../waitlist/model.ts';
 import { IdempotencyKey, isLive, loadHold, placeHold, resizeHold } from './holds.ts';
 import { assertPersonalAllowed, Booking, bookingColumns, PassengerInput } from './model.ts';
 import { planPayments } from './schedule.ts';
@@ -313,6 +314,8 @@ export const createBooking = async (
     .returning(bookingColumns);
 
   const booking = found(saved, 'The booking was not saved');
+
+  if (holdId) await claimOffer(tx, holdId, booking.id);
 
   const passengerIds = await savePeople(tx, member.orgId, booking, input, people);
 

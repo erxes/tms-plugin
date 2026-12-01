@@ -62,7 +62,13 @@ describe('public API', () => {
 
     expect(
       (await call(key, 'GET', `/availability?departureId=${departure.id}&seats=3`)).body,
-    ).toEqual({ departureId: departure.id, seats: 3, availableSeats: 2, available: false });
+    ).toEqual({
+      departureId: departure.id,
+      seats: 3,
+      availableSeats: 2,
+      available: false,
+      waitlistOpen: true,
+    });
   });
 
   it('quotes, holds, books, confirms and cancels through the channel', async () => {

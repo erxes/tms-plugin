@@ -33,6 +33,8 @@ const Settings = createSelectSchema(settings, {
   paymentTerms: true,
   cancelUnpaidAfterDays: true,
   confirmNeedsDeposit: true,
+  waitlistAutoOffer: true,
+  waitlistOfferHours: true,
   confirmNeedsDetails: true,
   readinessChecklist: true,
   bookingCancelReasons: true,
@@ -110,6 +112,12 @@ const update = writes(PERMISSIONS.settingsManage)
       paymentTerms: PaymentTerms.optional(),
       cancelUnpaidAfterDays: z.int().min(1).max(365).nullable().optional(),
       confirmNeedsDeposit: z.boolean().optional(),
+      waitlistAutoOffer: z.boolean().optional(),
+      waitlistOfferHours: z
+        .int()
+        .min(1)
+        .max(24 * 14)
+        .optional(),
       confirmNeedsDetails: z
         .array(z.enum(PASSENGER_DETAILS))
         .max(PASSENGER_DETAILS.length)

@@ -34,7 +34,7 @@ import { PublicBooking, PublicDetail } from './shown.ts';
 
 const PublicHold = Hold.omit({ idempotencyKey: true, createdBy: true });
 
-const keyed = (channelId: string, key: string | undefined) =>
+export const keyed = (channelId: string, key: string | undefined) =>
   key === undefined ? undefined : `${channelId}:${key}`;
 
 const Order = CreateInput.pick({

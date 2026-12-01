@@ -6,6 +6,7 @@ import {
   IconClockPause,
   IconCreditCard,
   IconHash,
+  IconHourglass,
   IconListCheck,
   IconReceipt,
   IconReceiptRefund,
@@ -52,6 +53,7 @@ const SETTINGS_SECTIONS = [
   { id: 'holds', group: 'Bookings', name: 'Seat holds', icon: IconClockPause, ...FORM },
   { id: 'details', group: 'Bookings', name: 'Passenger details', icon: IconUserCheck, ...FORM },
   { id: 'reasons', group: 'Bookings', name: 'Cancel reasons', icon: IconCircleX, ...FORM },
+  { id: 'waitlist', group: 'Bookings', name: 'Waitlist', icon: IconHourglass, ...FORM },
   { id: 'sales', group: 'Money', name: 'Sales and deposits', icon: IconCash, ...FORM },
   { id: 'refunds', group: 'Money', name: 'Refunds', icon: IconReceiptRefund, ...FORM },
   {

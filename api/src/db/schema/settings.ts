@@ -18,6 +18,10 @@ export const settings = table(
     /** Cancel a confirmed booking this many days after a payment it missed; null: never. */
     cancelUnpaidAfterDays: integer(),
     confirmNeedsDeposit: boolean().notNull().default(false),
+    /** Offer freed seats to the waitlist on their own; off: members offer from the departure. */
+    waitlistAutoOffer: boolean().notNull().default(true),
+    /** How long a waitlist offer holds its seats. */
+    waitlistOfferHours: integer().notNull().default(24),
     confirmNeedsDetails: text({ enum: PASSENGER_DETAILS }).array().notNull().default([]),
     readinessChecklist: text().array().notNull().default(STANDARD_CHECKLIST),
     bookingCancelReasons: text()

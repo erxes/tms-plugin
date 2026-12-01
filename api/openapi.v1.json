@@ -720,6 +720,9 @@
                           },
                           "soldOut": {
                             "type": "boolean"
+                          },
+                          "waitlistOpen": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -733,7 +736,8 @@
                           "bookingCutoff",
                           "currency",
                           "availableSeats",
-                          "soldOut"
+                          "soldOut",
+                          "waitlistOpen"
                         ]
                       }
                     },
@@ -843,6 +847,9 @@
                     },
                     "soldOut": {
                       "type": "boolean"
+                    },
+                    "waitlistOpen": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -856,7 +863,8 @@
                     "bookingCutoff",
                     "currency",
                     "availableSeats",
-                    "soldOut"
+                    "soldOut",
+                    "waitlistOpen"
                   ]
                 }
               }
@@ -922,13 +930,17 @@
                     },
                     "available": {
                       "type": "boolean"
+                    },
+                    "waitlistOpen": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "departureId",
                     "seats",
                     "availableSeats",
-                    "available"
+                    "available",
+                    "waitlistOpen"
                   ]
                 }
               }
@@ -6203,6 +6215,521 @@
                     "shortUrl",
                     "links",
                     "expiresAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "portalToken": [],
+            "customerToken": []
+          }
+        ]
+      }
+    },
+    "/portal/v1/me/waitlist": {
+      "post": {
+        "operationId": "me.waitlist.join",
+        "summary": "Wait for seats on a departure this website cannot sell them on now; freed seats are offered in order; idempotent by key",
+        "tags": [
+          "Waitlist"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "departureId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "seats": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "default": ""
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "departureId",
+                  "seats"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "departureId": {
+                      "type": "string"
+                    },
+                    "seats": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "waiting",
+                        "offered",
+                        "converted",
+                        "expired",
+                        "removed"
+                      ],
+                      "type": "string"
+                    },
+                    "position": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "holdId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "offerExpiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bookingId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "departureId",
+                    "seats",
+                    "note",
+                    "status",
+                    "position",
+                    "holdId",
+                    "offerExpiresAt",
+                    "bookingId",
+                    "createdAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "portalToken": [],
+            "customerToken": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "me.waitlist.list",
+        "summary": "The traveller's waitlist entries on this website, with their place in line and any open offer",
+        "tags": [
+          "Waitlist"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "departureId": {
+                        "type": "string"
+                      },
+                      "seats": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "enum": [
+                          "waiting",
+                          "offered",
+                          "converted",
+                          "expired",
+                          "removed"
+                        ],
+                        "type": "string"
+                      },
+                      "position": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "holdId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "offerExpiresAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "bookingId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "departureId",
+                      "seats",
+                      "note",
+                      "status",
+                      "position",
+                      "holdId",
+                      "offerExpiresAt",
+                      "bookingId",
+                      "createdAt"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "portalToken": [],
+            "customerToken": []
+          }
+        ]
+      }
+    },
+    "/portal/v1/me/waitlist/{id}": {
+      "get": {
+        "operationId": "me.waitlist.get",
+        "summary": "One waitlist entry; an offered one names the hold to confirm with POST /capacity-holds/{id}/confirm",
+        "tags": [
+          "Waitlist"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "departureId": {
+                      "type": "string"
+                    },
+                    "seats": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "waiting",
+                        "offered",
+                        "converted",
+                        "expired",
+                        "removed"
+                      ],
+                      "type": "string"
+                    },
+                    "position": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "holdId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "offerExpiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bookingId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "departureId",
+                    "seats",
+                    "note",
+                    "status",
+                    "position",
+                    "holdId",
+                    "offerExpiresAt",
+                    "bookingId",
+                    "createdAt"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "portalToken": [],
+            "customerToken": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "me.waitlist.leave",
+        "summary": "Leave the waitlist; an open offer gives its seats to the next in line",
+        "tags": [
+          "Waitlist"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "departureId": {
+                      "type": "string"
+                    },
+                    "seats": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "waiting",
+                        "offered",
+                        "converted",
+                        "expired",
+                        "removed"
+                      ],
+                      "type": "string"
+                    },
+                    "position": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "holdId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "offerExpiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bookingId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "departureId",
+                    "seats",
+                    "note",
+                    "status",
+                    "position",
+                    "holdId",
+                    "offerExpiresAt",
+                    "bookingId",
+                    "createdAt"
                   ]
                 }
               }
