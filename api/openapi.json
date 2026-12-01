@@ -6281,9 +6281,16 @@
                           "type": "string",
                           "default": "adult"
                         },
-                        "singleRoom": {
-                          "type": "boolean",
-                          "default": false
+                        "roomType": {
+                          "enum": [
+                            "single",
+                            "twin",
+                            "double",
+                            "triple",
+                            "shared"
+                          ],
+                          "type": "string",
+                          "default": "twin"
                         }
                       }
                     }
@@ -8129,8 +8136,15 @@
                           ],
                           "type": "string"
                         },
-                        "singleRoom": {
-                          "type": "boolean"
+                        "roomType": {
+                          "enum": [
+                            "single",
+                            "twin",
+                            "double",
+                            "triple",
+                            "shared"
+                          ],
+                          "type": "string"
                         },
                         "email": {
                           "anyOf": [
@@ -9366,8 +9380,25 @@
                             ],
                             "type": "string"
                           },
-                          "singleRoom": {
-                            "type": "boolean"
+                          "roomType": {
+                            "enum": [
+                              "single",
+                              "twin",
+                              "double",
+                              "triple",
+                              "shared"
+                            ],
+                            "type": "string"
+                          },
+                          "shareWithId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "specialRequirements": {
                             "type": "string"
@@ -9451,7 +9482,8 @@
                           "departureId",
                           "customerId",
                           "passengerType",
-                          "singleRoom",
+                          "roomType",
+                          "shareWithId",
                           "specialRequirements",
                           "attendance",
                           "checkedInAt",
@@ -10249,8 +10281,15 @@
                           ],
                           "type": "string"
                         },
-                        "singleRoom": {
-                          "type": "boolean"
+                        "roomType": {
+                          "enum": [
+                            "single",
+                            "twin",
+                            "double",
+                            "triple",
+                            "shared"
+                          ],
+                          "type": "string"
                         },
                         "email": {
                           "anyOf": [
@@ -12666,8 +12705,15 @@
                     ],
                     "type": "string"
                   },
-                  "singleRoom": {
-                    "type": "boolean"
+                  "roomType": {
+                    "enum": [
+                      "single",
+                      "twin",
+                      "double",
+                      "triple",
+                      "shared"
+                    ],
+                    "type": "string"
                   },
                   "email": {
                     "anyOf": [
@@ -12788,8 +12834,25 @@
                       ],
                       "type": "string"
                     },
-                    "singleRoom": {
-                      "type": "boolean"
+                    "roomType": {
+                      "enum": [
+                        "single",
+                        "twin",
+                        "double",
+                        "triple",
+                        "shared"
+                      ],
+                      "type": "string"
+                    },
+                    "shareWithId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "specialRequirements": {
                       "type": "string"
@@ -12873,7 +12936,8 @@
                     "departureId",
                     "customerId",
                     "passengerType",
-                    "singleRoom",
+                    "roomType",
+                    "shareWithId",
                     "specialRequirements",
                     "attendance",
                     "checkedInAt",
@@ -12903,7 +12967,7 @@
     "/passengers/update": {
       "post": {
         "operationId": "passengers.update",
-        "summary": "Change a passenger's type, room, requirements or travel details; a new type or single room reprices the booking",
+        "summary": "Change a passenger's type, room, roommate, requirements or travel details; a new type or room type reprices the booking",
         "requestBody": {
           "required": true,
           "content": {
@@ -12919,8 +12983,15 @@
                     ],
                     "type": "string"
                   },
-                  "singleRoom": {
-                    "type": "boolean"
+                  "roomType": {
+                    "enum": [
+                      "single",
+                      "twin",
+                      "double",
+                      "triple",
+                      "shared"
+                    ],
+                    "type": "string"
                   },
                   "birthDate": {
                     "anyOf": [
@@ -12972,6 +13043,18 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "shareWithId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -13026,8 +13109,25 @@
                       ],
                       "type": "string"
                     },
-                    "singleRoom": {
-                      "type": "boolean"
+                    "roomType": {
+                      "enum": [
+                        "single",
+                        "twin",
+                        "double",
+                        "triple",
+                        "shared"
+                      ],
+                      "type": "string"
+                    },
+                    "shareWithId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "specialRequirements": {
                       "type": "string"
@@ -13111,7 +13211,8 @@
                     "departureId",
                     "customerId",
                     "passengerType",
-                    "singleRoom",
+                    "roomType",
+                    "shareWithId",
                     "specialRequirements",
                     "attendance",
                     "checkedInAt",
@@ -15474,8 +15575,25 @@
                             ],
                             "type": "string"
                           },
-                          "singleRoom": {
-                            "type": "boolean"
+                          "roomType": {
+                            "enum": [
+                              "single",
+                              "twin",
+                              "double",
+                              "triple",
+                              "shared"
+                            ],
+                            "type": "string"
+                          },
+                          "shareWithId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "specialRequirements": {
                             "type": "string"
@@ -15598,7 +15716,8 @@
                           "departureId",
                           "customerId",
                           "passengerType",
-                          "singleRoom",
+                          "roomType",
+                          "shareWithId",
                           "specialRequirements",
                           "attendance",
                           "checkedInAt",
@@ -15690,6 +15809,1023 @@
                   },
                   "required": [
                     "updated"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
+      }
+    },
+    "/rooming/get": {
+      "post": {
+        "operationId": "rooming.get",
+        "summary": "Get a departure's rooming list: rooms with their occupants, the travelling passengers, rooms needed by type and the itinerary's stays",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "departureId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "departureId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "departure": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        "tourId": {
+                          "type": "string"
+                        },
+                        "itineraryId": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "startDate": {
+                          "type": "string"
+                        },
+                        "endDate": {
+                          "type": "string"
+                        },
+                        "departureTime": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "returnTime": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "capacity": {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        "minParticipants": {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        "bookingCutoff": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "x-native-type": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "draft",
+                            "open",
+                            "closed",
+                            "in_progress",
+                            "completed",
+                            "cancelled"
+                          ],
+                          "type": "string"
+                        },
+                        "readyAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "x-native-type": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "readyBy": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "cancelReason": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "notes": {
+                          "type": "string"
+                        },
+                        "createdBy": {
+                          "type": "string"
+                        },
+                        "confirmedSeats": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "heldSeats": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "availableSeats": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "soldOut": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "createdAt",
+                        "updatedAt",
+                        "tourId",
+                        "itineraryId",
+                        "code",
+                        "startDate",
+                        "endDate",
+                        "departureTime",
+                        "returnTime",
+                        "capacity",
+                        "minParticipants",
+                        "bookingCutoff",
+                        "status",
+                        "readyAt",
+                        "readyBy",
+                        "cancelReason",
+                        "notes",
+                        "createdBy",
+                        "confirmedSeats",
+                        "heldSeats",
+                        "availableSeats",
+                        "soldOut"
+                      ]
+                    },
+                    "rooms": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "departureId": {
+                            "type": "string"
+                          },
+                          "roomType": {
+                            "enum": [
+                              "single",
+                              "twin",
+                              "double",
+                              "triple"
+                            ],
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "unplannedSingle": {
+                            "type": "boolean"
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "occupantIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "departureId",
+                          "roomType",
+                          "label",
+                          "unplannedSingle",
+                          "position",
+                          "occupantIds"
+                        ]
+                      }
+                    },
+                    "passengers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "bookingId": {
+                            "type": "string"
+                          },
+                          "departureId": {
+                            "type": "string"
+                          },
+                          "customerId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "passengerType": {
+                            "enum": [
+                              "adult",
+                              "child",
+                              "infant"
+                            ],
+                            "type": "string"
+                          },
+                          "roomType": {
+                            "enum": [
+                              "single",
+                              "twin",
+                              "double",
+                              "triple",
+                              "shared"
+                            ],
+                            "type": "string"
+                          },
+                          "shareWithId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "specialRequirements": {
+                            "type": "string"
+                          },
+                          "attendance": {
+                            "enum": [
+                              "expected",
+                              "checked_in",
+                              "no_show"
+                            ],
+                            "type": "string"
+                          },
+                          "checkedInAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "birthDate": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "nationality": {
+                            "type": "string"
+                          },
+                          "documentType": {
+                            "type": "string"
+                          },
+                          "documentNumber": {
+                            "type": "string"
+                          },
+                          "documentExpiry": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "emergencyContact": {
+                            "type": "string"
+                          },
+                          "dietaryRequirements": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "phone": {
+                            "type": "string"
+                          },
+                          "personalHidden": {
+                            "type": "boolean"
+                          },
+                          "bookingNumber": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "bookingId",
+                          "departureId",
+                          "customerId",
+                          "passengerType",
+                          "roomType",
+                          "shareWithId",
+                          "specialRequirements",
+                          "attendance",
+                          "checkedInAt",
+                          "firstName",
+                          "lastName",
+                          "birthDate",
+                          "nationality",
+                          "documentType",
+                          "documentNumber",
+                          "documentExpiry",
+                          "emergencyContact",
+                          "dietaryRequirements",
+                          "email",
+                          "phone",
+                          "personalHidden",
+                          "bookingNumber"
+                        ]
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "single": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "twin": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "double": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "triple": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "unplannedSingles": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "saved": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "single",
+                        "twin",
+                        "double",
+                        "triple",
+                        "unplannedSingles",
+                        "saved"
+                      ]
+                    },
+                    "stays": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "supplierName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "nights": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "dayNumber": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "date": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "dayNumber",
+                                "date"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "supplierName",
+                          "nights"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "departure",
+                    "rooms",
+                    "passengers",
+                    "counts",
+                    "stays"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/rooming/counts": {
+      "post": {
+        "operationId": "rooming.counts",
+        "summary": "Count the rooms a departure needs by type: the saved rooming list's, or before one is saved, what the passengers asked for",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "departureId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "departureId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "single": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "twin": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "double": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "triple": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "unplannedSingles": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "saved": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "single",
+                    "twin",
+                    "double",
+                    "triple",
+                    "unplannedSingles",
+                    "saved"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/rooming/generate": {
+      "post": {
+        "operationId": "rooming.generate",
+        "summary": "Room every travelling passenger not yet in a room from their preferences, keeping the rooms already on a departure's list",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "departureId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "departureId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "added": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "added"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
+      }
+    },
+    "/rooming/addRoom": {
+      "post": {
+        "operationId": "rooming.addRoom",
+        "summary": "Add an empty room to a departure's rooming list",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "departureId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "roomType": {
+                    "enum": [
+                      "single",
+                      "twin",
+                      "double",
+                      "triple"
+                    ],
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "default": ""
+                  }
+                },
+                "required": [
+                  "departureId",
+                  "roomType"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "departureId": {
+                      "type": "string"
+                    },
+                    "roomType": {
+                      "enum": [
+                        "single",
+                        "twin",
+                        "double",
+                        "triple"
+                      ],
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "unplannedSingle": {
+                      "type": "boolean"
+                    },
+                    "position": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "occupantIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "departureId",
+                    "roomType",
+                    "label",
+                    "unplannedSingle",
+                    "position",
+                    "occupantIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
+      }
+    },
+    "/rooming/updateRoom": {
+      "post": {
+        "operationId": "rooming.updateRoom",
+        "summary": "Change a room's type, number or name, or whether it is an unplanned single staff charge or waive",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "roomType": {
+                    "enum": [
+                      "single",
+                      "twin",
+                      "double",
+                      "triple"
+                    ],
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "unplannedSingle": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "departureId": {
+                      "type": "string"
+                    },
+                    "roomType": {
+                      "enum": [
+                        "single",
+                        "twin",
+                        "double",
+                        "triple"
+                      ],
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "unplannedSingle": {
+                      "type": "boolean"
+                    },
+                    "position": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "occupantIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "departureId",
+                    "roomType",
+                    "label",
+                    "unplannedSingle",
+                    "position",
+                    "occupantIds"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
+      }
+    },
+    "/rooming/removeRoom": {
+      "post": {
+        "operationId": "rooming.removeRoom",
+        "summary": "Remove a room from a departure's rooming list; its occupants have no room until moved",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
+      }
+    },
+    "/rooming/move": {
+      "post": {
+        "operationId": "rooming.move",
+        "summary": "Move a passenger into a room of their departure's rooming list with a free bed, or out of their room (roomId null)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "passengerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "roomId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "passengerId",
+                  "roomId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "passengerId": {
+                      "type": "string"
+                    },
+                    "roomId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "passengerId",
+                    "roomId"
                   ]
                 }
               }

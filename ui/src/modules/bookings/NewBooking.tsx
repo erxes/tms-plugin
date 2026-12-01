@@ -16,14 +16,13 @@ import { Button, type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
-import { FormCheck } from '~/components/CheckFields.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { channelOf, ChannelSelect, useChannelsOf } from '@/channels/ChannelSelect.tsx';
 import { FieldRows } from '@/fields/FieldRows.tsx';
-import { checked, optionalNumber, text } from '~/lib/form.ts';
+import { optionalNumber, text } from '~/lib/form.ts';
 import { isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { BOOKING_CHANNELS, oneOf, PASSENGER_TYPES } from '~/lib/options.ts';
+import { BOOKING_CHANNELS, oneOf, PASSENGER_TYPES, ROOM_PREFERENCES } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 import { chosenAddons, NewBookingAddons } from './NewBookingAddons.tsx';
 
@@ -31,7 +30,7 @@ const passengerOf = (form: FormData, index: number) => ({
   firstName: text(form, `firstName-${index}`),
   lastName: text(form, `lastName-${index}`),
   passengerType: oneOf(PASSENGER_TYPES, text(form, `passengerType-${index}`)),
-  singleRoom: checked(form, `singleRoom-${index}`),
+  roomType: oneOf(ROOM_PREFERENCES, text(form, `roomType-${index}`)),
 });
 
 const PassengerRow = ({
@@ -56,7 +55,13 @@ const PassengerRow = ({
         options={PASSENGER_TYPES}
         defaultValue="adult"
       />
-      <FormCheck label={t('Single room')} icon={IconBed} name={`singleRoom-${id}`} />
+      <FormSelect
+        label={t('Room')}
+        icon={IconBed}
+        name={`roomType-${id}`}
+        options={ROOM_PREFERENCES}
+        defaultValue="twin"
+      />
       {onRemove && (
         <div>
           <Button type="button" size="sm" variant="ghost" onClick={onRemove}>

@@ -12,6 +12,7 @@ import {
   IconPlus,
   IconToolsKitchen2,
   IconUser,
+  IconUsers,
 } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { Button, PanelSection } from 'erxes-ui';
@@ -19,16 +20,15 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormGroup, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
-import { FormCheck } from '~/components/CheckFields.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
 import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { BookingDetail } from '~/lib/api.ts';
-import { checked, optional, text } from '~/lib/form.ts';
+import { optional, text } from '~/lib/form.ts';
 import { fullName, label } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { oneOf, PASSENGER_TYPES } from '~/lib/options.ts';
+import { oneOf, PASSENGER_TYPES, ROOM_PREFERENCES } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 import { RowButton } from '~/components/Cells.tsx';
 import { ContactName } from '~/components/ContactName.tsx';
@@ -56,14 +56,48 @@ const personOf = (form: FormData) => ({
   email: text(form, 'email') || undefined,
 });
 
+/** `none` clears a roommate: the form's picker has no empty choice. */
+const NOBODY = 'none';
+
+const roommateOf = (form: FormData) =>
+  form.has('shareWithId')
+    ? {
+        shareWithId: [NOBODY, ''].includes(text(form, 'shareWithId'))
+          ? null
+          : text(form, 'shareWithId'),
+      }
+    : {};
+
 const fieldsOf = (form: FormData) => ({
   passengerType: oneOf(PASSENGER_TYPES, text(form, 'passengerType')),
-  singleRoom: checked(form, 'singleRoom'),
+  roomType: oneOf(ROOM_PREFERENCES, text(form, 'roomType')),
   nationality: text(form, 'nationality'),
   dietaryRequirements: text(form, 'dietaryRequirements'),
   specialRequirements: text(form, 'specialRequirements'),
   ...personalOf(form),
 });
+
+/** Another passenger of the booking to room with, picked when editing one. */
+const Roommate = ({ booking, passenger }: { booking: BookingDetail; passenger: Passenger }) => {
+  const { t } = useTranslation('tms');
+  const others = booking.passengers.filter((other) => other.id !== passenger.id);
+
+  if (!others.length) return null;
+
+  return (
+    <FormSelect
+      icon={IconUsers}
+      label={t('Share with')}
+      name="shareWithId"
+      options={[NOBODY, ...others.map((other) => other.id)]}
+      names={{
+        [NOBODY]: t('Nobody'),
+        ...Object.fromEntries(others.map((other): [string, string] => [other.id, fullName(other)])),
+      }}
+      defaultValue={passenger.shareWithId ?? NOBODY}
+    />
+  );
+};
 
 type Personal = Pick<
   Passenger,
@@ -133,11 +167,12 @@ const PassengerFields = ({ passenger }: { passenger?: Passenger }) => {
         options={PASSENGER_TYPES}
         defaultValue={passenger?.passengerType ?? 'adult'}
       />
-      <FormCheck
+      <FormSelect
         icon={IconBed}
-        label={t('Single room')}
-        name="singleRoom"
-        defaultChecked={passenger?.singleRoom}
+        label={t('Room')}
+        name="roomType"
+        options={ROOM_PREFERENCES}
+        defaultValue={passenger?.roomType ?? 'twin'}
       />
       <FormInput
         icon={IconFlag}
@@ -178,7 +213,7 @@ const PassengerForm = ({
   const { error, isPending } = passenger ? update : add;
 
   const save = (form: FormData) => {
-    if (passenger) update.mutate({ id: passenger.id, ...fieldsOf(form) });
+    if (passenger) update.mutate({ id: passenger.id, ...fieldsOf(form), ...roommateOf(form) });
     else add.mutate({ bookingId: booking.id, ...personOf(form), ...fieldsOf(form) });
   };
 
@@ -192,6 +227,7 @@ const PassengerForm = ({
         onCancel={onClose}
       >
         <PassengerFields passenger={passenger} />
+        {passenger && <Roommate booking={booking} passenger={passenger} />}
       </SaveForm>
     </PanelSection>
   );

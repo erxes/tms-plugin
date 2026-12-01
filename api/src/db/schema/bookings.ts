@@ -37,6 +37,18 @@ export const BOOKING_STATUSES = [
 
 export const ATTENDANCE = ['expected', 'checked_in', 'no_show'] as const;
 
+export const ROOM_TYPES = ['single', 'twin', 'double', 'triple'] as const;
+
+export type RoomType = (typeof ROOM_TYPES)[number];
+
+/**
+ * The room a passenger asks for: a room type, or `shared`, a twin with another solo traveller.
+ * Only `single` pays the price rule's single supplement.
+ */
+export const ROOM_PREFERENCES = [...ROOM_TYPES, 'shared'] as const;
+
+export type RoomPreference = (typeof ROOM_PREFERENCES)[number];
+
 export const PAYMENT_STATUSES = [
   'pending',
   'paid',
@@ -224,7 +236,11 @@ export const passengers = table(
     typedFirstName: text('first_name').notNull().default(''),
     typedLastName: text('last_name').notNull().default(''),
     passengerType: text({ enum: PASSENGER_TYPES }).notNull().default('adult'),
+    /** Retired: `room_type` holds the room a passenger asks for. Nothing reads or writes it. */
     singleRoom: boolean().notNull().default(false),
+    roomType: text({ enum: ROOM_PREFERENCES }).notNull().default('twin'),
+    /** Another passenger of the same booking to room with. */
+    shareWithId: text(),
     typedEmail: text('email').notNull().default(''),
     typedPhone: text('phone').notNull().default(''),
     typedBirthDate: date('birth_date', { mode: 'string' }),
@@ -248,6 +264,11 @@ export const passengers = table(
       columns: [t.orgId, t.bookingId],
       foreignColumns: [bookings.orgId, bookings.id],
     }).onDelete('cascade'),
+    foreignKey({
+      name: 'tms_passengers_share_with_fk',
+      columns: [t.orgId, t.shareWithId],
+      foreignColumns: [t.orgId, t.id],
+    }),
   ],
 );
 

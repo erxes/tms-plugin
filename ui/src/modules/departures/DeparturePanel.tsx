@@ -1,4 +1,5 @@
 import {
+  IconBed,
   IconCalendarEvent,
   IconChecklist,
   IconCircleCheck,
@@ -28,6 +29,8 @@ import { DepartureBookings } from './DepartureBookings.tsx';
 import { Costs } from './Costs.tsx';
 import { Manifest } from './Manifest.tsx';
 import { Readiness } from './Readiness.tsx';
+import { Rooming } from './Rooming.tsx';
+import { RoomsNeededText } from './RoomsNeeded.tsx';
 import { Waitlist } from './Waitlist.tsx';
 
 const useDeparture = (id: string) => useQuery(orpc.departures.get.queryOptions({ input: { id } }));
@@ -89,6 +92,9 @@ const Summary = ({ departure }: { departure: Departure }) => {
       <Field label="Ready" icon={IconChecklist}>
         {departure.readyAt ? dateTime(departure.readyAt) : t('No')}
       </Field>
+      <Field label="Rooms" icon={IconBed}>
+        <RoomsNeededText departureId={departure.id} />
+      </Field>
       {departure.readyBy && <MemberRow label="Signed off by" memberId={departure.readyBy} />}
       <Editable editable={can('tms.departure.manage') && CHANGEABLE.has(departure.status)}>
         <EditNumber
@@ -140,6 +146,7 @@ const tab =
 export const DepartureBookingsTab = tab(DepartureBookings);
 export const DepartureManifestTab = tab(Manifest);
 export const DepartureReadinessTab = tab(Readiness);
+export const DepartureRoomingTab = tab(Rooming);
 export const DepartureTeamTab = tab(Assignments);
 export const DepartureWaitlistTab = tab(Waitlist);
 

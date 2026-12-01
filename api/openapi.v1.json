@@ -984,9 +984,16 @@
                           "type": "string",
                           "default": "adult"
                         },
-                        "singleRoom": {
-                          "type": "boolean",
-                          "default": false
+                        "roomType": {
+                          "enum": [
+                            "single",
+                            "twin",
+                            "double",
+                            "triple",
+                            "shared"
+                          ],
+                          "type": "string",
+                          "default": "twin"
                         }
                       }
                     }
@@ -1538,8 +1545,15 @@
                           ],
                           "type": "string"
                         },
-                        "singleRoom": {
-                          "type": "boolean"
+                        "roomType": {
+                          "enum": [
+                            "single",
+                            "twin",
+                            "double",
+                            "triple",
+                            "shared"
+                          ],
+                          "type": "string"
                         },
                         "email": {
                           "anyOf": [
@@ -2026,8 +2040,15 @@
                           ],
                           "type": "string"
                         },
-                        "singleRoom": {
-                          "type": "boolean"
+                        "roomType": {
+                          "enum": [
+                            "single",
+                            "twin",
+                            "double",
+                            "triple",
+                            "shared"
+                          ],
+                          "type": "string"
                         },
                         "email": {
                           "anyOf": [
@@ -2816,8 +2837,25 @@
                             ],
                             "type": "string"
                           },
-                          "singleRoom": {
-                            "type": "boolean"
+                          "roomType": {
+                            "enum": [
+                              "single",
+                              "twin",
+                              "double",
+                              "triple",
+                              "shared"
+                            ],
+                            "type": "string"
+                          },
+                          "shareWithId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "specialRequirements": {
                             "type": "string"
@@ -2901,7 +2939,8 @@
                           "departureId",
                           "customerId",
                           "passengerType",
-                          "singleRoom",
+                          "roomType",
+                          "shareWithId",
                           "specialRequirements",
                           "attendance",
                           "checkedInAt",

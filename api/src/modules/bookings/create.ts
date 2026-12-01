@@ -188,7 +188,7 @@ const savePeople = async (
         departureId: booking.departureId,
         customerId: people.travellers[index]?.id,
         passengerType: passenger.passengerType,
-        singleRoom: passenger.singleRoom,
+        roomType: passenger.roomType,
         specialRequirements: passenger.specialRequirements,
       })),
     )
@@ -213,7 +213,7 @@ const priceFor = async (
     ...input,
     passengers: input.passengers.map((passenger) => ({
       passengerType: passenger.passengerType ?? 'adult',
-      singleRoom: passenger.singleRoom ?? false,
+      roomType: passenger.roomType ?? 'twin',
     })),
     commissionPercent,
     departureId: departure.id,

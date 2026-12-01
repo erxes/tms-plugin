@@ -136,6 +136,12 @@ the total; the booking's answer, `/bookings/find` and the `/me` booking routes l
 `addons` with the `name` and `unitPrice` sold at, the `passengerId` and the `dayNumber`.
 `POST /quotes` prices the tour alone.
 
+**Rooms.** Each passenger of `POST /bookings` and `POST /capacity-holds/{id}/confirm` may
+carry `roomType`: `single`, `twin` (the default), `double`, `triple` or `shared` (a bed in a
+room with another traveller of the same sex is not promised: the office pairs solo
+travellers). `single` adds the price rule's single supplement to `price.lines`; any other
+value answers 400.
+
 A booking's `price` shows the channel's own commission. Show travellers `total`, not it. The
 `/bookings/find` answer and the `/me` routes leave the commission and the channel out.
 
