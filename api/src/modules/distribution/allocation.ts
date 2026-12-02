@@ -1,6 +1,6 @@
-import { and, eq, getTableColumns, isNull, or } from 'drizzle-orm';
+import { and, eq, exists, getTableColumns, isNull, or } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
-import { channels } from '#/db/schema/catalog.ts';
+import { channels, tours } from '#/db/schema/catalog.ts';
 import { listings } from '#/db/schema/distribution.ts';
 import { type DepartureRow, type Except, seatCounts } from '../departures/capacity.ts';
 import { dayIn, daysBetween } from '#/lib/days.ts';
@@ -12,6 +12,21 @@ const { orgId, origins, portalShared, ...channelColumns } = getTableColumns(chan
 const { orgId: _listingOrg, ...listingFields } = getTableColumns(listings);
 
 export { channelColumns };
+
+/** The tour is on sale through the channel: it, or one of its departures, has a published listing. */
+export const listedOn = (tx: Tx, channelId: string) =>
+  exists(
+    tx
+      .select({ id: listings.id })
+      .from(listings)
+      .where(
+        and(
+          eq(listings.tourId, tours.id),
+          eq(listings.channelId, channelId),
+          eq(listings.published, true),
+        ),
+      ),
+  );
 
 export const listingColumns = listingFields;
 

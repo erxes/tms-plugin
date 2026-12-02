@@ -6,6 +6,14 @@ import { z } from 'zod';
 import { logger } from '#/logger.ts';
 
 export const Id = z.string().trim().min(1).max(100);
+
+/** Records a bulk action touches, each once and in a fixed order so two runs can't deadlock. */
+export const Ids = z
+  .array(Id)
+  .min(1)
+  .max(100)
+  .transform((ids) => [...new Set(ids)].toSorted());
+
 export const Name = z.string().trim().min(1).max(200);
 export const Text = z.string().trim().max(5000);
 export const Short = z.string().trim().max(200);

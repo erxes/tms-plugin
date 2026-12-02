@@ -16,6 +16,7 @@ import {
   tours,
 } from '#/db/schema/catalog.ts';
 import { callsCore, reads } from '#/orpc.ts';
+import { listedOn } from '../distribution/allocation.ts';
 import {
   CancellationPolicy,
   conflict,
@@ -123,9 +124,16 @@ const TOUR_SORTS = {
 
 const list = reads(PERMISSIONS.view)
   .route({
-    summary: 'List tours, newest first, by name, code or days, searched, filtered and by status',
+    summary:
+      'List tours, newest first, by name, code or days, searched, filtered, by status and by the channel that sells them',
   })
-  .input(Page.extend({ ...listQuery(TOUR_SORTABLE), status: z.enum(TOUR_STATUSES).optional() }))
+  .input(
+    Page.extend({
+      ...listQuery(TOUR_SORTABLE),
+      status: z.enum(TOUR_STATUSES).optional(),
+      channelId: Id.optional(),
+    }),
+  )
   .output(z.object({ items: z.array(Tour), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const page = sortedKeyset(
@@ -145,6 +153,7 @@ const list = reads(PERMISSIONS.view)
           searchSql(input.search, tours.name, tours.code),
           compileFilter(TOUR_FILTER, input.filter, { me: member.userId }),
           input.status ? eq(tours.status, input.status) : undefined,
+          input.channelId ? listedOn(tx, input.channelId) : undefined,
           page.after,
         ),
       )

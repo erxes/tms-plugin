@@ -11,12 +11,15 @@ import {
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
-import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
+import { type ListField, ListPage, type ListSpec, useListParams } from '~/components/ListPage.tsx';
+import { pagesOf } from '~/lib/paging.ts';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { TOUR_STATUSES } from '~/lib/options.ts';
 import { TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
+import { useChannel } from '@/channels/useChannel.ts';
+import { TourBulk } from './TourBulk.tsx';
 
 const COLUMNS = [
   nameColumn<Tour>('Name', IconLetterCase, TOUR, (row) => row.name, 240),
@@ -66,9 +69,15 @@ const SPEC: ListSpec<Tour, FilterPaths['tours'], SortKeys['tours']> = {
   summary: (row) => [row.code, row.destination].filter(Boolean).join(' · '),
 };
 
-export const ToursPage = () => (
-  <ListPage
-    spec={SPEC}
-    query={useInfiniteQuery(orpc.tours.list.infiniteOptions(useListInput(SPEC.sortable)))}
-  />
-);
+export const ToursPage = () => {
+  const [channel] = useChannel();
+  const input = pagesOf({ ...useListParams(SPEC.sortable), channelId: channel ?? undefined });
+
+  return (
+    <ListPage
+      spec={SPEC}
+      query={useInfiniteQuery(orpc.tours.list.infiniteOptions(input))}
+      bulk={TourBulk}
+    />
+  );
+};

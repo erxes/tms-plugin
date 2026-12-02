@@ -9,6 +9,7 @@ import { Page, Section } from '~/components/Page.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { label, money } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
+import { useChannel } from '@/channels/useChannel.ts';
 import { Profitability } from './Profitability.tsx';
 
 type ChannelRow = Outputs['reports']['channelSales'][number];
@@ -38,7 +39,14 @@ const channelExported = (row: ChannelRow) => [
 const ReportResults = ({ range }: { range: ReportRange }) => {
   const { t } = useTranslation('tms');
   const report = useQuery(orpc.reports.profitability.queryOptions({ input: range }));
-  const channels = useQuery(orpc.reports.channelSales.queryOptions({ input: range }));
+  const [channel] = useChannel();
+
+  const channels = useQuery(
+    orpc.reports.channelSales.queryOptions({
+      input: { ...range, channelId: channel ?? undefined },
+    }),
+  );
+
   const name = `${range.from}-${range.to}`;
   const channelRows = channels.data ?? [];
 

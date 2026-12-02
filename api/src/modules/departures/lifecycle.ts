@@ -10,7 +10,7 @@ import { departures } from '#/db/schema/catalog.ts';
 import { bookings, holds } from '#/db/schema/bookings.ts';
 import { assignments } from '#/db/schema/operations.ts';
 import { writes } from '#/orpc.ts';
-import { cancelBookings } from '../bookings/lifecycle.ts';
+import { cancelBookings, Reason } from '../bookings/lifecycle.ts';
 import { bookingColumns } from '../bookings/model.ts';
 import { readinessOf } from '../operations/readiness.ts';
 import { dropProperties } from '../properties/properties.ts';
@@ -107,9 +107,20 @@ const open = moveTo(PERMISSIONS.departureManage, 'open', async (tx, _member, dep
 }).route({ summary: 'Put a draft or closed departure on sale; its tour must be published' });
 
 /** Stops new sales; held seats can still be confirmed. */
-const close = moveTo(PERMISSIONS.departureManage, 'close', async (tx, _member, departure) => {
+export const closeDeparture = async (tx: Tx, id: string) => {
+  const departure = await lockDeparture(tx, id);
+
+  assertMove(departure, 'close');
   await setStatus(tx, departure.id, 'closed');
-}).route({ summary: 'Stop new sales on an open departure; held seats can still be confirmed' });
+
+  return loadDeparture(tx, departure.id);
+};
+
+const close = writes(PERMISSIONS.departureManage)
+  .route({ summary: 'Stop new sales on an open departure; held seats can still be confirmed' })
+  .input(z.object({ id: Id }))
+  .output(Departure)
+  .handler(async ({ input, context: { tx } }) => closeDeparture(tx, input.id));
 
 /**
  * The tour leaves: operations signed off readiness, and nothing blocks it now (a task or
@@ -162,70 +173,76 @@ const complete = moveTo(PERMISSIONS.operationManage, 'complete', async (tx, memb
   await announce(tx, member, departure, 'tms.departure.completed', placeOf(departure));
 }).route({ summary: 'Complete an in-progress departure and its in-progress bookings' });
 
+export const CancelledDeparture = Departure.extend({ cancelledBookings: z.array(z.string()) });
+
 /** Cancels the departure with every live booking and hold on it; refunds follow per booking. */
+export const cancelDeparture = async (tx: Tx, member: PluginMember, id: string, reason: string) => {
+  const departure = await lockDeparture(tx, id);
+
+  assertMove(departure, 'cancel');
+
+  const live = await tx
+    .select(bookingColumns)
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.departureId, departure.id),
+        inArray(bookings.status, ['pending', 'on_hold', 'confirmed']),
+      ),
+    );
+
+  await cancelBookings(tx, member, live, {
+    reason: `Departure cancelled: ${reason}`,
+    refundPercent: 100,
+  });
+  await tx
+    .update(holds)
+    .set({ status: 'released' })
+    .where(and(eq(holds.departureId, departure.id), eq(holds.status, 'active')));
+  // Its assignments stay as history and free their resources.
+  await tx
+    .update(assignments)
+    .set({ freedAt: new Date() })
+    .where(and(eq(assignments.departureId, departure.id), isNull(assignments.freedAt)));
+  await setStatus(tx, departure.id, 'cancelled', { cancelReason: reason });
+  await announce(
+    tx,
+    member,
+    departure,
+    'tms.departure.cancelled',
+    { ...placeOf(departure), reason: reason, bookings: live.length },
+    reason,
+  );
+  await recordAudit(tx, {
+    orgId: member.orgId,
+    userId: member.userId,
+    action: 'tms.departure.cancelled',
+    targetType: 'departure',
+    targetId: departure.id,
+    targetLabel: departure.code,
+    changes: {
+      from: departure.status,
+      reason: reason,
+      bookings: live.map((booking) => booking.number),
+    },
+  });
+
+  return {
+    ...(await loadDeparture(tx, departure.id)),
+    cancelledBookings: live.map((booking) => booking.id),
+  };
+};
+
 const cancel = writes(PERMISSIONS.departureCancel)
   .route({
     summary:
       'Cancel a departure with every live booking at a full refund, release its holds and resources, and write audit',
   })
-  .input(z.object({ id: Id, reason: z.string().trim().min(1).max(500) }))
-  .output(Departure.extend({ cancelledBookings: z.array(z.string()) }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const departure = await lockDeparture(tx, input.id);
-
-    assertMove(departure, 'cancel');
-
-    const live = await tx
-      .select(bookingColumns)
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.departureId, departure.id),
-          inArray(bookings.status, ['pending', 'on_hold', 'confirmed']),
-        ),
-      );
-
-    await cancelBookings(tx, member, live, {
-      reason: `Departure cancelled: ${input.reason}`,
-      refundPercent: 100,
-    });
-    await tx
-      .update(holds)
-      .set({ status: 'released' })
-      .where(and(eq(holds.departureId, departure.id), eq(holds.status, 'active')));
-    // Its assignments stay as history and free their resources.
-    await tx
-      .update(assignments)
-      .set({ freedAt: new Date() })
-      .where(and(eq(assignments.departureId, departure.id), isNull(assignments.freedAt)));
-    await setStatus(tx, departure.id, 'cancelled', { cancelReason: input.reason });
-    await announce(
-      tx,
-      member,
-      departure,
-      'tms.departure.cancelled',
-      { ...placeOf(departure), reason: input.reason, bookings: live.length },
-      input.reason,
-    );
-    await recordAudit(tx, {
-      orgId: member.orgId,
-      userId: member.userId,
-      action: 'tms.departure.cancelled',
-      targetType: 'departure',
-      targetId: departure.id,
-      targetLabel: departure.code,
-      changes: {
-        from: departure.status,
-        reason: input.reason,
-        bookings: live.map((booking) => booking.number),
-      },
-    });
-
-    return {
-      ...(await loadDeparture(tx, departure.id)),
-      cancelledBookings: live.map((booking) => booking.id),
-    };
-  });
+  .input(z.object({ id: Id, reason: Reason }))
+  .output(CancelledDeparture)
+  .handler(async ({ input, context: { tx, member } }) =>
+    cancelDeparture(tx, member, input.id, input.reason),
+  );
 
 /** Only a draft with no bookings or holds. */
 const remove = writes(PERMISSIONS.departureManage)

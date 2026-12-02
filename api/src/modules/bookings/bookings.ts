@@ -126,7 +126,7 @@ const BOOKING_SORTS = {
 const list = reads(PERMISSIONS.bookingView)
   .route({
     summary:
-      'List bookings with customer, tour and departure, amount to pay and refund due, searched, filtered and sorted',
+      'List bookings with customer, tour and departure, amount to pay and refund due, searched, filtered, sorted and by channel',
   })
   .input(
     Page.extend({
@@ -134,6 +134,7 @@ const list = reads(PERMISSIONS.bookingView)
       status: z.enum(BOOKING_STATUSES).optional(),
       departureId: Id.optional(),
       customerId: Id.optional(),
+      channelId: Id.optional(),
     }),
   )
   .output(z.object({ items: z.array(Listed), nextCursor: z.string().nullable() }))
@@ -162,6 +163,7 @@ const list = reads(PERMISSIONS.bookingView)
           input.status ? eq(bookings.status, input.status) : undefined,
           input.departureId ? eq(bookings.departureId, input.departureId) : undefined,
           input.customerId ? onBooking(input.customerId) : undefined,
+          input.channelId ? eq(bookings.channelId, input.channelId) : undefined,
           page.after,
         ),
       )

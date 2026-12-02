@@ -250,9 +250,9 @@ const taking = sql`${bookings.status} in (${seatTaking})`;
 const channelSales = reads(PERMISSIONS.costView)
   .route({
     summary:
-      'Report bookings, cancellations, revenue and commission in minor units per sales channel and currency, by departure dates',
+      'Report bookings, cancellations, revenue and commission in minor units per sales channel and currency, by departure dates, for one tour or channel',
   })
-  .input(Range)
+  .input(Range.extend({ channelId: Id.optional() }))
   .output(
     z.array(
       z.object({
@@ -294,6 +294,7 @@ const channelSales = reads(PERMISSIONS.costView)
           gte(departures.startDate, input.from),
           lte(departures.startDate, input.to),
           input.tourId ? eq(bookings.tourId, input.tourId) : undefined,
+          input.channelId ? eq(bookings.channelId, input.channelId) : undefined,
         ),
       )
       .groupBy(bookings.channelId, channels.name, bookings.channel, bookings.currency)

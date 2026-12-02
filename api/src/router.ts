@@ -1,6 +1,7 @@
 import type { RouterClient } from '@orpc/server';
 import type { BOOKING_FILTER, BOOKING_SORTABLE } from '#/modules/bookings/bookings.ts';
 import { bookingProcedures } from '#/modules/bookings/bookings.ts';
+import { bookingBulk } from '#/modules/bookings/bulk.ts';
 import { createProcedures } from '#/modules/bookings/create.ts';
 import { holdProcedures } from '#/modules/bookings/holds.ts';
 import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
@@ -16,6 +17,7 @@ import { departureProcedures } from '#/modules/departures/departures.ts';
 import type { CHANNEL_FILTER, CHANNEL_SORTABLE } from '#/modules/distribution/channels.ts';
 import { channelProcedures } from '#/modules/distribution/channels.ts';
 import { listingProcedures } from '#/modules/distribution/listings.ts';
+import { departureBulk } from '#/modules/departures/bulk.ts';
 import { departureLifecycle } from '#/modules/departures/lifecycle.ts';
 import { operationProcedures } from '#/modules/operations/readiness.ts';
 import { taskProcedures } from '#/modules/operations/tasks.ts';
@@ -38,7 +40,7 @@ import { tourProcedures } from '#/modules/tours/tours.ts';
 export const router = {
   tours: { ...tourProcedures, ...tourLifecycle },
   itineraries: itineraryProcedures,
-  departures: { ...departureProcedures, ...departureLifecycle },
+  departures: { ...departureProcedures, ...departureLifecycle, ...departureBulk },
   prices: priceProcedures,
   holds: holdProcedures,
   bookings: {
@@ -46,6 +48,7 @@ export const router = {
     ...createProcedures,
     ...lifecycleProcedures,
     ...reinstateProcedures,
+    ...bookingBulk,
   },
   passengers: passengerProcedures,
   customers: travelProcedures,

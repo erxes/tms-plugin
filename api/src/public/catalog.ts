@@ -5,7 +5,6 @@ import {
   asc,
   desc,
   eq,
-  exists,
   getTableColumns,
   gt,
   gte,
@@ -23,7 +22,7 @@ import { departures, tours } from '#/db/schema/catalog.ts';
 import { listings } from '#/db/schema/distribution.ts';
 import { assertOnSale, seatCounts } from '#/modules/departures/capacity.ts';
 import { itineraryFor, loadDeparture } from '#/modules/departures/departures.ts';
-import { allocationOf, assertChannelSells } from '#/modules/distribution/allocation.ts';
+import { allocationOf, assertChannelSells, listedOn } from '#/modules/distribution/allocation.ts';
 import { quote } from '#/modules/pricing/quote.ts';
 import { PriceSnapshot } from '#/db/schema/bookings.ts';
 import { PassengerMix } from '#/modules/pricing/rules.ts';
@@ -65,21 +64,7 @@ const PublicDeparture = z.object({
 const none = { confirmed: 0, held: 0 };
 
 const sold = (tx: Tx, channelId: string) =>
-  and(
-    eq(tours.status, 'published'),
-    exists(
-      tx
-        .select({ id: listings.id })
-        .from(listings)
-        .where(
-          and(
-            eq(listings.tourId, tours.id),
-            eq(listings.channelId, channelId),
-            eq(listings.published, true),
-          ),
-        ),
-    ),
-  );
+  and(eq(tours.status, 'published'), listedOn(tx, channelId));
 
 const offered = async (tx: Tx, channelId: string, filter: SQL | undefined, limit: number) => {
   const today = dayIn(await timezoneOf(tx));
