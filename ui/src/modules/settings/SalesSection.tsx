@@ -1,8 +1,9 @@
 import { Form, InputGroup, Switch } from 'erxes-ui';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormPage, useDisabled } from './FormPage.tsx';
-import { MAX_CLOSE_HOURS, type Values } from './values.ts';
+import { TermsFields, termsProblem } from '~/components/PaymentTerms.tsx';
+import { currencyOf, MAX_CLOSE_HOURS, type Values } from './values.ts';
 
 const wholeIn = (value: string, min: number, max: number) => {
   const number = Number(value);
@@ -10,37 +11,96 @@ const wholeIn = (value: string, min: number, max: number) => {
   return value.trim() !== '' && Number.isInteger(number) && number >= min && number <= max;
 };
 
-const SalesCloseField = () => {
-  const { t } = useTranslation('tms');
+/** A whole number of hours or days the setting counts; empty turns it off. */
+const WholeField = ({
+  name,
+  max,
+  problem,
+  label,
+  unit,
+  empty,
+  description,
+}: {
+  name: 'salesCloseHours' | 'cancelUnpaidAfterDays';
+  max: number;
+  problem: string;
+  label: string;
+  unit: string;
+  empty: string;
+  description: string;
+}) => {
   const { control } = useFormContext<Values>();
 
   return (
     <Form.Field
       control={control}
-      name="salesCloseHours"
-      rules={{
-        validate: (value) =>
-          value.trim() === '' ||
-          wholeIn(value, 1, MAX_CLOSE_HOURS) ||
-          t('Use a whole number of hours, up to {{max}}', { max: MAX_CLOSE_HOURS }),
-      }}
+      name={name}
+      rules={{ validate: (value) => value.trim() === '' || wholeIn(value, 1, max) || problem }}
       render={({ field }) => (
         <Form.Item>
-          <Form.Label>{t('Close sales')}</Form.Label>
+          <Form.Label>{label}</Form.Label>
           <InputGroup className="w-56">
             <Form.Control>
               <InputGroup.Input
                 {...field}
                 inputMode="numeric"
                 autoComplete="off"
-                placeholder={t('At the start')}
+                placeholder={empty}
               />
             </Form.Control>
-            <InputGroup.Addon align="end">{t('hours before the start')}</InputGroup.Addon>
+            <InputGroup.Addon align="end">{unit}</InputGroup.Addon>
           </InputGroup>
+          <Form.Description>{description}</Form.Description>
+          <Form.Message />
+        </Form.Item>
+      )}
+    />
+  );
+};
+
+const SalesCloseField = () => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <WholeField
+      name="salesCloseHours"
+      max={MAX_CLOSE_HOURS}
+      problem={t('Use a whole number of hours, up to {{max}}', { max: MAX_CLOSE_HOURS })}
+      label={t('Close sales')}
+      unit={t('hours before the start')}
+      empty={t('At the start')}
+      description={t(
+        'New departures stop selling this many hours before they leave. Leave empty to sell until the start. Each departure can change it.',
+      )}
+    />
+  );
+};
+
+const TermsField = () => {
+  const { t } = useTranslation('tms');
+  const { control } = useFormContext<Values>();
+  const currency = currencyOf(useWatch({ control, name: 'defaultCurrency' }));
+  const disabled = useDisabled();
+
+  return (
+    <Form.Field
+      control={control}
+      name="paymentTerms"
+      rules={{ validate: (draft) => termsProblem(draft, currency, t) ?? true }}
+      render={({ field }) => (
+        <Form.Item>
+          <Form.Label>{t('Payment terms')}</Form.Label>
+          <fieldset disabled={disabled} className="contents">
+            <TermsFields
+              draft={field.value}
+              currency={currency}
+              onChange={field.onChange}
+              inputRef={field.ref}
+            />
+          </fieldset>
           <Form.Description>
             {t(
-              'New departures stop selling this many hours before they leave. Leave empty to sell until the start. Each departure can change it.',
+              'New bookings pay the deposit when booked, then the installments evenly, and the balance this many days before the start. Booked later than that, all of it is due at once. A channel’s terms come first, then the tour’s, then these.',
             )}
           </Form.Description>
           <Form.Message />
@@ -50,33 +110,19 @@ const SalesCloseField = () => {
   );
 };
 
-const DepositField = () => {
+const CancelUnpaidField = () => {
   const { t } = useTranslation('tms');
-  const { control } = useFormContext<Values>();
 
   return (
-    <Form.Field
-      control={control}
-      name="depositPercent"
-      rules={{
-        validate: (value) => wholeIn(value, 0, 100) || t('Use a whole percent from 0 to 100'),
-      }}
-      render={({ field }) => (
-        <Form.Item>
-          <Form.Label>{t('Deposit')}</Form.Label>
-          <InputGroup className="w-36">
-            <Form.Control>
-              <InputGroup.Input {...field} inputMode="numeric" autoComplete="off" />
-            </Form.Control>
-            <InputGroup.Addon align="end">{t('% of the total')}</InputGroup.Addon>
-          </InputGroup>
-          <Form.Description>
-            {t(
-              'New bookings ask for this share up front. 0 means no deposit. Staff can change it on each booking.',
-            )}
-          </Form.Description>
-          <Form.Message />
-        </Form.Item>
+    <WholeField
+      name="cancelUnpaidAfterDays"
+      max={365}
+      problem={t('Use a whole number of days, up to {{max}}', { max: 365 })}
+      label={t('Cancel unpaid bookings')}
+      unit={t('days after a missed payment')}
+      empty={t('Never')}
+      description={t(
+        'A booking whose payment is this many days late is cancelled, with the reason recorded. Leave empty to never cancel on its own.',
       )}
     />
   );
@@ -123,7 +169,8 @@ export const SalesSection = () => {
       >
         <div className="flex flex-col gap-4">
           <SalesCloseField />
-          <DepositField />
+          <TermsField />
+          <CancelUnpaidField />
           <ConfirmField />
         </div>
       </Form.Section>

@@ -114,6 +114,12 @@ Answers never show the office's notes, who in the office made a record, supplier
    the `reference` (the booking number) to write in the transfer note. It cancels the open
    online invoices; the booking stays unpaid until the office records the transfer. 400 when
    the channel offers no bank transfer.
+   The booking's answer, from `POST /bookings` and the `/me` booking routes, carries its
+   `schedule`: flat rows of `id`, `kind` (`deposit`, `installment`, `balance`), `label`,
+   `dueDate`, `amount`, `currency`, `paidAmount` and `status` (`paid`, `due`, `overdue`),
+   oldest due first. Payments cover the rows in that order. `deposit` asks for what falls
+   due on the day of booking: the deposit row, or all of it when booked inside the balance
+   window. The office may change the schedule and plans it again when the total changes.
 4. A traveller looks up a booking with `POST /bookings/find`, `number` (any case) and
    `email`. A wrong pair and a booking of another channel both answer 404. The answer shows
    passengers' names only, never their documents or birth dates. `POST /bookings/{id}/cancel`
@@ -162,12 +168,12 @@ A traveller sees only the bookings they made on the channel they signed in to. A
 answers 404. Answers hide the same office-only fields as the website API, and passengers'
 documents and birth dates.
 
-| Route                                 | Purpose                                                            |
-| ------------------------------------- | ------------------------------------------------------------------ |
-| `GET /me`                             | Their name and contact, and the travel details TMS keeps           |
-| `GET /me/bookings`                    | Their bookings, newest first, up to 200                            |
-| `GET /me/bookings/{number}`           | One booking by its number (any case), with passengers and payments |
-| `POST /me/bookings/{number}/payments` | Pay the `deposit` or the `balance`, as above                       |
+| Route                                 | Purpose                                                                          |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /me`                             | Their name and contact, and the travel details TMS keeps                         |
+| `GET /me/bookings`                    | Their bookings, newest first, up to 200                                          |
+| `GET /me/bookings/{number}`           | One booking by its number (any case), with passengers, payments and the schedule |
+| `POST /me/bookings/{number}/payments` | Pay the `deposit` or the `balance`, as above                                     |
 
 **Limits** and errors are as on the rest of the portal API; 401 means sign in again. At the old
 `/customer` address the limits count per traveller.

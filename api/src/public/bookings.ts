@@ -27,6 +27,7 @@ import {
 } from '#/modules/bookings/holds.ts';
 import { cancelBooking, confirmBooking, Reason } from '#/modules/bookings/lifecycle.ts';
 import { bookingColumns, PassengerInput } from '#/modules/bookings/model.ts';
+import { PaymentDue, scheduleOf } from '#/modules/bookings/schedule.ts';
 import { conflict, Id } from '#/modules/shared.ts';
 import { callsCore, changes, fetches } from './orpc.ts';
 import { PublicBooking, PublicDetail } from './shown.ts';
@@ -78,6 +79,12 @@ const stored = async (tx: Tx, id: string) => {
 
   return row;
 };
+
+/** A booking with its payment schedule, as a new booking is answered. */
+const scheduled = async <T extends Parameters<typeof scheduleOf>[1]>(tx: Tx, booking: T) => ({
+  ...booking,
+  schedule: await scheduleOf(tx, booking),
+});
 
 const createHold = changes('bookings:write')
   .route({
@@ -209,16 +216,18 @@ const createOne = callsCore('bookings:write')
       hold: z.boolean().default(true),
     }),
   )
-  .output(PublicBooking)
+  .output(PublicBooking.extend({ schedule: z.array(PaymentDue) }))
   .handler(async ({ input, context: { member, channelId, customer } }) => {
     const order = orderOf(channelId, customer, input);
     const same = await repeatedBooking(member.orgId, order.idempotencyKey);
 
-    if (same) return same;
+    if (same) return withOrg(member.orgId, (tx) => scheduled(tx, same));
 
     const people = await resolvePeople(member.orgId, order);
 
-    return withOrg(member.orgId, (tx) => createBooking(tx, member, order, people));
+    return withOrg(member.orgId, async (tx) =>
+      scheduled(tx, await createBooking(tx, member, order, people)),
+    );
   });
 
 const getOne = fetches('bookings:read')

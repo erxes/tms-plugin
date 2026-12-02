@@ -77,11 +77,14 @@ export const switchTo = async (orgId: string, bookingId: string, gatewayId: stri
 };
 
 /** What is left of the deposit (capped at what is due), or all that is due. */
-export const partDue = (booking: Parameters<typeof dueOf>[0], part: z.infer<typeof Part>) => {
+export const partDue = (
+  { booking, deposit }: { booking: Parameters<typeof dueOf>[0]; deposit: number },
+  part: z.infer<typeof Part>,
+) => {
   const due = dueOf(booking);
-  const deposit = booking.depositAmount - booking.paidAmount + booking.refundedAmount;
+  const left = deposit - booking.paidAmount + booking.refundedAmount;
 
-  return { due, wanted: part === 'deposit' ? Math.min(deposit, due) : due };
+  return { due, wanted: part === 'deposit' ? Math.min(left, due) : due };
 };
 
 /**
@@ -107,8 +110,9 @@ export const payPart = (
     if (gatewayId) await switchTo(member.orgId, bookingId, gatewayId);
 
     const open = await pendingOf(member.orgId, bookingId);
-    const { booking, tour } = await withOrg(member.orgId, (tx) => loadToPay(tx, bookingId));
-    const { due, wanted } = partDue(booking, part);
+    const toPay = await withOrg(member.orgId, (tx) => loadToPay(tx, bookingId));
+    const { booking, tour } = toPay;
+    const { due, wanted } = partDue(toPay, part);
     const same = open.find(({ payment }) => payment.amount === wanted);
 
     if (same) return shownWith(same.payment, same.invoice);

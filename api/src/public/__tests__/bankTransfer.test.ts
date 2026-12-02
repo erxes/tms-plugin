@@ -59,12 +59,18 @@ describe('bank transfer on the website', () => {
     const { org, client, key, departure } = await shop();
 
     await client.settings.setPayments({ ...NONE, bankTransfer: KHAN });
+    await client.settings.update({
+      paymentTerms: {
+        depositKind: 'per_passenger',
+        deposit: 150_000,
+        balanceDaysBefore: 0,
+        installments: 0,
+      },
+    });
 
     const made = await book(key, departure.id);
     const id = text(made.body.id);
     const total = Number(made.body.totalAmount);
-
-    await client.bookings.update({ id, depositAmount: 300_000 });
 
     // An online invoice already open is cancelled: the traveller pays by transfer instead.
     await call(key, 'POST', `/bookings/${id}/payments`, {});

@@ -1,6 +1,7 @@
 import {
   IconCategory,
   IconCircleCheck,
+  IconCreditCard,
   IconLetterCase,
   IconNotes,
   IconPercentage,
@@ -14,6 +15,7 @@ import { Link } from 'react-router-dom';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Editable, EditChoice, EditNumber, EditText } from '~/components/EditFields.tsx';
 import { Field, Loaded, MemberRow, PanelTitle, TabBody } from '~/components/Panel.tsx';
+import { EditTerms } from '~/components/PaymentTerms.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Channel, Inputs } from '~/lib/api.ts';
@@ -72,6 +74,8 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
   const save = (fields: Omit<Inputs['channels']['update'], 'id'>) =>
     update.mutate({ id: channel.id, ...fields });
 
+  const currency = useQuery(orpc.settings.get.queryOptions()).data?.defaultCurrency ?? 'MNT';
+
   return (
     <PanelSection title={t('Channel')}>
       <Field label="Status" icon={IconCircleCheck}>
@@ -106,6 +110,15 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
           value={channel.commissionPercent}
           format={(percent) => `${percent}%`}
           onSave={(percent) => save({ commissionPercent: percent })}
+        />
+        <EditTerms
+          label="Payments"
+          icon={IconCreditCard}
+          scope={`${scope}.paymentTerms`}
+          value={channel.paymentTerms}
+          currency={currency}
+          fallback={t("the tour's terms")}
+          onSave={(paymentTerms) => save({ paymentTerms })}
         />
         <EditText
           label="Notes"

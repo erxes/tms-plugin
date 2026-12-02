@@ -6,10 +6,19 @@ const { call, book } = usePortalApi();
 
 const booked = async (deposit = 300_000) => {
   const { org, client, tour, departure, key, channel } = await shop(10);
+
+  // Two seats: half the deposit each.
+  await client.settings.update({
+    paymentTerms: {
+      depositKind: 'per_passenger',
+      deposit: deposit / 2,
+      balanceDaysBefore: 0,
+      installments: 0,
+    },
+  });
+
   const made = await book(key, departure.id);
   const id = text(made.body.id);
-
-  await client.bookings.update({ id, depositAmount: deposit });
 
   const pay = async (part?: 'deposit' | 'balance') =>
     call(key, 'POST', `/bookings/${id}/payments`, part ? { part } : {});

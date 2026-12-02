@@ -2,7 +2,8 @@ import { MongolianBankCode, mongolianBank } from '@erxes/core-contract/mongolian
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
-import { channels, settings } from '#/db/schema/catalog.ts';
+import { channels } from '#/db/schema/catalog.ts';
+import { settings } from '#/db/schema/settings.ts';
 import type { BankTransferAccount } from '#/db/table.ts';
 
 // The seller's own bank account travellers transfer to: the Tours default on the settings row, or a

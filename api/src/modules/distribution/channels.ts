@@ -17,6 +17,7 @@ import {
   Name,
   Page,
   pageOf,
+  PaymentTerms,
   Percent,
   searchSql,
   sortedKeyset,
@@ -26,7 +27,10 @@ import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts
 import { channelColumns, loadChannel } from './allocation.ts';
 import { assertPortalFree, joinPortal, PortalChoice } from './portals.ts';
 
-const Channel = createSelectSchema(channels, { portalScopes: z.array(z.enum(API_SCOPES)) }).omit({
+const Channel = createSelectSchema(channels, {
+  portalScopes: z.array(z.enum(API_SCOPES)),
+  paymentTerms: PaymentTerms.nullable(),
+}).omit({
   orgId: true,
   origins: true,
   portalShared: true,
@@ -46,6 +50,8 @@ const Fields = z.object({
     .max(API_SCOPES.length)
     .transform((scopes) => [...new Set(scopes)])
     .optional(),
+  /** Its own payment terms, ahead of the tour's and the organisation's; null: none. */
+  paymentTerms: PaymentTerms.nullable().optional(),
 });
 
 const NAME_INDEX = 'tms_channels_org_name_key';

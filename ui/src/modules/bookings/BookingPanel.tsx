@@ -92,8 +92,6 @@ const Money = ({ booking }: { booking: Booking }) => {
       )}
       <Field label="Total" icon={IconCoins}>
         {amount(booking.totalAmount)}
-        {booking.depositAmount > 0 &&
-          t('deposit {{amount}}', { amount: amount(booking.depositAmount) })}
       </Field>
       <Field label="Paid" icon={IconCash}>
         {amount(booking.paidAmount)}

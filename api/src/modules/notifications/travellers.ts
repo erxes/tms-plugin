@@ -85,19 +85,22 @@ const bookingMessage = async (
 
   if (!title || !booking?.customerId) return null;
 
-  if (notice === 'tms.booking.balance_due' && !owes(booking)) return null;
+  const balance =
+    notice === 'tms.booking.balance_due'
+      ? owes(booking) && (await leftToPay(tx, booking, event.payload))
+      : undefined;
+
+  if (balance === false || balance === null) return null;
 
   const received = Paid.parse(event.payload).paid ?? booking.total;
 
   const paid =
     notice === 'tms.booking.paid' ? [`${amount(received, booking.currency)} received`] : [];
 
-  const balance = notice === 'tms.booking.balance_due' ? [leftToPay(booking)] : [];
-
   return {
     recipients: [{ customerId: booking.customerId, channelId: booking.channelId }],
     title: title(booking.number, booking.departure),
-    body: [...paid, ...balance, trip(booking.departure)].join(' · '),
+    body: [...paid, ...(balance ? [balance] : []), trip(booking.departure)].join(' · '),
     entityType: `${PLUGIN}.booking`,
     entityId: booking.id,
     dedupeKey: `${notice}:${event.key}`,

@@ -1,6 +1,7 @@
 import type { Outputs } from '~/lib/api.ts';
 import { type RefundRow, rowsOf, tiersOf } from '~/components/RefundRules.tsx';
 import { type LineRow, linesOf, textsOf } from '~/components/LineList.tsx';
+import { draftOf, type TermsDraft, termsOf } from '~/components/PaymentTerms.tsx';
 
 export type Settings = Outputs['settings']['get'];
 
@@ -22,7 +23,8 @@ export interface Values {
   holdAmount: string;
   holdUnit: HoldUnit;
   salesCloseHours: string;
-  depositPercent: string;
+  paymentTerms: TermsDraft;
+  cancelUnpaidAfterDays: string;
   confirmNeedsDeposit: boolean;
   confirmNeedsDetails: Detail[];
   readinessChecklist: LineRow[];
@@ -49,12 +51,17 @@ const holdOf = (minutes: number): { holdAmount: string; holdUnit: HoldUnit } => 
 export const holdMinutesOf = (values: Pick<Values, 'holdAmount' | 'holdUnit'>) =>
   Number(values.holdAmount) * HOLD_UNITS[values.holdUnit];
 
+/** Amounts in the terms are in the default currency, or tögrög without one. */
+export const currencyOf = (currency: string | null) => currency || 'MNT';
+
 export const valuesOf = (settings: Settings): Values => ({
   bookingPrefix: settings.bookingPrefix,
   nextBookingNumber: String(settings.nextBookingNumber),
   ...holdOf(settings.holdMinutes),
   salesCloseHours: settings.salesCloseHours === null ? '' : String(settings.salesCloseHours),
-  depositPercent: String(settings.depositPercent),
+  paymentTerms: draftOf(settings.paymentTerms, currencyOf(settings.defaultCurrency)),
+  cancelUnpaidAfterDays:
+    settings.cancelUnpaidAfterDays === null ? '' : String(settings.cancelUnpaidAfterDays),
   confirmNeedsDeposit: settings.confirmNeedsDeposit,
   confirmNeedsDetails: settings.confirmNeedsDetails,
   readinessChecklist: linesOf(settings.readinessChecklist),
@@ -71,7 +78,10 @@ export const changesOf = (values: Values, numberChanged: boolean) => ({
   nextBookingNumber: numberChanged ? Number(values.nextBookingNumber) : undefined,
   holdMinutes: holdMinutesOf(values),
   salesCloseHours: values.salesCloseHours.trim() ? Number(values.salesCloseHours) : null,
-  depositPercent: Number(values.depositPercent),
+  paymentTerms: termsOf(values.paymentTerms, currencyOf(values.defaultCurrency)),
+  cancelUnpaidAfterDays: values.cancelUnpaidAfterDays.trim()
+    ? Number(values.cancelUnpaidAfterDays)
+    : null,
   confirmNeedsDeposit: values.confirmNeedsDeposit,
   confirmNeedsDetails: values.confirmNeedsDetails,
   readinessChecklist: textsOf(values.readinessChecklist),

@@ -27,6 +27,7 @@ import {
   Name,
   Page,
   pageOf,
+  PaymentTerms,
   searchSql,
   Short,
   sortedKeyset,
@@ -50,7 +51,10 @@ const {
   ...dayFields
 } = getTableColumns(itineraryDays);
 
-export const Tour = createSelectSchema(tours, { cancellationPolicy: CancellationPolicy }).omit({
+export const Tour = createSelectSchema(tours, {
+  cancellationPolicy: CancellationPolicy,
+  paymentTerms: PaymentTerms.nullable(),
+}).omit({
   orgId: true,
   productSyncedAt: true,
 });
@@ -72,6 +76,8 @@ const Fields = z.object({
   excluded: Tags.optional(),
   currency: Currency,
   cancellationPolicy: CancellationPolicy.optional(),
+  /** Null: the organisation's terms. */
+  paymentTerms: PaymentTerms.nullable().optional(),
 });
 
 export type TourRow = z.infer<typeof Tour>;

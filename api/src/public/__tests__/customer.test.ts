@@ -30,8 +30,18 @@ const traveller = async (orgId: string, firstName: string, portalId: string) => 
 };
 
 /** A shop, a traveller who booked on its portal while signed in, and that booking. */
-const bookedWhileSignedIn = async () => {
+const bookedWhileSignedIn = async (depositEach = 0) => {
   const opened = await shop(10);
+
+  await opened.client.settings.update({
+    paymentTerms: {
+      depositKind: 'per_passenger',
+      deposit: depositEach,
+      balanceDaysBefore: 0,
+      installments: 0,
+    },
+  });
+
   const me = await traveller(opened.org, 'Saraa', opened.portalId);
   const made = await book(opened.key, opened.departure.id, 2, me.token);
 
@@ -178,9 +188,7 @@ describe("a signed-in traveller's /me routes", () => {
   });
 
   it('lets a traveller pay the deposit of their booking once however often they ask', async () => {
-    const { client, org, me, id, number } = await bookedWhileSignedIn();
-
-    await client.bookings.update({ id, depositAmount: 300_000 });
+    const { org, me, id, number } = await bookedWhileSignedIn(150_000);
 
     const pay = () =>
       asTraveller(me, 'POST', `/me/bookings/${number}/payments`, { part: 'deposit' });

@@ -185,6 +185,20 @@ reaches. The share is kept on the booking (`refund_percent`). When the
 operator cancels a departure, or starts it with bookings still unconfirmed,
 the share is 100.
 
+Payment terms say what a booking pays when: a deposit (a percent of the
+total, or an amount a passenger), how many installments, and the balance due
+some days before the start. The channel's terms win, then the tour's, then
+Settings. A new booking gets its schedule (`tms_payment_dues`): the deposit on
+the day of booking, the installments evenly between, then the balance; booked
+inside the balance window, all of it is due at once. Paid state is never
+stored: the booking's paid amount, less refunds, covers the rows oldest due
+first. When the total changes (passengers, a discount, another departure) the
+rows not yet paid are planned again from the terms; fully paid rows stay.
+`tms.payment.manage` may edit a schedule whose amounts add up to the total,
+due by the departure. "Deposit before confirming" asks for what falls due on
+the day of booking. An hourly `booking.cancel-overdue` job cancels bookings
+unpaid that many days past a due date, when Settings turns it on.
+
 Days are counted in the organisation's time zone (`tms_settings.timezone`,
 `UTC` until set): refund tiers, channel cutoffs and the window a resource is
 assigned for.
@@ -297,11 +311,11 @@ traveller is told and how: always their inbox, and email or SMS if picked. The
 same job sends them through core's customer notifications, keyed per event.
 
 Reminders run from an hourly `remind` job and go out between 9:00 and 20:00 in
-the organisation's time zone. Each row sets how many days before the departure
-it fires: a confirmed booking that still owes money (the seller and the
-traveller), a departure about to start (its guides and drivers, and its
+the organisation's time zone. Each row sets how many days ahead it fires: before
+each payment of a confirmed booking falls due, and once more when it is late
+(the seller and the traveller); before the departure, for one about to start (its guides and drivers, and its
 confirmed travellers), and a departure below its minimum (managers). Each fires once
-per booking or departure, kept in `tms_reminders_sent`, and again only if its
+per payment, booking or departure, kept in `tms_reminders_sent`, and again only if its
 dates change.
 
 ## Out of scope

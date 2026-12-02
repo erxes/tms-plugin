@@ -49,3 +49,25 @@ export interface BankTransferAccount {
 }
 
 export const bankTransferAccount = () => jsonb().$type<BankTransferAccount>();
+
+/**
+ * When a booking is paid: a deposit at booking (a percent of the total, or a fixed amount per
+ * passenger), `installments` evenly spaced payments, and the balance `balanceDaysBefore` the
+ * departure. A channel's own terms win over its tour's, and a tour's over the organisation's.
+ */
+export interface PaymentTerms {
+  depositKind: 'percent' | 'per_passenger';
+  deposit: number;
+  balanceDaysBefore: number;
+  installments: number;
+}
+
+/** All of it due on the day of departure. */
+export const NO_DEPOSIT: PaymentTerms = {
+  depositKind: 'percent',
+  deposit: 0,
+  balanceDaysBefore: 0,
+  installments: 0,
+};
+
+export const paymentTerms = () => jsonb().$type<PaymentTerms>();

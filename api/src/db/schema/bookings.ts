@@ -131,6 +131,7 @@ export const bookings = table(
     currency: text().notNull(),
     price: jsonb().$type<PriceSnapshot>().notNull(),
     totalAmount: money().notNull(),
+    /** Retired: the payment schedule (`tms_payment_dues`) holds the deposit. Nothing reads or writes it. */
     depositAmount: money().notNull().default(0),
     paidAmount: money().notNull().default(0),
     refundedAmount: money().notNull().default(0),
@@ -180,6 +181,32 @@ export const bookings = table(
       columns: [t.orgId, t.holdId],
       foreignColumns: [holds.orgId, holds.id],
     }),
+  ],
+);
+
+export const PAYMENT_DUE_KINDS = ['deposit', 'installment', 'balance'] as const;
+
+/**
+ * A booking's payment schedule: what is due by when, oldest first, summing to the booking's total.
+ * Whether a row is paid is not stored: the booking's payments cover the rows oldest due first.
+ */
+export const paymentDues = table(
+  'payment_dues',
+  {
+    ...base(),
+    bookingId: text().notNull(),
+    kind: text({ enum: PAYMENT_DUE_KINDS }).notNull(),
+    dueDate: date({ mode: 'string' }).notNull(),
+    amount: money().notNull(),
+  },
+  (t) => [
+    check('tms_payment_dues_amount_check', sql`${t.amount} > 0`),
+    index('tms_payment_dues_org_booking_idx').on(t.orgId, t.bookingId, t.dueDate),
+    foreignKey({
+      name: 'tms_payment_dues_booking_fk',
+      columns: [t.orgId, t.bookingId],
+      foreignColumns: [bookings.orgId, bookings.id],
+    }).onDelete('cascade'),
   ],
 );
 

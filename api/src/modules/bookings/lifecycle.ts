@@ -126,9 +126,12 @@ const confirm = writes(PERMISSIONS.bookingConfirm)
   .handler(async ({ input, context: { tx, member } }) => confirmBooking(tx, member, input.id));
 
 /** Cancels bookings and gives their seats back. The departure's cancellation calls it too. */
+/** Who cancels: a member, or no one when a job cancels on the organisation's settings. */
+type Canceller = Pick<PluginMember, 'orgId'> & { userId: string | null };
+
 export const cancelBookings = async (
   tx: Tx,
-  member: PluginMember,
+  member: Canceller,
   rows: BookingRow[],
   { reason, refundPercent: share }: { reason: string; refundPercent: number },
 ) => {
@@ -192,13 +195,15 @@ export const cancelBookings = async (
   });
 };
 
-const CANCELLABLE = new Set(['pending', 'on_hold', 'confirmed']);
+export const CANCELLABLE_STATUSES = ['pending', 'on_hold', 'confirmed'] as const;
+
+const CANCELLABLE = new Set<string>(CANCELLABLE_STATUSES);
 
 export const Reason = z.string().trim().min(1).max(500);
 
 export const Cancelled = Booking.extend({ refundDue: z.int() });
 
-export const cancelBooking = async (tx: Tx, member: PluginMember, id: string, reason: string) => {
+export const cancelBooking = async (tx: Tx, member: Canceller, id: string, reason: string) => {
   const booking = await lockBooking(tx, id);
 
   if (!CANCELLABLE.has(booking.status))
@@ -296,7 +301,7 @@ const changeDeparture = writes(PERMISSIONS.bookingManage)
       .update(passengers)
       .set({ departureId: target.id })
       .where(eq(passengers.bookingId, booking.id));
-    await reprice(tx, { ...booking, departureId: target.id }, target.startDate);
+    await reprice(tx, { ...booking, departureId: target.id }, target.startDate, { moved: true });
     await recordAudit(tx, {
       orgId: member.orgId,
       userId: member.userId,

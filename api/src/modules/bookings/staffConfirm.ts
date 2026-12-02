@@ -5,6 +5,7 @@ import type { PASSENGER_DETAILS } from '#/db/schema/catalog.ts';
 import { settingsOf } from '../settings/settings.ts';
 import { conflict, say } from '../shared.ts';
 import type { BookingRow, PassengerRow } from './model.ts';
+import { dueAtBooking } from './schedule.ts';
 
 type Detail = (typeof PASSENGER_DETAILS)[number];
 
@@ -38,14 +39,13 @@ export const assertStaffCanConfirm = async (
   const { confirmNeedsDeposit, confirmNeedsDetails } = await settingsOf(tx, member.orgId);
   const paid = booking.paidAmount - booking.refundedAmount;
 
-  if (confirmNeedsDeposit && paid < booking.depositAmount) {
+  const deposit = confirmNeedsDeposit ? await dueAtBooking(tx, booking) : 0;
+
+  if (paid < deposit) {
     throw conflict(
       'Take the deposit before confirming this booking',
       {},
-      {
-        depositAmount: booking.depositAmount,
-        paidAmount: paid,
-      },
+      { depositAmount: deposit, paidAmount: paid },
     );
   }
 

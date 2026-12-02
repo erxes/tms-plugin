@@ -159,6 +159,46 @@
                             "type": "string"
                           },
                           "cancellationPolicy": {},
+                          "paymentTerms": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "depositKind": {
+                                    "enum": [
+                                      "percent",
+                                      "per_passenger"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "deposit": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100000000000
+                                  },
+                                  "balanceDaysBefore": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 365
+                                  },
+                                  "installments": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 24
+                                  }
+                                },
+                                "required": [
+                                  "depositKind",
+                                  "deposit",
+                                  "balanceDaysBefore",
+                                  "installments"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "status": {
                             "enum": [
                               "draft",
@@ -198,6 +238,7 @@
                           "included",
                           "excluded",
                           "currency",
+                          "paymentTerms",
                           "status",
                           "createdBy",
                           "productId"
@@ -334,6 +375,46 @@
                       "type": "string"
                     },
                     "cancellationPolicy": {},
+                    "paymentTerms": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "depositKind": {
+                              "enum": [
+                                "percent",
+                                "per_passenger"
+                              ],
+                              "type": "string"
+                            },
+                            "deposit": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000000
+                            },
+                            "balanceDaysBefore": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 365
+                            },
+                            "installments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 24
+                            }
+                          },
+                          "required": [
+                            "depositKind",
+                            "deposit",
+                            "balanceDaysBefore",
+                            "installments"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "status": {
                       "enum": [
                         "draft",
@@ -373,6 +454,7 @@
                     "included",
                     "excluded",
                     "currency",
+                    "paymentTerms",
                     "status",
                     "createdBy",
                     "productId"
@@ -495,6 +577,46 @@
                         "refundPercent"
                       ]
                     }
+                  },
+                  "paymentTerms": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "depositKind": {
+                            "enum": [
+                              "percent",
+                              "per_passenger"
+                            ],
+                            "type": "string"
+                          },
+                          "deposit": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000000
+                          },
+                          "balanceDaysBefore": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 365
+                          },
+                          "installments": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 24
+                          }
+                        },
+                        "required": [
+                          "depositKind",
+                          "deposit",
+                          "balanceDaysBefore",
+                          "installments"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "values": {
                     "type": "object",
@@ -681,6 +803,46 @@
                       "type": "string"
                     },
                     "cancellationPolicy": {},
+                    "paymentTerms": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "depositKind": {
+                              "enum": [
+                                "percent",
+                                "per_passenger"
+                              ],
+                              "type": "string"
+                            },
+                            "deposit": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000000
+                            },
+                            "balanceDaysBefore": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 365
+                            },
+                            "installments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 24
+                            }
+                          },
+                          "required": [
+                            "depositKind",
+                            "deposit",
+                            "balanceDaysBefore",
+                            "installments"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "status": {
                       "enum": [
                         "draft",
@@ -720,6 +882,7 @@
                     "included",
                     "excluded",
                     "currency",
+                    "paymentTerms",
                     "status",
                     "createdBy",
                     "productId"
@@ -842,6 +1005,46 @@
                       ]
                     }
                   },
+                  "paymentTerms": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "depositKind": {
+                            "enum": [
+                              "percent",
+                              "per_passenger"
+                            ],
+                            "type": "string"
+                          },
+                          "deposit": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000000
+                          },
+                          "balanceDaysBefore": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 365
+                          },
+                          "installments": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 24
+                          }
+                        },
+                        "required": [
+                          "depositKind",
+                          "deposit",
+                          "balanceDaysBefore",
+                          "installments"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "id": {
                     "type": "string",
                     "minLength": 1,
@@ -935,6 +1138,46 @@
                       "type": "string"
                     },
                     "cancellationPolicy": {},
+                    "paymentTerms": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "depositKind": {
+                              "enum": [
+                                "percent",
+                                "per_passenger"
+                              ],
+                              "type": "string"
+                            },
+                            "deposit": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000000
+                            },
+                            "balanceDaysBefore": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 365
+                            },
+                            "installments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 24
+                            }
+                          },
+                          "required": [
+                            "depositKind",
+                            "deposit",
+                            "balanceDaysBefore",
+                            "installments"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "status": {
                       "enum": [
                         "draft",
@@ -974,6 +1217,7 @@
                     "included",
                     "excluded",
                     "currency",
+                    "paymentTerms",
                     "status",
                     "createdBy",
                     "productId"
@@ -1103,6 +1347,46 @@
                       "type": "string"
                     },
                     "cancellationPolicy": {},
+                    "paymentTerms": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "depositKind": {
+                              "enum": [
+                                "percent",
+                                "per_passenger"
+                              ],
+                              "type": "string"
+                            },
+                            "deposit": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000000
+                            },
+                            "balanceDaysBefore": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 365
+                            },
+                            "installments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 24
+                            }
+                          },
+                          "required": [
+                            "depositKind",
+                            "deposit",
+                            "balanceDaysBefore",
+                            "installments"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "status": {
                       "enum": [
                         "draft",
@@ -1142,6 +1426,7 @@
                     "included",
                     "excluded",
                     "currency",
+                    "paymentTerms",
                     "status",
                     "createdBy",
                     "productId"
@@ -1269,6 +1554,46 @@
                       "type": "string"
                     },
                     "cancellationPolicy": {},
+                    "paymentTerms": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "depositKind": {
+                              "enum": [
+                                "percent",
+                                "per_passenger"
+                              ],
+                              "type": "string"
+                            },
+                            "deposit": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000000
+                            },
+                            "balanceDaysBefore": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 365
+                            },
+                            "installments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 24
+                            }
+                          },
+                          "required": [
+                            "depositKind",
+                            "deposit",
+                            "balanceDaysBefore",
+                            "installments"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "status": {
                       "enum": [
                         "draft",
@@ -1308,6 +1633,7 @@
                     "included",
                     "excluded",
                     "currency",
+                    "paymentTerms",
                     "status",
                     "createdBy",
                     "productId"
@@ -6719,11 +7045,6 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
-                          "depositAmount": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
                           "paidAmount": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -6830,6 +7151,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "overdue": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "refundDue": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -6854,7 +7180,6 @@
                           "currency",
                           "price",
                           "totalAmount",
-                          "depositAmount",
                           "paidAmount",
                           "refundedAmount",
                           "externalReference",
@@ -6872,6 +7197,7 @@
                           "startDate",
                           "channelName",
                           "toPay",
+                          "overdue",
                           "refundDue"
                         ]
                       }
@@ -6905,7 +7231,7 @@
     "/bookings/get": {
       "post": {
         "operationId": "bookings.get",
-        "summary": "Get one booking with its passengers, payments and live hold expiry",
+        "summary": "Get one booking with its passengers, payments, payment schedule and live hold expiry",
         "requestBody": {
           "required": true,
           "content": {
@@ -7120,11 +7446,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -7227,6 +7548,11 @@
                       ]
                     },
                     "toPay": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "overdue": {
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
@@ -7450,6 +7776,62 @@
                         ]
                       }
                     },
+                    "schedule": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "deposit",
+                              "installment",
+                              "balance"
+                            ],
+                            "type": "string"
+                          },
+                          "dueDate": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "paidAmount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "status": {
+                            "enum": [
+                              "paid",
+                              "due",
+                              "overdue"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "dueDate",
+                          "amount",
+                          "label",
+                          "currency",
+                          "paidAmount",
+                          "status"
+                        ]
+                      }
+                    },
                     "holdExpiresAt": {
                       "anyOf": [
                         {
@@ -7481,7 +7863,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -7499,9 +7880,11 @@
                     "startDate",
                     "channelName",
                     "toPay",
+                    "overdue",
                     "refundDue",
                     "passengers",
                     "payments",
+                    "schedule",
                     "holdExpiresAt"
                   ]
                 }
@@ -7518,7 +7901,7 @@
     "/bookings/update": {
       "post": {
         "operationId": "bookings.update",
-        "summary": "Change a booking's booker, agent, deposit, reference, notes or discount (minor units); a new discount reprices it",
+        "summary": "Change a booking's booker, agent, reference, notes or discount (minor units); a new discount reprices it",
         "requestBody": {
           "required": true,
           "content": {
@@ -7558,11 +7941,6 @@
                   "agentName": {
                     "type": "string",
                     "maxLength": 200
-                  },
-                  "depositAmount": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000000000
                   },
                   "externalReference": {
                     "anyOf": [
@@ -7786,11 +8164,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -7883,7 +8256,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -7993,11 +8365,6 @@
                     "minimum": 0,
                     "maximum": 100000000000,
                     "default": 0
-                  },
-                  "depositAmount": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100000000000
                   },
                   "passengers": {
                     "type": "array",
@@ -8430,11 +8797,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -8527,7 +8889,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -8766,11 +9127,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -8863,7 +9219,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -9108,11 +9463,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -9210,7 +9560,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -9456,11 +9805,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -9553,7 +9897,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -9792,11 +10135,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "depositAmount": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "paidAmount": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -9889,7 +10227,6 @@
                     "currency",
                     "price",
                     "totalAmount",
-                    "depositAmount",
                     "paidAmount",
                     "refundedAmount",
                     "externalReference",
@@ -9907,6 +10244,133 @@
         },
         "x-erxes-permissions": [
           "tms.booking.cancel"
+        ]
+      }
+    },
+    "/bookings/setSchedule": {
+      "post": {
+        "operationId": "bookings.setSchedule",
+        "summary": "Replace a booking's payment schedule: dates rising, the last on or before departure, amounts (minor units) summing to the total; writes audit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "rows": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "deposit",
+                            "installment",
+                            "balance"
+                          ],
+                          "type": "string"
+                        },
+                        "dueDate": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000000000
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "dueDate",
+                        "amount"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "rows"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "enum": [
+                          "deposit",
+                          "installment",
+                          "balance"
+                        ],
+                        "type": "string"
+                      },
+                      "dueDate": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "currency": {
+                        "type": "string"
+                      },
+                      "paidAmount": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "status": {
+                        "enum": [
+                          "paid",
+                          "due",
+                          "overdue"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "dueDate",
+                      "amount",
+                      "label",
+                      "currency",
+                      "paidAmount",
+                      "status"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.manage"
         ]
       }
     },
@@ -10141,11 +10605,6 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
-                      "depositAmount": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
                       "paidAmount": {
                         "type": "integer",
                         "minimum": -9007199254740991,
@@ -10243,7 +10702,6 @@
                       "currency",
                       "price",
                       "totalAmount",
-                      "depositAmount",
                       "paidAmount",
                       "refundedAmount",
                       "externalReference",
@@ -18602,6 +19060,46 @@
                               }
                             ]
                           },
+                          "paymentTerms": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "depositKind": {
+                                    "enum": [
+                                      "percent",
+                                      "per_passenger"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "deposit": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100000000000
+                                  },
+                                  "balanceDaysBefore": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 365
+                                  },
+                                  "installments": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 24
+                                  }
+                                },
+                                "required": [
+                                  "depositKind",
+                                  "deposit",
+                                  "balanceDaysBefore",
+                                  "installments"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "createdBy": {
                             "type": "string"
                           }
@@ -18619,6 +19117,7 @@
                           "portalScopes",
                           "paymentGatewayIds",
                           "ebarimtId",
+                          "paymentTerms",
                           "createdBy"
                         ]
                       }
@@ -18755,6 +19254,46 @@
                         }
                       ]
                     },
+                    "paymentTerms": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "depositKind": {
+                              "enum": [
+                                "percent",
+                                "per_passenger"
+                              ],
+                              "type": "string"
+                            },
+                            "deposit": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000000
+                            },
+                            "balanceDaysBefore": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 365
+                            },
+                            "installments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 24
+                            }
+                          },
+                          "required": [
+                            "depositKind",
+                            "deposit",
+                            "balanceDaysBefore",
+                            "installments"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -18772,6 +19311,7 @@
                     "portalScopes",
                     "paymentGatewayIds",
                     "ebarimtId",
+                    "paymentTerms",
                     "createdBy"
                   ]
                 }
@@ -18834,6 +19374,46 @@
                       ],
                       "type": "string"
                     }
+                  },
+                  "paymentTerms": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "depositKind": {
+                            "enum": [
+                              "percent",
+                              "per_passenger"
+                            ],
+                            "type": "string"
+                          },
+                          "deposit": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000000
+                          },
+                          "balanceDaysBefore": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 365
+                          },
+                          "installments": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 24
+                          }
+                        },
+                        "required": [
+                          "depositKind",
+                          "deposit",
+                          "balanceDaysBefore",
+                          "installments"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "portal": {
                     "anyOf": [
@@ -19068,6 +19648,46 @@
                         }
                       ]
                     },
+                    "paymentTerms": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "depositKind": {
+                              "enum": [
+                                "percent",
+                                "per_passenger"
+                              ],
+                              "type": "string"
+                            },
+                            "deposit": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000000
+                            },
+                            "balanceDaysBefore": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 365
+                            },
+                            "installments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 24
+                            }
+                          },
+                          "required": [
+                            "depositKind",
+                            "deposit",
+                            "balanceDaysBefore",
+                            "installments"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -19085,6 +19705,7 @@
                     "portalScopes",
                     "paymentGatewayIds",
                     "ebarimtId",
+                    "paymentTerms",
                     "createdBy"
                   ]
                 }
@@ -19146,6 +19767,46 @@
                       ],
                       "type": "string"
                     }
+                  },
+                  "paymentTerms": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "depositKind": {
+                            "enum": [
+                              "percent",
+                              "per_passenger"
+                            ],
+                            "type": "string"
+                          },
+                          "deposit": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000000
+                          },
+                          "balanceDaysBefore": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 365
+                          },
+                          "installments": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 24
+                          }
+                        },
+                        "required": [
+                          "depositKind",
+                          "deposit",
+                          "balanceDaysBefore",
+                          "installments"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "id": {
                     "type": "string",
@@ -19242,6 +19903,46 @@
                         }
                       ]
                     },
+                    "paymentTerms": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "depositKind": {
+                              "enum": [
+                                "percent",
+                                "per_passenger"
+                              ],
+                              "type": "string"
+                            },
+                            "deposit": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000000
+                            },
+                            "balanceDaysBefore": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 365
+                            },
+                            "installments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 24
+                            }
+                          },
+                          "required": [
+                            "depositKind",
+                            "deposit",
+                            "balanceDaysBefore",
+                            "installments"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -19259,6 +19960,7 @@
                     "portalScopes",
                     "paymentGatewayIds",
                     "ebarimtId",
+                    "paymentTerms",
                     "createdBy"
                   ]
                 }
@@ -19479,6 +20181,46 @@
                         }
                       ]
                     },
+                    "paymentTerms": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "depositKind": {
+                              "enum": [
+                                "percent",
+                                "per_passenger"
+                              ],
+                              "type": "string"
+                            },
+                            "deposit": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000000
+                            },
+                            "balanceDaysBefore": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 365
+                            },
+                            "installments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 24
+                            }
+                          },
+                          "required": [
+                            "depositKind",
+                            "deposit",
+                            "balanceDaysBefore",
+                            "installments"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -19496,6 +20238,7 @@
                     "portalScopes",
                     "paymentGatewayIds",
                     "ebarimtId",
+                    "paymentTerms",
                     "createdBy"
                   ]
                 }
@@ -19923,7 +20666,7 @@
     "/settings/get": {
       "post": {
         "operationId": "settings.get",
-        "summary": "Get the organisation's TMS settings: booking numbers, hold minutes, sales-close hours, deposit, time zone, notices",
+        "summary": "Get the organisation's TMS settings: booking numbers, hold minutes, sales-close hours, payment terms, time zone, notices",
         "responses": {
           "200": {
             "description": "OK",
@@ -19957,10 +20700,50 @@
                         }
                       ]
                     },
-                    "depositPercent": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
+                    "paymentTerms": {
+                      "type": "object",
+                      "properties": {
+                        "depositKind": {
+                          "enum": [
+                            "percent",
+                            "per_passenger"
+                          ],
+                          "type": "string"
+                        },
+                        "deposit": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000000
+                        },
+                        "balanceDaysBefore": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 365
+                        },
+                        "installments": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        }
+                      },
+                      "required": [
+                        "depositKind",
+                        "deposit",
+                        "balanceDaysBefore",
+                        "installments"
+                      ]
+                    },
+                    "cancelUnpaidAfterDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "confirmNeedsDeposit": {
                       "type": "boolean"
@@ -20105,7 +20888,8 @@
                     "nextBookingNumber",
                     "holdMinutes",
                     "salesCloseHours",
-                    "depositPercent",
+                    "paymentTerms",
+                    "cancelUnpaidAfterDays",
                     "confirmNeedsDeposit",
                     "confirmNeedsDetails",
                     "readinessChecklist",
@@ -20163,10 +20947,50 @@
                       }
                     ]
                   },
-                  "depositPercent": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100
+                  "paymentTerms": {
+                    "type": "object",
+                    "properties": {
+                      "depositKind": {
+                        "enum": [
+                          "percent",
+                          "per_passenger"
+                        ],
+                        "type": "string"
+                      },
+                      "deposit": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000000000
+                      },
+                      "balanceDaysBefore": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 365
+                      },
+                      "installments": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 24
+                      }
+                    },
+                    "required": [
+                      "depositKind",
+                      "deposit",
+                      "balanceDaysBefore",
+                      "installments"
+                    ]
+                  },
+                  "cancelUnpaidAfterDays": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 365
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "confirmNeedsDeposit": {
                     "type": "boolean"
@@ -20378,10 +21202,50 @@
                         }
                       ]
                     },
-                    "depositPercent": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
+                    "paymentTerms": {
+                      "type": "object",
+                      "properties": {
+                        "depositKind": {
+                          "enum": [
+                            "percent",
+                            "per_passenger"
+                          ],
+                          "type": "string"
+                        },
+                        "deposit": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000000
+                        },
+                        "balanceDaysBefore": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 365
+                        },
+                        "installments": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 24
+                        }
+                      },
+                      "required": [
+                        "depositKind",
+                        "deposit",
+                        "balanceDaysBefore",
+                        "installments"
+                      ]
+                    },
+                    "cancelUnpaidAfterDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "confirmNeedsDeposit": {
                       "type": "boolean"
@@ -20526,7 +21390,8 @@
                     "nextBookingNumber",
                     "holdMinutes",
                     "salesCloseHours",
-                    "depositPercent",
+                    "paymentTerms",
+                    "cancelUnpaidAfterDays",
                     "confirmNeedsDeposit",
                     "confirmNeedsDetails",
                     "readinessChecklist",

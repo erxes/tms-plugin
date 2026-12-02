@@ -12,7 +12,7 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { bankTransferAccount, base, money, percent, table } from '../table.ts';
+import { bankTransferAccount, base, money, paymentTerms, percent, table } from '../table.ts';
 
 export const TOUR_STATUSES = ['draft', 'published', 'archived'] as const;
 export const ITINERARY_STATUSES = ['draft', 'published'] as const;
@@ -94,6 +94,8 @@ export const tours = table(
     /** Prices and revenue of every departure are in this currency (ISO 4217). */
     currency: text().notNull(),
     cancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
+    /** Its own payment terms; null: the organisation's (`tms_settings.payment_terms`). */
+    paymentTerms: paymentTerms(),
     status: text({ enum: TOUR_STATUSES }).notNull().default('draft'),
     createdBy: text().notNull(),
     productId: text(),
@@ -252,6 +254,8 @@ export const channels = table(
     paymentGatewayIds: text().array().notNull().default([]),
     /** Its own eBarimt config in core; null: the Tours default (`tms_settings.ebarimt_id`). */
     ebarimtId: text(),
+    /** Its own payment terms, ahead of the tour's and the organisation's; null: none. */
+    paymentTerms: paymentTerms(),
     /** Its own bank-transfer account; null: the Tours default (`tms_settings.bank_transfer`). */
     bankTransfer: bankTransferAccount(),
     createdBy: text().notNull(),
@@ -303,56 +307,4 @@ export const priceRules = table(
       foreignColumns: [channels.orgId, channels.id],
     }).onDelete('cascade'),
   ],
-);
-
-/** One row per organisation. */
-export const settings = table(
-  'settings',
-  {
-    ...base(),
-    bookingPrefix: text().notNull().default('TB'),
-    nextBookingNumber: integer().notNull().default(1),
-    /** How long a hold keeps seats when none is asked for. */
-    holdMinutes: integer().notNull().default(30),
-    salesCloseHours: integer(),
-    depositPercent: integer().notNull().default(0),
-    confirmNeedsDeposit: boolean().notNull().default(false),
-    confirmNeedsDetails: text({ enum: PASSENGER_DETAILS }).array().notNull().default([]),
-    readinessChecklist: text().array().notNull().default(STANDARD_CHECKLIST),
-    bookingCancelReasons: text()
-      .array()
-      .notNull()
-      .default([
-        'Аялагч төлөвлөгөөгөө өөрчилсөн',
-        'Өвчтэй болсон',
-        'Виз олгоогүй',
-        'Андуурч захиалсан',
-      ]),
-    departureCancelReasons: text()
-      .array()
-      .notNull()
-      .default([
-        'Аялагч хүрэлцээгүй',
-        'Цаг агаар',
-        'Хөтөч эсвэл тээврийн хэрэгсэл боломжгүй',
-        'Зам эсвэл байгалийн цогцолбор хаалттай',
-      ]),
-    defaultCurrency: text(),
-    timezone: text().notNull().default('UTC'),
-    defaultCancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
-    notifications: jsonb().$type<Record<string, unknown>[]>().notNull().default([]),
-    /**
-     * The payment accounts (core's gateway ids) bookings are paid through, in the order travellers
-     * see them, unless the booking's channel has its own; empty: the organisation's default gateway.
-     */
-    paymentGatewayIds: text().array().notNull().default([]),
-    /** The eBarimt config in core that issues the receipts; null: the organisation's default. */
-    ebarimtId: text(),
-    /**
-     * The bank account travellers may transfer to, unless the booking's channel has its own;
-     * null: none.
-     */
-    bankTransfer: bankTransferAccount(),
-  },
-  (t) => [uniqueIndex('tms_settings_org_key').on(t.orgId)],
 );

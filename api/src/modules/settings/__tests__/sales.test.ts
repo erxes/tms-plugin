@@ -60,14 +60,17 @@ describe('sales defaults', () => {
     const client = clientAs(org);
     const { departure } = await openDeparture(client);
 
-    await client.settings.update({ depositPercent: 30, confirmNeedsDeposit: true });
+    await client.settings.update({
+      paymentTerms: { depositKind: 'percent', deposit: 30, balanceDaysBefore: 14, installments: 0 },
+      confirmNeedsDeposit: true,
+    });
 
     const booking = await client.bookings.create({
       departureId: departure.id,
       passengers: people(1),
     });
 
-    expect(booking).toMatchObject({ totalAmount: 1_000_000, depositAmount: 300_000 });
+    expect(booking).toMatchObject({ totalAmount: 1_000_000 });
 
     await expect(client.bookings.confirm({ id: booking.id })).rejects.toThrow(
       'Take the deposit before confirming',
@@ -81,10 +84,13 @@ describe('sales defaults', () => {
       status: 'confirmed',
     });
 
+    await client.settings.update({
+      paymentTerms: { depositKind: 'percent', deposit: 0, balanceDaysBefore: 14, installments: 0 },
+    });
+
     const noDeposit = await client.bookings.create({
       departureId: departure.id,
       passengers: people(1),
-      depositAmount: 0,
     });
 
     await expect(client.bookings.confirm({ id: noDeposit.id })).resolves.toMatchObject({
@@ -99,7 +105,10 @@ describe('sales defaults', () => {
     const channel = await client.channels.create({ name: 'Partner desk', kind: 'agent' });
 
     await client.listings.save({ channelId: channel.id, tourId: tour.id, allocation: 5 });
-    await client.settings.update({ depositPercent: 30, confirmNeedsDeposit: true });
+    await client.settings.update({
+      paymentTerms: { depositKind: 'percent', deposit: 30, balanceDaysBefore: 14, installments: 0 },
+      confirmNeedsDeposit: true,
+    });
 
     const refunded = await client.bookings.create({
       departureId: departure.id,
@@ -126,41 +135,5 @@ describe('sales defaults', () => {
     await expect(client.bookings.confirm({ id: viaPartner.id })).rejects.toThrow(
       'Take the deposit before confirming',
     );
-  });
-
-  it('keeps the set deposit share when the price changes', async () => {
-    const client = clientAs(newOrg());
-    const { departure } = await openDeparture(client);
-
-    await client.settings.update({ depositPercent: 30 });
-
-    const booking = await client.bookings.create({
-      departureId: departure.id,
-      passengers: people(2),
-    });
-
-    expect(booking.depositAmount).toBe(600_000);
-
-    const { passengers } = await client.bookings.get({ id: booking.id });
-
-    await client.passengers.remove({ id: passengers[0]?.id ?? '' });
-
-    await expect(client.bookings.get({ id: booking.id })).resolves.toMatchObject({
-      totalAmount: 1_000_000,
-      depositAmount: 300_000,
-    });
-
-    const fixed = await client.bookings.create({
-      departureId: departure.id,
-      passengers: people(2),
-      depositAmount: 500_000,
-    });
-
-    await client.bookings.update({ id: fixed.id, discount: 1_700_000 });
-
-    await expect(client.bookings.get({ id: fixed.id })).resolves.toMatchObject({
-      totalAmount: 300_000,
-      depositAmount: 300_000,
-    });
   });
 });
