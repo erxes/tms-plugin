@@ -60,6 +60,8 @@ const PublicDeparture = z.object({
   currency: z.string(),
   availableSeats: z.int(),
   soldOut: z.boolean(),
+  /** Sold out for this channel: a signed-in traveller can join its waitlist. */
+  waitlistOpen: z.boolean(),
 });
 
 const none = { confirmed: 0, held: 0 };
@@ -131,11 +133,16 @@ const offered = async (tx: Tx, channelId: string, filter: SQL | undefined, limit
     const left = allocationOf({ allocation }, own.get(row.id) ?? none);
     const availableSeats = left === null ? free : Math.min(free, left);
 
-    return { ...row, availableSeats, soldOut: availableSeats === 0 };
+    return {
+      ...row,
+      availableSeats,
+      soldOut: availableSeats === 0,
+      waitlistOpen: availableSeats === 0,
+    };
   });
 };
 
-const offeredOne = async (tx: Tx, channelId: string, id: string) => {
+export const offeredOne = async (tx: Tx, channelId: string, id: string) => {
   const [departure] = await offered(tx, channelId, eq(departures.id, id), 1);
 
   if (!departure) throw new ORPCError('NOT_FOUND', { message: 'No such departure' });
@@ -261,6 +268,8 @@ const availability = fetches('catalog:read')
       seats: z.int(),
       availableSeats: z.int(),
       available: z.boolean(),
+      /** The seats are not there: a signed-in traveller can wait for them. */
+      waitlistOpen: z.boolean(),
     }),
   )
   .handler(async ({ input, context: { tx, channelId } }) => {
@@ -271,6 +280,7 @@ const availability = fetches('catalog:read')
       seats: input.seats,
       availableSeats: departure.availableSeats,
       available: input.seats <= departure.availableSeats,
+      waitlistOpen: input.seats > departure.availableSeats,
     };
   });
 

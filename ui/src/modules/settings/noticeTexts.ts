@@ -83,6 +83,11 @@ export const META: Record<NoticeKey, Meta> = {
     label: 'Below minimum',
     hint: 'A departure close to its date has fewer confirmed travellers than it needs.',
   },
+  'tms.waitlist.offered': {
+    label: 'Seats offered from the waitlist',
+    hint: 'Freed seats are held for a traveller on the waitlist.',
+    traveller: 'Seats are held for you: book them before the offer runs out.',
+  },
 };
 
 export const GROUPS: { title: string; notices: NoticeKey[] }[] = [
@@ -94,6 +99,7 @@ export const GROUPS: { title: string; notices: NoticeKey[] }[] = [
       'tms.booking.cancelled',
       'tms.booking.paid',
       'tms.booking.moved',
+      'tms.waitlist.offered',
     ],
   },
   {

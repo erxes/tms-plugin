@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { config, PLUGIN } from '#/config.ts';
 import {
   CANCEL_OVERDUE_JOB,
+  WAITLIST_JOB,
   CLOSE_INVOICES_JOB,
   core,
   LINK_JOB,
@@ -18,6 +19,7 @@ import { INVOICE_REFERENCE, syncInvoice } from '#/modules/bookings/payments.ts';
 import { dropCustomer, mergeCustomers, refreshCustomer } from '#/modules/customers/sync.ts';
 import { linkAll } from '#/modules/link.ts';
 import { cancelOverdue } from '#/modules/bookings/overdue.ts';
+import { offerWaitlists } from '#/modules/waitlist/offers.ts';
 import { sendReminders } from '#/modules/notifications/reminders.ts';
 import { sendNotices } from '#/modules/notifications/send.ts';
 import {
@@ -132,6 +134,7 @@ const JOBS: Record<string, (orgId: string, payload: Record<string, unknown>) => 
   [NOTIFY_JOB]: sendNotices,
   [REMIND_JOB]: sendReminders,
   [CANCEL_OVERDUE_JOB]: cancelOverdue,
+  [WAITLIST_JOB]: offerWaitlists,
 };
 
 const raw = express.text({ type: '*/*', limit: '256kb' });

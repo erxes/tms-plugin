@@ -10,6 +10,8 @@ export type Tour = Outputs['tours']['get'];
 
 export type Departure = Outputs['departures']['get'];
 
+export type DepartureListed = Outputs['departures']['list']['items'][number];
+
 export type BookingListed = Outputs['bookings']['list']['items'][number];
 
 export type BookingDetail = Outputs['bookings']['get'];

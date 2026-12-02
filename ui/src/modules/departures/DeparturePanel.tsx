@@ -28,6 +28,7 @@ import { DepartureBookings } from './DepartureBookings.tsx';
 import { Costs } from './Costs.tsx';
 import { Manifest } from './Manifest.tsx';
 import { Readiness } from './Readiness.tsx';
+import { Waitlist } from './Waitlist.tsx';
 
 const useDeparture = (id: string) => useQuery(orpc.departures.get.queryOptions({ input: { id } }));
 
@@ -140,6 +141,7 @@ export const DepartureBookingsTab = tab(DepartureBookings);
 export const DepartureManifestTab = tab(Manifest);
 export const DepartureReadinessTab = tab(Readiness);
 export const DepartureTeamTab = tab(Assignments);
+export const DepartureWaitlistTab = tab(Waitlist);
 
 const CostsOrLocked = ({ departure }: { departure: Departure }) => {
   const { t } = useTranslation('tms');

@@ -9,7 +9,7 @@ import {
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
-import type { Departure } from '~/lib/api.ts';
+import type { DepartureListed } from '~/lib/api.ts';
 import { DEPARTURE_STATUSES } from '~/lib/options.ts';
 import { DEPARTURE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
@@ -33,7 +33,7 @@ const FIELDS: ListField<FilterPaths['departures']>[] = [
   { path: 'subject.createdBy', label: 'Created by', type: 'member' },
 ];
 
-const SPEC: ListSpec<Departure, FilterPaths['departures'], SortKeys['departures']> = {
+const SPEC: ListSpec<DepartureListed, FilterPaths['departures'], SortKeys['departures']> = {
   name: 'departure',
   recordType: DEPARTURE,
   icon: IconCalendarEvent,

@@ -42,6 +42,7 @@ const KEYS = [
   'tms.booking.balance_due',
   'tms.departure.starting_soon',
   'tms.departure.below_minimum',
+  'tms.waitlist.offered',
 ] as const;
 
 export type NoticeKey = (typeof KEYS)[number];
@@ -181,6 +182,14 @@ const NOTICES: Record<NoticeKey, Notice> = {
     roles: MANAGERS,
     toResponsible: false,
     days: 7,
+  },
+  'tms.waitlist.offered': {
+    label: 'Seats offered from the waitlist',
+    triggers: ['tms.waitlist.offered'],
+    on: false,
+    roles: [],
+    toResponsible: false,
+    traveller: true,
   },
 };
 

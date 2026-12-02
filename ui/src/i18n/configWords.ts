@@ -33,6 +33,7 @@ export const addConfigWords = () =>
       Team: 'Баг',
       Tour: 'Аялал',
       'Travel details': 'Аяллын мэдээлэл',
+      Waitlist: 'Хүлээлгийн жагсаалт',
     },
     true,
     false,

@@ -41,6 +41,9 @@ const AgendaItem = ({ row }: { row: Row }) => {
           })}
         </span>
         {row.status === 'open' && row.cutoffPassed && <span>{t('Booking cutoff passed')}</span>}
+        {row.waitlisted > 0 && (
+          <span>{t('{{count}} on the waitlist', { count: row.waitlisted })}</span>
+        )}
       </div>
       {can('tms.booking.view') && (
         <Button

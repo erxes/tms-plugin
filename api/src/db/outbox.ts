@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { PLUGIN } from '#/config.ts';
 import { type EventType, type PayloadOf, type Timeline, TIMELINES } from '#/timelines.ts';
 import { queueNotices } from '#/modules/notifications/queue.ts';
+import { queueWaitlist } from '#/modules/waitlist/queue.ts';
 import type { Tx } from './client.ts';
 
 // Core's functions for plugins on its database. They run in the plugin's own
@@ -74,6 +75,7 @@ export const publishEvent = async <Type extends EventType>(tx: Tx, event: TmsEve
     )
   `);
   await queueNotices(tx, event);
+  await queueWaitlist(tx, event);
 };
 
 export interface AuditEntry {

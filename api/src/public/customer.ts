@@ -7,9 +7,16 @@ import { type Tx, withOrg } from '#/db/client.ts';
 import { CUSTOMER_ACTOR } from '#/db/outbox.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
+import { waitlist } from '#/db/schema/waitlist.ts';
 import { bookedBy, bookingDetail } from '#/modules/bookings/bookings.ts';
+import { IdempotencyKey } from '#/modules/bookings/holds.ts';
 import { customerCopy, resolveCustomer } from '#/modules/customers/link.ts';
+import { Id, Text } from '#/modules/shared.ts';
+import { entriesWhere, WaitlistEntry } from '#/modules/waitlist/model.ts';
+import { joinWaitlist, leaveWaitlist } from '#/modules/waitlist/waitlist.ts';
+import { keyed } from './bookings.ts';
 import { type Caller, outsider, type Plan } from './caller.ts';
+import { offeredOne } from './catalog.ts';
 import {
   BookingNumber,
   GatewayChoice,
@@ -171,5 +178,119 @@ const pay = base
     return payPart(context.member, id, input.part, input.gatewayId);
   });
 
-/** `/portal/v1/me`: the signed-in traveller's profile, and their bookings on this channel. */
-export const meRouter = { me, bookings: { list, get, pay } };
+const TravellerEntry = WaitlistEntry.pick({
+  id: true,
+  departureId: true,
+  seats: true,
+  note: true,
+  status: true,
+  position: true,
+  holdId: true,
+  offerExpiresAt: true,
+  bookingId: true,
+  createdAt: true,
+});
+
+/** Routes that change something: a read-only organisation is refused before the input is read. */
+const writable = base.use(({ context: { member }, next }) => {
+  if (!member.canChange()) {
+    throw new ORPCError('FORBIDDEN', { message: 'Read-only: this plugin left the plan' });
+  }
+
+  return next();
+});
+
+/** The traveller's entries on this channel, oldest first. */
+const waitingOf = (tx: Tx, { customer, channelId }: Traveller) =>
+  entriesWhere(
+    tx,
+    and(eq(waitlist.customerId, customer.customerId), eq(waitlist.channelId, channelId)),
+  );
+
+const ownEntry = async (tx: Tx, traveller: Traveller, id: string) => {
+  const entry = (await waitingOf(tx, traveller)).find((row) => row.id === id);
+
+  if (!entry) throw new ORPCError('NOT_FOUND', { message: 'No such waitlist entry' });
+
+  return entry;
+};
+
+const join = writable
+  .route({
+    method: 'POST',
+    path: '/me/waitlist',
+    summary:
+      'Wait for seats on a departure this website cannot sell them on now; freed seats are offered in order; idempotent by key',
+    tags: ['Waitlist'],
+  })
+  .input(
+    z.object({
+      departureId: Id,
+      seats: z.int().min(1).max(500),
+      note: Text.default(''),
+      idempotencyKey: IdempotencyKey.optional(),
+    }),
+  )
+  .output(TravellerEntry)
+  .handler(({ input, context: { customer, channelId, member } }) =>
+    withOrg(customer.orgId, async (tx) => {
+      await offeredOne(tx, channelId, input.departureId);
+
+      return joinWaitlist(tx, member, {
+        ...input,
+        customerId: customer.customerId,
+        channelId,
+        idempotencyKey: keyed(channelId, input.idempotencyKey),
+      });
+    }),
+  );
+
+const waiting = base
+  .route({
+    method: 'GET',
+    path: '/me/waitlist',
+    summary:
+      "The traveller's waitlist entries on this website, with their place in line and any open offer",
+    tags: ['Waitlist'],
+  })
+  .output(z.array(TravellerEntry))
+  .handler(({ context }) => withOrg(context.customer.orgId, (tx) => waitingOf(tx, context)));
+
+const entry = base
+  .route({
+    method: 'GET',
+    path: '/me/waitlist/{id}',
+    summary:
+      'One waitlist entry; an offered one names the hold to confirm with POST /capacity-holds/{id}/confirm',
+    tags: ['Waitlist'],
+  })
+  .input(z.object({ id: Id }))
+  .output(TravellerEntry)
+  .handler(({ input, context }) =>
+    withOrg(context.customer.orgId, (tx) => ownEntry(tx, context, input.id)),
+  );
+
+const leave = writable
+  .route({
+    method: 'DELETE',
+    path: '/me/waitlist/{id}',
+    summary: 'Leave the waitlist; an open offer gives its seats to the next in line',
+    tags: ['Waitlist'],
+  })
+  .input(z.object({ id: Id }))
+  .output(TravellerEntry)
+  .handler(({ input, context }) =>
+    withOrg(context.customer.orgId, async (tx) => {
+      await ownEntry(tx, context, input.id);
+      await leaveWaitlist(tx, context.member, input.id);
+
+      return ownEntry(tx, context, input.id);
+    }),
+  );
+
+/** `/portal/v1/me`: the signed-in traveller's profile, bookings and waitlist on this channel. */
+export const meRouter = {
+  me,
+  bookings: { list, get, pay },
+  waitlist: { join, list: waiting, get: entry, leave },
+};

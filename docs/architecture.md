@@ -170,6 +170,24 @@ seats, capacity and money from going negative.
 - A retried request with the same `idempotencyKey` returns the first hold or
   booking.
 
+### Waitlist
+
+A full departure takes a waitlist (`tms_waitlist`): a customer, seats, an optional
+channel and a note, in line by when they joined. Joining is refused while the seats
+still fit, and on a departure off sale for another reason. An entry on a channel may
+wait when only that channel's allocation is used up; its offer must fit both.
+
+Every event that frees seats (`tms.booking.cancelled`, `.moved`, `.passenger_removed`,
+`tms.hold.released`, `tms.departure.capacity_changed`, `.updated`) queues a
+`waitlist.offer` job for its departure when someone waits, and the job also runs
+every ten minutes to catch holds that lapsed on their own. Under the departure lock it
+marks lapsed offers `expired`, then, with Settings › Waitlist's automatic offers on,
+gives each waiting entry whose seats fit, in order, a hold for the offer window
+(24 hours by default) and publishes `tms.waitlist.offered`, which tells the traveller
+with a link to the portal. A booking that takes the hold turns the entry `converted`.
+Staff can offer, book and remove from the departure's Waitlist tab with
+`tms.booking.manage`.
+
 ## Prices
 
 A rule prices one passenger type for a tour, or for one departure. The
@@ -321,7 +339,7 @@ so a retry sends once. A failed send retries the job and never undoes the
 change. Core's own settings let each member also get them by email.
 
 The booking's customer hears when it is confirmed, cancelled (also when its
-departure is), paid in full or moved, and every customer still travelling
+departure is), paid in full or moved, a waiting traveller when seats are offered, and every customer still travelling
 hears when a departure gets new dates. Each of these rows also says whether the
 traveller is told and how: always their inbox, and email or SMS if picked. The
 same job sends them through core's customer notifications, keyed per event.
@@ -344,4 +362,4 @@ and books through the public API, or follows the `tms.*` events.
 
 ## Not built yet
 
-- Waitlists, guide language and qualification checks, accounting export.
+- Guide language and qualification checks, accounting export.

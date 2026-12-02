@@ -4,6 +4,7 @@ import {
   IconChecklist,
   IconClipboardList,
   IconCoins,
+  IconHourglass,
   IconList,
   IconMap2,
   IconPlane,
@@ -122,6 +123,12 @@ export const CONFIG: IUIConfig = {
           label: 'Bookings',
           icon: IconTicket,
           component: later(async () => (await departure()).DepartureBookingsTab),
+        },
+        {
+          value: 'waitlist',
+          label: 'Waitlist',
+          icon: IconHourglass,
+          component: later(async () => (await departure()).DepartureWaitlistTab),
         },
         {
           value: 'manifest',

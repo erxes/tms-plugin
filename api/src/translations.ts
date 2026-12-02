@@ -70,6 +70,8 @@ const MN: Record<string, string> = {
   'Passenger removed': 'Аялагч хассан',
   'Seats held': 'Суудал түр барьсан',
   'Held seats released': 'Түр барьсан суудлыг чөлөөлсөн',
+  'Joined a departure waitlist': 'Хуваарийн хүлээлгийн жагсаалтад бүртгүүлсэн',
+  'Waitlist seats offered': 'Хүлээлгийн жагсаалтад суудал санал болгосон',
   'Resource added': 'Нөөц нэмсэн',
   'Resource changed': 'Нөөц өөрчилсөн',
   'Resource assigned': 'Нөөц томилсон',
@@ -110,6 +112,7 @@ const MN: Record<string, string> = {
   Hold: 'Түр барилт',
   Expires: 'Дуусах',
   Lapsed: 'Хугацаа дууссан',
+  'Waitlist entry': 'Хүлээлгийн бүртгэл',
   'Resource type': 'Нөөцийн төрөл',
   Assignment: 'Томилолт',
   'Staff member': 'Ажилтан',
@@ -139,6 +142,7 @@ const MN: Record<string, string> = {
   'Balance due': 'Төлөх үлдэгдэл',
   'Departure starting soon': 'Хуваарь удахгүй эхэлнэ',
   'Below minimum travellers': 'Аялагчийн доод тооноос бага',
+  'Seats offered from the waitlist': 'Хүлээлгийн жагсаалтаас суудал санал болгосон',
 
   // Permissions and their sets.
   'View tours, itineraries and departures': 'Аялал, маршрут, хуваарь харах',

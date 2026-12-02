@@ -21,6 +21,7 @@ import {
   Text,
   TimeOfDay,
 } from '../shared.ts';
+import { withWaitlisted } from '../waitlist/model.ts';
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { moveAssignments } from '../resources/assignments.ts';
 import { loadTour } from '../tours/tours.ts';
@@ -104,7 +105,9 @@ const list = reads(PERMISSIONS.view)
   )
   .output(
     z.object({
-      items: z.array(Departure.extend({ tourName: z.string(), cutoffPassed: z.boolean() })),
+      items: z.array(
+        Departure.extend({ tourName: z.string(), cutoffPassed: z.boolean(), waitlisted: z.int() }),
+      ),
       nextCursor: z.string().nullable(),
     }),
   )
@@ -145,13 +148,14 @@ const list = reads(PERMISSIONS.view)
       .orderBy(...page.orderBy)
       .limit(input.limit + 1);
 
-    const seats = await seatCounts(
-      tx,
-      rows.map((row) => row.id),
-    );
+    const ids = rows.map((row) => row.id);
+    const seats = await seatCounts(tx, ids);
 
     return pageOf(
-      rows.map((row) => withSeats(row, seats.get(row.id) ?? { confirmed: 0, held: 0 })),
+      await withWaitlisted(
+        tx,
+        rows.map((row) => withSeats(row, seats.get(row.id) ?? { confirmed: 0, held: 0 })),
+      ),
       input.limit,
     );
   });

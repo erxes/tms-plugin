@@ -34,6 +34,8 @@ export interface Values {
   defaultCurrency: string;
   refunds: RefundRow[];
   notifications: NoticeRule[];
+  waitlistAutoOffer: boolean;
+  waitlistOfferHours: string;
 }
 
 const holdOf = (minutes: number): { holdAmount: string; holdUnit: HoldUnit } => {
@@ -71,6 +73,8 @@ export const valuesOf = (settings: Settings): Values => ({
   defaultCurrency: settings.defaultCurrency ?? '',
   refunds: rowsOf(settings.defaultCancellationPolicy),
   notifications: settings.notifications,
+  waitlistAutoOffer: settings.waitlistAutoOffer,
+  waitlistOfferHours: String(settings.waitlistOfferHours),
 });
 
 export const changesOf = (values: Values, numberChanged: boolean) => ({
@@ -91,9 +95,13 @@ export const changesOf = (values: Values, numberChanged: boolean) => ({
   defaultCurrency: values.defaultCurrency || null,
   defaultCancellationPolicy: tiersOf(values.refunds),
   notifications: values.notifications,
+  waitlistAutoOffer: values.waitlistAutoOffer,
+  waitlistOfferHours: Number(values.waitlistOfferHours),
 });
 
 export const bookingNumber = (prefix: string, next: string) =>
   `${prefix.trim() || 'TB'}-${String(Number(next) || 1).padStart(6, '0')}`;
 
 export const MAX_CLOSE_HOURS = 24 * 90;
+
+export const MAX_OFFER_HOURS = 24 * 14;

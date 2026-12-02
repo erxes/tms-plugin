@@ -17,6 +17,7 @@ import { ReceiptsSection } from './ReceiptsSection.tsx';
 import { SalesSection } from './SalesSection.tsx';
 import { SETTINGS_HOME, sectionOf, settingsByGroup } from './sections.ts';
 import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSections.tsx';
+import { WaitlistSection } from './WaitlistSection.tsx';
 import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
 import { WebsiteApi } from './website/WebsiteApi.tsx';
 
@@ -85,6 +86,7 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
         <HoldsSection />
         <DetailsSection />
         <ReasonsSection />
+        <WaitlistSection />
         <SalesSection />
         <RefundsSection />
         <ChecklistSection />

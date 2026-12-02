@@ -77,7 +77,7 @@ key. It redirects to the file's short-lived storage link and may be cached for a
 a minute of the tour leaving sale or the photo leaving its product, it answers 404.
 
 Seats left are the smaller of the departure's free seats and what the channel's allocation
-still allows. A tour's `cancellationPolicy` lists its refund rules: the share refunded when a
+still allows. A full departure says `waitlistOpen` (see [Waitlist](#waitlist)). A tour's `cancellationPolicy` lists its refund rules: the share refunded when a
 booking is cancelled at least so many days before the start.
 
 Create calls take an `idempotencyKey`. Repeating a call with the same key returns the first
@@ -185,6 +185,28 @@ documents and birth dates.
 | `GET /me/bookings`                    | Their bookings, newest first, up to 200                                          |
 | `GET /me/bookings/{number}`           | One booking by its number (any case), with passengers, payments and the schedule |
 | `POST /me/bookings/{number}/payments` | Pay the `deposit` or the `balance`, as above                                     |
+| `POST /me/waitlist`                   | Wait for seats on a full departure: `departureId`, `seats`, `note`, key          |
+| `GET /me/waitlist`, `/{id}`           | Their waitlist entries on this channel, with place in line and any offer         |
+| `DELETE /me/waitlist/{id}`            | Leave the line; an open offer's seats go back on sale                            |
+
+## Waitlist
+
+A departure on sale that cannot sell the seats asked for shows `waitlistOpen: true`
+(`GET /departures/{id}` when it is sold out, `GET /availability` when the seats asked for don't
+fit). A signed-in traveller then joins with `POST /me/waitlist`; a departure that still has the
+seats answers 409, so book instead. A closed, cancelled or past-cutoff departure takes no
+waitlist. The entry is on the caller's channel: when that channel's allocation, not the
+departure, is used up, the traveller can still wait, and only seats the channel may sell are
+offered to them. The `idempotencyKey` works as on bookings.
+
+Entries wait in the order they joined (`position` 1 is next). When seats free up (a booking is
+cancelled, moved or loses a passenger, a hold lapses or the capacity grows), the first entries
+whose seats fit get an offer: the seats are held for them for the organisation's offer window
+(24 hours unless changed), the entry turns `offered` with `holdId` and `offerExpiresAt`, and
+the traveller is notified with a link to `/me/waitlist/{id}`. They book it with
+`POST /capacity-holds/{holdId}/confirm` and their passengers, using their token; the entry
+turns `converted` with `bookingId`. An offer nobody books lapses (`expired`) and the seats go to
+the next in line. When the organisation turns automatic offers off, its staff make them.
 
 **Limits** and errors are as on the rest of the portal API; 401 means sign in again. At the old
 `/customer` address the limits count per traveller.

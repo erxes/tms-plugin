@@ -1,7 +1,7 @@
-import { Form, InputGroup, Switch } from 'erxes-ui';
+import { Form, InputGroup } from 'erxes-ui';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { FormPage, useDisabled } from './FormPage.tsx';
+import { FormPage, SwitchField, useDisabled } from './FormPage.tsx';
 import { TermsFields, termsProblem } from '~/components/PaymentTerms.tsx';
 import { currencyOf, MAX_CLOSE_HOURS, type Values } from './values.ts';
 
@@ -128,36 +128,6 @@ const CancelUnpaidField = () => {
   );
 };
 
-const ConfirmField = () => {
-  const { t } = useTranslation('tms');
-  const { control } = useFormContext<Values>();
-  const disabled = useDisabled();
-
-  return (
-    <Form.Field
-      control={control}
-      name="confirmNeedsDeposit"
-      render={({ field }) => (
-        <Form.Item>
-          <div className="flex items-start justify-between gap-4 rounded-md border p-3">
-            <div className="flex flex-col gap-1">
-              <Form.Label>{t('Deposit before confirming')}</Form.Label>
-              <Form.Description>
-                {t(
-                  "Staff can't confirm a booking until its deposit is paid. Bookings from sales channels aren't affected.",
-                )}
-              </Form.Description>
-            </div>
-            <Form.Control>
-              <Switch checked={field.value} disabled={disabled} onCheckedChange={field.onChange} />
-            </Form.Control>
-          </div>
-        </Form.Item>
-      )}
-    />
-  );
-};
-
 export const SalesSection = () => {
   const { t } = useTranslation('tms');
 
@@ -171,7 +141,13 @@ export const SalesSection = () => {
           <SalesCloseField />
           <TermsField />
           <CancelUnpaidField />
-          <ConfirmField />
+          <SwitchField
+            name="confirmNeedsDeposit"
+            label={t('Deposit before confirming')}
+            description={t(
+              "Staff can't confirm a booking until its deposit is paid. Bookings from sales channels aren't affected.",
+            )}
+          />
         </div>
       </Form.Section>
     </FormPage>
