@@ -1,14 +1,13 @@
 import { IconChartBar } from '@tabler/icons-react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { toAmountInput } from 'erxes-ui';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DayRange } from '~/components/DayRange.tsx';
+import { ReportPeriod, type ReportRange } from '~/components/ReportPeriod.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { ExportCsv } from '~/components/ExportCsv.tsx';
 import { Page, Section } from '~/components/Page.tsx';
 import type { Outputs } from '~/lib/api.ts';
-import { isoDay, label, money } from '~/lib/format.ts';
+import { label, money } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
 import { Profitability } from './Profitability.tsx';
 
@@ -36,44 +35,53 @@ const channelExported = (row: ChannelRow) => [
 ];
 
 /** Profit per departure. Cost is each line's actual where recorded, its plan otherwise. */
-export const ReportsPage = () => {
+const ReportResults = ({ range }: { range: ReportRange }) => {
   const { t } = useTranslation('tms');
-  const [range, setRange] = useState({ from: isoDay(-30), to: isoDay(60) });
-  const settled = { enabled: Boolean(range.from && range.to), placeholderData: keepPreviousData };
-  const report = useQuery(orpc.reports.profitability.queryOptions({ input: range, ...settled }));
-  const channels = useQuery(orpc.reports.channelSales.queryOptions({ input: range, ...settled }));
+  const report = useQuery(orpc.reports.profitability.queryOptions({ input: range }));
+  const channels = useQuery(orpc.reports.channelSales.queryOptions({ input: range }));
   const name = `${range.from}-${range.to}`;
   const channelRows = channels.data ?? [];
 
   return (
+    <>
+      <Profitability
+        rows={report.data ?? []}
+        pending={report.isPending}
+        error={report.error}
+        name={name}
+      />
+      <Section
+        title={t('Sales by channel')}
+        actions={
+          <ExportCsv
+            name={`sales-${name}`}
+            header={CHANNEL_HEADER}
+            rows={channelRows.map(channelExported)}
+          />
+        }
+      >
+        <DataList
+          rows={channelRows}
+          rowKey={(row) => `${row.channelId ?? row.channel}|${row.currency}`}
+          columns={CHANNEL_COLUMNS}
+          pending={channels.isPending}
+          error={channels.error}
+          empty={t('No bookings in this period')}
+        />
+      </Section>
+    </>
+  );
+};
+
+export const ReportsPage = () => {
+  const { t } = useTranslation('tms');
+
+  return (
     <Page icon={IconChartBar} crumbs={[{ label: t('Reports') }]}>
       <div className="flex flex-col gap-4 p-4">
-        <DayRange value={range} onChange={setRange} />
-        <Profitability
-          rows={report.data ?? []}
-          pending={report.isPending}
-          error={report.error}
-          name={name}
-        />
-        <Section
-          title={t('Sales by channel')}
-          actions={
-            <ExportCsv
-              name={`sales-${name}`}
-              header={CHANNEL_HEADER}
-              rows={channelRows.map(channelExported)}
-            />
-          }
-        >
-          <DataList
-            rows={channelRows}
-            rowKey={(row) => `${row.channelId ?? row.channel}|${row.currency}`}
-            columns={CHANNEL_COLUMNS}
-            pending={channels.isPending}
-            error={channels.error}
-            empty={t('No bookings in this period')}
-          />
-        </Section>
+        <ReportPeriod fromDays={-30} toDays={60}>
+          {(range) => <ReportResults range={range} />}
+        </ReportPeriod>
       </div>
     </Page>
   );

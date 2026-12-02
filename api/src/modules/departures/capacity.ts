@@ -153,7 +153,7 @@ export const seatsOf = async (tx: Tx, departureId: string, except: Except = {}) 
   (await seatCounts(tx, [departureId], except)).get(departureId) ?? { confirmed: 0, held: 0 };
 
 /** What a list shows: the departure with its seat counts. */
-export const withSeats = (departure: DepartureRow, seats: Seats) => {
+export const withSeats = <T extends DepartureRow>(departure: T, seats: Seats) => {
   const available = Math.max(departure.capacity - seats.confirmed - seats.held, 0);
 
   return {

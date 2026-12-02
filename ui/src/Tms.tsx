@@ -1,6 +1,7 @@
 import {
   IconBuildingStore,
   IconCalendarEvent,
+  IconCalendarMonth,
   IconChartBar,
   IconLayoutDashboard,
   IconMap2,
@@ -50,6 +51,12 @@ const NAV = [
   { name: 'Overview', path: 'overview', icon: IconLayoutDashboard, action: 'tms.tour.view' },
   { name: 'Tours', path: 'tours', icon: IconMap2, action: 'tms.tour.view' },
   { name: 'Departures', path: 'departures', icon: IconCalendarEvent, action: 'tms.tour.view' },
+  {
+    name: 'Departure calendar',
+    path: 'calendar',
+    icon: IconCalendarMonth,
+    action: 'tms.tour.view',
+  },
   { name: 'Bookings', path: 'bookings', icon: IconTicket, action: 'tms.booking.view' },
   { name: 'Resources', path: 'resources', icon: IconUsersGroup, action: 'tms.tour.view' },
   { name: 'Suppliers', path: 'suppliers', icon: IconBuildingStore, action: 'tms.tour.view' },
@@ -93,6 +100,12 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     name: 'Departures',
     action: 'tms.tour.view',
     Component: page(() => import('@/departures/DeparturesPage.tsx'), 'DeparturesPage'),
+  },
+  {
+    path: 'calendar',
+    name: 'Departure calendar',
+    action: 'tms.tour.view',
+    Component: page(() => import('@/departures/DepartureCalendar.tsx'), 'DepartureCalendar'),
   },
   {
     path: 'bookings',

@@ -1,0 +1,44 @@
+import { and, asc, count, gt, gte, lte } from 'drizzle-orm';
+import { z } from 'zod';
+import { PERMISSIONS } from '#/core.ts';
+import { departures } from '#/db/schema/catalog.ts';
+import { dayIn } from '#/lib/days.ts';
+import { timezoneOf } from '../settings/settings.ts';
+import { reads } from '#/orpc.ts';
+import { Day } from '../shared.ts';
+
+export const calendar = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'Count departure starts by day for the requested month (default: the operator’s current month) and find the first start date after it',
+  })
+  .input(z.object({ date: Day.optional() }))
+  .output(
+    z.object({
+      today: Day,
+      nextStartDate: Day.nullable(),
+      days: z.array(z.object({ startDate: Day, count: z.int() })),
+    }),
+  )
+  .handler(async ({ input, context: { tx } }) => {
+    const today = dayIn(await timezoneOf(tx));
+    const month = Temporal.PlainDate.from(input.date ?? today);
+    const first = month.with({ day: 1 }).toString();
+    const last = month.with({ day: month.daysInMonth }).toString();
+
+    const days = await tx
+      .select({ startDate: departures.startDate, count: count() })
+      .from(departures)
+      .where(and(gte(departures.startDate, first), lte(departures.startDate, last)))
+      .groupBy(departures.startDate)
+      .orderBy(asc(departures.startDate));
+
+    const [next] = await tx
+      .select({ date: departures.startDate })
+      .from(departures)
+      .where(gt(departures.startDate, last))
+      .orderBy(asc(departures.startDate))
+      .limit(1);
+
+    return { today, days, nextStartDate: next?.date ?? null };
+  });

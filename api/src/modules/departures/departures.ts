@@ -1,11 +1,11 @@
-import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
-import { type AnyColumn, and, eq, getTableColumns, gte, lte, sql } from 'drizzle-orm';
+import { compileFilter } from '@erxes/plugin-sdk/filter';
+import { and, eq, getTableColumns, gte, lte, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
-import { DEPARTURE_STATUSES, departures, itineraries, tours } from '#/db/schema/catalog.ts';
+import { DEPARTURE_STATUSES, departures, itineraries } from '#/db/schema/catalog.ts';
 import { addDays, daysBetween } from '#/lib/days.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
 import {
@@ -25,6 +25,8 @@ import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts
 import { moveAssignments } from '../resources/assignments.ts';
 import { loadTour } from '../tours/tours.ts';
 import { lockDeparture, seatCounts, seatsOf, withSeats } from './capacity.ts';
+import { DEPARTURE_FILTER, DEPARTURE_SORTABLE, DEPARTURE_SORTS, tourName } from './listFields.ts';
+import { calendar } from './calendar.ts';
 import { nextCode } from './code.ts';
 import { cutoffFor, movedCutoff } from './cutoff.ts';
 
@@ -85,54 +87,48 @@ export const loadDeparture = async (tx: Tx, id: string) => {
   return withSeats(departure, await seatsOf(tx, id));
 };
 
-const tourName = sql<string>`(select ${tours.name} from ${tours} where ${tours.id} = ${departures.tourId})`;
-
-export const DEPARTURE_FILTER = {
-  'subject.code': { type: 'text', expr: departures.code },
-  'subject.tourName': { type: 'text', expr: tourName },
-  'subject.status': { type: 'select', expr: departures.status },
-  'subject.startDate': { type: 'date', expr: departures.startDate, dateOnly: true },
-  'subject.endDate': { type: 'date', expr: departures.endDate, dateOnly: true },
-  'subject.capacity': { type: 'number', expr: departures.capacity },
-  'subject.ready': { type: 'boolean', expr: sql`(${departures.readyAt} is not null)` },
-  'subject.createdBy': { type: 'member', expr: departures.createdBy },
-} satisfies FilterFields;
-
-export const DEPARTURE_SORTABLE = ['name', 'startDate', 'endDate'] as const;
-
-const DEPARTURE_SORTS = {
-  name: departures.code,
-  startDate: departures.startDate,
-  endDate: departures.endDate,
-} satisfies Record<(typeof DEPARTURE_SORTABLE)[number], AnyColumn>;
-
 const list = reads(PERMISSIONS.view)
   .route({
     summary:
-      'List departures with seat counts, upcoming first, by tour, status or YYYY-MM-DD date range, searched and filtered',
+      'List departures with seat counts, upcoming first, by tour, status, exact start date or overlapping date range; an exact start date sorts by departure time',
   })
   .input(
     Page.extend({
       ...listQuery(DEPARTURE_SORTABLE),
       tourId: Id.optional(),
       status: z.enum(DEPARTURE_STATUSES).optional(),
+      startDate: Day.optional(),
       from: Day.optional(),
       to: Day.optional(),
     }),
   )
-  .output(z.object({ items: z.array(Departure), nextCursor: z.string().nullable() }))
+  .output(
+    z.object({
+      items: z.array(Departure.extend({ tourName: z.string(), cutoffPassed: z.boolean() })),
+      nextCursor: z.string().nullable(),
+    }),
+  )
   .handler(async ({ input, context: { tx, member } }) => {
     const page = sortedKeyset(
       departures,
       departures.id,
       DEPARTURE_SORTS,
       input.sort,
-      { keys: [sql`(${departures.endDate} < current_date)`, departures.startDate], order: 'asc' },
+      input.startDate
+        ? { keys: [sql`coalesce(${departures.departureTime}, '24:00')`], order: 'asc' }
+        : {
+            keys: [sql`(${departures.endDate} < current_date)`, departures.startDate],
+            order: 'asc',
+          },
       input.cursor,
     );
 
     const rows = await tx
-      .select(columns)
+      .select({
+        ...columns,
+        tourName,
+        cutoffPassed: sql<boolean>`coalesce(${departures.bookingCutoff} <= now(), false)`,
+      })
       .from(departures)
       .where(
         and(
@@ -140,6 +136,7 @@ const list = reads(PERMISSIONS.view)
           compileFilter(DEPARTURE_FILTER, input.filter, { me: member.userId }),
           input.tourId ? eq(departures.tourId, input.tourId) : undefined,
           input.status ? eq(departures.status, input.status) : undefined,
+          input.startDate ? eq(departures.startDate, input.startDate) : undefined,
           input.from ? gte(departures.endDate, input.from) : undefined,
           input.to ? lte(departures.startDate, input.to) : undefined,
           page.after,
@@ -341,4 +338,4 @@ const setCapacity = writes(PERMISSIONS.departureManage)
     return loadDeparture(tx, departure.id);
   });
 
-export const departureProcedures = { list, get, create, update, setCapacity };
+export const departureProcedures = { calendar, list, get, create, update, setCapacity };

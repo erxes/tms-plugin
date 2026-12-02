@@ -2190,10 +2190,91 @@
         ]
       }
     },
+    "/departures/calendar": {
+      "post": {
+        "operationId": "departures.calendar",
+        "summary": "Count departure starts by day for the requested month (default: the operator’s current month) and find the first start date after it",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "today": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "nextStartDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "startDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "startDate",
+                          "count"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "today",
+                    "nextStartDate",
+                    "days"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
     "/departures/list": {
       "post": {
         "operationId": "departures.list",
-        "summary": "List departures with seat counts, upcoming first, by tour, status or YYYY-MM-DD date range, searched and filtered",
+        "summary": "List departures with seat counts, upcoming first, by tour, status, exact start date or overlapping date range; an exact start date sorts by departure time",
         "requestBody": {
           "required": true,
           "content": {
@@ -2256,6 +2337,10 @@
                       "cancelled"
                     ],
                     "type": "string"
+                  },
+                  "startDate": {
+                    "type": "string",
+                    "format": "date"
                   },
                   "from": {
                     "type": "string",
@@ -2426,6 +2511,12 @@
                           },
                           "soldOut": {
                             "type": "boolean"
+                          },
+                          "tourName": {
+                            "type": "string"
+                          },
+                          "cutoffPassed": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -2451,7 +2542,9 @@
                           "confirmedSeats",
                           "heldSeats",
                           "availableSeats",
-                          "soldOut"
+                          "soldOut",
+                          "tourName",
+                          "cutoffPassed"
                         ]
                       }
                     },
