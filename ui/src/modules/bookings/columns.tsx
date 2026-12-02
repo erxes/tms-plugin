@@ -68,20 +68,20 @@ export const BOOKING_COLUMNS: Column<BookingListed>[] = [
 ];
 
 export const BOOKING_TABLE = [
-  nameColumn<BookingListed>('Booking', IconTicket, BOOKING, (row) => row.number, 140),
-  column('customer', 'Customer', IconUser, customer, 200),
-  column('tour', 'Tour', IconMap2, (row: BookingListed) => row.tourName, 200),
-  column('departure', 'Departure', IconCalendarEvent, departure, 180),
-  column('channel', 'Channel', IconBuildingStore, channel, 140),
-  column('status', 'Status', IconCircleCheck, status, 130),
-  column('total', 'Total', IconCoins, total, 140, 'end'),
-  column('toPay', 'To pay', IconCash, toPay, 170, 'end'),
+  nameColumn<BookingListed>('Booking', IconTicket, BOOKING, (row) => row.number, 120),
+  column('customer', 'Customer', IconUser, customer, 170),
+  column('tour', 'Tour', IconMap2, (row: BookingListed) => row.tourName, 170),
+  column('departure', 'Departure', IconCalendarEvent, departure, 140),
+  column('status', 'Status', IconCircleCheck, status, 110),
+  column('total', 'Total', IconCoins, total, 120, 'end'),
+  column('toPay', 'To pay', IconCash, toPay, 120, 'end'),
+  column('channel', 'Channel', IconBuildingStore, channel, 120),
   column(
     'createdAt',
     'Booked',
     IconCalendarPlus,
     (row: BookingListed) => dateTime(row.createdAt),
-    170,
+    150,
   ),
   memberColumn('createdBy', 'Created by', (row: BookingListed) => row.createdBy),
 ];
