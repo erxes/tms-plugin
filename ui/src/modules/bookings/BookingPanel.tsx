@@ -1,6 +1,7 @@
 import {
   IconBuildingStore,
   IconCalendarEvent,
+  IconCalendarPlus,
   IconCash,
   IconCircleCheck,
   IconClock,
@@ -63,6 +64,9 @@ const Summary = ({ booking }: { booking: Booking }) => {
         {[label(booking.channel), booking.channelName, booking.agentName]
           .filter(Boolean)
           .join(' · ')}
+      </Field>
+      <Field label="Booked" icon={IconCalendarPlus}>
+        {dateTime(booking.createdAt)}
       </Field>
       <MemberRow label="Created by" memberId={booking.createdBy} />
     </PanelSection>
