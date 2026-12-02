@@ -11,41 +11,66 @@ const wholeIn = (value: string, min: number, max: number) => {
   return value.trim() !== '' && Number.isInteger(number) && number >= min && number <= max;
 };
 
-const SalesCloseField = () => {
-  const { t } = useTranslation('tms');
+/** A whole number of hours or days the setting counts; empty turns it off. */
+const WholeField = ({
+  name,
+  max,
+  problem,
+  label,
+  unit,
+  empty,
+  description,
+}: {
+  name: 'salesCloseHours' | 'cancelUnpaidAfterDays';
+  max: number;
+  problem: string;
+  label: string;
+  unit: string;
+  empty: string;
+  description: string;
+}) => {
   const { control } = useFormContext<Values>();
 
   return (
     <Form.Field
       control={control}
-      name="salesCloseHours"
-      rules={{
-        validate: (value) =>
-          value.trim() === '' ||
-          wholeIn(value, 1, MAX_CLOSE_HOURS) ||
-          t('Use a whole number of hours, up to {{max}}', { max: MAX_CLOSE_HOURS }),
-      }}
+      name={name}
+      rules={{ validate: (value) => value.trim() === '' || wholeIn(value, 1, max) || problem }}
       render={({ field }) => (
         <Form.Item>
-          <Form.Label>{t('Close sales')}</Form.Label>
+          <Form.Label>{label}</Form.Label>
           <InputGroup className="w-56">
             <Form.Control>
               <InputGroup.Input
                 {...field}
                 inputMode="numeric"
                 autoComplete="off"
-                placeholder={t('At the start')}
+                placeholder={empty}
               />
             </Form.Control>
-            <InputGroup.Addon align="end">{t('hours before the start')}</InputGroup.Addon>
+            <InputGroup.Addon align="end">{unit}</InputGroup.Addon>
           </InputGroup>
-          <Form.Description>
-            {t(
-              'New departures stop selling this many hours before they leave. Leave empty to sell until the start. Each departure can change it.',
-            )}
-          </Form.Description>
+          <Form.Description>{description}</Form.Description>
           <Form.Message />
         </Form.Item>
+      )}
+    />
+  );
+};
+
+const SalesCloseField = () => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <WholeField
+      name="salesCloseHours"
+      max={MAX_CLOSE_HOURS}
+      problem={t('Use a whole number of hours, up to {{max}}', { max: MAX_CLOSE_HOURS })}
+      label={t('Close sales')}
+      unit={t('hours before the start')}
+      empty={t('At the start')}
+      description={t(
+        'New departures stop selling this many hours before they leave. Leave empty to sell until the start. Each departure can change it.',
       )}
     />
   );
@@ -87,39 +112,17 @@ const TermsField = () => {
 
 const CancelUnpaidField = () => {
   const { t } = useTranslation('tms');
-  const { control } = useFormContext<Values>();
 
   return (
-    <Form.Field
-      control={control}
+    <WholeField
       name="cancelUnpaidAfterDays"
-      rules={{
-        validate: (value) =>
-          value.trim() === '' ||
-          wholeIn(value, 1, 365) ||
-          t('Use a whole number of days, up to {{max}}', { max: 365 }),
-      }}
-      render={({ field }) => (
-        <Form.Item>
-          <Form.Label>{t('Cancel unpaid bookings')}</Form.Label>
-          <InputGroup className="w-56">
-            <Form.Control>
-              <InputGroup.Input
-                {...field}
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder={t('Never')}
-              />
-            </Form.Control>
-            <InputGroup.Addon align="end">{t('days after a missed payment')}</InputGroup.Addon>
-          </InputGroup>
-          <Form.Description>
-            {t(
-              'A booking whose payment is this many days late is cancelled, with the reason recorded. Leave empty to never cancel on its own.',
-            )}
-          </Form.Description>
-          <Form.Message />
-        </Form.Item>
+      max={365}
+      problem={t('Use a whole number of days, up to {{max}}', { max: 365 })}
+      label={t('Cancel unpaid bookings')}
+      unit={t('days after a missed payment')}
+      empty={t('Never')}
+      description={t(
+        'A booking whose payment is this many days late is cancelled, with the reason recorded. Leave empty to never cancel on its own.',
       )}
     />
   );
