@@ -1,8 +1,22 @@
 import type { Page } from '@playwright/test';
 
-/** Picks an action from the open record's "Бусад үйлдэл" menu. */
+/**
+ * Runs an action of the open record: its next step is a button beside the menu, the rest sit
+ * in the "Бусад үйлдэл" menu.
+ */
 export const act = async (page: Page, action: string) => {
-  await page.getByRole('button', { name: 'Бусад үйлдэл' }).first().click();
+  const next = page.getByRole('button', { name: action, exact: true }).first();
+  const more = page.getByRole('button', { name: 'Бусад үйлдэл' }).first();
+
+  await next.or(more).first().waitFor();
+
+  if (await next.isVisible()) {
+    await next.click();
+
+    return;
+  }
+
+  await more.click();
   await page.getByRole('menuitem', { name: action }).click();
 };
 
