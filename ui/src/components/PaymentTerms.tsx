@@ -84,7 +84,7 @@ export const termsOf = (draft: TermsDraft, currency: string): PaymentTerms => ({
   installments: Number(draft.installments),
 });
 
-export const termsSummary = (terms: PaymentTerms, currency: string, t: Translate) => {
+const termsSummary = (terms: PaymentTerms, currency: string, t: Translate) => {
   const deposit =
     terms.depositKind === 'percent'
       ? t('{{percent}}% deposit', { percent: terms.deposit })
