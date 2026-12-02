@@ -6,3 +6,9 @@
 @import 'erxes-ui/theme.css' theme(inline);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @source '.';
+
+/* A list's table is as tall as its rows. erxes-ui's min-h-table is the window less 8rem, and
+   the bars above a list take more than that, so every list scrolled by the difference. */
+@utility tms-list-table {
+  --min-height-table: 0px;
+}

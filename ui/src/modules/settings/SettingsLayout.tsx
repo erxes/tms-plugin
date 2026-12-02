@@ -3,6 +3,7 @@ import { AppLayout, NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { NavLabel } from '~/components/NavLabel.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { SETTINGS_HOME, settingsByGroup } from './sections.ts';
 
@@ -39,6 +40,7 @@ export const SettingsLayout = ({ back, children }: { back: string; children: Rea
                       to={`${SETTINGS_HOME}/${id}`}
                       icon={icon}
                       name={t(name)}
+                      label={<NavLabel>{t(name)}</NavLabel>}
                     />
                   ))}
                 </Sidebar.Menu>

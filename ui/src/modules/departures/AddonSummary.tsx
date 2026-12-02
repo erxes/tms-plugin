@@ -12,8 +12,8 @@ const COLUMNS: Column<Row>[] = [
   { header: 'Charged', cell: (row) => label(row.unit) },
   { header: 'Day', cell: (row) => row.dayNumber ?? '' },
   { header: 'Bookings', cell: (row) => row.bookings },
-  { header: 'Passengers', cell: (row) => row.passengers },
-  { header: 'Quantity', cell: (row) => row.quantity },
+  { header: 'Passengers', cell: (row) => row.passengers, align: 'end' },
+  { header: 'Quantity', cell: (row) => row.quantity, align: 'end' },
 ];
 
 /** How many take each add-on on the departure, to book the excursion's vehicles and guides. */

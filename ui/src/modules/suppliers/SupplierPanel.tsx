@@ -3,6 +3,7 @@ import {
   IconBuilding,
   IconCategory,
   IconCircleCheck,
+  IconCircleOff,
   IconCoins,
   IconFileText,
   IconMail,
@@ -31,7 +32,11 @@ import { Services } from './SupplierForms.tsx';
 const useSupplier = (id: string) => useQuery(orpc.suppliers.get.queryOptions({ input: { id } }));
 
 export const SupplierTitle = ({ contentId }: TRecordSlotProps) => (
-  <PanelTitle query={useSupplier(contentId)} title={(supplier) => supplier.name} />
+  <PanelTitle
+    query={useSupplier(contentId)}
+    title={(supplier) => supplier.name}
+    status={(supplier) => supplier.status}
+  />
 );
 
 type TermField =
@@ -162,11 +167,14 @@ const Approval = ({ supplier }: { supplier: Supplier }) => {
       items={[
         {
           label: t('Approve'),
+          icon: IconCircleCheck,
+          primary: true,
           shown: approver && supplier.status !== 'approved',
           run: () => to('approved'),
         },
         {
           label: t('Deactivate'),
+          icon: IconCircleOff,
           shown: approver && supplier.status !== 'inactive',
           run: () => to('inactive'),
           destructive: true,

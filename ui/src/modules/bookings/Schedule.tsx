@@ -62,8 +62,8 @@ const columnsOf = (currency: string): Column<Due>[] => [
     ),
   },
   { header: 'Due', cell: (row) => day(row.dueDate) },
-  { header: 'Amount', cell: (row) => money(row.amount, currency) },
-  { header: 'Paid', cell: (row) => money(row.paidAmount, currency) },
+  { header: 'Amount', cell: (row) => money(row.amount, currency), align: 'end' },
+  { header: 'Paid', cell: (row) => money(row.paidAmount, currency), align: 'end' },
   { header: 'Status', cell: (row) => <DueBadge status={row.status} /> },
 ];
 

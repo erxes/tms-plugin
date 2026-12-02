@@ -5,6 +5,7 @@ import { ChannelSwitcher } from '@/channels/ChannelSwitcher.tsx';
 import { CHANNEL_PARAM, useChannel } from '@/channels/useChannel.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { NAV_GROUPS, type NavLink, OVERVIEW } from '~/lib/nav.ts';
+import { NavLabel } from './NavLabel.tsx';
 
 const Links = ({ links }: { links: NavLink[] }) => {
   const { t } = useTranslation('tms');
@@ -22,6 +23,7 @@ const Links = ({ links }: { links: NavLink[] }) => {
         isActive={pathname === to || pathname.startsWith(`${to}/`)}
         icon={icon}
         name={t(name)}
+        label={<NavLabel>{t(name)}</NavLabel>}
       />
     );
   });

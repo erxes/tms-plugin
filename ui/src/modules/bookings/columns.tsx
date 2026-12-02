@@ -1,7 +1,6 @@
 import {
   IconBuildingStore,
   IconCalendarEvent,
-  IconCalendarPlus,
   IconCash,
   IconCircleCheck,
   IconCoins,
@@ -11,13 +10,13 @@ import {
 } from '@tabler/icons-react';
 import { Badge } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
+import { column, nameColumn } from '~/components/Columns.tsx';
 import { ContactName } from '~/components/ContactName.tsx';
 import type { Column } from '~/components/DataList.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { BookingListed } from '~/lib/api.ts';
-import { dateTime, day, label, money } from '~/lib/format.ts';
+import { day, label, money } from '~/lib/format.ts';
 import { BOOKING } from '~/lib/records.ts';
 
 const ToPay = ({ row }: { row: BookingListed }) => {
@@ -63,27 +62,25 @@ export const BOOKING_COLUMNS: Column<BookingListed>[] = [
   { header: 'Departure', cell: departure },
   { header: 'Channel', cell: channel },
   { header: 'Status', cell: status },
-  { header: 'Total', cell: total },
-  { header: 'To pay', cell: toPay },
+  { header: 'Total', cell: total, align: 'end' },
+  { header: 'To pay', cell: toPay, align: 'end' },
 ];
 
 export const BOOKING_TABLE = [
-  nameColumn<BookingListed>('Booking', IconTicket, BOOKING, (row) => row.number, 140),
-  column('customer', 'Customer', IconUser, customer, 200),
-  column('tour', 'Tour', IconMap2, (row: BookingListed) => row.tourName, 200),
-  column('departure', 'Departure', IconCalendarEvent, departure, 180),
-  column('channel', 'Channel', IconBuildingStore, channel, 140),
-  column('status', 'Status', IconCircleCheck, status, 130),
-  column('total', 'Total', IconCoins, total, 140),
-  column('toPay', 'To pay', IconCash, toPay, 170),
+  nameColumn<BookingListed>('Booking', IconTicket, BOOKING, (row) => row.number, 110),
+  column('customer', 'Customer', IconUser, customer, 140),
+  column('tour', 'Tour', IconMap2, (row: BookingListed) => row.tourName, 150),
   column(
-    'createdAt',
-    'Booked',
-    IconCalendarPlus,
-    (row: BookingListed) => dateTime(row.createdAt),
-    170,
+    'departure',
+    'Departure',
+    IconCalendarEvent,
+    (row: BookingListed) => day(row.startDate),
+    110,
   ),
-  memberColumn('createdBy', 'Created by', (row: BookingListed) => row.createdBy),
+  column('status', 'Status', IconCircleCheck, status, 100),
+  column('total', 'Total', IconCoins, total, 110, 'end'),
+  column('toPay', 'To pay', IconCash, toPay, 120, 'end'),
+  column('channel', 'Channel', IconBuildingStore, channel, 90),
 ];
 
 export const bookingSummary = (row: BookingListed) =>

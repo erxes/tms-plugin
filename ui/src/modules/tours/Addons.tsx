@@ -52,7 +52,7 @@ const columnsOf = (currency: string, edit?: (addon: Addon) => void): Column<Addo
     header: 'Name',
     cell: (row) => (edit ? <RowButton onClick={() => edit(row)}>{row.name}</RowButton> : row.name),
   },
-  { header: 'Price', cell: (row) => money(row.price, currency) },
+  { header: 'Price', cell: (row) => money(row.price, currency), align: 'end' },
   { header: 'Charged', cell: (row) => label(row.unit) },
   { header: 'Day', cell: (row) => row.dayNumber ?? '' },
   { header: 'At most', cell: (row) => row.maxQuantity ?? '' },

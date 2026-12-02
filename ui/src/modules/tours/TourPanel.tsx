@@ -1,4 +1,4 @@
-import { IconUser } from '@tabler/icons-react';
+import { IconArchive, IconCopy, IconEyeOff, IconUser, IconWorldUpload } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
 import type { ReactNode } from 'react';
@@ -22,7 +22,11 @@ import { TourDetails, TourFacts } from './TourFacts.tsx';
 const useTour = (id: string) => useQuery(orpc.tours.get.queryOptions({ input: { id } }));
 
 export const TourTitle = ({ contentId }: TRecordSlotProps) => (
-  <PanelTitle query={useTour(contentId)} title={(tour) => tour.name} />
+  <PanelTitle
+    query={useTour(contentId)}
+    title={(tour) => tour.name}
+    status={(tour) => tour.status}
+  />
 );
 
 const DuplicateForm = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => {
@@ -91,20 +95,29 @@ const useTourMenu = (tour: Tour): MenuItem[] => {
   return [
     {
       label: t('Publish'),
+      icon: IconWorldUpload,
+      primary: true,
       shown: can('tms.tour.publish') && tour.status !== 'published',
       run: () => to('published'),
     },
     {
       label: t('Unpublish'),
+      icon: IconEyeOff,
       shown: can('tms.tour.publish') && tour.status === 'published',
       run: () => to('draft'),
     },
     {
       label: t('Archive'),
+      icon: IconArchive,
       shown: can('tms.tour.publish') && tour.status === 'published',
       run: () => to('archived'),
     },
-    { label: t('Duplicate'), shown: can('tms.tour.manage'), run: () => form.open('duplicate') },
+    {
+      label: t('Duplicate'),
+      icon: IconCopy,
+      shown: can('tms.tour.manage'),
+      run: () => form.open('duplicate'),
+    },
   ];
 };
 

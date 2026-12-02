@@ -54,8 +54,8 @@ const struck =
 const COLUMNS: Column<Receipt>[] = [
   { header: 'Issued', cell: struck((row) => dateTime(row.createdAt)) },
   { header: 'Status', cell: (row) => <Status row={row} /> },
-  { header: 'Amount', cell: struck((row) => money(row.totalAmount, row.currency)) },
-  { header: 'VAT', cell: struck((row) => money(row.totalVat, row.currency)) },
+  { header: 'Amount', cell: struck((row) => money(row.totalAmount, row.currency)), align: 'end' },
+  { header: 'VAT', cell: struck((row) => money(row.totalVat, row.currency)), align: 'end' },
   { header: 'Buyer', cell: struck((row) => <Buyer row={row} />) },
   { header: 'Bill', cell: struck((row) => row.billId) },
   { header: 'Lottery', cell: struck((row) => row.lottery) },

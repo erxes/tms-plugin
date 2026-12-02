@@ -1,4 +1,4 @@
-import { AppBreadcrumb, type Crumb, PageContainer, PageHeader } from 'erxes-ui';
+import { AppBreadcrumb, type Crumb, cn, PageContainer, PageHeader } from 'erxes-ui';
 import type { ComponentType, ReactNode } from 'react';
 import { reasonsOf } from '~/lib/mutate.ts';
 
@@ -59,19 +59,43 @@ export const ErrorText = ({ error }: { error: { message: string } | null | undef
     </div>
   ) : null;
 
-/** One figure with its name. */
+type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+
+const TONES: Record<Tone, string> = {
+  neutral: 'bg-accent text-foreground',
+  info: 'bg-info/10 text-info',
+  success: 'bg-success/10 text-success-text',
+  warning: 'bg-warning/10 text-warning-text',
+  danger: 'bg-destructive/10 text-destructive-text',
+};
+
+/** One figure with its name, as eCommerce's overview cards show one: a tinted icon beside it. */
 export const Stat = ({
   label,
   value,
   hint,
+  icon: Icon,
+  tone = 'neutral',
 }: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
+  icon: ComponentType<{ className?: string }>;
+  tone?: Tone;
 }) => (
-  <div className="flex flex-col gap-1 rounded-lg border p-4">
-    <span className="text-xs text-muted-foreground">{label}</span>
-    <span className="text-xl font-semibold">{value}</span>
-    {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+  // Two to a row on phones: the icon sits above the figure there.
+  <div className="flex h-full flex-col items-start gap-2 rounded-lg border bg-background p-3 sm:flex-row sm:gap-3 sm:p-4">
+    <span
+      className={cn('flex size-9 shrink-0 items-center justify-center rounded-md', TONES[tone])}
+    >
+      <Icon className="size-5" />
+    </span>
+    <div className="min-w-0">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-lg leading-tight font-semibold break-words tabular-nums sm:text-2xl">
+        {value}
+      </p>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+    </div>
   </div>
 );

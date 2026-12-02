@@ -9,6 +9,7 @@ import {
   PanelSection,
   Popover,
   Select,
+  Spinner,
   Textarea,
 } from 'erxes-ui';
 import {
@@ -335,13 +336,15 @@ export const CardForm = ({ save, error, pending, submit, onCancel, children }: S
       <FormErrors value={problems}>
         {children}
         <ErrorText error={error} />
-        <div className="flex justify-end gap-2">
+        {/* The footer core's panel form has: a quiet Cancel, then Save with its spinner. */}
+        <div className="flex justify-end gap-1">
           {onCancel && (
-            <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
+            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={onCancel}>
               {t('Cancel')}
             </Button>
           )}
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" size="sm" disabled={pending}>
+            {pending && <Spinner size="sm" />}
             {submit ?? t('Save')}
           </Button>
         </div>

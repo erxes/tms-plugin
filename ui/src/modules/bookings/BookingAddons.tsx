@@ -121,6 +121,7 @@ const columnsOf = (booking: BookingDetail, manage: boolean): Column<Taken>[] => 
     {
       header: 'Price',
       cell: (row) => `${row.quantity} × ${money(row.unitPrice, booking.currency)}`,
+      align: 'end',
     },
     ...(manage ? [{ header: 'Actions', cell: (row: Taken) => <RemoveAddon taken={row} /> }] : []),
   ];

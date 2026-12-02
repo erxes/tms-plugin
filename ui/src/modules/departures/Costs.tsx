@@ -66,11 +66,13 @@ const columnsOf = (currency: string): Column<Cost>[] => [
   {
     header: 'Planned',
     cell: (row) => `${row.plannedQuantity} × ${money(row.plannedUnitCost, row.currency)}`,
+    align: 'end',
   },
-  { header: 'Planned total', cell: (row) => money(row.plannedTotal, currency) },
+  { header: 'Planned total', cell: (row) => money(row.plannedTotal, currency), align: 'end' },
   {
     header: 'Actual total',
     cell: (row) => (row.actualTotal === null ? '' : money(row.actualTotal, currency)),
+    align: 'end',
   },
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
 ];

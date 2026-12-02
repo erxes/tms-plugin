@@ -12,7 +12,11 @@ import { ResourceDetails, ResourceFacts } from './ResourceFacts.tsx';
 const useResource = (id: string) => useQuery(orpc.resources.get.queryOptions({ input: { id } }));
 
 export const ResourceTitle = ({ contentId }: TRecordSlotProps) => (
-  <PanelTitle query={useResource(contentId)} title={(resource) => resource.name} />
+  <PanelTitle
+    query={useResource(contentId)}
+    title={(resource) => resource.name}
+    status={(resource) => resource.status}
+  />
 );
 
 const ResourceBody = ({ resource }: { resource: Resource }) => (

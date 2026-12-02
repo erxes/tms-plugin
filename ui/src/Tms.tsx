@@ -149,7 +149,7 @@ const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
   return (
     <AppLayout
       id="tms"
-      title={t('Tours')}
+      title={t('Tour management')}
       sidebar={<TmsSidebar />}
       footer={
         (failed !== null || can(settingsAction(can))) && (

@@ -1,7 +1,10 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import { type Icon, IconUserCircle } from '@tabler/icons-react';
+import { type Icon, IconExternalLink, IconUserCircle } from '@tabler/icons-react';
 import {
+  Combobox,
+  Command,
   MemberInline,
+  Popover,
   RecordTable,
   type RecordTableColumnDef,
   RecordTableInlineCell,
@@ -17,12 +20,17 @@ const Head = ({ icon, label }: { icon: Icon; label: string }) => {
   return <RecordTable.InlineHead icon={icon} label={t(label)} />;
 };
 
+/**
+ * A plain column. Amounts and counts pass `align: 'end'`, so their digits line up on the right,
+ * as PMS's and eCommerce's lists show them.
+ */
 export const column = <T extends { id: string }>(
   id: string,
   label: string,
   icon: Icon,
   render: (row: T) => ReactNode,
   size = 160,
+  align?: 'end',
 ): RecordTableColumnDef<T> => ({
   id,
   size,
@@ -31,15 +39,54 @@ export const column = <T extends { id: string }>(
     const value = render(row.original);
 
     return (
-      <RecordTableInlineCell>
+      <RecordTableInlineCell className={align === 'end' ? 'justify-end' : undefined}>
         {typeof value === 'string' || typeof value === 'number' ? (
-          <span className="truncate">{value}</span>
+          <span className={align === 'end' ? 'truncate tabular-nums' : 'truncate'}>{value}</span>
         ) : (
           value
         )}
       </RecordTableInlineCell>
     );
   },
+});
+
+const MoreCell = ({ recordType, id }: { recordType: RecordType; id: string }) => {
+  const { t } = useTranslation('tms');
+  const { open } = useOpenRecord();
+
+  return (
+    <Popover>
+      <Popover.Trigger
+        render={<RecordTable.MoreButton aria-label={t('Actions')} className="h-full w-full" />}
+      />
+      <Combobox.Content>
+        <Command shouldFilter={false}>
+          <Command.List>
+            <Command.Item
+              value="open"
+              onSelect={() => open({ contentType: recordType, contentId: id })}
+            >
+              <IconExternalLink />
+              {t('Open record')}
+            </Command.Item>
+          </Command.List>
+        </Command>
+      </Combobox.Content>
+    </Popover>
+  );
+};
+
+/**
+ * A list's first, pinned column, as core's lists have it: the column picker in its head, each
+ * row's menu in its cell.
+ */
+export const moreColumn = <T extends { id: string }>(
+  recordType: RecordType,
+): RecordTableColumnDef<T> => ({
+  id: 'more',
+  size: 33,
+  header: () => <RecordTable.ColumnSelector />,
+  cell: ({ row }) => <MoreCell recordType={recordType} id={row.original.id} />,
 });
 
 const Name = ({

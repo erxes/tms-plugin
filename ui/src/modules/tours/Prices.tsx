@@ -73,10 +73,11 @@ const columnsOf = (
         label(row.passengerType)
       ),
   },
-  { header: 'Price', cell: (row) => money(row.amount, currency) },
+  { header: 'Price', cell: (row) => money(row.amount, currency), align: 'end' },
   {
     header: 'Single room',
     cell: (row) => (row.singleSupplement ? money(row.singleSupplement, currency) : ''),
+    align: 'end',
   },
   { header: 'From group of', cell: (row) => row.minPassengers },
   { header: 'Valid', cell: validity },
