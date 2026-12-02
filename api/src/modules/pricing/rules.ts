@@ -3,7 +3,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { PriceSnapshot } from '#/db/schema/bookings.ts';
+import { PriceSnapshot, ROOM_PREFERENCES } from '#/db/schema/bookings.ts';
 import { departures, PASSENGER_TYPES, priceRules } from '#/db/schema/catalog.ts';
 import { reads, writes } from '#/orpc.ts';
 import { loadChannel } from '../distribution/allocation.ts';
@@ -32,7 +32,7 @@ export const PassengerMix = z
   .array(
     z.object({
       passengerType: z.enum(PASSENGER_TYPES).default('adult'),
-      singleRoom: z.boolean().default(false),
+      roomType: z.enum(ROOM_PREFERENCES).default('twin'),
     }),
   )
   .min(1)

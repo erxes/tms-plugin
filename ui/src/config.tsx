@@ -1,4 +1,5 @@
 import {
+  IconBed,
   IconBuildingStore,
   IconCalendarEvent,
   IconChecklist,
@@ -135,6 +136,12 @@ export const CONFIG: IUIConfig = {
           label: 'Manifest',
           icon: IconClipboardList,
           component: later(async () => (await departure()).DepartureManifestTab),
+        },
+        {
+          value: 'rooming',
+          label: 'Rooming',
+          icon: IconBed,
+          component: later(async () => (await departure()).DepartureRoomingTab),
         },
         {
           value: 'readiness',

@@ -19,7 +19,7 @@ describe('bookings', () => {
       departureId: departure.id,
       customerId: bat.id,
       passengers: [
-        { firstName: 'Bat', singleRoom: true },
+        { firstName: 'Bat', roomType: 'single' },
         { firstName: 'Saraa' },
         { firstName: 'Tuya', passengerType: 'child' },
       ],

@@ -27,6 +27,7 @@ export const addConfigWords = () =>
       Prices: 'Үнэ',
       Readiness: 'Бэлэн байдал',
       Resource: 'Нөөц',
+      Rooming: 'Өрөө хуваарилалт',
       Services: 'Үйлчилгээ',
       Settings: 'Тохиргоо',
       Supplier: 'Нийлүүлэгч',

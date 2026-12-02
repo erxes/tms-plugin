@@ -26,7 +26,7 @@ const request = (passengers: number, startDate = '2026-07-01') => ({
   startDate,
   passengers: Array.from({ length: passengers }, () => ({
     passengerType: 'adult' as const,
-    singleRoom: false,
+    roomType: 'twin' as const,
   })),
   discount: 0,
   commissionPercent: 0,

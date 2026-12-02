@@ -27,6 +27,7 @@ import { taskProcedures } from '#/modules/operations/tasks.ts';
 import { priceProcedures } from '#/modules/pricing/rules.ts';
 import { propertyProcedures } from '#/modules/properties/properties.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
+import { roomingProcedures } from '#/modules/rooming/rooming.ts';
 import { assignmentProcedures } from '#/modules/resources/assignments.ts';
 import type { RESOURCE_FILTER, RESOURCE_SORTABLE } from '#/modules/resources/resources.ts';
 import { resourceProcedures } from '#/modules/resources/resources.ts';
@@ -63,6 +64,7 @@ export const router = {
   payments: { ...paymentProcedures, gateways: bookingGateways, record: recordPayment },
   receipts: receiptProcedures,
   operations: operationProcedures,
+  rooming: roomingProcedures,
   tasks: taskProcedures,
   resources: resourceProcedures,
   assignments: assignmentProcedures,

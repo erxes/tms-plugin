@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { PASSENGER_TYPES } from '#/db/schema/catalog.ts';
-import { bookings, passengers, PriceSnapshot } from '#/db/schema/bookings.ts';
+import { bookings, passengers, PriceSnapshot, ROOM_PREFERENCES } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 
 import { repricedAddons } from '../addons/model.ts';
@@ -65,7 +65,8 @@ export const passengerColumns = {
   departureId: passengers.departureId,
   customerId: passengers.customerId,
   passengerType: passengers.passengerType,
-  singleRoom: passengers.singleRoom,
+  roomType: passengers.roomType,
+  shareWithId: passengers.shareWithId,
   specialRequirements: passengers.specialRequirements,
   attendance: passengers.attendance,
   checkedInAt: passengers.checkedInAt,
@@ -122,7 +123,8 @@ export const Passenger = createSelectSchema(passengers)
     departureId: true,
     customerId: true,
     passengerType: true,
-    singleRoom: true,
+    roomType: true,
+    shareWithId: true,
     specialRequirements: true,
     attendance: true,
     checkedInAt: true,
@@ -135,7 +137,7 @@ export const PassengerInput = z.object({
   firstName: z.string().trim().max(100).optional(),
   lastName: z.string().trim().max(100).optional(),
   passengerType: z.enum(PASSENGER_TYPES).optional(),
-  singleRoom: z.boolean().optional(),
+  roomType: z.enum(ROOM_PREFERENCES).optional(),
   email: z.union([z.email(), z.literal('')]).optional(),
   phone: Short.optional(),
   birthDate: Day.nullable().optional(),
@@ -149,19 +151,21 @@ export const PassengerInput = z.object({
 });
 
 /** The passenger as this member may see them. */
-export const visible = (member: PluginMember) => (passenger: PassengerRow) => {
-  if (member.can(PERSONAL_PERMISSION)) return { ...passenger, personalHidden: false };
+export const visible =
+  (member: PluginMember) =>
+  <T extends PassengerRow>(passenger: T) => {
+    if (member.can(PERSONAL_PERMISSION)) return { ...passenger, personalHidden: false };
 
-  return {
-    ...passenger,
-    birthDate: null,
-    documentType: '',
-    documentNumber: '',
-    documentExpiry: null,
-    emergencyContact: '',
-    personalHidden: true,
+    return {
+      ...passenger,
+      birthDate: null,
+      documentType: '',
+      documentNumber: '',
+      documentExpiry: null,
+      emergencyContact: '',
+      personalHidden: true,
+    };
   };
-};
 
 /** The personal fields a member without the permission may not set. */
 export const assertPersonalAllowed = (

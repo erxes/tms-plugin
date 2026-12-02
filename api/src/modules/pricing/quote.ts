@@ -1,7 +1,7 @@
 import { and, eq, isNull, or } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { PASSENGER_TYPES, priceRules } from '#/db/schema/catalog.ts';
-import type { PriceSnapshot } from '#/db/schema/bookings.ts';
+import type { PriceSnapshot, RoomPreference } from '#/db/schema/bookings.ts';
 import { conflict } from '../shared.ts';
 
 type PassengerType = (typeof PASSENGER_TYPES)[number];
@@ -13,7 +13,7 @@ export interface QuoteRequest {
   channelId: string | null;
   /** The departure's first day: rules apply by it. */
   startDate: string;
-  passengers: { passengerType: PassengerType; singleRoom: boolean }[];
+  passengers: { passengerType: PassengerType; roomType: RoomPreference }[];
   discount: number;
   commissionPercent: number;
 }
@@ -92,7 +92,8 @@ export const priceOf = (rules: Rule[], request: QuoteRequest): PriceSnapshot => 
       ruleId: rule.id,
     });
 
-    const singles = group.filter((passenger) => passenger.singleRoom).length;
+    // Only a single room asked for pays: an unplanned single is staff's to charge or waive.
+    const singles = group.filter((passenger) => passenger.roomType === 'single').length;
 
     if (singles && rule.singleSupplement) {
       lines.push({

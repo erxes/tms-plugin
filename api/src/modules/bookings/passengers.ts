@@ -123,7 +123,7 @@ const add = callsCore(PERMISSIONS.bookingManage)
           departureId: booking.departureId,
           customerId: customer.id,
           passengerType: fields.passengerType,
-          singleRoom: fields.singleRoom,
+          roomType: fields.roomType,
           specialRequirements: fields.specialRequirements,
         })
         .returning({ id: passengers.id });
@@ -140,10 +140,22 @@ const add = callsCore(PERMISSIONS.bookingManage)
     });
   });
 
+/** A roommate is another passenger of the same booking. */
+const assertRoommate = async (tx: Tx, passenger: PassengerRow, roommateId: string) => {
+  const [roommate] = await tx
+    .select({ bookingId: passengers.bookingId })
+    .from(passengers)
+    .where(eq(passengers.id, roommateId));
+
+  if (roommateId === passenger.id || roommate?.bookingId !== passenger.bookingId) {
+    throw conflict('A passenger shares a room with another passenger of the same booking');
+  }
+};
+
 const update = writes(PERMISSIONS.bookingManage)
   .route({
     summary:
-      "Change a passenger's type, room, requirements or travel details; a new type or single room reprices the booking",
+      "Change a passenger's type, room, roommate, requirements or travel details; a new type or room type reprices the booking",
   })
   .input(
     PassengerInput.omit({
@@ -152,19 +164,25 @@ const update = writes(PERMISSIONS.bookingManage)
       lastName: true,
       email: true,
       phone: true,
-    }).extend({ id: Id }),
+    }).extend({
+      id: Id,
+      /** Another passenger of the same booking to room with; null to clear. */
+      shareWithId: Id.nullable().optional(),
+    }),
   )
   .output(Passenger)
   .handler(async ({ input, context: { tx, member } }) => {
     assertPersonalAllowed(member, input);
 
-    const { id, passengerType, singleRoom, specialRequirements, ...travel } = input;
+    const { id, passengerType, roomType, shareWithId, specialRequirements, ...travel } = input;
     const current = await loadPassenger(tx, id);
     const { booking, departure } = await lockForChange(tx, current.bookingId);
 
+    if (shareWithId) await assertRoommate(tx, current, shareWithId);
+
     await tx
       .update(passengers)
-      .set({ passengerType, singleRoom, specialRequirements, updatedAt: new Date() })
+      .set({ passengerType, roomType, shareWithId, specialRequirements, updatedAt: new Date() })
       .where(eq(passengers.id, id));
 
     const changesTravel = Object.values(travel).some((value) => value !== undefined);
@@ -188,7 +206,7 @@ const update = writes(PERMISSIONS.bookingManage)
         .where(eq(passengers.id, id));
     }
 
-    if (passengerType !== undefined || singleRoom !== undefined) {
+    if (passengerType !== undefined || roomType !== undefined) {
       await reprice(tx, booking, departure.startDate);
     }
 
@@ -212,6 +230,10 @@ const remove = writes(PERMISSIONS.bookingManage)
 
     if (isOpen(booking)) await fitSeats(tx, booking, departure, count - 1);
 
+    await tx
+      .update(passengers)
+      .set({ shareWithId: null })
+      .where(eq(passengers.shareWithId, current.id));
     await tx.delete(passengers).where(eq(passengers.id, current.id));
     await reprice(tx, booking, departure.startDate);
     await publishEvent(tx, passengerEvent(member, booking, current, false));

@@ -192,7 +192,9 @@ Staff can offer, book and remove from the departure's Waitlist tab with
 
 A rule prices one passenger type for a tour, or for one departure. The
 departure's own rule wins, then a seasonal (dated) one, then the highest
-group minimum the group reaches. Single rooms add the rule's supplement.
+group minimum the group reaches. A passenger asking for a single room pays the
+rule's supplement; the room asked for (`room_type`: single, twin, double, triple
+or shared) replaced the old `single_room` flag, which is left unread in the table.
 The quote is kept on the booking. Before confirmation, passenger changes price
 the booking again; a confirmed booking keeps its price. A discount needs
 `tms.booking.price_override`; agent commission is a percent of the total.
@@ -311,6 +313,24 @@ then. A cancelled departure keeps its assignments as history but frees the
 resources (`freed_at`). A lapsed hold is marked released at the next change to
 its departure; its booking goes back to `pending` and `tms.hold.released`
 says so.
+
+### Rooming
+
+A departure's rooming list (`tms_rooms`, `tms_room_occupants`) says who sleeps
+where. Passengers ask for a room type and may name a roommate from their own
+booking. "Room the rest" rooms only the travellers in no room yet: roommates
+together, a booking's own passengers by type, solo `shared` and odd `twin`
+travellers paired across bookings in booking order, an odd one left as an
+unplanned single (a solo joins one of those first). It never touches rooms
+already on the list, so staff edits (moving people, renaming, adding or
+removing rooms) survive; cancelled or removed passengers drop out of their
+rooms when the list is next read or roomed. There is no gender on passengers,
+so shared rooms don't match genders. When itinerary days name an
+accommodation or a supplier, the list shows once per place with its nights;
+the CSV and print carry the same rows, and documents follow the manifest's
+`tms.passenger.personal`. Reading it needs the booking view; editing it,
+`tms.operation.manage`. The departure panel counts rooms needed by type, from
+the saved list or, before one, from the preferences.
 
 ## Costing
 

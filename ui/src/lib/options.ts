@@ -10,6 +10,22 @@ export const PASSENGER_TYPES = [
   'infant',
 ] as const satisfies Inputs['prices']['create']['passengerType'][];
 
+/** A passenger's room: twin first, the room most travellers share. */
+export const ROOM_PREFERENCES = [
+  'twin',
+  'double',
+  'single',
+  'triple',
+  'shared',
+] as const satisfies NonNullable<Inputs['passengers']['update']['roomType']>[];
+
+export const ROOM_TYPES = [
+  'twin',
+  'double',
+  'single',
+  'triple',
+] as const satisfies Inputs['rooming']['addRoom']['roomType'][];
+
 export const BOOKING_CHANNELS = [
   'direct',
   'agent',
