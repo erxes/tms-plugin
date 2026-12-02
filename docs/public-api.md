@@ -125,6 +125,17 @@ Answers never show the office's notes, who in the office made a record, supplier
    passengers' names only, never their documents or birth dates. `POST /bookings/{id}/cancel`
    cancels it and answers with the refund its rules give.
 
+**Add-ons.** `GET /tours/{id}` lists the tour's add-ons on sale in `addons`: `id`, `name`,
+`description`, `unit` (`per_passenger` or `per_booking`), `price` in the tour's currency,
+`maxQuantity` (`null`: no limit) and `dayNumber` (the itinerary day of an optional excursion,
+or `null`). `POST /bookings` and `POST /capacity-holds/{id}/confirm` take them as flat rows in
+`addons`: `addonId`, `quantity` (default 1) and, for a `per_passenger` add-on,
+`passengerIndex`: the passenger's place in `passengers`, from 0. A `per_booking` add-on takes
+no `passengerIndex`. An add-on off sale, of another tour, or past its `maxQuantity` answers 409. They are priced at booking time and add to `price.lines` (each with its `addonId`) and
+the total; the booking's answer, `/bookings/find` and the `/me` booking routes list them in
+`addons` with the `name` and `unitPrice` sold at, the `passengerId` and the `dayNumber`.
+`POST /quotes` prices the tour alone.
+
 A booking's `price` shows the channel's own commission. Show travellers `total`, not it. The
 `/bookings/find` answer and the `/me` routes leave the commission and the channel out.
 

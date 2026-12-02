@@ -179,6 +179,22 @@ The quote is kept on the booking. Before confirmation, passenger changes price
 the booking again; a confirmed booking keeps its price. A discount needs
 `tms.booking.price_override`; agent commission is a percent of the total.
 
+Add-ons (`tms_addons`) are a tour's extras: an optional excursion on an
+itinerary day, a transfer, a rental. Each is priced per passenger or per
+booking in the tour's currency, with an optional most-per-booking. A booking's
+add-ons (`tms_booking_addons`) keep the name and price sold at, and a
+per-passenger one names its passenger. They are lines of the booking's price
+(with `addonId`), priced again from those rows on every change, even after
+confirmation, while the tour's own lines stay as they were quoted. So the total,
+the agent's commission (a percent of the whole total, add-ons included), the
+unpaid schedule and the refund all follow them. An add-on has no core product
+of its own: invoice and receipt lines name it but carry the tour's product, so
+eBarimt taxes it like the tour, and a part payment is split over the tour and
+its add-ons in proportion. An add-on a booking took can only be switched off,
+not removed. All channels sell all of a tour's add-ons. The manifest shows
+each passenger's add-ons, with counts per departure; supplier cost for an
+excursion is a departure cost line as before.
+
 Cancelling works out the refund share from the booking's copy of the
 cancellation policy: the first tier whose `daysBefore` the cancellation
 reaches. The share is kept on the booking (`refund_percent`). When the

@@ -13,6 +13,7 @@ import { invoiceRouting } from '../settings/payments.ts';
 import { conflict, found, Id, Money } from '../shared.ts';
 import { BuyerFields, checkBuyer, taxBuyerOf } from './buyer.ts';
 import { whilePaying } from './claim.ts';
+import { linesOf } from './invoiceLines.ts';
 import { queueClosing } from './closeJob.ts';
 import { lockBooking } from './model.ts';
 import { dueAtBooking } from './schedule.ts';
@@ -47,24 +48,6 @@ export const loadToPay = async (tx: Tx, bookingId: string) => {
 
   return { booking, tour, deposit: await dueAtBooking(tx, booking) };
 };
-
-const LINE_NAME_MAX = 200;
-
-export const linesOf = (
-  tour: { name: string; productId: string | null } | undefined,
-  number: string,
-  amount: number,
-) =>
-  tour?.productId
-    ? [
-        {
-          productId: tour.productId,
-          name: `${tour.name.slice(0, LINE_NAME_MAX - number.length - 3)} · ${number}`,
-          quantity: 1,
-          unitPrice: amount,
-        },
-      ]
-    : undefined;
 
 /** Sets the booking's totals from its invoices; publishes `tms.booking.paid` when it becomes paid in full. */
 const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: string | null) => {
@@ -184,7 +167,7 @@ export const invoiceFor = async (
     referenceType: INVOICE_REFERENCE,
     referenceId: booking.id,
     metadata: { bookingId: booking.id, number: booking.number },
-    lines: linesOf(tour, booking.number, amount),
+    lines: linesOf(tour, booking, amount),
     ...extras,
   });
 

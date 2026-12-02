@@ -16,6 +16,7 @@ import { TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { Itinerary } from './Itinerary.tsx';
 import { Prices } from './Prices.tsx';
+import { Addons } from './Addons.tsx';
 import { TourDetails, TourFacts } from './TourFacts.tsx';
 
 const useTour = (id: string) => useQuery(orpc.tours.get.queryOptions({ input: { id } }));
@@ -129,4 +130,5 @@ const tab =
 
 export const TourItineraryTab = tab(Itinerary);
 export const TourPricesTab = tab(Prices);
+export const TourAddonsTab = tab(Addons);
 export const TourDeparturesTab = tab(TourDepartures);

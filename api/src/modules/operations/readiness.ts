@@ -8,6 +8,7 @@ import { assignments, resources, tasks } from '#/db/schema/operations.ts';
 import { ATTENDANCE, bookings, passengers, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { reads, writes } from '#/orpc.ts';
+import { addonsByPassenger } from '../addons/model.ts';
 import { Passenger, passengerColumns, visible } from '../bookings/model.ts';
 import { lockDeparture } from '../departures/capacity.ts';
 import { Departure, loadDeparture } from '../departures/departures.ts';
@@ -148,12 +149,18 @@ const markReady = writes(PERMISSIONS.operationManage)
     return readinessOf(tx, departure.id);
   });
 
-const ManifestRow = Passenger.extend({ bookingNumber: z.string(), bookingStatus: z.string() });
+const ManifestRow = Passenger.extend({
+  bookingNumber: z.string(),
+  bookingStatus: z.string(),
+  /** The per-passenger add-ons they take, so a guide knows who joins an optional excursion. */
+  addons: z.array(z.object({ name: z.string(), quantity: z.int(), dayNumber: z.int().nullable() })),
+});
 
 /** Who travels: passengers of confirmed bookings (and those already on the road), by last name. */
 const manifest = reads(PERMISSIONS.bookingView)
   .route({
-    summary: "Get a departure's manifest: passengers of seat-taking bookings, by last name",
+    summary:
+      "Get a departure's manifest: passengers of seat-taking bookings, by last name, with the add-ons each takes",
   })
   .input(z.object({ departureId: Id }))
   .output(z.object({ departure: Departure, passengers: z.array(ManifestRow) }))
@@ -178,6 +185,7 @@ const manifest = reads(PERMISSIONS.bookingView)
       .orderBy(asc(customers.lastName), asc(customers.firstName), asc(passengers.id));
 
     const show = visible(member);
+    const extras = await addonsByPassenger(tx, departure.id);
 
     return {
       departure,
@@ -185,6 +193,11 @@ const manifest = reads(PERMISSIONS.bookingView)
         ...show(passenger),
         bookingNumber,
         bookingStatus,
+        addons: (extras.get(passenger.id) ?? []).map(({ name, quantity, dayNumber }) => ({
+          name,
+          quantity,
+          dayNumber,
+        })),
       })),
     };
   });

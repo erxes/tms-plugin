@@ -8,6 +8,7 @@ export const addConfigWords = () =>
     PLUGIN,
     {
       Tms: 'Аялал жуулчлал',
+      'Add-ons': 'Нэмэлт үйлчилгээ',
       Assignments: 'Томилгоо',
       Booking: 'Захиалга',
       Bookings: 'Захиалга',

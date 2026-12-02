@@ -264,7 +264,7 @@
     "/portal/v1/tours/{id}": {
       "get": {
         "operationId": "tours.get",
-        "summary": "A tour with its day-by-day itinerary",
+        "summary": "A tour with its day-by-day itinerary and the add-ons on sale with it",
         "tags": [
           "Tours"
         ],
@@ -495,6 +495,68 @@
                           "transport"
                         ]
                       }
+                    },
+                    "addons": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "enum": [
+                              "per_passenger",
+                              "per_booking"
+                            ],
+                            "type": "string"
+                          },
+                          "price": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "maxQuantity": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "dayNumber": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "description",
+                          "unit",
+                          "price",
+                          "maxQuantity",
+                          "dayNumber"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -517,7 +579,8 @@
                     "paymentTerms",
                     "status",
                     "images",
-                    "itinerary"
+                    "itinerary",
+                    "addons"
                   ]
                 }
               }
@@ -961,6 +1024,9 @@
                           },
                           "ruleId": {
                             "type": "string"
+                          },
+                          "addonId": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -1388,6 +1454,43 @@
                     "maxLength": 5000,
                     "default": ""
                   },
+                  "addons": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "addonId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000,
+                          "default": 1
+                        },
+                        "passengerIndex": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 499
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "addonId"
+                      ]
+                    },
+                    "default": []
+                  },
                   "passengers": {
                     "type": "array",
                     "minItems": 1,
@@ -1630,6 +1733,9 @@
                               },
                               "ruleId": {
                                 "type": "string"
+                              },
+                              "addonId": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -1835,6 +1941,43 @@
                     "type": "string",
                     "maxLength": 5000,
                     "default": ""
+                  },
+                  "addons": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "addonId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000,
+                          "default": 1
+                        },
+                        "passengerIndex": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 499
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "addonId"
+                      ]
+                    },
+                    "default": []
                   },
                   "passengers": {
                     "type": "array",
@@ -2092,6 +2235,9 @@
                                 "maximum": 9007199254740991
                               },
                               "ruleId": {
+                                "type": "string"
+                              },
+                              "addonId": {
                                 "type": "string"
                               }
                             },
@@ -2449,6 +2595,9 @@
                               },
                               "ruleId": {
                                 "type": "string"
+                              },
+                              "addonId": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -2759,6 +2908,88 @@
                         ]
                       }
                     },
+                    "addons": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "bookingId": {
+                            "type": "string"
+                          },
+                          "addonId": {
+                            "type": "string"
+                          },
+                          "passengerId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "enum": [
+                              "per_passenger",
+                              "per_booking"
+                            ],
+                            "type": "string"
+                          },
+                          "unitPrice": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "dayNumber": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "bookingId",
+                          "addonId",
+                          "passengerId",
+                          "name",
+                          "unit",
+                          "unitPrice",
+                          "quantity",
+                          "dayNumber"
+                        ]
+                      }
+                    },
                     "schedule": {
                       "type": "array",
                       "items": {
@@ -2912,6 +3143,7 @@
                     "overdue",
                     "refundDue",
                     "passengers",
+                    "addons",
                     "schedule",
                     "holdExpiresAt",
                     "payments"
@@ -3112,6 +3344,9 @@
                                 "maximum": 9007199254740991
                               },
                               "ruleId": {
+                                "type": "string"
+                              },
+                              "addonId": {
                                 "type": "string"
                               }
                             },
@@ -3411,6 +3646,9 @@
                                 "maximum": 9007199254740991
                               },
                               "ruleId": {
+                                "type": "string"
+                              },
+                              "addonId": {
                                 "type": "string"
                               }
                             },
@@ -3731,6 +3969,9 @@
                               },
                               "ruleId": {
                                 "type": "string"
+                              },
+                              "addonId": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -4040,6 +4281,9 @@
                               },
                               "ruleId": {
                                 "type": "string"
+                              },
+                              "addonId": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -4215,6 +4459,88 @@
                         ]
                       }
                     },
+                    "addons": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "bookingId": {
+                            "type": "string"
+                          },
+                          "addonId": {
+                            "type": "string"
+                          },
+                          "passengerId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "enum": [
+                              "per_passenger",
+                              "per_booking"
+                            ],
+                            "type": "string"
+                          },
+                          "unitPrice": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "dayNumber": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "bookingId",
+                          "addonId",
+                          "passengerId",
+                          "name",
+                          "unit",
+                          "unitPrice",
+                          "quantity",
+                          "dayNumber"
+                        ]
+                      }
+                    },
                     "payments": {
                       "type": "array",
                       "items": {
@@ -4366,6 +4692,7 @@
                     "overdue",
                     "refundDue",
                     "passengers",
+                    "addons",
                     "payments",
                     "schedule",
                     "holdExpiresAt"
@@ -4967,6 +5294,9 @@
                                 },
                                 "ruleId": {
                                   "type": "string"
+                                },
+                                "addonId": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -5294,6 +5624,9 @@
                               },
                               "ruleId": {
                                 "type": "string"
+                              },
+                              "addonId": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -5469,6 +5802,88 @@
                         ]
                       }
                     },
+                    "addons": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "bookingId": {
+                            "type": "string"
+                          },
+                          "addonId": {
+                            "type": "string"
+                          },
+                          "passengerId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "enum": [
+                              "per_passenger",
+                              "per_booking"
+                            ],
+                            "type": "string"
+                          },
+                          "unitPrice": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "dayNumber": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "bookingId",
+                          "addonId",
+                          "passengerId",
+                          "name",
+                          "unit",
+                          "unitPrice",
+                          "quantity",
+                          "dayNumber"
+                        ]
+                      }
+                    },
                     "payments": {
                       "type": "array",
                       "items": {
@@ -5620,6 +6035,7 @@
                     "overdue",
                     "refundDue",
                     "passengers",
+                    "addons",
                     "payments",
                     "schedule",
                     "holdExpiresAt"

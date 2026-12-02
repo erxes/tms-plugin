@@ -22,6 +22,7 @@ import { usePanelForm } from '~/lib/panelForm.ts';
 import { BOOKING, DEPARTURE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { BookingForm, isAction } from './BookingActions.tsx';
+import { BookingAddons } from './BookingAddons.tsx';
 import { BookingDetails } from './BookingDetails.tsx';
 import { Passengers } from './Passengers.tsx';
 import { Payments } from './Payments.tsx';
@@ -73,7 +74,7 @@ const Money = ({ booking }: { booking: Booking }) => {
     <PanelSection title={t('Money')}>
       {price.lines.map((line) => (
         <Field
-          key={`${line.ruleId}-${line.passengerType}-${line.label}`}
+          key={`${line.addonId ?? line.ruleId}-${line.passengerType}-${line.label}`}
           label={line.label || label(line.passengerType)}
           icon={IconReceipt}
         >
@@ -142,6 +143,7 @@ export const BookingPassengers = ({ contentId }: TRecordSlotProps) => (
     {(booking) => (
       <TabBody>
         <Passengers booking={booking} />
+        <BookingAddons booking={booking} />
       </TabBody>
     )}
   </Loaded>

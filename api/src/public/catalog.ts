@@ -20,6 +20,7 @@ import { type Tx, withOrg } from '#/db/client.ts';
 import { dayIn } from '#/lib/days.ts';
 import { departures, tours } from '#/db/schema/catalog.ts';
 import { listings } from '#/db/schema/distribution.ts';
+import { onSaleAddons, PublicAddon } from '#/modules/addons/model.ts';
 import { assertOnSale, seatCounts } from '#/modules/departures/capacity.ts';
 import { itineraryFor, loadDeparture } from '#/modules/departures/departures.ts';
 import { allocationOf, assertChannelSells, listedOn } from '#/modules/distribution/allocation.ts';
@@ -181,11 +182,11 @@ const getTour = readsCore('catalog:read')
   .route({
     method: 'GET',
     path: '/tours/{id}',
-    summary: 'A tour with its day-by-day itinerary',
+    summary: 'A tour with its day-by-day itinerary and the add-ons on sale with it',
     tags: ['Tours'],
   })
   .input(z.object({ id: Id }))
-  .output(PublicTour.extend({ itinerary: z.array(PublicDay) }))
+  .output(PublicTour.extend({ itinerary: z.array(PublicDay), addons: z.array(PublicAddon) }))
   .handler(async ({ input, context: { member, channelId } }) => {
     const tour = await withOrg(member.orgId, async (tx) => {
       const [found] = await tx
@@ -197,7 +198,11 @@ const getTour = readsCore('catalog:read')
 
       const itineraryId = await itineraryFor(tx, found.id);
 
-      return { ...found, itinerary: itineraryId ? await daysOf(tx, itineraryId) : [] };
+      return {
+        ...found,
+        itinerary: itineraryId ? await daysOf(tx, itineraryId) : [],
+        addons: await onSaleAddons(tx, found.id),
+      };
     });
 
     return withImages(member.orgId, await photosOf(member.orgId, [tour]))(tour);

@@ -26,7 +26,7 @@ import {
   visible,
 } from './model.ts';
 
-const CHANGEABLE = new Set(['pending', 'on_hold', 'confirmed']);
+export const CHANGEABLE = new Set(['pending', 'on_hold', 'confirmed']);
 
 /** The booking and its departure, locked, for a change to who travels. */
 const lockForChange = async (tx: Tx, bookingId: string) => {

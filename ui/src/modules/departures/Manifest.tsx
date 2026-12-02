@@ -14,6 +14,7 @@ import { label } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 
+import { AddonSummary } from './AddonSummary.tsx';
 import { allPassengers, ManifestFilters, matchesPassenger } from './ManifestFilters.tsx';
 
 type Row = Outputs['operations']['manifest']['passengers'][number];
@@ -82,6 +83,12 @@ const details = (row: Row) =>
 const needs = (row: Row) =>
   [row.dietaryRequirements, row.specialRequirements].filter(Boolean).join(' · ');
 
+/** `Camel ride, Horse ride × 2`: the add-ons the passenger takes. */
+const addonsOf = (row: Row) =>
+  row.addons
+    .map((addon) => (addon.quantity > 1 ? `${addon.name} × ${addon.quantity}` : addon.name))
+    .join(', ');
+
 const COLUMNS: Column<Row>[] = [
   {
     header: 'Passenger',
@@ -104,6 +111,7 @@ const COLUMNS: Column<Row>[] = [
   },
   { header: 'Document and phone', cell: details },
   { header: 'Needs', cell: needs },
+  { header: 'Add-ons', cell: addonsOf },
   { header: 'Attendance', cell: (row) => <StatusBadge status={row.attendance} /> },
 ];
 
@@ -118,6 +126,7 @@ const HEADER = [
   'Email',
   'Dietary needs',
   'Special needs',
+  'Add-ons',
   'Attendance',
 ];
 
@@ -132,6 +141,7 @@ const exported = (row: Row) => [
   row.email,
   row.dietaryRequirements,
   row.specialRequirements,
+  addonsOf(row),
   row.attendance,
 ];
 
@@ -185,6 +195,7 @@ export const Manifest = ({ departure }: { departure: Departure }) => {
         columns={checking ? [...COLUMNS, ACTION] : COLUMNS}
         empty={rows.length ? t('No matching passengers') : t('No passengers yet')}
       />
+      <AddonSummary departureId={departure.id} />
     </div>
   );
 };
