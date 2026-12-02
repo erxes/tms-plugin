@@ -1,9 +1,24 @@
-import { IconCalendarMonth } from '@tabler/icons-react';
+import {
+  IconCalendarMonth,
+  IconChevronLeft,
+  IconChevronRight,
+  IconPlus,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Calendar, toIsoDay, useFormat } from 'erxes-ui';
+import {
+  Button,
+  Calendar,
+  PageSubHeader,
+  Skeleton,
+  toIsoDay,
+  useFormat,
+  useOpenRecord,
+} from 'erxes-ui';
 import { parseAsIsoDate, useQueryState } from 'nuqs';
 import { useTranslation } from 'react-i18next';
 import { ErrorText, Page } from '~/components/Page.tsx';
+import { useAccess } from '~/lib/access.tsx';
+import { DEPARTURE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { DepartureAgenda } from './DepartureAgenda.tsx';
 
@@ -51,6 +66,56 @@ const MonthDays = ({
   );
 };
 
+/** As PMS's calendar toolbar: back and forward a day, then Today. */
+const DayToolbar = ({
+  onShift,
+  onToday,
+}: {
+  onShift: (days: number) => void;
+  onToday: () => void;
+}) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <PageSubHeader className="flex-wrap items-center">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center rounded-md border">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('Previous day')}
+            onClick={() => onShift(-1)}
+          >
+            <IconChevronLeft />
+          </Button>
+          <Button variant="ghost" size="icon" aria-label={t('Next day')} onClick={() => onShift(1)}>
+            <IconChevronRight />
+          </Button>
+        </div>
+        <Button variant="outline" onClick={onToday}>
+          {t('Today')}
+        </Button>
+      </div>
+    </PageSubHeader>
+  );
+};
+
+/** The page's one primary action, as PMS's calendar puts New reservation in its header. */
+const NewDeparture = () => {
+  const { t } = useTranslation('tms');
+  const { can, readOnly } = useAccess();
+  const { openNew } = useOpenRecord();
+
+  if (readOnly || !can('tms.departure.manage')) return null;
+
+  return (
+    <Button onClick={() => openNew(DEPARTURE)}>
+      <IconPlus />
+      {t('New departure')}
+    </Button>
+  );
+};
+
 export const DepartureCalendar = () => {
   const { t } = useTranslation('tms');
   const [picked, setPicked] = useQueryState('date', parseAsIsoDate);
@@ -75,23 +140,29 @@ export const DepartureCalendar = () => {
 
   const select = (day: Date) => void setPicked(new Date(toIsoDay(day)));
 
+  const shift = (days: number) => {
+    if (!selected) return;
+
+    const day = new Date(selected);
+
+    day.setDate(day.getDate() + days);
+    select(day);
+  };
+
   return (
     <Page
       icon={IconCalendarMonth}
       crumbs={[{ label: t('Departure calendar') }]}
-      actions={
-        <Button variant="outline" size="sm" onClick={() => void setPicked(null)}>
-          {t('Today')}
-        </Button>
-      }
+      actions={<NewDeparture />}
+      bar={<DayToolbar onShift={shift} onToday={() => void setPicked(null)} />}
     >
-      <div className="flex flex-col items-stretch gap-6 p-4 lg:flex-row lg:items-start">
+      <div className="flex flex-col items-stretch gap-4 p-3 sm:p-4 lg:flex-row lg:items-start">
         <div className="mx-auto w-full max-w-80 shrink-0 rounded-lg border lg:mx-0">
           {selected && (
             <MonthDays selected={selected} today={today} starts={starts} select={select} />
           )}
-          {counts.isPending && <output className="block p-3 text-sm">{t('Loading…')}</output>}
-          <div className="flex items-center gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
+          {counts.isPending && <Skeleton className="m-3 h-64" />}
+          <div className="flex items-center gap-1.5 border-t px-3 py-2 text-xs text-muted-foreground">
             <span aria-hidden className="size-1.5 rounded-full bg-current" />
             {t('Days with departures')}
           </div>

@@ -237,6 +237,8 @@
   "departures": "хуваарь",
   "Departure calendar": "Аяллын хуанли",
   "Today": "Өнөөдөр",
+  "Previous day": "Өмнөх өдөр",
+  "Next day": "Дараагийн өдөр",
   "Next departure · {{date}}": "Дараагийн аялал · {{date}}",
   "month-year-format": "yyyy 'оны' LLLL",
   "Days with departures": "Аялал эхлэх өдөр",

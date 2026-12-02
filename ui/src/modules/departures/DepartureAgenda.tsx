@@ -1,6 +1,6 @@
 import { IconTicket } from '@tabler/icons-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Button, useFormat, useOpenRecord } from 'erxes-ui';
+import { Button, Skeleton, useFormat, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ListQueryError } from '~/components/ListQueryError.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
@@ -90,7 +90,13 @@ export const DepartureAgenda = ({
   return (
     <section className="min-w-0 flex-1" aria-label={t('Departures')}>
       <h2 className="border-b pb-3 text-lg font-semibold">{format.date(date, 'PPPP')}</h2>
-      {query.isPending && <output className="block py-4">{t('Loading…')}</output>}
+      {query.isPending && (
+        <div className="flex flex-col gap-2 py-4">
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+        </div>
+      )}
       {!query.isPending && !query.error && !rows.length && (
         <div className="grid justify-items-start gap-3 py-4">
           <p className="text-sm text-muted-foreground">{t('No departures start on this day.')}</p>
