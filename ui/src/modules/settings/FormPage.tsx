@@ -37,8 +37,8 @@ export const SwitchField = ({
       name={name}
       render={({ field }) => (
         <Form.Item>
-          <div className="flex items-start justify-between gap-4 rounded-md border p-3">
-            <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex min-w-0 flex-col gap-1">
               <Form.Label>{label}</Form.Label>
               <Form.Description>{description}</Form.Description>
             </div>
