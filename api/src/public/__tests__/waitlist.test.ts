@@ -61,6 +61,19 @@ describe('website waitlist', () => {
     expect((await asTraveller(other, 'GET', `/me/waitlist/${text(first.body.id)}`)).status).toBe(
       404,
     );
+
+    const behind = await asTraveller(other, 'POST', '/me/waitlist', {
+      ...join,
+      idempotencyKey: 'wait-0002',
+    });
+
+    expect(behind.body).toMatchObject({ position: 2 });
+    expect((await asTraveller(other, 'GET', '/me/waitlist')).body).toMatchObject({
+      0: { id: behind.body.id, position: 2 },
+    });
+    expect(
+      (await asTraveller(other, 'GET', `/me/waitlist/${text(behind.body.id)}`)).body,
+    ).toMatchObject({ position: 2 });
   });
 
   it('offers freed seats on the website and books them when the traveller confirms the hold', async () => {

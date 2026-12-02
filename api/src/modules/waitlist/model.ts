@@ -56,7 +56,10 @@ export const loadEntry = async (tx: Tx, id: string) =>
     'No such waitlist entry',
   );
 
-/** Entries with their place in line and their offer's expiry, first come first. */
+/**
+ * Entries with their place in line and their offer's expiry, first come first.
+ * The place counts everyone in line on the departure, not just the entries matched.
+ */
 export const entriesWhere = async (tx: Tx, where: SQL | undefined) => {
   const rows = await tx
     .select({ ...columns, offerExpiresAt: holds.expiresAt })
@@ -66,35 +69,37 @@ export const entriesWhere = async (tx: Tx, where: SQL | undefined) => {
     .orderBy(asc(waitlist.createdAt), asc(waitlist.id))
     .limit(500);
 
+  const departureIds = [...new Set(rows.map((row) => row.departureId))];
+
+  const line = departureIds.length
+    ? await tx
+        .select({ id: waitlist.id, departureId: waitlist.departureId })
+        .from(waitlist)
+        .where(
+          and(inArray(waitlist.departureId, departureIds), inArray(waitlist.status, [...IN_LINE])),
+        )
+        .orderBy(asc(waitlist.createdAt), asc(waitlist.id))
+    : [];
+
   const places = new Map<string, number>();
+  const positions = new Map<string, number>();
 
-  return rows.map(({ idempotencyKey, ...row }) => {
-    const inLine = (IN_LINE as readonly string[]).includes(row.status);
-    const place = (places.get(row.departureId) ?? 0) + (inLine ? 1 : 0);
+  for (const entry of line) {
+    const place = (places.get(entry.departureId) ?? 0) + 1;
 
-    places.set(row.departureId, place);
+    places.set(entry.departureId, place);
+    positions.set(entry.id, place);
+  }
 
-    return {
-      ...row,
-      position: inLine ? place : null,
-      offerExpiresAt: row.status === 'offered' ? row.offerExpiresAt : null,
-    };
-  });
+  return rows.map(({ idempotencyKey, ...row }) => ({
+    ...row,
+    position: positions.get(row.id) ?? null,
+    offerExpiresAt: row.status === 'offered' ? row.offerExpiresAt : null,
+  }));
 };
 
 export const entryOf = async (tx: Tx, id: string) =>
-  found(
-    (
-      await entriesWhere(
-        tx,
-        eq(
-          waitlist.departureId,
-          tx.select({ id: waitlist.departureId }).from(waitlist).where(eq(waitlist.id, id)),
-        ),
-      )
-    ).find((entry) => entry.id === id),
-    'No such waitlist entry',
-  );
+  found((await entriesWhere(tx, eq(waitlist.id, id)))[0], 'No such waitlist entry');
 
 /** A booking took an offer's held seats: the entry is converted. */
 export const claimOffer = async (tx: Tx, holdId: string, bookingId: string) => {
