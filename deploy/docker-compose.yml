@@ -115,6 +115,8 @@ services:
       PLUGIN_SECRET: ${TMS_PLUGIN_SECRET:?set TMS_PLUGIN_SECRET}
       # Where core and browsers reach the plugin.
       PUBLIC_URL: ${TMS_PUBLIC_URL:-http://tms:3399}
+      # The MTO API addresses members may connect to (comma separated); empty: none.
+      MTO_URLS: ${MTO_URLS:-}
     ports:
       - '${TMS_PORT:-3399}:3399'
     depends_on:

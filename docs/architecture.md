@@ -372,6 +372,35 @@ confirmed travellers), and a departure below its minimum (managers). Each fires 
 per payment, booking or departure, kept in `tms_reminders_sent`, and again only if its
 dates change.
 
+## MTO
+
+Tour operators and agents that belong to MTO, the Mongolian tourism
+association, send it how many tourists they served. MTO staff make a
+connection code for the member company; the member pastes it into Settings ›
+Integrations › MTO (`tms.settings.manage`). The protocol is MTO's
+`docs/network.md`; `api/src/modules/mto/protocol.ts` keeps a copy of its
+schemas, so change the three copies (MTO, PMS, TMS) together.
+
+The code is `mto1_<base64url JSON {u, o, c}>.<secret>`. Core's vault seals it
+(the `secrets:write` scope, which the owner approves when the plugin updates);
+`tms_mto_link` keeps its vault id, the member's name as MTO knows it, and the
+last send. TMS calls `<u>/network/v1/...` with the whole code as the bearer
+token: `connect` when the code is saved, `stats` at once and every hour
+(`mto.push`, at :29) when the counts changed since the last send, `status`
+when they did not, `disconnect` on Remove. `MTO_URLS` lists the MTO addresses
+TMS may call (https, comma separated); unset, any outside production and none
+in production. A code for any other address is refused with
+`UNTRUSTED_NETWORK` before a call.
+
+Each send holds the last 13 months, this one included, in the organisation's
+time zone, a month with no tourists as an empty list so MTO clears it. A
+passenger counts once, in the month their departure starts, when their
+booking is confirmed, in progress or completed, under the nationality the
+passenger list shows. Two letters are taken as the country code
+(`{ code: "MN", name: "MN" }`), other text as the name with no code, and no
+nationality as `Unknown`. A refused or failed send is kept as the link's last
+error and puts the tile in attention; the next run tries again.
+
 ## Out of scope
 
 TMS doesn't use the PMS or sales plugins. Accommodation is a supplier

@@ -194,6 +194,11 @@ const MN: Record<string, string> = {
     'Хуваарийг гарахад бэлдэнэ: шалгах жагсаалт, хөтөч ба тээвэр, баталгаа, эхлүүлэх',
   'Plan and record what a departure costs, then report revenue, cost and margin':
     'Хуваарийн зардлыг төлөвлөж бүртгээд, орлого, зардал, ашгийг тайлагнана',
+
+  // Settings › Integrations (`integrations`).
+  'mto.tms': 'mto.tms',
+  'Send MTO how many tourists you served each month, by country':
+    'Сар бүр хэдэн жуулчинд үйлчилснээ улсаар нь MTO-д илгээх',
 };
 
 export const TRANSLATIONS = { mn: MN } satisfies PluginManifest['translations'];

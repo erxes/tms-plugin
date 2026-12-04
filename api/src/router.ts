@@ -22,6 +22,7 @@ import { channelProcedures } from '#/modules/distribution/channels.ts';
 import { listingProcedures } from '#/modules/distribution/listings.ts';
 import { departureBulk } from '#/modules/departures/bulk.ts';
 import { departureLifecycle } from '#/modules/departures/lifecycle.ts';
+import { mtoProcedures } from '#/modules/mto/mto.ts';
 import { operationProcedures } from '#/modules/operations/readiness.ts';
 import { taskProcedures } from '#/modules/operations/tasks.ts';
 import { priceProcedures } from '#/modules/pricing/rules.ts';
@@ -75,6 +76,7 @@ export const router = {
   listings: listingProcedures,
   settings: { ...settingsProcedures, ...paymentSettingsProcedures },
   properties: propertyProcedures,
+  mto: mtoProcedures,
 };
 
 /** The typed client the UI builds (`ui/src/orpc.ts`). */

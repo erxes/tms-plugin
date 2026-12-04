@@ -19,6 +19,7 @@ import {
   IconUsers,
   IconUsersGroup,
   IconWallet,
+  IconWorld,
 } from '@tabler/icons-react';
 import type { IUIConfig, TRecordDataFields } from 'erxes-ui';
 import { type ComponentType, lazy } from 'react';
@@ -70,6 +71,20 @@ export const CONFIG: IUIConfig = {
   icon: IconMap2,
   modules: [{ name: PLUGIN, path: PLUGIN, icon: IconMap2 }],
   settings: [{ path: `/${PLUGIN}/settings`, label: 'Settings', icon: IconSettings }],
+  // Settings › Integrations › MTO: core draws the page, TMS the connection tab.
+  integrations: [
+    {
+      key: 'mto',
+      icon: IconWorld,
+      tabs: [
+        {
+          value: 'connection',
+          label: 'Connection',
+          component: later(async () => (await import('@/mto/MtoConnection.tsx')).MtoConnection),
+        },
+      ],
+    },
+  ],
   dashboardWidgets: [
     {
       name: 'next-departures',

@@ -8,6 +8,7 @@ import {
   CLOSE_INVOICES_JOB,
   core,
   LINK_JOB,
+  MTO_PUSH_JOB,
   NOTIFY_JOB,
   REMIND_JOB,
   unlessGone,
@@ -18,6 +19,7 @@ import { closeInvoices } from '#/modules/bookings/close.ts';
 import { INVOICE_REFERENCE, syncInvoice } from '#/modules/bookings/payments.ts';
 import { dropCustomer, mergeCustomers, refreshCustomer } from '#/modules/customers/sync.ts';
 import { linkAll } from '#/modules/link.ts';
+import { pushMto } from '#/modules/mto/sync.ts';
 import { cancelOverdue } from '#/modules/bookings/overdue.ts';
 import { offerWaitlists } from '#/modules/waitlist/offers.ts';
 import { sendReminders } from '#/modules/notifications/reminders.ts';
@@ -135,6 +137,7 @@ const JOBS: Record<string, (orgId: string, payload: Record<string, unknown>) => 
   [REMIND_JOB]: sendReminders,
   [CANCEL_OVERDUE_JOB]: cancelOverdue,
   [WAITLIST_JOB]: offerWaitlists,
+  [MTO_PUSH_JOB]: pushMto,
 };
 
 const raw = express.text({ type: '*/*', limit: '256kb' });

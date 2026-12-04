@@ -32,6 +32,9 @@ const VARIANTS: Record<string, Variant> = {
   offered: 'warning',
   converted: 'success',
   removed: 'muted',
+  issued: 'muted',
+  connected: 'success',
+  disconnected: 'destructive',
 };
 
 /** A status in its colour: green done, blue running, amber waiting, red stopped. */

@@ -1056,5 +1056,22 @@
   "Twin": "Хоёр ортой",
   "Unplanned single": "Төлөвлөөгүй ганц",
   "from the preferences": "хүсэлтээс тооцсон",
-  "{{count}} unplanned single": "төлөвлөөгүй ганц {{count}}"
+  "{{count}} unplanned single": "төлөвлөөгүй ганц {{count}}",
+  "Connection code": "Холболтын код",
+  "Connect": "Холбох",
+  "Last sent": "Сүүлд илгээсэн",
+  "Not yet": "Хараахан үгүй",
+  "Sync now": "Одоо илгээх",
+  "Connected": "Холбогдсон",
+  "Disconnected": "Салгасан",
+  "MTO refused the code": "MTO кодыг хүлээж аваагүй",
+  "MTO did not answer": "MTO хариу өгсөнгүй",
+  "This erxes does not send to that MTO address": "Энэ erxes тэр MTO хаяг руу илгээдэггүй",
+  "Connect to MTO first": "Эхлээд MTO-той холбогдоно уу",
+  "MTO does not know this code: ask MTO for a new one": "MTO энэ кодыг танихгүй байна: MTO-оос шинэ код авна уу",
+  "Another organisation already uses this code": "Энэ кодыг өөр байгууллага ашиглаж байна",
+  "Paste the whole code MTO gave you": "MTO-оос өгсөн кодыг бүтнээр нь буулгана уу",
+  "Remove the MTO connection? MTO keeps the counts it has.": "MTO-той холболтыг устгах уу? MTO авсан тоогоо хадгална.",
+  "mto-sending": "Өөрчлөгдсөн үед цаг тутам MTO-д сар бүр хэдэн жуулчинд үйлчилснийг улсаар нь илгээнэ.",
+  "mto-connect": "MTO-ийн ажилтны танай компанид гаргасан кодыг буулгана уу. Дараа нь TMS сар бүр хэдэн жуулчинд үйлчилснийг улсаар нь MTO-д илгээнэ."
 }

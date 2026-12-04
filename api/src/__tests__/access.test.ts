@@ -183,6 +183,10 @@ const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'settings.setPayments': change(P.settingsManage),
   'properties.get': read(P.bookingView),
   'properties.save': change(P.bookingManage),
+  'mto.get': read(P.settingsManage),
+  'mto.connect': change(P.settingsManage),
+  'mto.sync': change(P.settingsManage),
+  'mto.remove': change(P.settingsManage),
 };
 
 // Who is signed in and what they hold: any member may ask, so the UI can hide the rest.

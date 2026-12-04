@@ -2,7 +2,7 @@ import { PluginManifest } from '@erxes/core-contract';
 import { describe, expect, it } from 'vite-plus/test';
 import { manifest } from '#/core.ts';
 
-/** The English words the manifest shows in core: titles, labels, descriptions, groups and choices. */
+/** The English words the manifest shows in core: titles, labels, descriptions, groups and choices; integrations add their name and summary below. */
 const textsOf = (value: unknown): string[] => {
   if (Array.isArray(value)) return value.flatMap(textsOf);
 
@@ -27,7 +27,8 @@ describe('translations', () => {
   it('gives core every word of the manifest in Mongolian, in a manifest core accepts', () => {
     const { translations } = PluginManifest.parse(manifest);
     const mongolian = translations?.mn ?? {};
-    const texts = [...new Set(textsOf(manifest))];
+    const integrations = manifest.integrations.flatMap(({ name, summary }) => [name, summary]);
+    const texts = [...new Set([...textsOf(manifest), ...integrations])];
 
     expect(texts.length).toBeGreaterThan(100);
     expect(texts.filter((text) => !mongolian[text])).toEqual([]);

@@ -13,6 +13,7 @@ export const addConfigWords = () =>
       Booking: 'Захиалга',
       Bookings: 'Захиалга',
       Channel: 'Суваг',
+      Connection: 'Холболт',
       Costs: 'Зардал',
       Departure: 'Хуваарь',
       Departures: 'Хуваарь',

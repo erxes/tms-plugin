@@ -49,6 +49,12 @@ export const CANCEL_OVERDUE_JOB = 'booking.cancel-overdue';
  */
 export const WAITLIST_JOB = 'waitlist.offer';
 
+/** Sends MTO the tourists served per month and country, when they changed (`modules/mto`). */
+export const MTO_PUSH_JOB = 'mto.push';
+
+/** The MTO tile in Settings › Integrations, for members of the tourism association. */
+export const MTO_INTEGRATION = 'mto';
+
 /** The actions members can be granted in core's roles. */
 export const PERMISSIONS = {
   view: 'tms.tour.view',
@@ -134,6 +140,8 @@ export const manifest = {
     'products:write',
     'users:read',
     'portals:write',
+    // The MTO connection code (`modules/mto`).
+    'secrets:write',
   ],
   subscriptions: [
     'core.payment.*',
@@ -155,6 +163,16 @@ export const manifest = {
       name: WAITLIST_JOB,
       cron: '*/10 * * * *',
       retry: { attempts: 10, delay: 30, maxDelay: 3600 },
+    },
+    { name: MTO_PUSH_JOB, cron: '29 * * * *' },
+  ],
+  integrations: [
+    {
+      key: MTO_INTEGRATION,
+      name: 'mto.tms',
+      summary: 'Send MTO how many tourists you served each month, by country',
+      category: 'productivity',
+      permission: PERMISSIONS.settingsManage,
     },
   ],
   // Bookings and trips in core's customer filter (`relations.ts`).

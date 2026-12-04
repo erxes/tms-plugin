@@ -7,6 +7,7 @@ import { type FakeField, fieldsOf } from './fake-fields.ts';
 import { blankCompany, blankCustomer, blankProduct, later, now } from './fake-rows.ts';
 import { teamFor } from './fake-team.ts';
 import { portalsOf } from './fake-portals.ts';
+import { fakeVault, reportIntegration } from './fake-vault.ts';
 
 type Area = 'customers' | 'products' | 'companies';
 
@@ -238,7 +239,7 @@ const companies = (data: OrgData) => {
   };
 };
 
-/** Core's customers, products, companies, invoices, receipts and portals in memory, per organisation: what the plugin reaches through `core.forOrg(orgId)`. */
+/** Core's customers, products, companies, invoices, receipts, portals and vault in memory, per organisation: what the plugin reaches through `core.forOrg(orgId)`. */
 export const fakeCore = {
   forOrg: (orgId: string) => {
     const data = dataOf(orgId);
@@ -251,6 +252,7 @@ export const fakeCore = {
       ebarimt: ebarimtOf(orgId, ebarimtState(orgId), coreInvoices(orgId)),
       dataValues: fieldsOf(data.fields),
       portals: portalsOf(orgId),
+      secrets: fakeVault(orgId),
       files: {
         get: async ({ id }: { id: string }) => ({ id, downloadUrl: `https://files.test/${id}` }),
       },
@@ -258,6 +260,7 @@ export const fakeCore = {
     };
   },
   registerManifest: async () => ({ ok: true as const }),
+  reportIntegration,
 };
 
 export const addCustomer = (orgId: string, fields: Partial<Customer>) => {
