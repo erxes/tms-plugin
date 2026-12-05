@@ -14,6 +14,9 @@ const PAGES = [
   'settings',
 ];
 
+// Sidebar pages the loop below doesn't open: MTO's page is MTO's own form in a frame.
+const OTHER_PAGES = ['mto'];
+
 test('the sidebar lists every page the owner may open', async ({ page, errors }) => {
   await page.goto('/tms/overview');
   await page.locator('a[href="/tms/overview"]').first().waitFor({ state: 'visible' });
@@ -22,7 +25,9 @@ test('the sidebar lists every page the owner may open', async ({ page, errors })
     .locator('a[href^="/tms/"]')
     .evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href') ?? ''));
 
-  expect(new Set(listed)).toEqual(new Set(PAGES.map((path) => `/tms/${path}`)));
+  expect(new Set(listed)).toEqual(
+    new Set([...PAGES, ...OTHER_PAGES].map((path) => `/tms/${path}`)),
+  );
   expect(errors).toEqual([]);
 });
 
