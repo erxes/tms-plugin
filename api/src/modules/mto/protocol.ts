@@ -53,4 +53,9 @@ export const StatusAnswer = z.object({
   network: NetworkInfo,
   status: z.enum(MTO_STATUSES),
   lastSentAt: z.string().nullable(),
+  /** The organisation a provisioned code is for; null for one staff made, absent from older MTOs. */
+  expectedOrgId: z.string().nullable().optional(),
 });
+
+/** Where the member's workspace shows its MTO registration form, for `expiresIn` seconds. */
+export const FormSessionAnswer = z.object({ url: z.url(), expiresIn: z.number().int() });

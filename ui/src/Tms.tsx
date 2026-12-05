@@ -103,6 +103,12 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     action: 'tms.cost.view',
     Component: page(() => import('@/reports/ReportsPage.tsx'), 'ReportsPage'),
   },
+  {
+    path: 'mto',
+    name: 'MTO',
+    action: 'tms.mto.register',
+    Component: page(() => import('@/mto/MtoRegistration.tsx'), 'MtoRegistrationPage'),
+  },
 ];
 
 const SettingsPage = page(() => import('@/settings/SettingsPage.tsx'), 'SettingsPage');

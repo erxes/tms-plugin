@@ -9,6 +9,7 @@ import {
   IconShare,
   IconTicket,
   IconUsersGroup,
+  IconWorld,
 } from '@tabler/icons-react';
 import type { Action } from './access.tsx';
 
@@ -27,7 +28,10 @@ export const OVERVIEW: NavLink = {
   action: 'tms.tour.view',
 };
 
-/** The sidebar under Overview: selling first, then what is sold, running it, and the numbers. */
+/**
+ * The sidebar under Overview: selling first, then what is sold, running it, the numbers, and last
+ * the tourism association the company belongs to.
+ */
 export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
   {
     name: 'Sales',
@@ -59,6 +63,10 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
   {
     name: 'Reports',
     links: [{ name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' }],
+  },
+  {
+    name: 'Association',
+    links: [{ name: 'MTO', path: 'mto', icon: IconWorld, action: 'tms.mto.register' }],
   },
 ];
 

@@ -14,6 +14,8 @@ const vaults = new Map<string, Map<string, string>>();
 
 const tiles = new Map<string, Tile>();
 
+const ungranted = new Set<string>();
+
 const vaultOf = (org: string) => {
   const found = vaults.get(org) ?? new Map<string, string>();
 
@@ -36,6 +38,8 @@ const held = (org: string, id: string) => {
 
 export const fakeVault = (org: string) => ({
   save: async ({ value }: { value: string }) => {
+    if (ungranted.has(org)) throw new ORPCError('SCOPE_REQUIRED', { status: 403 });
+
     const id = randomUUID();
 
     vaultOf(org).set(id, value);
@@ -68,6 +72,12 @@ export const reportIntegration = async (
   tiles.set(`${orgId}:${key}`, tile);
 
   return tile;
+};
+
+/** Core refuses the vault, as before the owner grants `secrets:write`. */
+export const setVaultGranted = (org: string, granted: boolean) => {
+  if (granted) ungranted.delete(org);
+  else ungranted.add(org);
 };
 
 /** The values the organisation's vault holds. */

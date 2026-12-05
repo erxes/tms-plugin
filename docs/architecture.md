@@ -392,6 +392,17 @@ TMS may call (https, comma separated); unset, any outside production and none
 in production. A code for any other address is refused with
 `UNTRUSTED_NETWORK` before a call.
 
+When MTO makes a member company's workspace on erxes.io, it links it itself:
+`POST /api/mto-in/v1/provision {orgId, code, member: {name}}`, with no member
+session. TMS refuses an unlisted MTO (`403 UNTRUSTED_MTO`, before a call), asks
+MTO's `status` for the code and accepts only when its `expectedOrgId` is
+`orgId` (`401 INVALID_CODE`, `403 WRONG_ORGANIZATION`), and refuses an
+organisation linked with another code (`409 ALREADY_LINKED`; the same code
+again is accepted). It then connects as pasting the code does, with
+`connectedBy` `mto:provision`, and answers `202 {accepted: true}`. Until TMS is
+installed and `secrets:write` granted it answers `409 NOT_READY`, and MTO
+retries; `502 MTO_UNREACHABLE` when MTO does not answer.
+
 Each send holds the last 13 months, this one included, in the organisation's
 time zone, a month with no tourists as an empty list so MTO clears it. A
 passenger counts once, in the month their departure starts, when their
@@ -400,6 +411,20 @@ passenger list shows. Two letters are taken as the country code
 (`{ code: "MN", name: "MN" }`), other text as the name with no code, and no
 nationality as `Unknown`. A refused or failed send is kept as the link's last
 error and puts the tile in attention; the next run tries again.
+
+The member company fills its MTO membership registration in TMS, never on
+MTO's website. The sidebar's last item, MTO (`/tms/mto`), needs
+`tms.mto.register` (group MTO, its own permission set; the manager set leaves
+it out). `mto.formSession` sends `form-session` with the saved code and shows
+the answered `url`, MTO's website form signed in as the company's applicant,
+in a frame sandboxed without `allow-same-origin` (the lint rule refuses it
+beside `allow-scripts`). The form page so runs in an opaque origin: it keeps
+the token in memory, uses no cookies or storage, and its calls arrive with
+`Origin: null`, so they need CORS that allows any origin. The address works for `expiresIn` seconds (two hours);
+the page asks for a new one five minutes before that, or on Reload. Only an
+https address, or http on localhost, is accepted. MTO's refusals keep their
+codes: `NOT_CONNECTED` (also when TMS has no link), `NO_REGISTRATION`,
+`WEBSITE_NOT_SET`, `INVALID_CODE`, and `MTO_UNREACHABLE`.
 
 ## Out of scope
 

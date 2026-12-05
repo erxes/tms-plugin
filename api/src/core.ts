@@ -82,6 +82,7 @@ export const PERMISSIONS = {
   settingsManage: 'tms.settings.manage',
   channelManage: 'tms.channel.manage',
   channelPublish: 'tms.channel.publish',
+  mtoRegister: 'tms.mto.register',
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -99,6 +100,9 @@ const STAFF: Permission[] = [
 ];
 
 const GROUP = 'Tours';
+
+/** MTO's permissions are their own group: they open MTO's pages, not anything in Tours. */
+const MTO_GROUP = 'MTO';
 
 const permission = (action: Permission, label: string, description?: string) => ({
   action,
@@ -222,6 +226,12 @@ export const manifest = {
       'Channels, their commission, the portal each runs on and what it may do',
     ),
     permission(PERMISSIONS.channelPublish, 'List tours on sales channels'),
+    {
+      action: PERMISSIONS.mtoRegister,
+      label: 'Fill the MTO membership registration',
+      description: "The company's registration form on MTO's website, opened from Tours",
+      group: MTO_GROUP,
+    },
   ],
   permissionSets: [
     {
@@ -235,7 +245,15 @@ export const manifest = {
       key: 'manager',
       label: 'Tours manager',
       description: 'Everything in Tours, with prices, costs, suppliers, channels and settings',
-      permissions: Object.values(PERMISSIONS),
+      permissions: Object.values(PERMISSIONS).filter(
+        (action) => action !== PERMISSIONS.mtoRegister,
+      ),
+    },
+    {
+      key: 'mto',
+      label: 'MTO registration',
+      description: "Fills the company's MTO membership registration",
+      permissions: [PERMISSIONS.mtoRegister],
     },
   ],
   assistant: { skills: ASSISTANT_SKILLS },

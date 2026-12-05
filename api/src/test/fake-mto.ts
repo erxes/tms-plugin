@@ -21,9 +21,17 @@ interface MtoState {
   /** The organisation the first `connect` tied the code to. */
   sourceOrgId: string | null;
   lastSentAt: string | null;
+  /** The organisation a provisioned code is for; null for one staff made. */
+  expectedOrgId: string | null;
+  /** Whether the company registered on MTO's website, for `form-session`. */
+  registered: boolean;
+  /** MTO's `websiteUrl` setting; null when not set. */
+  websiteUrl: string | null;
 }
 
 const MEMBER_NAME = 'Говийн аялал ХХК';
+
+export const FORM_SESSION_SECONDS = 2 * 60 * 60;
 
 const textOf = async (request: IncomingMessage) => {
   const chunks: Buffer[] = [];
@@ -43,8 +51,9 @@ const connected = (state: MtoState, body: unknown): Answer => {
   if (!parsed.success) return { status: 400, body: { code: 'INVALID_MEMBER', message: 'Bad' } };
 
   const { sourceOrgId } = parsed.data.member;
+  const tiedTo = state.sourceOrgId ?? state.expectedOrgId;
 
-  if (state.sourceOrgId && state.sourceOrgId !== sourceOrgId) {
+  if (tiedTo && tiedTo !== sourceOrgId) {
     return { status: 403, body: { code: 'WRONG_ORGANIZATION', message: 'Another organisation' } };
   }
 
@@ -70,6 +79,29 @@ const statsTaken = (state: MtoState, body: unknown): Answer => {
   return { status: 200, body: { status: state.status, rows } };
 };
 
+/** `POST /form-session`: the registration form's address, as MTO's website serves it. */
+const formSession = (state: MtoState): Answer => {
+  if (state.status !== 'connected') {
+    return { status: 409, body: { code: 'NOT_CONNECTED', message: 'Connect first' } };
+  }
+
+  if (!state.registered) {
+    return { status: 404, body: { code: 'NO_REGISTRATION', message: 'Not registered' } };
+  }
+
+  if (!state.websiteUrl) {
+    return { status: 409, body: { code: 'WEBSITE_NOT_SET', message: 'No website' } };
+  }
+
+  return {
+    status: 200,
+    body: {
+      url: `${state.websiteUrl}/embed/registration#session=${randomBytes(16).toString('base64url')}`,
+      expiresIn: FORM_SESSION_SECONDS,
+    },
+  };
+};
+
 const answersOf =
   (state: MtoState, known: { code: string }) =>
   (method: string, path: string, authorization: string, body: unknown): Answer => {
@@ -85,10 +117,17 @@ const answersOf =
 
     if (route === 'PUT /stats') return statsTaken(state, body);
 
+    if (route === 'POST /form-session') return formSession(state);
+
     if (route === 'GET /status') {
       return {
         status: 200,
-        body: { network: network(), status: state.status, lastSentAt: state.lastSentAt },
+        body: {
+          network: network(),
+          status: state.status,
+          lastSentAt: state.lastSentAt,
+          expectedOrgId: state.expectedOrgId,
+        },
       };
     }
 
@@ -111,7 +150,17 @@ const codeFor = (url: string, secret: string) =>
 export const fakeMto = async () => {
   const received: Received[] = [];
   const known = { code: '' };
-  const state: MtoState = { status: 'issued', down: false, sourceOrgId: null, lastSentAt: null };
+
+  const state: MtoState = {
+    status: 'issued',
+    down: false,
+    sourceOrgId: null,
+    lastSentAt: null,
+    expectedOrgId: null,
+    registered: true,
+    websiteUrl: 'https://www.mto.example',
+  };
+
   const answerTo = answersOf(state, known);
 
   const respond = async (request: IncomingMessage, response: ServerResponse) => {

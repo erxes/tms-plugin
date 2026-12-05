@@ -3,6 +3,7 @@ import { mtoUrlOf, trustedMto } from './code.ts';
 import {
   type ConnectBody,
   ConnectAnswer,
+  FormSessionAnswer,
   type Stats,
   StatsAnswer,
   StatusAnswer,
@@ -75,6 +76,15 @@ const answer = async <T>(response: Response, schema: z.ZodType<T>) => {
   return parsed.data;
 };
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** Whether the workspace frames this address: https, or http on this computer in development. */
+const framable = (url: string) => {
+  const { protocol, hostname } = new URL(url);
+
+  return protocol === 'https:' || (protocol === 'http:' && LOCAL_HOSTS.has(hostname));
+};
+
 /** MTO's calls (protocol v1), each sent with the whole code as the bearer token. */
 export const mtoCalls = {
   connect: async (code: string, body: z.input<typeof ConnectBody>) =>
@@ -82,6 +92,15 @@ export const mtoCalls = {
   putStats: async (code: string, stats: Stats) =>
     answer(await call(code, 'PUT', '/stats', stats), StatsAnswer),
   status: async (code: string) => answer(await call(code, 'GET', '/status'), StatusAnswer),
+  formSession: async (code: string) => {
+    const session = await answer(await call(code, 'POST', '/form-session'), FormSessionAnswer);
+
+    if (!framable(session.url)) {
+      throw new MtoError('BAD_ANSWER', 'MTO sent a form address that is not https');
+    }
+
+    return session;
+  },
   disconnect: async (code: string) => {
     await call(code, 'POST', '/disconnect');
   },

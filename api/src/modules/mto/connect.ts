@@ -31,10 +31,11 @@ export const forget = (orgId: string, secretId: string, why: string) =>
 
 /**
  * Connects the organisation with a code: the vault seals it, MTO ties it to the organisation
- * (`connect`), the link keeps the vault id, and the counts go out at once. A code MTO refuses
- * throws its `MtoError` and keeps nothing; a code that replaces another deletes the old one.
+ * (`connect`, naming the member `name`), the link keeps the vault id, and the counts go out at
+ * once. A code MTO refuses throws its `MtoError` and keeps nothing; a code that replaces another
+ * deletes the old one.
  */
-export const connectMto = async (orgId: string, userId: string, code: string) => {
+export const connectMto = async (orgId: string, userId: string, code: string, name = '') => {
   if (!trustedMto(mtoUrlOf(code) ?? '')) throw untrusted();
 
   const { id: secretId } = await core
@@ -43,7 +44,7 @@ export const connectMto = async (orgId: string, userId: string, code: string) =>
     .catch(passCoreError('the vault'));
 
   const answer = await mtoCalls
-    .connect(code, { member: { source: 'tms', sourceOrgId: orgId, name: '' } })
+    .connect(code, { member: { source: 'tms', sourceOrgId: orgId, name } })
     .catch(async (error: unknown) => {
       await forget(orgId, secretId, 'refused MTO code not removed from the vault');
 

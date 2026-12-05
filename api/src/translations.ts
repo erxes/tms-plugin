@@ -180,6 +180,13 @@ const MN: Record<string, string> = {
   'Channels, their commission, the portal each runs on and what it may do':
     'Сувгууд, тэдний шимтгэл, ажиллах портал ба порталын эрх',
   'List tours on sales channels': 'Аяллыг борлуулалтын сувагт байршуулах',
+  MTO: 'MTO',
+  'Fill the MTO membership registration': 'MTO-ийн гишүүнчлэлийн бүртгэл бөглөх',
+  "The company's registration form on MTO's website, opened from Tours":
+    'MTO-ийн вэбсайт дээрх компанийн бүртгэлийн маягт, Аяллаас нээгдэнэ',
+  'MTO registration': 'MTO бүртгэл',
+  "Fills the company's MTO membership registration":
+    'Компанийн MTO гишүүнчлэлийн бүртгэлийг бөглөнө',
   'Tours staff': 'Аяллын ажилтан',
   'Sells and runs tours: bookings, payments, tasks and check-in':
     'Аялал зарж, явуулна: захиалга, төлбөр, даалгавар, бүртгэл',

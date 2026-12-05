@@ -1,0 +1,197 @@
+import {
+  IconAlertTriangle,
+  IconPlugConnected,
+  IconRefresh,
+  IconUserPlus,
+  IconWorld,
+} from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
+import { Button, buttonVariants, Empty, Spinner } from 'erxes-ui';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { Page } from '~/components/Page.tsx';
+import { useAccess } from '~/lib/access.tsx';
+import { reasonsOf } from '~/lib/mutate.ts';
+import { orpc } from '~/orpc.ts';
+
+/** Core's Settings › Integrations › MTO, where the connection code is pasted. */
+const MTO_INTEGRATION_PATH = '/settings/integrations/mto';
+
+/** A fresh address this long before the old one runs out, so the frame never holds a dead one. */
+const EARLY_SECONDS = 5 * 60;
+
+const codeOf = (error: Error) =>
+  'code' in error && typeof error.code === 'string' ? error.code : '';
+
+const Notice = ({
+  icon,
+  title,
+  description,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  children?: ReactNode;
+}) => (
+  <Empty className="h-full">
+    <Empty.Header>
+      <Empty.Media variant="icon">{icon}</Empty.Media>
+      <Empty.Title>{title}</Empty.Title>
+      <Empty.Description>{description}</Empty.Description>
+    </Empty.Header>
+    {children && <Empty.Content>{children}</Empty.Content>}
+  </Empty>
+);
+
+/** Not connected, or MTO no longer knows the code: the fix is in the MTO integration. */
+const ConnectFirst = ({ description }: { description: string }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+
+  return (
+    <Notice
+      icon={<IconPlugConnected />}
+      title={t('Connect to MTO first')}
+      description={description}
+    >
+      {can('tms.settings.manage') ? (
+        <Link to={MTO_INTEGRATION_PATH} className={buttonVariants()}>
+          {t('Open the MTO integration')}
+        </Link>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {t('mto-ask-admin', 'Ask an administrator to connect Tours to MTO.')}
+        </p>
+      )}
+    </Notice>
+  );
+};
+
+const Refused = ({ error, retry }: { error: Error; retry: () => void }) => {
+  const { t } = useTranslation('tms');
+  const code = codeOf(error);
+
+  if (code === 'NOT_CONNECTED') {
+    return (
+      <ConnectFirst
+        description={t(
+          'mto-form-connect',
+          'Paste the connection code MTO gave your company in Settings › Integrations › MTO. Then your registration form opens here.',
+        )}
+      />
+    );
+  }
+
+  if (code === 'INVALID_CODE') {
+    return (
+      <ConnectFirst
+        description={t(
+          'mto-form-new-code',
+          'MTO no longer knows the saved code. Ask MTO for a new one and paste it in Settings › Integrations › MTO.',
+        )}
+      />
+    );
+  }
+
+  if (code === 'NO_REGISTRATION') {
+    return (
+      <Notice
+        icon={<IconUserPlus />}
+        title={t('No MTO registration yet')}
+        description={t(
+          'mto-form-register',
+          'Register your company on the MTO website first. Your registration form then opens here.',
+        )}
+      />
+    );
+  }
+
+  if (code === 'WEBSITE_NOT_SET') {
+    return (
+      <Notice
+        icon={<IconWorld />}
+        title={t('The MTO form is not available yet')}
+        description={t(
+          'mto-form-no-website',
+          'MTO has not set its website address yet. Try again later or contact MTO.',
+        )}
+      />
+    );
+  }
+
+  return (
+    <Notice
+      icon={<IconAlertTriangle />}
+      title={t('The MTO form did not open')}
+      description={reasonsOf(error).join(' ')}
+    >
+      <Button variant="outline" onClick={retry}>
+        <IconRefresh />
+        {t('Try again')}
+      </Button>
+    </Notice>
+  );
+};
+
+/**
+ * `/tms/mto`: the company's MTO membership registration, MTO's website form in a frame. MTO's
+ * address signs the frame in for `expiresIn` seconds; a fresh one is asked for before that.
+ */
+export const MtoRegistrationPage = () => {
+  const { t } = useTranslation('tms');
+
+  const session = useQuery({
+    ...orpc.mto.formSession.queryOptions(),
+    // The address carries a sign-in: never keep it after the page closes, nor reuse a stale one.
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchInterval: ({ state: { data } }) =>
+      data ? Math.max(data.expiresIn - EARLY_SECONDS, 60) * 1000 : false,
+  });
+
+  const reload = () => void session.refetch();
+
+  const body = () => {
+    if (session.error) return <Refused error={session.error} retry={reload} />;
+
+    if (!session.data) {
+      return (
+        <div className="flex h-full items-center justify-center">
+          <Spinner />
+        </div>
+      );
+    }
+
+    // No allow-same-origin: beside allow-scripts it lets the page lift its own sandbox, so MTO's
+    // form runs in an opaque origin (docs/architecture.md, MTO).
+    return (
+      <iframe
+        key={session.data.url}
+        src={session.data.url}
+        title={t('MTO registration')}
+        className="size-full border-0"
+        sandbox="allow-scripts allow-forms allow-popups allow-downloads"
+        allow="clipboard-write"
+      />
+    );
+  };
+
+  return (
+    <Page
+      icon={IconWorld}
+      crumbs={[{ label: 'MTO' }]}
+      actions={
+        <Button variant="outline" size="sm" disabled={session.isFetching} onClick={reload}>
+          {session.isFetching ? <Spinner size="sm" /> : <IconRefresh />}
+          {t('Reload')}
+        </Button>
+      }
+    >
+      <div className="absolute inset-0">{body()}</div>
+    </Page>
+  );
+};

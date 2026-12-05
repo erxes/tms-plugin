@@ -3,11 +3,12 @@ import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { mtoLink } from '#/db/schema/mto.ts';
 import { logger } from '#/logger.ts';
-import { callsCore, reads } from '#/orpc.ts';
+import { callsCore, reads, readsCore } from '#/orpc.ts';
 import { MtoError, mtoCalls } from './client.ts';
 import { MtoCode } from './code.ts';
 import { forget, connectMto, linkAudit } from './connect.ts';
 import { MtoLink, readLink, reportState, shownLink } from './link.ts';
+import { FormSessionAnswer } from './protocol.ts';
 import { savedCode, syncMto } from './sync.ts';
 
 const mtoErrors = {
@@ -113,4 +114,57 @@ const remove = callsCore(MANAGE)
     return { ok: true as const };
   });
 
-export const mtoProcedures = { get, connect, sync, remove };
+const formErrors = {
+  ...mtoErrors,
+  NO_REGISTRATION: {
+    status: 404,
+    message: 'Register your company on the MTO website first',
+  },
+  WEBSITE_NOT_SET: { status: 409, message: 'MTO has not set its website address yet' },
+  INVALID_CODE: {
+    status: 409,
+    message: 'MTO no longer knows the saved code: paste a new one in the MTO integration',
+  },
+};
+
+/**
+ * Opens the company's MTO registration form: MTO answers a website address that signs the frame
+ * in as the company's applicant for `expiresIn` seconds. Each call makes a new one.
+ */
+const formSession = readsCore(PERMISSIONS.mtoRegister)
+  .route({
+    summary:
+      "Get the address of the company's MTO registration form, to show in a frame; it works for expiresIn seconds",
+  })
+  .errors(formErrors)
+  .output(FormSessionAnswer)
+  .handler(async ({ context: { member }, errors }) => {
+    const link = await withOrg(member.orgId, readLink);
+
+    if (!link) throw errors.NOT_CONNECTED();
+
+    const code = await savedCode(member.orgId, link.secretId);
+
+    return mtoCalls.formSession(code).catch((error: unknown) => {
+      if (!(error instanceof MtoError)) throw error;
+
+      switch (error.code) {
+        case 'NOT_CONNECTED':
+          throw errors.NOT_CONNECTED();
+        case 'NO_REGISTRATION':
+          throw errors.NO_REGISTRATION();
+        case 'WEBSITE_NOT_SET':
+          throw errors.WEBSITE_NOT_SET();
+        case 'INVALID_CODE':
+          throw errors.INVALID_CODE();
+        case 'UNTRUSTED_NETWORK':
+          throw errors.UNTRUSTED_NETWORK();
+        case 'UNREACHABLE':
+          throw errors.MTO_UNREACHABLE({ message: error.message });
+        default:
+          throw errors.MTO_REFUSED({ message: error.message, data: { code: error.code } });
+      }
+    });
+  });
+
+export const mtoProcedures = { get, connect, sync, remove, formSession };

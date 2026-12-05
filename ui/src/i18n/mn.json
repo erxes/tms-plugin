@@ -1073,5 +1073,21 @@
   "Paste the whole code MTO gave you": "MTO-оос өгсөн кодыг бүтнээр нь буулгана уу",
   "Remove the MTO connection? MTO keeps the counts it has.": "MTO-той холболтыг устгах уу? MTO авсан тоогоо хадгална.",
   "mto-sending": "Өөрчлөгдсөн үед цаг тутам MTO-д сар бүр хэдэн жуулчинд үйлчилснийг улсаар нь илгээнэ.",
-  "mto-connect": "MTO-ийн ажилтны танай компанид гаргасан кодыг буулгана уу. Дараа нь TMS сар бүр хэдэн жуулчинд үйлчилснийг улсаар нь MTO-д илгээнэ."
+  "mto-connect": "MTO-ийн ажилтны танай компанид гаргасан кодыг буулгана уу. Дараа нь TMS сар бүр хэдэн жуулчинд үйлчилснийг улсаар нь MTO-д илгээнэ.",
+  "Association": "Холбоо",
+  "Open the MTO integration": "MTO холболтыг нээх",
+  "mto-ask-admin": "Аяллыг MTO-той холбохыг админаас хүснэ үү.",
+  "mto-form-connect": "MTO-оос танай компанид өгсөн холболтын кодыг Тохиргоо › Интеграц › MTO хэсэгт буулгана уу. Дараа нь бүртгэлийн маягт тань энд нээгдэнэ.",
+  "mto-form-new-code": "MTO хадгалсан кодыг танихаа больсон байна. MTO-оос шинэ код аваад Тохиргоо › Интеграц › MTO хэсэгт буулгана уу.",
+  "No MTO registration yet": "MTO-д бүртгэл алга байна",
+  "mto-form-register": "Эхлээд компаниа MTO-ийн вэбсайт дээр бүртгүүлнэ үү. Дараа нь бүртгэлийн маягт тань энд нээгдэнэ.",
+  "The MTO form is not available yet": "MTO-ийн маягт хараахан бэлэн болоогүй байна",
+  "mto-form-no-website": "MTO вэбсайтынхаа хаягийг хараахан тохируулаагүй байна. Дараа дахин оролдох эсвэл MTO-той холбогдоно уу.",
+  "The MTO form did not open": "MTO-ийн маягт нээгдсэнгүй",
+  "MTO registration": "MTO бүртгэл",
+  "Register your company on the MTO website first": "Эхлээд компаниа MTO-ийн вэбсайт дээр бүртгүүлнэ үү",
+  "MTO has not set its website address yet": "MTO вэбсайтынхаа хаягийг хараахан тохируулаагүй байна",
+  "MTO no longer knows the saved code: paste a new one in the MTO integration": "MTO хадгалсан кодыг танихаа больсон: MTO холболтод шинэ код буулгана уу",
+  "MTO sent a form address that is not https": "MTO https биш маягтын хаяг илгээсэн",
+  "Reload": "Дахин ачаалах"
 }

@@ -29,6 +29,9 @@ export const serveApi = () => {
   });
 };
 
+/** Where `serveApi` serves the API: `http://127.0.0.1:<port>/api`. */
+export const apiBase = () => base;
+
 const post = (path: string, body: unknown, token: string) =>
   fetch(`${base}${path}`, {
     method: 'POST',

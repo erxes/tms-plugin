@@ -10,6 +10,7 @@ import { config, PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
 import { eventsRouter } from '#/events.ts';
 import { logger } from '#/logger.ts';
+import { MTO_IN_PREFIX, mtoInApi } from '#/modules/mto/http.ts';
 import { corePlan, type PlanOf } from '#/public/caller.ts';
 import { CUSTOMER_PREFIX } from '#/public/customer.ts';
 import { customerApi, portalApi } from '#/public/http.ts';
@@ -94,6 +95,9 @@ export const createApp = ({
 
   // Core delivers the subscribed events (payments) here.
   app.use('/api', eventsRouter());
+
+  // MTO provisioning a workspace it made: MTO answering `status` for the code is the authority.
+  app.use(MTO_IN_PREFIX, mtoInApi());
 
   // A 5-minute session token core issued for this member and plugin: erxes-ui's pluginFetch
   // adds it, and a script gets one from core with an API key.

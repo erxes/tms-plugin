@@ -187,6 +187,7 @@ const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'mto.connect': change(P.settingsManage),
   'mto.sync': change(P.settingsManage),
   'mto.remove': change(P.settingsManage),
+  'mto.formSession': read(P.mtoRegister),
 };
 
 // Who is signed in and what they hold: any member may ask, so the UI can hide the rest.
