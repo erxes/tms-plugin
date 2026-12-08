@@ -1,4 +1,4 @@
-import { Form, localTimeZone, zoneOffset } from 'erxes-ui';
+import { Form, Input, localTimeZone, zoneOffset } from 'erxes-ui';
 import { useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -106,6 +106,38 @@ const DefaultCurrencySetting = () => {
   );
 };
 
+const LanguagesField = () => {
+  const { t } = useTranslation('tms');
+  const { control } = useFormContext<Values>();
+
+  return (
+    <Form.Field
+      control={control}
+      name="languages"
+      rules={{
+        pattern: {
+          value: /^\s*([a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?\s*(,\s*|$))*$/,
+          message: t('Language codes separated by commas, such as zh, de'),
+        },
+      }}
+      render={({ field }) => (
+        <Form.Item>
+          <Form.Label>{t('Translation languages')}</Form.Label>
+          <Form.Control>
+            <Input {...field} placeholder="zh, de" autoComplete="off" />
+          </Form.Control>
+          <Form.Description>
+            {t(
+              'Tours are written in one language. List the others they are translated into for your website, such as zh, de.',
+            )}
+          </Form.Description>
+          <Form.Message />
+        </Form.Item>
+      )}
+    />
+  );
+};
+
 export const GeneralSection = () => {
   const { t } = useTranslation('tms');
 
@@ -115,6 +147,7 @@ export const GeneralSection = () => {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TimeZoneField />
           <DefaultCurrencySetting />
+          <LanguagesField />
         </div>
       </Form.Section>
     </FormPage>

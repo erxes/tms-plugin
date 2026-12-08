@@ -1109,5 +1109,11 @@
   "Use image {{n}} as thumbnail": "{{n}}-р зургийг үндсэн зураг болгох",
   "{{label}} {{n}}": "{{label}} {{n}}",
   "Collapse all days": "Бүх өдрийг хураах",
-  "Expand all days": "Бүх өдрийг дэлгэх"
+  "Expand all days": "Бүх өдрийг дэлгэх",
+  "Translation languages": "Орчуулгын хэлүүд",
+  "Language codes separated by commas, such as zh, de": "Хэлний кодыг таслалаар тусгаарлана, жишээ нь zh, de",
+  "Tours are written in one language. List the others they are translated into for your website, such as zh, de.": "Аяллыг нэг хэлээр бичнэ. Вэбсайтад зориулж орчуулах бусад хэлийг жагсаана уу, жишээ нь zh, de.",
+  "Remove translation": "Орчуулгыг устгах",
+  "An empty field shows the original text on the website.": "Хоосон талбарт вэбсайт эх бичвэрийг харуулна.",
+  "Add translation languages under Settings › General to translate tours.": "Аяллыг орчуулахын тулд Тохиргоо › Ерөнхий хэсэгт орчуулгын хэл нэмнэ үү."
 }
