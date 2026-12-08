@@ -30,7 +30,10 @@ export type Named = { label: string; name: string; icon: Icon; hint?: string };
 
 const FormErrors = createContext<Record<string, string>>({});
 
-export const useError = (name: string) => use(FormErrors)[name];
+/** The problems the last submit found, by field name. */
+export const useErrors = () => use(FormErrors);
+
+export const useError = (name: string) => useErrors()[name];
 
 export const PICKED = 'data-required-pick';
 

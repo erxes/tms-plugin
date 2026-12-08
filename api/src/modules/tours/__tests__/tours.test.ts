@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { addFile } from '#/test/fake-core.ts';
 import { clientAs, newOrg } from '#/test/helpers.ts';
 
 const draftTour = { name: 'Lake Khuvsgul', durationDays: 2, currency: 'MNT' };
@@ -49,12 +50,16 @@ describe('tours', () => {
   });
 
   it('duplicates a tour with its latest itinerary as a draft, days included', async () => {
-    const client = clientAs(newOrg());
-    const tour = await client.tours.create({ ...draftTour, code: 'K3' });
+    const org = newOrg();
+    const client = clientAs(org);
+    const cover = addFile(org);
+    const gallery = [addFile(org), addFile(org)];
+    const tour = await client.tours.create({ ...draftTour, code: 'K3', imageIds: gallery });
     const v1 = await client.itineraries.createDraft({ tourId: tour.id });
 
     await client.itineraries.saveDays({
       id: v1.id,
+      coverImageId: cover,
       days: [
         { dayNumber: 1, title: 'Fly to Murun' },
         { dayNumber: 2, title: 'Drive to the lake' },
@@ -72,6 +77,7 @@ describe('tours', () => {
           title: 'Fly to Murun',
           meals: ['Lunch'],
           activities: ['Market walk'],
+          imageIds: gallery,
           accommodation: 'Hotel',
         },
         { dayNumber: 2, title: 'Ride to the lake', transport: 'Horse' },
@@ -81,8 +87,16 @@ describe('tours', () => {
     const copy = await client.tours.duplicate({ id: tour.id, code: 'K3-COPY', name: 'Copy' });
     const versions = await client.itineraries.list({ tourId: copy.id });
 
+    await expect(client.tours.images({ id: copy.id })).resolves.toEqual(gallery);
     expect(versions).toMatchObject([
-      { version: 1, status: 'draft', notes: 'Summer', dayCount: 2, publishedAt: null },
+      {
+        version: 1,
+        status: 'draft',
+        notes: 'Summer',
+        coverImageId: cover,
+        dayCount: 2,
+        publishedAt: null,
+      },
     ]);
     await expect(client.itineraries.get({ id: versions[0]?.id ?? '' })).resolves.toMatchObject({
       days: [
@@ -91,6 +105,7 @@ describe('tours', () => {
           title: 'Fly to Murun',
           meals: ['Lunch'],
           activities: ['Market walk'],
+          imageIds: gallery,
           accommodation: 'Hotel',
         },
         { dayNumber: 2, title: 'Ride to the lake', transport: 'Horse' },

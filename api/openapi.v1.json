@@ -414,6 +414,16 @@
                         "type": "string"
                       }
                     },
+                    "itineraryCoverUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "itinerary": {
                       "type": "array",
                       "items": {
@@ -478,6 +488,12 @@
                           },
                           "transport": {
                             "type": "string"
+                          },
+                          "images": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -492,7 +508,8 @@
                           "activities",
                           "meals",
                           "accommodation",
-                          "transport"
+                          "transport",
+                          "images"
                         ]
                       }
                     },
@@ -579,6 +596,7 @@
                     "paymentTerms",
                     "status",
                     "images",
+                    "itineraryCoverUrl",
                     "itinerary",
                     "addons"
                   ]

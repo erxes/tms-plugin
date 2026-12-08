@@ -3,7 +3,7 @@ import { passCoreError } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { core } from '#/core.ts';
+import { core, unlessGone } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { tours } from '#/db/schema/catalog.ts';
 import { PLUGIN } from '#/config.ts';
@@ -13,8 +13,18 @@ export interface ProductFields {
   name: string;
   code: string;
   description?: string;
+  imageIds?: string[];
   currency: string;
 }
+
+const PRODUCT_FIELDS = ['name', 'code', 'description', 'currency'] as const;
+
+export const productChanges = (current: ProductFields, fields: Partial<ProductFields>) =>
+  Object.fromEntries(
+    PRODUCT_FIELDS.flatMap((key) =>
+      fields[key] !== undefined && fields[key] !== current[key] ? [[key, fields[key]]] : [],
+    ),
+  );
 
 const Taken = z.object({ field: z.string(), id: z.string().optional() });
 
@@ -35,6 +45,15 @@ const productRefused = (error: unknown): never => {
 };
 
 const productOf = (orgId: string) => core.forOrg(orgId).products;
+
+/** The linked product owns the gallery. Its first image is the tour thumbnail. */
+export const productImages = async (orgId: string, productId: string | null) => {
+  if (!productId) return [];
+
+  const product = await unlessGone(productOf(orgId).get({ id: productId })).catch(productRefused);
+
+  return product?.imageIds ?? [];
+};
 
 export const tourOfProduct = (orgId: string, productId: string) =>
   withOrg(orgId, async (tx) => {

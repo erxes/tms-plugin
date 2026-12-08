@@ -8,14 +8,13 @@ import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
 import {
   departures,
-  itineraryDays,
   priceRules,
   TOUR_CODE_INDEX,
   TOUR_PRODUCT_INDEX,
   TOUR_STATUSES,
   tours,
 } from '#/db/schema/catalog.ts';
-import { callsCore, reads } from '#/orpc.ts';
+import { callsCore, reads, readsCore } from '#/orpc.ts';
 import { listedOn } from '../distribution/allocation.ts';
 import {
   CancellationPolicy,
@@ -35,21 +34,19 @@ import {
   Text,
 } from '../shared.ts';
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
+import { checkImages } from './images.ts';
 import { withTourCode } from './code.ts';
-import { createProduct, productCopy, type ProductFields, updateProduct } from './product.ts';
+import {
+  createProduct,
+  productCopy,
+  productImages,
+  productChanges,
+  updateProduct,
+} from './product.ts';
 
 const { orgId: _orgId, productSyncedAt: _syncedAt, ...columns } = getTableColumns(tours);
 
 export const tourColumns = columns;
-
-const {
-  id: _dayId,
-  orgId: _dayOrg,
-  itineraryId: _dayItinerary,
-  createdAt: _dayCreated,
-  updatedAt: _dayUpdated,
-  ...dayFields
-} = getTableColumns(itineraryDays);
 
 export const Tour = createSelectSchema(tours, {
   cancellationPolicy: CancellationPolicy,
@@ -63,6 +60,7 @@ export const TourCode = z.string().trim().min(1).max(40);
 
 const Fields = z.object({
   code: TourCode,
+  imageIds: z.array(Id).max(20).optional(),
   name: Name,
   category: Short.optional(),
   destination: Short.optional(),
@@ -175,25 +173,22 @@ const get = reads(PERMISSIONS.view)
   .output(Tour)
   .handler(async ({ input, context: { tx } }) => loadTour(tx, input.id));
 
+const images = readsCore(PERMISSIONS.view)
+  .route({ summary: "Get a tour's product image ids, thumbnail first" })
+  .input(z.object({ id: Id }))
+  .output(z.array(Id))
+  .handler(async ({ input, context: { member } }) => {
+    const tour = await withOrg(member.orgId, (tx) => loadTour(tx, input.id));
+
+    return productImages(member.orgId, tour.productId);
+  });
+
 const checkGroup = (minGroupSize: number, maxGroupSize: number | null) => {
   if (maxGroupSize !== null && minGroupSize > maxGroupSize) {
     throw conflict(
       "The smallest group ({{minGroupSize}}) can't be larger than the largest ({{maxGroupSize}})",
       { minGroupSize, maxGroupSize },
     );
-  }
-};
-
-export const copyDays = async (tx: Tx, member: PluginMember, from: string, to: string) => {
-  const days = await tx
-    .select(dayFields)
-    .from(itineraryDays)
-    .where(eq(itineraryDays.itineraryId, from));
-
-  if (days.length) {
-    await tx
-      .insert(itineraryDays)
-      .values(days.map((day) => ({ ...day, orgId: member.orgId, itineraryId: to })));
   }
 };
 
@@ -217,15 +212,6 @@ export const announce = (
     actorUserId: member.userId,
   });
 
-const PRODUCT_FIELDS = ['name', 'code', 'description', 'currency'] as const;
-
-const productChanges = (current: TourRow, fields: Partial<ProductFields>) =>
-  Object.fromEntries(
-    PRODUCT_FIELDS.flatMap((key) =>
-      fields[key] !== undefined && fields[key] !== current[key] ? [[key, fields[key]]] : [],
-    ),
-  );
-
 const create = callsCore(PERMISSIONS.tourManage)
   .route({
     summary:
@@ -233,9 +219,10 @@ const create = callsCore(PERMISSIONS.tourManage)
   })
   .input(Fields.extend({ code: TourCode.optional(), values: NewValues.default({}) }))
   .output(Tour)
-  .handler(async ({ input: { values: patch, ...typed }, context: { member } }) => {
+  .handler(async ({ input: { values: patch, imageIds, ...typed }, context: { member } }) => {
     checkGroup(typed.minGroupSize ?? 1, typed.maxGroupSize ?? null);
 
+    await checkImages(member.orgId, imageIds ?? []);
     const values = await checkNewValues(member, 'tour', patch);
 
     return withTourCode(
@@ -248,6 +235,7 @@ const create = callsCore(PERMISSIONS.tourManage)
           name: typed.name,
           code,
           description: typed.description,
+          imageIds,
           currency: typed.currency,
         });
 
@@ -305,7 +293,7 @@ const update = callsCore(PERMISSIONS.tourManage)
   })
   .input(Fields.partial().extend({ id: Id }))
   .output(Tour)
-  .handler(async ({ input: { id, ...fields }, context: { member } }) => {
+  .handler(async ({ input: { id, imageIds, ...fields }, context: { member } }) => {
     const recurrency = (current: TourRow) =>
       fields.currency !== undefined && fields.currency !== current.currency;
 
@@ -324,7 +312,11 @@ const update = callsCore(PERMISSIONS.tourManage)
 
     if (fields.code !== undefined) await assertCodeFree(member.orgId, fields.code, id);
 
-    const changes = productChanges(current, fields);
+    if (imageIds && !current.productId)
+      throw conflict('This tour has no linked product for its images');
+
+    await checkImages(member.orgId, imageIds ?? []);
+    const changes = { ...productChanges(current, fields), ...(imageIds && { imageIds }) };
 
     const product =
       current.productId && Object.keys(changes).length
@@ -346,10 +338,16 @@ const update = callsCore(PERMISSIONS.tourManage)
 
       const tour = found(saved, 'No such tour');
 
-      await announce(tx, member, 'tms.tour.updated', tour, changedFields(current, fields));
+      await announce(
+        tx,
+        member,
+        'tms.tour.updated',
+        tour,
+        changedFields(current, { ...fields, imageIds }),
+      );
 
       return tour;
     });
   });
 
-export const tourProcedures = { list, get, create, update };
+export const tourProcedures = { list, get, images, create, update };

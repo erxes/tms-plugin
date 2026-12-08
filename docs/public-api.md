@@ -71,10 +71,13 @@ always needs `X-Portal-Token` with it.
 | Payments   | `GET /payments/bank-transfer`                           | `bookings:write`                        | The bank account to transfer to, when offered      |
 | Payments   | `POST /bookings/{id}/bank-transfer`                     | `bookings:write`                        | Pay by transfer: account, amount and reference     |
 
-A tour's `images` are its photos in erxes (the tour's product), the main one first. Each is
+A tour's `images` are its product photos, thumbnail first. `GET /tours/{id}` also returns
+`itineraryCoverUrl` (null without a cover) and an `images` array for each entry in the latest
+published itinerary. Each photo URL is
 `<plugin address>/public/images/{orgId}/{tourId}/{fileId}`, which an `<img src>` opens with no
 key. It redirects to the file's short-lived storage link and may be cached for a minute. Within
-a minute of the tour leaving sale or the photo leaving its product, it answers 404.
+a minute of unpublishing the tour or removing the photo from both the product and its published
+itinerary, the URL answers 404.
 
 Seats left are the smaller of the departure's free seats and what the channel's allocation
 still allows. A full departure says `waitlistOpen` (see [Waitlist](#waitlist)). A tour's `cancellationPolicy` lists its refund rules: the share refunded when a
