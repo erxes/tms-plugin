@@ -55,6 +55,10 @@ test('a member plans two entries on one day, books a supplier and drops an entry
   // The saved entries come back in the editor, in order.
   await page.reload();
   await page.getByRole('tab', { name: 'Маршрут' }).click();
+  // Saved days come back folded to their titles.
+  await expect(titles).toHaveCount(0);
+  await expect(page.locator('summary').first()).toContainText('Хархорин · Эрдэнэ зуу хийд');
+  await page.getByRole('button', { name: 'Бүх өдрийг дэлгэх' }).click();
   await expect(titles).toHaveCount(3);
   await expect(titles.nth(1)).toHaveValue('Эрдэнэ зуу хийд');
   await expect(page.getByRole('button', { name: /^Нийлүүлэгч/ }).first()).toContainText(camp.name);

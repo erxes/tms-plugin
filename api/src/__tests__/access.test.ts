@@ -61,6 +61,7 @@ const change = (...needs: string[]) => ({ needs, changes: true });
 const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'tours.list': read(P.view),
   'tours.get': read(P.view),
+  'tours.images': read(P.view),
   'tours.create': change(P.tourManage),
   'tours.update': change(P.tourManage),
   'tours.duplicate': change(P.tourManage),

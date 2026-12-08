@@ -12,6 +12,7 @@ import { fakeVault, reportIntegration } from './fake-vault.ts';
 type Area = 'customers' | 'products' | 'companies';
 
 interface OrgData {
+  files: Map<string, string>;
   customers: Map<string, Customer>;
   products: Map<string, Product>;
   companies: Map<string, Company>;
@@ -26,6 +27,7 @@ const dataOf = (orgId: string) => {
 
   if (!data) {
     data = {
+      files: new Map(),
       customers: new Map(),
       products: new Map(),
       companies: new Map(),
@@ -254,6 +256,13 @@ export const fakeCore = {
       portals: portalsOf(orgId),
       secrets: fakeVault(orgId),
       files: {
+        list: async ({ ids }: { ids: string }) => ({
+          data: ids.split(',').flatMap((id) => {
+            const contentType = data.files.get(id);
+
+            return contentType ? [{ id, contentType }] : [];
+          }),
+        }),
         get: async ({ id }: { id: string }) => ({ id, downloadUrl: `https://files.test/${id}` }),
       },
       ...teamFor(orgId, (id) => data.customers.has(id)),
@@ -261,6 +270,13 @@ export const fakeCore = {
   },
   registerManifest: async () => ({ ok: true as const }),
   reportIntegration,
+};
+
+export const addFile = (orgId: string, contentType = 'image/png') => {
+  const id = randomUUID();
+  dataOf(orgId).files.set(id, contentType);
+
+  return id;
 };
 
 export const addCustomer = (orgId: string, fields: Partial<Customer>) => {

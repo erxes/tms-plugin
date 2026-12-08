@@ -2,12 +2,14 @@ import { getI18n } from 'react-i18next';
 import { PLUGIN } from '~/orpc.ts';
 
 /** The config's words, which core shows in the member's language: the English is the key. */
-export const addConfigWords = () =>
+export const addConfigWords = () => {
+  // Core titles the app from the module name `tms`, as "Tms".
+  getI18n()?.addResourceBundle('en', PLUGIN, { Tms: 'TMS' }, true, false);
   getI18n()?.addResourceBundle(
     'mn',
     PLUGIN,
     {
-      Tms: 'Аялал жуулчлал',
+      Tms: 'TMS',
       'Add-ons': 'Нэмэлт үйлчилгээ',
       Assignments: 'Томилгоо',
       Booking: 'Захиалга',
@@ -40,3 +42,4 @@ export const addConfigWords = () =>
     true,
     false,
   );
+};

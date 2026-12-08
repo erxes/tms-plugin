@@ -1,19 +1,16 @@
-import { and, eq } from 'drizzle-orm';
+import { and, arrayContains, eq } from 'drizzle-orm';
 import express, { type Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { config } from '#/config.ts';
 import { core, unlessGone } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
-import { tours } from '#/db/schema/catalog.ts';
+import { itineraryDays, tours } from '#/db/schema/catalog.ts';
 import { logger } from '#/logger.ts';
 import { Id } from '#/modules/shared.ts';
+import { publishedItinerary } from '#/modules/tours/itineraries.ts';
 
-/**
- * Tour photos for a channel's website: the photos of the tour's product in core, which need a
- * member or the plugin to read. This address works in an `<img src>` with no key, and only for
- * a photo of a published tour's product.
- */
+/** Stable address of a photo on a published tour or its current published itinerary. */
 export const imageUrl = (orgId: string, tourId: string, fileId: string) =>
   `${config.publicUrl}/public/images/${[orgId, tourId, fileId].map(encodeURIComponent).join('/')}`;
 
@@ -54,37 +51,66 @@ const Params = z.object({ orgId: Id, tourId: Id, fileId: Id });
 
 /** Core's storage links last minutes; a browser and this cache reuse one for a minute. */
 const REUSE_MS = 60_000;
-const links = new Map<string, { url: string; until: number }>();
+const links = new Map<string, { url: string; until: number; itineraryPhoto: boolean }>();
 
-const publishedProduct = (orgId: string, tourId: string) =>
+const publishedPhoto = (orgId: string, tourId: string, fileId: string) =>
   withOrg(orgId, async (tx) => {
     const [tour] = await tx
       .select({ productId: tours.productId })
       .from(tours)
       .where(and(eq(tours.id, tourId), eq(tours.status, 'published')));
 
-    return tour?.productId ?? null;
+    if (!tour) return null;
+
+    const version = await publishedItinerary(tx, tourId);
+
+    if (!version) return { ...tour, itineraryPhoto: false };
+
+    if (version.coverImageId === fileId) return { ...tour, itineraryPhoto: true };
+
+    const [day] = await tx
+      .select({ id: itineraryDays.id })
+      .from(itineraryDays)
+      .where(
+        and(
+          eq(itineraryDays.itineraryId, version.id),
+          arrayContains(itineraryDays.imageIds, [fileId]),
+        ),
+      )
+      .limit(1);
+
+    return { ...tour, itineraryPhoto: Boolean(day) };
   });
 
 const linkOf = async (orgId: string, tourId: string, fileId: string) => {
+  const tour = await publishedPhoto(orgId, tourId, fileId);
+
+  if (!tour) return null;
+
   const key = `${orgId}/${tourId}/${fileId}`;
   const cached = links.get(key);
 
-  if (cached && cached.until > Date.now()) return cached.url;
+  // A cached product photo skips core for a minute; a dropped itinerary photo is checked again.
+  if (cached && cached.until > Date.now() && (tour.itineraryPhoto || !cached.itineraryPhoto))
+    return cached.url;
 
-  const productId = await publishedProduct(orgId, tourId);
+  if (!tour.itineraryPhoto) {
+    if (!tour.productId) return null;
 
-  if (!productId) return null;
+    const product = await unlessGone(core.forOrg(orgId).products.get({ id: tour.productId }));
 
-  const product = await unlessGone(core.forOrg(orgId).products.get({ id: productId }));
-
-  if (!product?.imageIds.includes(fileId)) return null;
+    if (!product?.imageIds.includes(fileId)) return null;
+  }
 
   const file = await core.forOrg(orgId).files.get({ id: fileId });
 
   if (!file.downloadUrl) return null;
 
-  links.set(key, { url: file.downloadUrl, until: Date.now() + REUSE_MS });
+  links.set(key, {
+    url: file.downloadUrl,
+    until: Date.now() + REUSE_MS,
+    itineraryPhoto: tour.itineraryPhoto,
+  });
 
   return file.downloadUrl;
 };

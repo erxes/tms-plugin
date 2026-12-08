@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
-import { DEPARTURE_STATUSES, departures, itineraries } from '#/db/schema/catalog.ts';
+import { DEPARTURE_STATUSES, departures } from '#/db/schema/catalog.ts';
+import { publishedItinerary } from '../tours/itineraries.ts';
 import { addDays, daysBetween } from '#/lib/days.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
 import {
@@ -57,26 +58,6 @@ const checkParticipants = (minParticipants: number, capacity: number) => {
       { minParticipants, capacity },
     );
   }
-};
-
-/** The latest published itinerary of the tour, or the given one if it is the tour's and published. */
-export const itineraryFor = async (tx: Tx, tourId: string, itineraryId?: string | null) => {
-  const [itinerary] = await tx
-    .select({ id: itineraries.id })
-    .from(itineraries)
-    .where(
-      and(
-        eq(itineraries.tourId, tourId),
-        eq(itineraries.status, 'published'),
-        itineraryId ? eq(itineraries.id, itineraryId) : undefined,
-      ),
-    )
-    .orderBy(sql`${itineraries.version} desc`)
-    .limit(1);
-
-  if (itineraryId && !itinerary) throw conflict('Pick a published itinerary of this tour');
-
-  return itinerary?.id ?? null;
 };
 
 export const loadDeparture = async (tx: Tx, id: string) => {
@@ -203,7 +184,7 @@ const create = callsCore(PERMISSIONS.departureManage)
           bookingCutoff: await cutoffFor(tx, member.orgId, input),
           endDate,
           orgId: member.orgId,
-          itineraryId: await itineraryFor(tx, tour.id, input.itineraryId),
+          itineraryId: (await publishedItinerary(tx, tour.id, input.itineraryId))?.id ?? null,
           code:
             input.code ??
             (await nextCode(tx, `${tour.code}-${input.startDate.replaceAll('-', '')}`)),
@@ -275,7 +256,10 @@ const update = writes(PERMISSIONS.departureManage)
         bookingCutoff: await movedCutoff(tx, departure, fields.bookingCutoff, shift),
         ...(itineraryId === undefined
           ? {}
-          : { itineraryId: await itineraryFor(tx, departure.tourId, itineraryId) }),
+          : {
+              itineraryId:
+                (await publishedItinerary(tx, departure.tourId, itineraryId))?.id ?? null,
+            }),
       })
       .where(eq(departures.id, id));
     await publishEvent(tx, {

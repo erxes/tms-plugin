@@ -123,6 +123,7 @@ export const itineraries = table(
     tourId: text().notNull(),
     version: integer().notNull(),
     status: text({ enum: ITINERARY_STATUSES }).notNull().default('draft'),
+    coverImageId: text(),
     notes: text().notNull().default(''),
     publishedAt: timestamp({ withTimezone: true }),
   },
@@ -143,6 +144,10 @@ export const itineraryDays = table(
     ...base(),
     itineraryId: text().notNull(),
     dayNumber: integer().notNull(),
+    imageIds: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     position: integer().notNull().default(0),
     title: text().notNull(),
     description: text().notNull().default(''),

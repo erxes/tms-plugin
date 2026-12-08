@@ -5,6 +5,7 @@ import {
   IconClock,
   IconMapPin,
   IconNotes,
+  IconChevronRight,
   IconPlus,
   IconTag,
   IconToolsKitchen2,
@@ -13,10 +14,12 @@ import {
 import { Button } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormTime } from '~/components/DateFields.tsx';
-import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { FormInput, FormTextarea, useErrors } from '~/components/Forms.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { itemsOf, text } from '~/lib/form.ts';
+
+import { ImageField, imageIdsOf } from './ImageField.tsx';
 
 type Day = Outputs['itineraries']['get']['days'][number];
 
@@ -50,6 +53,7 @@ export const entryOf = (form: FormData, { key, dayNumber }: Entry) => {
   return {
     dayNumber,
     title: field('title'),
+    imageIds: imageIdsOf(form, `imageIds-${key}`),
     description: field('description'),
     location: field('location'),
     startTime: field('startTime') || null,
@@ -70,6 +74,11 @@ const DayExtras = ({ day, name }: { day?: Day; name: (field: string) => string }
 
   return (
     <>
+      <SupplierPicker
+        name={name('supplierId')}
+        none={{ value: NO_SUPPLIER, label: t('None') }}
+        defaultValue={day?.supplierId ? { id: day.supplierId, name: day.supplierName ?? '' } : null}
+      />
       <FormInput
         icon={IconToolsKitchen2}
         label={t('Meals')}
@@ -84,21 +93,19 @@ const DayExtras = ({ day, name }: { day?: Day; name: (field: string) => string }
         name={name('activities')}
         defaultValue={day?.activities.join(', ')}
       />
-      <SupplierPicker
-        name={name('supplierId')}
-        none={{ value: NO_SUPPLIER, label: t('None') }}
-        defaultValue={day?.supplierId ? { id: day.supplierId, name: day.supplierName ?? '' } : null}
-      />
     </>
   );
 };
+
+/** Short fields pair up in two columns once the day is wide enough. */
+const PAIRS = 'grid gap-x-6 gap-y-2 @2xl:grid-cols-2';
 
 const EntryFields = ({ entry: { key, day }, disabled }: { entry: Entry; disabled: boolean }) => {
   const { t } = useTranslation('tms');
   const name = (field: string) => `${field}-${key}`;
 
   return (
-    <fieldset disabled={disabled} className="contents">
+    <fieldset disabled={disabled} className="flex flex-col gap-2">
       <FormInput
         icon={IconTag}
         label={t('Title')}
@@ -113,37 +120,39 @@ const EntryFields = ({ entry: { key, day }, disabled }: { entry: Entry; disabled
         rows={2}
         defaultValue={day?.description}
       />
-      <FormInput
-        icon={IconMapPin}
-        label={t('Location')}
-        name={name('location')}
-        defaultValue={day?.location}
-      />
-      <FormTime
-        icon={IconClock}
-        label={t('Starts')}
-        name={name('startTime')}
-        defaultValue={day?.startTime ?? ''}
-      />
-      <FormTime
-        icon={IconClock}
-        label={t('Ends')}
-        name={name('endTime')}
-        defaultValue={day?.endTime ?? ''}
-      />
-      <FormInput
-        icon={IconBed}
-        label={t('Stay')}
-        name={name('accommodation')}
-        defaultValue={day?.accommodation}
-      />
-      <FormInput
-        icon={IconBus}
-        label={t('Transport')}
-        name={name('transport')}
-        defaultValue={day?.transport}
-      />
-      <DayExtras day={day} name={name} />
+      <div className={PAIRS}>
+        <FormInput
+          icon={IconMapPin}
+          label={t('Location')}
+          name={name('location')}
+          defaultValue={day?.location}
+        />
+        <FormInput
+          icon={IconBed}
+          label={t('Stay')}
+          name={name('accommodation')}
+          defaultValue={day?.accommodation}
+        />
+        <FormTime
+          icon={IconClock}
+          label={t('Starts')}
+          name={name('startTime')}
+          defaultValue={day?.startTime ?? ''}
+        />
+        <FormTime
+          icon={IconClock}
+          label={t('Ends')}
+          name={name('endTime')}
+          defaultValue={day?.endTime ?? ''}
+        />
+        <FormInput
+          icon={IconBus}
+          label={t('Transport')}
+          name={name('transport')}
+          defaultValue={day?.transport}
+        />
+        <DayExtras day={day} name={name} />
+      </div>
       <FormTextarea
         icon={IconNotes}
         label={t('Notes')}
@@ -151,67 +160,133 @@ const EntryFields = ({ entry: { key, day }, disabled }: { entry: Entry; disabled
         rows={2}
         defaultValue={day?.notes}
       />
+      <ImageField
+        name={name('imageIds')}
+        label={t('Day images')}
+        initial={day?.imageIds}
+        limit={5}
+        disabled={disabled}
+      />
     </fieldset>
   );
 };
 
-/** One day's entries in order, each removable, with "Хөтөлбөр нэмэх" under them. */
+/** One entry's fields, under its number and remove button. */
+const EntryRow = ({
+  entry,
+  index,
+  counted,
+  disabled,
+  onRemove,
+}: {
+  entry: Entry;
+  index: number;
+  counted: boolean;
+  disabled: boolean;
+  onRemove: () => void;
+}) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <div className="flex flex-col gap-2 border-t pt-3 first:border-t-0 first:pt-0">
+      {(counted || !disabled) && (
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">
+            {t('Entry {{n}}', { n: index + 1 })}
+          </span>
+          {!disabled && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('Remove entry {{n}} of day {{day}}', {
+                n: index + 1,
+                day: entry.dayNumber,
+              })}
+              onClick={onRemove}
+            >
+              <IconTrash />
+            </Button>
+          )}
+        </div>
+      )}
+      <EntryFields entry={entry} disabled={disabled} />
+    </div>
+  );
+};
+
+/** The entries whose fields the last submit found a problem in. */
+const useInvalid = (entries: Entry[]) => {
+  const names = Object.keys(useErrors());
+
+  return entries.some((entry) => names.some((name) => name.endsWith(`-${entry.key}`)));
+};
+
+/**
+ * One day folded to its titles; opened, its entries in order, each removable, with
+ * "Хөтөлбөр нэмэх" under them. A closed day keeps its fields, and opens when one is wrong.
+ */
 export const DayEntries = ({
   dayNumber,
   entries,
   disabled,
+  open,
+  onOpenChange,
   onAdd,
   onRemove,
 }: {
   dayNumber: number;
   entries: Entry[];
   disabled: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onAdd: () => void;
   onRemove: (key: string) => void;
 }) => {
   const { t } = useTranslation('tms');
+  const invalid = useInvalid(entries);
   const counted = entries.length > 1;
+  const titles = entries.flatMap((entry) => (entry.day?.title ? [entry.day.title] : []));
 
   return (
-    <FormGroup title={t('Day {{n}}', { n: dayNumber })}>
-      {entries.map((entry, index) => (
-        <div
-          key={entry.key}
-          className="flex flex-col gap-3 border-t pt-3 first:border-t-0 first:pt-0"
-        >
-          {(counted || !disabled) && (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">
-                {t('Entry {{n}}', { n: index + 1 })}
-              </span>
-              {!disabled && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('Remove entry {{n}} of day {{day}}', {
-                    n: index + 1,
-                    day: dayNumber,
-                  })}
-                  onClick={() => onRemove(entry.key)}
-                >
-                  <IconTrash />
-                </Button>
-              )}
-            </div>
-          )}
-          <EntryFields entry={entry} disabled={disabled} />
-        </div>
-      ))}
-      {!entries.length && (
-        <p className="text-xs text-muted-foreground">{t('No plan for this day')}</p>
-      )}
-      {!disabled && (
-        <Button type="button" variant="outline" className="self-start" onClick={onAdd}>
-          <IconPlus />
-          {t('Add entry')}
-        </Button>
-      )}
-    </FormGroup>
+    <details
+      open={open || invalid}
+      onToggle={(event) => {
+        if (event.currentTarget.open !== open) onOpenChange(event.currentTarget.open);
+      }}
+      className="group border-b py-1"
+    >
+      <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded px-1 text-sm hover:bg-accent [&::-webkit-details-marker]:hidden">
+        <IconChevronRight
+          aria-hidden
+          className="size-3.5 flex-none text-muted-foreground transition-transform group-open:rotate-90"
+        />
+        <span className="flex-none font-medium">{t('Day {{n}}', { n: dayNumber })}</span>
+        <span className="truncate text-muted-foreground">
+          {titles.length ? titles.join(' · ') : t('No plan for this day')}
+        </span>
+      </summary>
+      <div className="@container mx-1 mt-1 mb-3 flex flex-col gap-3 rounded-lg border bg-card p-3">
+        {entries.map((entry, index) => (
+          <EntryRow
+            key={entry.key}
+            entry={entry}
+            index={index}
+            counted={counted}
+            disabled={disabled}
+            onRemove={() => onRemove(entry.key)}
+          />
+        ))}
+        {!entries.length && (
+          <p className="text-xs text-muted-foreground">{t('No plan for this day')}</p>
+        )}
+        {!disabled && (
+          <Button type="button" variant="outline" className="self-start" onClick={onAdd}>
+            <IconPlus />
+            {t('Add entry')}
+          </Button>
+        )}
+      </div>
+    </details>
   );
 };

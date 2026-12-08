@@ -14,6 +14,7 @@ import { useAfterChange } from '~/lib/mutate.ts';
 import { usePanelForm } from '~/lib/panelForm.ts';
 import { TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
+import { TourImages } from './TourImages.tsx';
 import { Itinerary } from './Itinerary.tsx';
 import { Prices } from './Prices.tsx';
 import { Addons } from './Addons.tsx';
@@ -72,6 +73,7 @@ const TourBody = ({ tour }: { tour: Tour }) => {
     <>
       <TourFacts tour={tour} />
       <TourDetails tour={tour} />
+      <TourImages tour={tour} />
     </>
   );
 };

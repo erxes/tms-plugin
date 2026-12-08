@@ -1,19 +1,21 @@
+import type { PluginMember } from '@erxes/plugin-sdk';
 import { and, asc, count, desc, eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
 import { itineraries, itineraryDays } from '#/db/schema/catalog.ts';
 import { suppliers } from '#/db/schema/operations.ts';
-import { reads, writes } from '#/orpc.ts';
+import { callsCore, reads, writes } from '#/orpc.ts';
 import { conflict, found, Id, Name, say, Short, Tags, Text, TimeOfDay } from '../shared.ts';
-import { copyDays, loadTour } from './tours.ts';
+import { checkImages } from './images.ts';
+import { loadTour } from './tours.ts';
 
 const { orgId, ...columns } = getTableColumns(itineraries);
 
 const {
   orgId: _dayOrg,
-  itineraryId,
+  itineraryId: _itineraryId,
   createdAt,
   updatedAt,
   ...dayColumns
@@ -31,6 +33,7 @@ export const ItineraryDay = createSelectSchema(itineraryDays).omit({
 const DayInput = z
   .object({
     dayNumber: z.int().min(1).max(365),
+    imageIds: z.array(Id).max(5).default([]),
     title: Name,
     description: Text.default(''),
     location: Short.default(''),
@@ -68,12 +71,44 @@ const loadDraft = async (tx: Tx, id: string) => {
   return itinerary;
 };
 
+/** The latest published itinerary of the tour, or the given one if it is the tour's and published. */
+export const publishedItinerary = async (tx: Tx, tourId: string, itineraryId?: string | null) => {
+  const [itinerary] = await tx
+    .select({ id: itineraries.id, coverImageId: itineraries.coverImageId })
+    .from(itineraries)
+    .where(
+      and(
+        eq(itineraries.tourId, tourId),
+        eq(itineraries.status, 'published'),
+        itineraryId ? eq(itineraries.id, itineraryId) : undefined,
+      ),
+    )
+    .orderBy(desc(itineraries.version))
+    .limit(1);
+
+  if (itineraryId && !itinerary) throw conflict('Pick a published itinerary of this tour');
+
+  return itinerary;
+};
+
 export const daysOf = (tx: Tx, id: string) =>
   tx
     .select(dayColumns)
     .from(itineraryDays)
     .where(eq(itineraryDays.itineraryId, id))
     .orderBy(asc(itineraryDays.dayNumber), asc(itineraryDays.position));
+
+export const copyDays = async (tx: Tx, member: PluginMember, from: string, to: string) => {
+  const days = await daysOf(tx, from);
+
+  if (days.length) {
+    await tx
+      .insert(itineraryDays)
+      .values(
+        days.map(({ id: _id, ...day }) => ({ ...day, orgId: member.orgId, itineraryId: to })),
+      );
+  }
+};
 
 /** A member's view of the days: each with the name of its supplier. */
 const EditedDay = ItineraryDay.extend({ supplierName: z.string().nullable() });
@@ -129,7 +164,11 @@ const createDraft = writes(PERMISSIONS.tourManage)
       throw conflict('This tour already has a draft itinerary', {}, { itineraryId: open.id });
 
     const [latest] = await tx
-      .select({ id: itineraries.id, version: itineraries.version })
+      .select({
+        id: itineraries.id,
+        version: itineraries.version,
+        coverImageId: itineraries.coverImageId,
+      })
       .from(itineraries)
       .where(eq(itineraries.tourId, input.tourId))
       .orderBy(desc(itineraries.version))
@@ -142,6 +181,7 @@ const createDraft = writes(PERMISSIONS.tourManage)
         tourId: input.tourId,
         version: (latest?.version ?? 0) + 1,
         notes: input.notes,
+        coverImageId: latest?.coverImageId,
       })
       .returning(columns);
 
@@ -153,34 +193,49 @@ const createDraft = writes(PERMISSIONS.tourManage)
   });
 
 /** Replaces a draft's days with these, in this order. */
-const saveDays = writes(PERMISSIONS.tourManage)
+const saveDays = callsCore(PERMISSIONS.tourManage)
   .route({
     summary:
-      "Replace a draft itinerary's days, in the given order, with HH:MM start and end times, and its notes",
+      "Replace a draft itinerary's days, in the given order, with their images and times, and update the cover image and notes",
   })
-  .input(z.object({ id: Id, notes: Text.optional(), days: z.array(DayInput).max(500) }))
+  .input(
+    z.object({
+      id: Id,
+      notes: Text.optional(),
+      coverImageId: Id.nullable().optional(),
+      days: z.array(DayInput).max(500),
+    }),
+  )
   .output(Itinerary.extend({ days: z.array(EditedDay) }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const draft = await loadDraft(tx, input.id);
+  .handler(async ({ input, context: { member } }) => {
+    const imageIds = input.days.flatMap((day) => day.imageIds);
 
-    await tx.delete(itineraryDays).where(eq(itineraryDays.itineraryId, draft.id));
+    if (input.coverImageId) imageIds.push(input.coverImageId);
+    await checkImages(member.orgId, imageIds);
 
-    if (input.days.length) {
-      await tx.insert(itineraryDays).values(
-        input.days.map((day, position) => ({
-          ...day,
-          position,
-          orgId: member.orgId,
-          itineraryId: draft.id,
-        })),
-      );
-    }
+    return withOrg(member.orgId, async (tx) => {
+      const draft = await loadDraft(tx, input.id);
 
-    if (input.notes !== undefined) {
-      await tx.update(itineraries).set({ notes: input.notes }).where(eq(itineraries.id, draft.id));
-    }
+      await tx.delete(itineraryDays).where(eq(itineraryDays.itineraryId, draft.id));
 
-    return { ...(await loadItinerary(tx, draft.id)), days: await editedDaysOf(tx, draft.id) };
+      if (input.days.length) {
+        await tx.insert(itineraryDays).values(
+          input.days.map((day, position) => ({
+            ...day,
+            position,
+            orgId: member.orgId,
+            itineraryId: draft.id,
+          })),
+        );
+      }
+
+      await tx
+        .update(itineraries)
+        .set({ notes: input.notes, coverImageId: input.coverImageId, updatedAt: new Date() })
+        .where(eq(itineraries.id, draft.id));
+
+      return { ...(await loadItinerary(tx, draft.id)), days: await editedDaysOf(tx, draft.id) };
+    });
   });
 
 /** Every day of the tour has a plan, and no plan falls after the last day. */

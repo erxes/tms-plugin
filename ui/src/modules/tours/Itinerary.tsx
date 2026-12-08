@@ -3,7 +3,7 @@ import { IconNotes } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormTextarea, SaveForm } from '~/components/Forms.tsx';
+import { FormTextarea } from '~/components/Forms.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -12,7 +12,9 @@ import { text } from '~/lib/form.ts';
 import { dateTime } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { DayEntries, entriesOf, entryOf, newEntry } from './ItineraryDays.tsx';
+import { ImageField, ImageForm } from './ImageField.tsx';
+import { DayList } from './DayList.tsx';
+import { entriesOf, entryOf } from './ItineraryDays.tsx';
 
 type Version = Outputs['itineraries']['get'];
 
@@ -27,8 +29,8 @@ const VersionDays = ({
   onCancel: () => void;
 }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const editable = version.status === 'draft' && can('tms.tour.manage');
+  const { can, readOnly } = useAccess();
+  const editable = version.status === 'draft' && !readOnly && can('tms.tour.manage');
   const after = useAfterChange([orpc.itineraries.key()]);
   const save = useMutation(orpc.itineraries.saveDays.mutationOptions(after));
   const [entries, setEntries] = useState(() => entriesOf(version.days, tour.durationDays));
@@ -38,22 +40,15 @@ const VersionDays = ({
     (_, i) => i + 1,
   );
 
-  return (
-    <SaveForm
-      save={(form) =>
-        save.mutate({
-          id: version.id,
-          notes: text(form, 'notes'),
-          days: entries
-            .toSorted((a, b) => a.dayNumber - b.dayNumber)
-            .map((entry) => entryOf(form, entry)),
-        })
-      }
-      onCancel={onCancel}
-      error={save.error}
-      pending={save.isPending || !editable}
-      submit={t('Save days')}
-    >
+  const fields = (
+    <>
+      <ImageField
+        name="coverImageId"
+        label={t('Itinerary cover')}
+        initial={version.coverImageId ? [version.coverImageId] : []}
+        limit={1}
+        disabled={!editable}
+      />
       <FormTextarea
         icon={IconNotes}
         label={t('Version notes')}
@@ -62,17 +57,31 @@ const VersionDays = ({
         defaultValue={version.notes}
         disabled={!editable}
       />
-      {numbers.map((dayNumber) => (
-        <DayEntries
-          key={dayNumber}
-          dayNumber={dayNumber}
-          entries={entries.filter((entry) => entry.dayNumber === dayNumber)}
-          disabled={!editable}
-          onAdd={() => setEntries([...entries, newEntry(dayNumber)])}
-          onRemove={(key) => setEntries(entries.filter((entry) => entry.key !== key))}
-        />
-      ))}
-    </SaveForm>
+      <DayList numbers={numbers} entries={entries} disabled={!editable} onChange={setEntries} />
+    </>
+  );
+
+  if (!editable) return <div className="flex flex-col gap-3">{fields}</div>;
+
+  return (
+    <ImageForm
+      save={(form) =>
+        save.mutate({
+          id: version.id,
+          notes: text(form, 'notes'),
+          coverImageId: text(form, 'coverImageId') || null,
+          days: entries
+            .toSorted((a, b) => a.dayNumber - b.dayNumber)
+            .map((entry) => entryOf(form, entry)),
+        })
+      }
+      onCancel={onCancel}
+      error={save.error}
+      pending={save.isPending}
+      submit={t('Save days')}
+    >
+      {fields}
+    </ImageForm>
   );
 };
 

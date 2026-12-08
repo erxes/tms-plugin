@@ -10,14 +10,16 @@ import type { TDataValue, TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
-import { FormInput, FormTextarea, SaveForm } from '~/components/Forms.tsx';
+import { FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { int, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { ImageField, ImageForm, imageIdsOf } from './ImageField.tsx';
 import { FieldRows } from '@/fields/FieldRows.tsx';
 
 const fieldsOf = (form: FormData) => ({
   name: text(form, 'name'),
+  imageIds: imageIdsOf(form, 'imageIds'),
   durationDays: int(form, 'durationDays'),
   currency: text(form, 'currency').toUpperCase(),
   destination: text(form, 'destination'),
@@ -67,7 +69,7 @@ export const TourNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   );
 
   return (
-    <SaveForm
+    <ImageForm
       save={(form) => create.mutate({ ...fieldsOf(form), values })}
       error={create.error}
       pending={create.isPending}
@@ -75,7 +77,8 @@ export const TourNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       onCancel={onCancel}
     >
       <TourFields currency={settings.data?.defaultCurrency ?? undefined} />
+      <ImageField name="imageIds" label={t('Tour images')} limit={20} thumbnail />
       <FieldRows recordType="tms.tour" appliesTo={{}} values={values} onChange={setValues} />
-    </SaveForm>
+    </ImageForm>
   );
 };

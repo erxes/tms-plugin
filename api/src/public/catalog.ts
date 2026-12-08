@@ -22,16 +22,16 @@ import { departures, tours } from '#/db/schema/catalog.ts';
 import { listings } from '#/db/schema/distribution.ts';
 import { onSaleAddons, PublicAddon } from '#/modules/addons/model.ts';
 import { assertOnSale, seatCounts } from '#/modules/departures/capacity.ts';
-import { itineraryFor, loadDeparture } from '#/modules/departures/departures.ts';
+import { loadDeparture } from '#/modules/departures/departures.ts';
 import { allocationOf, assertChannelSells, listedOn } from '#/modules/distribution/allocation.ts';
 import { quote } from '#/modules/pricing/quote.ts';
 import { PriceSnapshot } from '#/db/schema/bookings.ts';
 import { PassengerMix } from '#/modules/pricing/rules.ts';
 import { timezoneOf } from '#/modules/settings/settings.ts';
 import { Day, Id, pageOf, Short } from '#/modules/shared.ts';
-import { daysOf, ItineraryDay } from '#/modules/tours/itineraries.ts';
+import { daysOf, ItineraryDay, publishedItinerary } from '#/modules/tours/itineraries.ts';
 import { Tour } from '#/modules/tours/tours.ts';
-import { photosOf, withImages } from './images.ts';
+import { imageUrl, photosOf, withImages } from './images.ts';
 import { fetches, readsCore } from './orpc.ts';
 
 const { orgId, createdBy, ...tourColumns } = getTableColumns(tours);
@@ -41,7 +41,9 @@ const PublicTour = Tour.omit({ createdBy: true, productId: true }).extend({
   images: z.array(z.string()),
 });
 
-const PublicDay = ItineraryDay.omit({ supplierId: true, notes: true });
+const PublicDay = ItineraryDay.omit({ supplierId: true, notes: true, imageIds: true }).extend({
+  images: z.array(z.string()),
+});
 
 const Paging = z.object({
   cursor: z.string().optional(),
@@ -193,7 +195,13 @@ const getTour = readsCore('catalog:read')
     tags: ['Tours'],
   })
   .input(z.object({ id: Id }))
-  .output(PublicTour.extend({ itinerary: z.array(PublicDay), addons: z.array(PublicAddon) }))
+  .output(
+    PublicTour.extend({
+      itineraryCoverUrl: z.string().nullable(),
+      itinerary: z.array(PublicDay),
+      addons: z.array(PublicAddon),
+    }),
+  )
   .handler(async ({ input, context: { member, channelId } }) => {
     const tour = await withOrg(member.orgId, async (tx) => {
       const [found] = await tx
@@ -203,11 +211,14 @@ const getTour = readsCore('catalog:read')
 
       if (!found) throw new ORPCError('NOT_FOUND', { message: 'No such tour' });
 
-      const itineraryId = await itineraryFor(tx, found.id);
+      const version = await publishedItinerary(tx, found.id);
+      const days = version ? await daysOf(tx, version.id) : [];
+      const url = (id: string) => imageUrl(member.orgId, found.id, id);
 
       return {
         ...found,
-        itinerary: itineraryId ? await daysOf(tx, itineraryId) : [],
+        itineraryCoverUrl: version?.coverImageId ? url(version.coverImageId) : null,
+        itinerary: days.map(({ imageIds, ...day }) => ({ ...day, images: imageIds.map(url) })),
         addons: await onSaleAddons(tx, found.id),
       };
     });

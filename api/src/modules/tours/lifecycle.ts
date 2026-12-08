@@ -7,12 +7,12 @@ import { publishEvent } from '#/db/outbox.ts';
 import { itineraries, priceRules, TOUR_STATUSES, tours } from '#/db/schema/catalog.ts';
 import { callsCore } from '#/orpc.ts';
 import { conflict, found, Id, Name, say } from '../shared.ts';
+import { copyDays } from './itineraries.ts';
 import { withTourCode } from './code.ts';
-import { createProduct, productCopy, setProductArchived } from './product.ts';
+import { createProduct, productCopy, productImages, setProductArchived } from './product.ts';
 import {
   announce,
   assertCodeFree,
-  copyDays,
   loadTour,
   savedTaken,
   Tour,
@@ -23,7 +23,11 @@ import {
 
 const copyLatestItinerary = async (tx: Tx, member: PluginMember, from: string, to: string) => {
   const [latest] = await tx
-    .select({ id: itineraries.id, notes: itineraries.notes })
+    .select({
+      id: itineraries.id,
+      notes: itineraries.notes,
+      coverImageId: itineraries.coverImageId,
+    })
     .from(itineraries)
     .where(eq(itineraries.tourId, from))
     .orderBy(desc(itineraries.version))
@@ -33,7 +37,13 @@ const copyLatestItinerary = async (tx: Tx, member: PluginMember, from: string, t
 
   const [draft] = await tx
     .insert(itineraries)
-    .values({ orgId: member.orgId, tourId: to, version: 1, notes: latest.notes })
+    .values({
+      orgId: member.orgId,
+      tourId: to,
+      version: 1,
+      notes: latest.notes,
+      coverImageId: latest.coverImageId,
+    })
     .returning({ id: itineraries.id });
 
   await copyDays(tx, member, latest.id, found(draft, 'The itinerary was not saved').id);
@@ -68,7 +78,7 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
       id,
       createdAt: _createdAt,
       updatedAt: _updatedAt,
-      productId: _productId,
+      productId,
       ...source
     } = await withOrg(member.orgId, (tx) => loadTour(tx, input.id));
 
@@ -82,6 +92,7 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
           name: input.name,
           code,
           description: source.description,
+          imageIds: await productImages(member.orgId, productId),
           currency: source.currency,
         });
 
