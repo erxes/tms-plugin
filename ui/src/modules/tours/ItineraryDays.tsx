@@ -47,10 +47,12 @@ export const entriesOf = (days: Day[], durationDays: number): Entry[] => [
     .map(newEntry),
 ];
 
-export const entryOf = (form: FormData, { key, dayNumber }: Entry) => {
+export const entryOf = (form: FormData, { key, dayNumber, day }: Entry) => {
   const field = (name: string) => text(form, `${name}-${key}`);
 
   return {
+    // A saved day keeps its id, and with it its translations.
+    id: day?.id,
     dayNumber,
     title: field('title'),
     imageIds: imageIdsOf(form, `imageIds-${key}`),

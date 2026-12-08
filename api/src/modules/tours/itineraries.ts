@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { and, asc, count, desc, eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -8,6 +9,7 @@ import { itineraries, itineraryDays } from '#/db/schema/catalog.ts';
 import { suppliers } from '#/db/schema/operations.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
 import { conflict, found, Id, Name, say, Short, Tags, Text, TimeOfDay } from '../shared.ts';
+import { copyTranslations, dropTranslations } from '../translations/rows.ts';
 import { checkImages } from './images.ts';
 import { loadTour } from './tours.ts';
 
@@ -32,6 +34,8 @@ export const ItineraryDay = createSelectSchema(itineraryDays).omit({
 
 const DayInput = z
   .object({
+    /** A day the draft has keeps its id and its translations; without one it is a new day. */
+    id: Id.optional(),
     dayNumber: z.int().min(1).max(365),
     imageIds: z.array(Id).max(5).default([]),
     title: Name,
@@ -98,16 +102,27 @@ export const daysOf = (tx: Tx, id: string) =>
     .where(eq(itineraryDays.itineraryId, id))
     .orderBy(asc(itineraryDays.dayNumber), asc(itineraryDays.position));
 
+/** Copies the days of one version into another, each with its translations. */
 export const copyDays = async (tx: Tx, member: PluginMember, from: string, to: string) => {
-  const days = await daysOf(tx, from);
+  const copies = (await daysOf(tx, from)).map((day) => ({
+    ...day,
+    from: day.id,
+    id: randomUUID(),
+  }));
 
-  if (days.length) {
+  if (copies.length) {
     await tx
       .insert(itineraryDays)
       .values(
-        days.map(({ id: _id, ...day }) => ({ ...day, orgId: member.orgId, itineraryId: to })),
+        copies.map(({ from: _from, ...day }) => ({ ...day, orgId: member.orgId, itineraryId: to })),
       );
   }
+
+  await copyTranslations(
+    tx,
+    'itinerary_day',
+    copies.map((copy) => ({ from: copy.from, to: copy.id })),
+  );
 };
 
 /** A member's view of the days: each with the name of its supplier. */
@@ -196,7 +211,7 @@ const createDraft = writes(PERMISSIONS.tourManage)
 const saveDays = callsCore(PERMISSIONS.tourManage)
   .route({
     summary:
-      "Replace a draft itinerary's days, in the given order, with their images and times, and update the cover image and notes",
+      "Replace a draft itinerary's days, in the given order, with their images and times, and update the cover image and notes; a day sent with its id keeps its translations",
   })
   .input(
     z.object({
@@ -215,19 +230,32 @@ const saveDays = callsCore(PERMISSIONS.tourManage)
 
     return withOrg(member.orgId, async (tx) => {
       const draft = await loadDraft(tx, input.id);
+      const had = new Set((await daysOf(tx, draft.id)).map((day) => day.id));
+      const kept = new Set<string>();
+
+      const days = input.days.map(({ id, ...day }, position) => {
+        const keep = id !== undefined && had.has(id) && !kept.has(id);
+
+        if (keep) kept.add(id);
+
+        return {
+          ...day,
+          id: keep ? id : randomUUID(),
+          position,
+          orgId: member.orgId,
+          itineraryId: draft.id,
+        };
+      });
 
       await tx.delete(itineraryDays).where(eq(itineraryDays.itineraryId, draft.id));
 
-      if (input.days.length) {
-        await tx.insert(itineraryDays).values(
-          input.days.map((day, position) => ({
-            ...day,
-            position,
-            orgId: member.orgId,
-            itineraryId: draft.id,
-          })),
-        );
-      }
+      if (days.length) await tx.insert(itineraryDays).values(days);
+
+      await dropTranslations(
+        tx,
+        'itinerary_day',
+        [...had].filter((id) => !kept.has(id)),
+      );
 
       await tx
         .update(itineraries)
@@ -288,12 +316,20 @@ const publish = writes(PERMISSIONS.tourPublish)
   });
 
 const removeDraft = writes(PERMISSIONS.tourManage)
-  .route({ summary: 'Delete a draft itinerary and its days; a published one never changes' })
+  .route({
+    summary:
+      'Delete a draft itinerary, its days and their translations; a published one never changes',
+  })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx } }) => {
     const draft = await loadDraft(tx, input.id);
 
+    await dropTranslations(
+      tx,
+      'itinerary_day',
+      (await daysOf(tx, draft.id)).map((day) => day.id),
+    );
     await tx.delete(itineraries).where(eq(itineraries.id, draft.id));
 
     return { id: draft.id };

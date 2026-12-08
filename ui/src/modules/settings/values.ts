@@ -1,4 +1,5 @@
 import type { Outputs } from '~/lib/api.ts';
+import { itemsOf } from '~/lib/form.ts';
 import { type RefundRow, rowsOf, tiersOf } from '~/components/RefundRules.tsx';
 import { type LineRow, linesOf, textsOf } from '~/components/LineList.tsx';
 import { draftOf, type TermsDraft, termsOf } from '~/components/PaymentTerms.tsx';
@@ -32,6 +33,8 @@ export interface Values {
   departureCancelReasons: LineRow[];
   timezone: string;
   defaultCurrency: string;
+  /** Comma-separated codes, such as `zh, de`. */
+  languages: string;
   refunds: RefundRow[];
   notifications: NoticeRule[];
   waitlistAutoOffer: boolean;
@@ -71,6 +74,7 @@ export const valuesOf = (settings: Settings): Values => ({
   departureCancelReasons: linesOf(settings.departureCancelReasons),
   timezone: settings.timezone,
   defaultCurrency: settings.defaultCurrency ?? '',
+  languages: settings.languages.join(', '),
   refunds: rowsOf(settings.defaultCancellationPolicy),
   notifications: settings.notifications,
   waitlistAutoOffer: settings.waitlistAutoOffer,
@@ -93,6 +97,7 @@ export const changesOf = (values: Values, numberChanged: boolean) => ({
   departureCancelReasons: textsOf(values.departureCancelReasons),
   timezone: values.timezone,
   defaultCurrency: values.defaultCurrency || null,
+  languages: [...new Set(itemsOf(values.languages.toLowerCase()))],
   defaultCancellationPolicy: tiersOf(values.refunds),
   notifications: values.notifications,
   waitlistAutoOffer: values.waitlistAutoOffer,

@@ -36,6 +36,7 @@ export const addConfigWords = () => {
       Supplier: 'Нийлүүлэгч',
       Team: 'Баг',
       Tour: 'Аялал',
+      Translations: 'Орчуулга',
       'Travel details': 'Аяллын мэдээлэл',
       Waitlist: 'Хүлээлгийн жагсаалт',
     },

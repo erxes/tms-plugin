@@ -40,12 +40,14 @@ import { itineraryProcedures } from '#/modules/tours/itineraries.ts';
 import { tourLifecycle } from '#/modules/tours/lifecycle.ts';
 import type { TOUR_FILTER, TOUR_SORTABLE } from '#/modules/tours/tours.ts';
 import { tourProcedures } from '#/modules/tours/tours.ts';
+import { translationProcedures } from '#/modules/translations/translations.ts';
 import { waitlistProcedures } from '#/modules/waitlist/waitlist.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
   tours: { ...tourProcedures, ...tourLifecycle },
   itineraries: itineraryProcedures,
+  translations: translationProcedures,
   departures: { ...departureProcedures, ...departureLifecycle, ...departureBulk },
   prices: priceProcedures,
   addons: addonProcedures,

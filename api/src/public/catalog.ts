@@ -28,9 +28,10 @@ import { quote } from '#/modules/pricing/quote.ts';
 import { PriceSnapshot } from '#/db/schema/bookings.ts';
 import { PassengerMix } from '#/modules/pricing/rules.ts';
 import { timezoneOf } from '#/modules/settings/settings.ts';
-import { Day, Id, pageOf, Short } from '#/modules/shared.ts';
+import { Day, Id, Language, pageOf, Short } from '#/modules/shared.ts';
 import { daysOf, ItineraryDay, publishedItinerary } from '#/modules/tours/itineraries.ts';
 import { Tour } from '#/modules/tours/tours.ts';
+import { daysIn, toursIn } from '#/modules/translations/rows.ts';
 import { imageUrl, photosOf, withImages } from './images.ts';
 import { fetches, readsCore } from './orpc.ts';
 
@@ -44,6 +45,9 @@ const PublicTour = Tour.omit({ createdBy: true, productId: true }).extend({
 const PublicDay = ItineraryDay.omit({ supplierId: true, notes: true, imageIds: true }).extend({
   images: z.array(z.string()),
 });
+
+/** A language the organisation translates into: its translated fields over the default text. */
+const InLanguage = z.object({ language: Language.optional() });
 
 const Paging = z.object({
   cursor: z.string().optional(),
@@ -156,16 +160,16 @@ const listTours = readsCore('catalog:read')
   .route({
     method: 'GET',
     path: '/tours',
-    summary: 'The tours this channel sells',
+    summary: 'The tours this channel sells, in one of its languages if asked',
     tags: ['Tours'],
   })
-  .input(Paging.extend({ search: Short.optional() }))
+  .input(Paging.extend({ search: Short.optional(), ...InLanguage.shape }))
   .output(z.object({ items: z.array(PublicTour), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { member, channelId } }) => {
     const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
 
-    const rows = await withOrg(member.orgId, (tx) =>
-      tx
+    const rows = await withOrg(member.orgId, async (tx) => {
+      const found = await tx
         .select(tourColumns)
         .from(tours)
         .where(
@@ -178,8 +182,10 @@ const listTours = readsCore('catalog:read')
           ),
         )
         .orderBy(desc(tours.createdAt), desc(tours.id))
-        .limit(input.limit + 1),
-    );
+        .limit(input.limit + 1);
+
+      return toursIn(tx, input.language, found);
+    });
 
     const page = pageOf(rows, input.limit);
     const photos = await photosOf(member.orgId, page.items);
@@ -191,10 +197,11 @@ const getTour = readsCore('catalog:read')
   .route({
     method: 'GET',
     path: '/tours/{id}',
-    summary: 'A tour with its day-by-day itinerary and the add-ons on sale with it',
+    summary:
+      'A tour with its day-by-day itinerary and the add-ons on sale with it, in one of its languages if asked',
     tags: ['Tours'],
   })
-  .input(z.object({ id: Id }))
+  .input(z.object({ id: Id, ...InLanguage.shape }))
   .output(
     PublicTour.extend({
       itineraryCoverUrl: z.string().nullable(),
@@ -212,11 +219,12 @@ const getTour = readsCore('catalog:read')
       if (!found) throw new ORPCError('NOT_FOUND', { message: 'No such tour' });
 
       const version = await publishedItinerary(tx, found.id);
-      const days = version ? await daysOf(tx, version.id) : [];
+      const days = await daysIn(tx, input.language, version ? await daysOf(tx, version.id) : []);
       const url = (id: string) => imageUrl(member.orgId, found.id, id);
+      const [translated = found] = await toursIn(tx, input.language, [found]);
 
       return {
-        ...found,
+        ...translated,
         itineraryCoverUrl: version?.coverImageId ? url(version.coverImageId) : null,
         itinerary: days.map(({ imageIds, ...day }) => ({ ...day, images: imageIds.map(url) })),
         addons: await onSaleAddons(tx, found.id),

@@ -56,8 +56,8 @@ always needs `X-Portal-Token` with it.
 
 | Group      | Route                                                   | Scope                                   | Purpose                                            |
 | ---------- | ------------------------------------------------------- | --------------------------------------- | -------------------------------------------------- |
-| Tours      | `GET /tours?search=&cursor=&limit=`                     | `catalog:read`                          | Tours this channel sells, with refund rules        |
-| Tours      | `GET /tours/{id}`                                       | `catalog:read`                          | A tour with its day-by-day itinerary               |
+| Tours      | `GET /tours?search=&cursor=&limit=&language=`           | `catalog:read`                          | Tours this channel sells, with refund rules        |
+| Tours      | `GET /tours/{id}?language=`                             | `catalog:read`                          | A tour with its day-by-day itinerary               |
 | Departures | `GET /departures?tourId=&from=&to=`                     | `catalog:read`                          | Departures on sale, soonest first, with seats left |
 | Departures | `GET /departures/{id}`, `GET /availability`             | `catalog:read`                          | One departure; whether it has the seats asked for  |
 | Quotes     | `POST /quotes`                                          | `catalog:read`                          | What a group would pay now; nothing is kept        |
@@ -78,6 +78,11 @@ published itinerary. Each photo URL is
 key. It redirects to the file's short-lived storage link and may be cached for a minute. Within
 a minute of unpublishing the tour or removing the photo from both the product and its published
 itinerary, the URL answers 404.
+
+Both tour routes take an optional `language`, such as `zh`. When the organisation offers that
+language (Settings › General › Translation languages), the tour's and each day's translated text
+replaces the original field by field. A field left untranslated, a language not offered, or no
+`language` gives the original text. A code that is not a language code answers 400.
 
 Seats left are the smaller of the departure's free seats and what the channel's allocation
 still allows. A full departure says `waitlistOpen` (see [Waitlist](#waitlist)). A tour's `cancellationPolicy` lists its refund rules: the share refunded when a

@@ -58,6 +58,11 @@ export const settings = table(
      * null: none.
      */
     bankTransfer: bankTransferAccount(),
+    /**
+     * The languages tours are translated into besides the one they are written in, such as
+     * `{zh,de}` (`tms_translations`); empty: none.
+     */
+    languages: text().array().notNull().default([]),
   },
   (t) => [uniqueIndex('tms_settings_org_key').on(t.orgId)],
 );

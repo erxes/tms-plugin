@@ -9,7 +9,14 @@ import { settings } from '#/db/schema/settings.ts';
 import { TimeZone } from '#/lib/days.ts';
 import { reads, signedIn, writes } from '#/orpc.ts';
 import { NoticeRules, rulesOf } from '../notifications/notices.ts';
-import { CancellationPolicy, conflict, Currency, found, PaymentTerms } from '../shared.ts';
+import {
+  CancellationPolicy,
+  conflict,
+  Currency,
+  found,
+  Language,
+  PaymentTerms,
+} from '../shared.ts';
 
 const { orgId, id, createdAt, updatedAt, ...columns } = getTableColumns(settings);
 
@@ -43,6 +50,7 @@ const Settings = createSelectSchema(settings, {
   timezone: true,
   defaultCancellationPolicy: true,
   notifications: true,
+  languages: true,
 });
 
 /** The organisation's settings row, made on first use. Row-level security shows only its own. */
@@ -88,7 +96,7 @@ const get = reads(PERMISSIONS.view)
 const update = writes(PERMISSIONS.settingsManage)
   .route({
     summary:
-      'Change TMS settings (hold in minutes, sales close in hours, IANA time zone); booking numbers only go up; writes audit',
+      'Change TMS settings (hold in minutes, sales close in hours, IANA time zone, translation languages); booking numbers only go up; writes audit',
   })
   .input(
     z.object({
@@ -129,6 +137,12 @@ const update = writes(PERMISSIONS.settingsManage)
       timezone: TimeZone.optional(),
       defaultCancellationPolicy: CancellationPolicy.optional(),
       notifications: NoticeRules.optional(),
+      /** The languages tours are translated into besides the one they are written in. */
+      languages: z
+        .array(Language)
+        .max(20)
+        .refine((codes) => new Set(codes).size === codes.length, 'each language once')
+        .optional(),
     }),
   )
   .output(Settings)
