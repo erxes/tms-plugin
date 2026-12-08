@@ -19,6 +19,13 @@ export const Text = z.string().trim().max(5000);
 export const Short = z.string().trim().max(200);
 export const Tags = z.array(z.string().trim().min(1).max(100)).max(50);
 
+/** A language code such as `zh`, `de` or `pt-br`. */
+export const Language = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/u, 'a language code such as zh or de');
+
 /** In the currency's smallest unit. */
 export const Money = z.int().min(0).max(1_000_000_000_00);
 

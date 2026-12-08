@@ -39,7 +39,7 @@
     "/portal/v1/tours": {
       "get": {
         "operationId": "tours.list",
-        "summary": "The tours this channel sells",
+        "summary": "The tours this channel sells, in one of its languages if asked",
         "tags": [
           "Tours"
         ],
@@ -71,6 +71,16 @@
             "schema": {
               "type": "string",
               "maxLength": 200
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
             },
             "allowEmptyValue": true,
             "allowReserved": true
@@ -264,7 +274,7 @@
     "/portal/v1/tours/{id}": {
       "get": {
         "operationId": "tours.get",
-        "summary": "A tour with its day-by-day itinerary and the add-ons on sale with it",
+        "summary": "A tour with its day-by-day itinerary and the add-ons on sale with it, in one of its languages if asked",
         "tags": [
           "Tours"
         ],
@@ -278,6 +288,16 @@
               "minLength": 1,
               "maxLength": 100
             }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {

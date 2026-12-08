@@ -211,6 +211,13 @@
       "when": 1796708090272,
       "tag": "0029_itinerary_images",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796732143995,
+      "tag": "0030_tour_translations",
+      "breakpoints": true
     }
   ]
 }

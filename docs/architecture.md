@@ -140,6 +140,16 @@ who a paid payment's receipt is for, returns it, or issues it again. Refunds thr
 the receipt. `receipts.print` gets an issued receipt still in force as a page in
 the organisation's print template, and `receipts.email` has core email it.
 
+### Translations
+
+A tour is written in one language. Settings › General lists the other languages it is
+translated into (`tms_settings.languages`). `tms_translations` keeps one row per tour or
+itinerary day and language, with the same text columns as the row it translates; an empty
+column falls back to the original. The tour's Translations tab edits them (`translations.list`,
+`save`, `remove`), and the portal's tour routes take `language`. A new draft or a duplicated
+tour copies its days' translations with the days, and saving a draft keeps a day's id, so its
+translations stay; a day removed from a draft takes its translations with it.
+
 ## Suppliers
 
 Each supplier is a core company (`tms_suppliers.company_id`, one supplier per

@@ -2169,7 +2169,7 @@
     "/itineraries/saveDays": {
       "post": {
         "operationId": "itineraries.saveDays",
-        "summary": "Replace a draft itinerary's days, in the given order, with their images and times, and update the cover image and notes",
+        "summary": "Replace a draft itinerary's days, in the given order, with their images and times, and update the cover image and notes; a day sent with its id keeps its translations",
         "requestBody": {
           "required": true,
           "content": {
@@ -2204,6 +2204,11 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
                         "dayNumber": {
                           "type": "integer",
                           "minimum": 1,
@@ -2631,7 +2636,7 @@
     "/itineraries/removeDraft": {
       "post": {
         "operationId": "itineraries.removeDraft",
-        "summary": "Delete a draft itinerary and its days; a published one never changes",
+        "summary": "Delete a draft itinerary, its days and their translations; a published one never changes",
         "requestBody": {
           "required": true,
           "content": {
@@ -2666,6 +2671,504 @@
                   },
                   "required": [
                     "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
+      }
+    },
+    "/translations/list": {
+      "post": {
+        "operationId": "translations.list",
+        "summary": "List a tour's translations in one of the organisation's languages: the tour and the days of its itinerary (the latest published version unless one is given)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tourId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "language": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+                  },
+                  "itineraryId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "tourId",
+                  "language"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "itineraryId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "objectType": {
+                            "enum": [
+                              "tour",
+                              "itinerary_day"
+                            ],
+                            "type": "string"
+                          },
+                          "objectId": {
+                            "type": "string"
+                          },
+                          "language": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "destination": {
+                            "type": "string"
+                          },
+                          "tourType": {
+                            "type": "string"
+                          },
+                          "difficulty": {
+                            "type": "string"
+                          },
+                          "location": {
+                            "type": "string"
+                          },
+                          "accommodation": {
+                            "type": "string"
+                          },
+                          "transport": {
+                            "type": "string"
+                          },
+                          "included": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "excluded": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "activities": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "updatedAt",
+                          "objectType",
+                          "objectId",
+                          "language",
+                          "name",
+                          "title",
+                          "description",
+                          "category",
+                          "destination",
+                          "tourType",
+                          "difficulty",
+                          "location",
+                          "accommodation",
+                          "transport",
+                          "included",
+                          "excluded",
+                          "activities"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "itineraryId",
+                    "items"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/translations/save": {
+      "post": {
+        "operationId": "translations.save",
+        "summary": "Save a tour's translations in one language: each item replaces the tour's or an itinerary day's translated fields; an empty item removes it",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tourId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "language": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+                  },
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 501,
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "objectType": {
+                              "const": "tour"
+                            },
+                            "objectId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "default": ""
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000,
+                              "default": ""
+                            },
+                            "category": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "default": ""
+                            },
+                            "destination": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "default": ""
+                            },
+                            "tourType": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "default": ""
+                            },
+                            "difficulty": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "default": ""
+                            },
+                            "included": {
+                              "type": "array",
+                              "maxItems": 50,
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "default": []
+                            },
+                            "excluded": {
+                              "type": "array",
+                              "maxItems": 50,
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "default": []
+                            }
+                          },
+                          "required": [
+                            "objectType",
+                            "objectId"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "objectType": {
+                              "const": "itinerary_day"
+                            },
+                            "objectId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "title": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "default": ""
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000,
+                              "default": ""
+                            },
+                            "location": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "default": ""
+                            },
+                            "activities": {
+                              "type": "array",
+                              "maxItems": 50,
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "default": []
+                            },
+                            "accommodation": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "default": ""
+                            },
+                            "transport": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "default": ""
+                            }
+                          },
+                          "required": [
+                            "objectType",
+                            "objectId"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "tourId",
+                  "language",
+                  "items"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "objectType": {
+                        "enum": [
+                          "tour",
+                          "itinerary_day"
+                        ],
+                        "type": "string"
+                      },
+                      "objectId": {
+                        "type": "string"
+                      },
+                      "language": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "category": {
+                        "type": "string"
+                      },
+                      "destination": {
+                        "type": "string"
+                      },
+                      "tourType": {
+                        "type": "string"
+                      },
+                      "difficulty": {
+                        "type": "string"
+                      },
+                      "location": {
+                        "type": "string"
+                      },
+                      "accommodation": {
+                        "type": "string"
+                      },
+                      "transport": {
+                        "type": "string"
+                      },
+                      "included": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "excluded": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "activities": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "updatedAt",
+                      "objectType",
+                      "objectId",
+                      "language",
+                      "name",
+                      "title",
+                      "description",
+                      "category",
+                      "destination",
+                      "tourType",
+                      "difficulty",
+                      "location",
+                      "accommodation",
+                      "transport",
+                      "included",
+                      "excluded",
+                      "activities"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
+      }
+    },
+    "/translations/remove": {
+      "post": {
+        "operationId": "translations.remove",
+        "summary": "Remove a tour's translation in one language, its itinerary days' included",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tourId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "language": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+                  }
+                },
+                "required": [
+                  "tourId",
+                  "language"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tourId": {
+                      "type": "string"
+                    },
+                    "language": {
+                      "type": "string"
+                    },
+                    "removed": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "tourId",
+                    "language",
+                    "removed"
                   ]
                 }
               }
@@ -24310,6 +24813,12 @@
                           "days"
                         ]
                       }
+                    },
+                    "languages": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -24328,7 +24837,8 @@
                     "departureCancelReasons",
                     "defaultCurrency",
                     "timezone",
-                    "notifications"
+                    "notifications",
+                    "languages"
                   ]
                 }
               }
@@ -24344,7 +24854,7 @@
     "/settings/update": {
       "post": {
         "operationId": "settings.update",
-        "summary": "Change TMS settings (hold in minutes, sales close in hours, IANA time zone); booking numbers only go up; writes audit",
+        "summary": "Change TMS settings (hold in minutes, sales close in hours, IANA time zone, translation languages); booking numbers only go up; writes audit",
         "requestBody": {
           "required": true,
           "content": {
@@ -24603,6 +25113,14 @@
                         "days"
                       ]
                     }
+                  },
+                  "languages": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+                    }
                   }
                 }
               }
@@ -24832,6 +25350,12 @@
                           "days"
                         ]
                       }
+                    },
+                    "languages": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -24850,7 +25374,8 @@
                     "departureCancelReasons",
                     "defaultCurrency",
                     "timezone",
-                    "notifications"
+                    "notifications",
+                    "languages"
                   ]
                 }
               }
