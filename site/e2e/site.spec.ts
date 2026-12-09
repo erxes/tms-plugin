@@ -140,10 +140,12 @@ test('answers 421 to a host no site names, and to a forged X-Forwarded-Host', as
   request,
 }) => {
   const { gobi } = seeded();
-  const direct = await request.get(`http://[::1]:${SITE_PORT}/mn`);
+  const address = `http://127.0.0.1:${SITE_PORT}/mn`;
+  const host = 'unknown.example.test';
+  const direct = await request.get(address, { headers: { host } });
 
-  const forged = await request.get(`http://[::1]:${SITE_PORT}/mn`, {
-    headers: { 'x-forwarded-host': gobi.host },
+  const forged = await request.get(address, {
+    headers: { host, 'x-forwarded-host': gobi.host },
   });
 
   expect([direct.status(), await direct.text()]).toEqual([421, 'Unknown site']);
