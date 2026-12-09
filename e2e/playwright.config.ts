@@ -25,7 +25,8 @@ export default defineConfig<StackOptions>({
   outputDir: 'test-results',
   fullyParallel: true,
   forbidOnly: Boolean(CI),
-  workers: CI ? 4 : 2,
+  // One per core of CI's 2-core runners, which run the stack too: four starved the browser.
+  workers: 2,
   reporter: CI ? [['github'], ['list']] : 'list',
   // A worker's first page loads web and every plugin's remote before it shows anything.
   expect: { timeout: 15_000 },

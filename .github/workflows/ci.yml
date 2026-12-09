@@ -1,7 +1,7 @@
-# The TMS plugin: static checks, tests on Postgres, and the image with a
-# vulnerability scan, a smoke test and the daily flows in a browser inside core's
-# published stack. The image goes to Docker Hub on pushes to main only after all
-# of them pass. Require the `Check` job in branch protection.
+# erxes core's plugin CI, which reads this repository's files to decide what runs: static checks,
+# tests on Postgres, the image and its vulnerability scan, and with deploy/docker-compose.yml and
+# e2e/playwright.config.ts the smoke test and the daily flows on core's published images.
+# Require the `Check` job in branch protection.
 name: CI
 
 on:
@@ -15,195 +15,22 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  # A new push to a pull request supersedes its running checks. Branch runs are not cancelled,
-  # but GitHub keeps one waiting run per group, so a run queued behind it can be replaced.
+  group: ci-${{ github.ref }}
+  # A new push to a pull request supersedes its running checks; branch runs always finish.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  # deploy/docker-compose.yml runs this tag; the images job builds it.
-  TMS_IMAGE: tms-plugin:ci
-
 jobs:
-  static:
-    name: Static checks and build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - name: The deploy stack keeps Postgres off the host's ports
-        run: |
-          docker compose -f deploy/docker-compose.yml config --no-interpolate --format json |
-            jq -e '[.services[] | select(.image | startswith("postgres")) | select(.ports or .network_mode == "host")] == []' > /dev/null ||
-            { echo "::error file=deploy/docker-compose.yml::a postgres service publishes a port to the host"; exit 1; }
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # Includes pnpm check:generated: migrations and both OpenAPI documents match the code.
-      - name: Format, lint, types and generated files
-        run: pnpm exec vp run check
-      - name: No critical advisories in production dependencies
-        run: pnpm audit --prod --audit-level critical
-      - name: Build the API and the UI
-        run: pnpm build
-
-  integration:
-    name: Tests on Postgres
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: ci
-          POSTGRES_PASSWORD: ci-only-password
-          POSTGRES_DB: postgres
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U ci"
-          --health-interval 5s --health-timeout 3s --health-retries 20
-    env:
-      DATA_TEST_URL: postgres://ci:ci-only-password@127.0.0.1:5432/postgres
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # What lets queries rely on withOrg() instead of org filters (tools/check-rls.sql).
-      - name: Every table has org_id with forced row level security, or is listed
-        run: pnpm check:rls
-      - name: Tests (each file on its own database, as a role without BYPASSRLS)
-        run: pnpm exec vp run test
-
-  images:
-    name: Image, scan and smoke test in core's stack
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Build the image
-        run: |
-          pnpm image:context
-          docker build --build-arg VERSION=${{ github.sha }} -t "$TMS_IMAGE" .
-      - name: No HIGH or CRITICAL vulnerabilities that have a fix
-        run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy \
-            aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
-            image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$TMS_IMAGE"
-      - name: Start core's stack with the plugin
-        run: |
-          deploy/make-secrets.sh
-          docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
-      - name: Smoke test
-        run: deploy/smoke.sh http://localhost:8080 http://localhost:3399
-      - name: Core's tenancy guard passes the plugin's tables
-        run: |
-          problems="$(docker compose -f deploy/docker-compose.yml --env-file deploy/.env exec -T postgres \
-            psql -U erxes -d erxes -AtX -v ON_ERROR_STOP=1 -c "SELECT * FROM core_plugin_tenancy_problems('tms')")"
-          if [ -n "$problems" ]; then
-            echo "$problems"
-            exit 1
-          fi
-      - name: Keep the tested image for the push
-        run: docker save "$TMS_IMAGE" | gzip > tms-plugin.tar.gz
-      - uses: actions/upload-artifact@v7
-        with:
-          name: tms-image
-          path: tms-plugin.tar.gz
-          retention-days: 3
-      - name: Stack logs
-        if: always()
-        run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --no-color --tail 300 || true
-
-  e2e:
-    # The daily flows (e2e/*.spec.ts) in Chromium with an axe check on every page they visit,
-    # in core's web with the plugin installed, on the image the images job tested.
-    name: Daily flows in Chromium, light and dark, with axe
-    needs: images
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: tms-image
-      - name: Start core's stack with the plugin
-        run: |
-          gunzip -c tms-plugin.tar.gz | docker load
-          deploy/make-secrets.sh
-          docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Chromium (headless shell) and its system libraries
-        run: pnpm exec playwright install --with-deps --only-shell chromium
-      - name: Wait for the stack
-        run: |
-          timeout 180 sh -c 'until curl -fsS http://localhost:8080/core/v1/setup >/dev/null && curl -fsS http://localhost:3399/health >/dev/null; do sleep 2; done'
-      - name: Daily flows
-        run: pnpm e2e
-      - name: Traces and screenshots of failed specs
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-traces
-          path: e2e/test-results/
-          retention-days: 14
-      - name: Stack logs
-        if: failure()
-        run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --no-color --tail 300 || true
+  ci:
+    uses: erxes/erxes/.github/workflows/plugin-ci.yml@ci/reusable-plugin-workflow
+    secrets: inherit
 
   check:
-    # The job to require. It fails when any job above failed, was cancelled or was skipped.
+    # Green only when every job of the plugin CI passed.
     name: Check
-    needs: [static, integration, images, e2e]
+    needs: ci
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Every job passed
+      - run: test "$RESULT" = success
         env:
-          RESULTS: ${{ toJSON(needs) }}
-        run: |
-          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null
-
-  push:
-    # The image the images job scanned and smoke tested.
-    name: Push the image to Docker Hub
-    needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: tms-image
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Tag and push sha-<12 chars> and main
-        run: |
-          gunzip -c tms-plugin.tar.gz | docker load
-          image="docker.io/erxes/tms-plugin"
-          for tag in "sha-${GITHUB_SHA::12}" main; do
-            docker tag "$TMS_IMAGE" "$image:$tag"
-            docker push "$image:$tag"
-          done
+          RESULT: ${{ needs.ci.result }}
