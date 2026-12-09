@@ -314,4 +314,6 @@ Enable **Receive tour enquiries** in the channel's **Website API** settings. Thi
 
 The form asks for a name, an email or phone number, group size, and optional date and requirements. The request appears in **Enquiries** with its source channel, tour and submitted contact details. From **Quotations**, choose **New option** to start with the tour's published itinerary. The group size starts in Adults until staff confirm the breakdown. Submitting the form creates no booking, invoice or payment and sends no acknowledgement email.
 
-The API uses a secret portal token and accepts six submissions per minute per visitor. Retries with the same request ID and details acknowledge the existing enquiry. Migration 0035 stores the source and retry identity on the existing enquiry table. Apply it before running the new API.
+The API uses a secret portal token. It limits intake to six requests per minute per visitor (IPv4 address or IPv6 /64) and 60 per minute across a portal, shared by its keys and API aliases. The counters are in memory per API instance. Retries with the same request ID and details acknowledge the existing enquiry.
+
+Migration 0035 adds nullable intake fields, a tenant-scoped channel foreign key and a partial unique index to the existing enquiry table. Existing records keep their values. Apply it before starting the new API, then refresh the staff UI and website before enabling the scope. An older API can still use the migrated table, with website intake unavailable until the new API starts.

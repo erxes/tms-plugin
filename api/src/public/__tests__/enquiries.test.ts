@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
 import { LIMITS } from '#/public/http.ts';
+import { coreInvoices } from '#/test/fake-payments.ts';
 import { auditOf, clientAs, eventsOf } from '#/test/helpers.ts';
 import { channelOnPortal, shop, tokens, usePortalApi } from './portal.ts';
 
-const { call, plans } = usePortalApi();
+const { at, call, plans } = usePortalApi();
 
 const enabled = ['catalog:read', 'enquiries:write'] as const;
 
@@ -28,6 +29,17 @@ const request = (tourId: string) => ({
   travelDate: '2099-06-12',
   message: 'A quiet route, please',
 });
+
+const enquiryFrom = (key: string, ip: string, body: unknown, prefix = at.base) =>
+  fetch(`${prefix}/enquiries`, {
+    method: 'POST',
+    headers: {
+      'x-portal-token': key,
+      'x-visitor-ip': ip,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
 
 describe('website enquiry intake', () => {
   it('hides intake and refuses submissions on a read-only plan', async () => {
@@ -93,6 +105,7 @@ describe('website enquiry intake', () => {
       (await auditOf(org)).filter((entry) => entry.action === 'tms.enquiry.created'),
     ).toHaveLength(1);
     expect((await client.bookings.list({})).items).toEqual([]);
+    expect(coreInvoices(org)).toEqual([]);
 
     const quotation = await client.quotations.create({ enquiryId: id });
 
@@ -134,6 +147,39 @@ describe('website enquiry intake', () => {
 
     expect((await call(key, 'POST', '/enquiries', request(tour.id))).status).toBe(429);
     expect((await client.enquiries.list({})).items).toHaveLength(LIMITS.enquiries);
+  });
+
+  it('shares the visitor allowance across addresses in one IPv6 subnet and both portal routes', async () => {
+    const { key, tour } = await withEnquiries();
+
+    for (let i = 1; i <= LIMITS.enquiries; i += 1) {
+      const answer = await enquiryFrom(key, `2001:db8:10:20::${i}`, {});
+
+      expect(answer.status).toBe(400);
+    }
+
+    const legacy = `${at.origin}/public/v1`;
+
+    expect((await enquiryFrom(key, '2001:db8:10:20::aa', request(tour.id), legacy)).status).toBe(
+      429,
+    );
+    expect((await enquiryFrom(key, '2001:db8:10:21::1', request(tour.id))).status).toBe(200);
+  });
+
+  it('caps total intake across visitor addresses and secret keys for one portal', async () => {
+    const { org, key, tour, client, portalId } = await withEnquiries();
+    const otherPortal = await channelOnPortal(org, client, 'Another website', [...enabled]);
+    const otherKey = await tokens().portal(org, portalId, 'extra-secret');
+
+    const answers = await Promise.all(
+      Array.from({ length: LIMITS.portalEnquiries }, (_, i) =>
+        enquiryFrom(i % 2 === 0 ? key : otherKey, `192.0.2.${i + 1}`, {}),
+      ),
+    );
+
+    expect(answers.map((answer) => answer.status)).toEqual(Array(LIMITS.portalEnquiries).fill(400));
+    expect((await enquiryFrom(otherKey, '198.51.100.1', request(tour.id))).status).toBe(429);
+    expect((await enquiryFrom(otherPortal.key, '198.51.100.1', {})).status).toBe(400);
   });
 
   it('rejects tours outside this catalogue and channels without the proper server scope', async () => {
