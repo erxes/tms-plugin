@@ -130,12 +130,23 @@ describe('a guest key', () => {
     await expect(foreign.client.bookings.revokeGuestKey({ id })).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
-    expect(await client.bookings.guestAccess({ id })).toEqual({ state: 'active', portalId });
+    const access = await client.bookings.guestAccess({ id });
+
+    expect(access).toMatchObject({ state: 'active', portalId });
+    expect(typeof access.keyId).toBe('string');
     expect((await send(browser, 'GET', `/bookings/${id}`, { key })).status).toBe(200);
     expect(await auditEntriesOf(org, 'tms.booking.guest_key_revoked')).toEqual([]);
-    expect(await client.bookings.revokeGuestKey({ id })).toEqual({ revoked: true });
+    expect(await client.bookings.revokeGuestKey({ id, expectedKeyId: access.keyId ?? '' })).toEqual(
+      {
+        revoked: true,
+      },
+    );
     expect(await client.bookings.revokeGuestKey({ id })).toEqual({ revoked: false });
-    expect(await client.bookings.guestAccess({ id })).toEqual({ state: 'revoked', portalId });
+    expect(await client.bookings.guestAccess({ id })).toEqual({
+      state: 'revoked',
+      portalId,
+      keyId: null,
+    });
     expect((await send(browser, 'GET', `/bookings/${id}`, { key })).status).toBe(404);
     expect(await auditEntriesOf(org, 'tms.booking.guest_key_revoked')).toEqual([
       expect.objectContaining({

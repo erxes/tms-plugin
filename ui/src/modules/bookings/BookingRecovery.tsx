@@ -91,6 +91,7 @@ const IssueCode = ({
         issue.mutate({
           id,
           customerId: account.customerId,
+          expectedPortalId: portalId,
           verificationReference: text(form, 'verificationReference'),
           verified: true,
         });

@@ -2,7 +2,7 @@ import { passCoreError } from '@erxes/plugin-sdk';
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, PERMISSIONS } from '#/core.ts';
-import { withOrg } from '#/db/client.ts';
+import { type Tx, withOrg } from '#/db/client.ts';
 import { recordAudit } from '#/db/outbox.ts';
 import { channels } from '#/db/schema/catalog.ts';
 import { guestKeys } from '#/db/schema/guestKeys.ts';
@@ -17,19 +17,33 @@ import {
 } from './guestKeys.ts';
 import { lockBooking } from './model.ts';
 
+/** Keep the verified portal attached to the channel for the rest of the booking transaction. */
+export const activePortalForRecovery = async (tx: Tx, channelId: string) => {
+  const [channel] = await tx
+    .select({ portalId: channels.portalId })
+    .from(channels)
+    .where(and(eq(channels.id, channelId), eq(channels.active, true)))
+    .for('share');
+
+  return channel?.portalId;
+};
+
 const issueRecovery = callsCore(PERMISSIONS.bookingManage)
   .route({ summary: 'Issue a recovery code after staff verify the traveller and their account' })
   .input(
     z.object({
       id: Id,
       customerId: Id,
+      expectedPortalId: Id.optional().meta({
+        description: 'The portal where staff verified the customer account.',
+      }),
       verified: z.literal(true),
       verificationReference: Short.min(1),
     }),
   )
   .output(z.object({ code: RecoveryCode, expiresAt: z.date() }))
   .handler(async ({ input, context: { member } }) => {
-    const { id, customerId, verificationReference } = input;
+    const { id, customerId, expectedPortalId, verificationReference } = input;
 
     await core
       .forOrg(member.orgId)
@@ -47,15 +61,12 @@ const issueRecovery = callsCore(PERMISSIONS.bookingManage)
 
       if (!channelId) throw conflict('This booking has no sales channel');
 
-      const [channel] = await tx
-        .select({ portalId: channels.portalId })
-        .from(channels)
-        .where(and(eq(channels.id, channelId), eq(channels.active, true)))
-        .for('share');
-
-      const portalId = channel?.portalId;
+      const portalId = await activePortalForRecovery(tx, channelId);
 
       if (!portalId) throw conflict('The booking channel has no active portal');
+
+      if (expectedPortalId && expectedPortalId !== portalId)
+        throw conflict('The booking portal changed. Reopen recovery and verify the account again.');
 
       const [existing] = await tx
         .select({ recoveryCustomerId: guestKeys.recoveryCustomerId })

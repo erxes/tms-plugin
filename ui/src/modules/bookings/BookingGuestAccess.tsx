@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, PanelSection, useConfirm } from 'erxes-ui';
+import { Button, PanelSection, toast, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Loaded } from '~/components/Panel.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -17,9 +17,16 @@ export const GuestAccessState = ({ id, access }: { id: string; access: Access })
   const { t } = useTranslation('tms');
   const { readOnly } = useAccess();
   const { confirm } = useConfirm();
+  const { keyId } = access;
 
   const revoke = useMutation(
-    orpc.bookings.revokeGuestKey.mutationOptions(useAfterChange([orpc.bookings.guestAccess.key()])),
+    orpc.bookings.revokeGuestKey.mutationOptions(
+      useAfterChange([orpc.bookings.guestAccess.key()], ({ revoked }: { revoked: boolean }) => {
+        if (!revoked) {
+          toast({ title: t('Booking access changed. Review the current access before revoking.') });
+        }
+      }),
+    ),
   );
 
   const hasRecovery = access.state === 'recovery' || access.state === 'recovery_expired';
@@ -44,7 +51,7 @@ export const GuestAccessState = ({ id, access }: { id: string; access: Access })
       {access.portalId && (access.state === 'none' || access.state === 'revoked') && (
         <p>{t('Office recovery can proceed after you verify the traveller and portal account.')}</p>
       )}
-      {!readOnly && (hasGuestKey(access) || hasRecovery) && (
+      {!readOnly && keyId && (
         <Button
           variant="outline"
           disabled={revoke.isPending}
@@ -60,7 +67,7 @@ export const GuestAccessState = ({ id, access }: { id: string; access: Access })
                 okLabel: action,
                 variants: { ok: 'destructive' },
               },
-            }).then(() => revoke.mutate({ id }))
+            }).then(() => revoke.mutate({ id, expectedKeyId: keyId }))
           }
         >
           {action}

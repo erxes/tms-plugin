@@ -119,7 +119,7 @@ const working = async (tx: Tx, key: string | null, allowRecovery = false) => {
       bookingId: guestKeys.bookingId,
       recoveryCustomerId: guestKeys.recoveryCustomerId,
       recoveryPortalId: guestKeys.recoveryPortalId,
-      recoveryLive: sql<boolean>`${guestKeys.recoveryExpiresAt} > now()`,
+      recoveryLive: sql<boolean>`${guestKeys.recoveryExpiresAt} > clock_timestamp()`,
     })
     .from(guestKeys)
     .where(and(eq(guestKeys.keyHash, guestKeyHash(key)), isNull(guestKeys.revokedAt)));
@@ -181,11 +181,22 @@ export const carryToBooking = (tx: Tx, holdId: string, bookingId: string) =>
     );
 
 /** Stops the hold's or booking's working key. */
-export const revokeKeys = (tx: Tx, subject: Subject, reason: (typeof GUEST_KEY_ENDS)[number]) =>
+export const revokeKeys = (
+  tx: Tx,
+  subject: Subject,
+  reason: (typeof GUEST_KEY_ENDS)[number],
+  expectedKeyId?: string,
+) =>
   tx
     .update(guestKeys)
     .set({ revokedAt: sql`now()`, revokedReason: reason })
-    .where(and(of(subject), isNull(guestKeys.revokedAt)))
+    .where(
+      and(
+        of(subject),
+        isNull(guestKeys.revokedAt),
+        expectedKeyId ? eq(guestKeys.id, expectedKeyId) : undefined,
+      ),
+    )
     .returning({ id: guestKeys.id });
 
 /**
@@ -197,11 +208,20 @@ const revokeGuestKey = writes(PERMISSIONS.bookingManage)
     summary:
       "Stop the booking's guest key, as when its link reached the wrong person; writes audit",
   })
-  .input(z.object({ id: Id }))
+  .input(
+    z.object({
+      id: Id,
+      expectedKeyId: Id.optional().meta({
+        description: 'Only revoke the access record staff reviewed.',
+      }),
+    }),
+  )
   .output(z.object({ revoked: z.boolean() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const booking = await lockBooking(tx, input.id);
-    const revoked = (await revokeKeys(tx, { bookingId: booking.id }, 'office')).length > 0;
+
+    const revoked =
+      (await revokeKeys(tx, { bookingId: booking.id }, 'office', input.expectedKeyId)).length > 0;
 
     if (revoked) {
       await recordAudit(tx, {
@@ -232,6 +252,7 @@ const guestAccess = reads(PERMISSIONS.bookingManage)
         'owned',
       ]),
       portalId: Id.nullable(),
+      keyId: Id.nullable().meta({ description: 'The access record identifier for revocation.' }),
     }),
   )
   .handler(async ({ input, context: { tx } }) => {
@@ -242,7 +263,7 @@ const guestAccess = reads(PERMISSIONS.bookingManage)
         guestLive: sql<boolean>`${departures.endDate} + ${KEY_DAYS_AFTER_TRIP}::int >= current_date`,
         keyId: guestKeys.id,
         recoveryCustomerId: guestKeys.recoveryCustomerId,
-        recoveryLive: sql<boolean>`${guestKeys.recoveryExpiresAt} > now()`,
+        recoveryLive: sql<boolean>`${guestKeys.recoveryExpiresAt} > clock_timestamp()`,
         hasRevokedGuest: sql<boolean>`exists (
           select 1 from ${guestKeys} as old
           where old.booking_id = ${bookings.id} and old.revoked_at is not null
@@ -265,14 +286,14 @@ const guestAccess = reads(PERMISSIONS.bookingManage)
       hasRevokedGuest,
     } = found(row, 'No such booking');
 
-    if (ownerCustomerId) return { portalId, state: 'owned' };
+    if (ownerCustomerId) return { portalId, keyId: null, state: 'owned' };
 
-    if (!keyId) return { portalId, state: hasRevokedGuest ? 'revoked' : 'none' };
+    if (!keyId) return { portalId, keyId, state: hasRevokedGuest ? 'revoked' : 'none' };
 
     if (recoveryCustomerId)
-      return { portalId, state: recoveryLive ? 'recovery' : 'recovery_expired' };
+      return { portalId, keyId, state: recoveryLive ? 'recovery' : 'recovery_expired' };
 
-    return { portalId, state: guestLive ? 'active' : 'expired' };
+    return { portalId, keyId, state: guestLive ? 'active' : 'expired' };
   });
 
 export const guestKeyProcedures = { guestAccess, revokeGuestKey };

@@ -17107,11 +17107,25 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "keyId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The access record identifier for revocation."
                     }
                   },
                   "required": [
                     "state",
-                    "portalId"
+                    "portalId",
+                    "keyId"
                   ]
                 }
               }
@@ -17139,6 +17153,12 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "expectedKeyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Only revoke the access record staff reviewed."
                   }
                 },
                 "required": [
@@ -17193,6 +17213,12 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "expectedPortalId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "The portal where staff verified the customer account."
                   },
                   "verified": {
                     "const": true

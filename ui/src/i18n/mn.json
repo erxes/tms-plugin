@@ -1568,6 +1568,8 @@
   "Guest access": "Зочны хандалт",
   "Revoke guest access": "Зочны хандалтыг цуцлах",
   "Revoke guest access?": "Зочны хандалтыг цуцлах уу?",
+  "Booking access changed. Review the current access before revoking.": "Захиалгын хандалт өөрчлөгдсөн байна. Цуцлахаасаа өмнө одоогийн хандалтыг шалгана уу.",
+  "The booking portal changed. Reopen recovery and verify the account again.": "Захиалгын портал өөрчлөгдсөн байна. Сэргээх хэсгийг дахин нээж, бүртгэлийг дахин баталгаажуулна уу.",
   "Revoke recovery code": "Сэргээх кодыг хүчингүй болгох",
   "Revoke this recovery code?": "Энэ сэргээх кодыг хүчингүй болгох уу?",
   "This booking has no guest key.": "Энэ захиалгад зочны хандалтын түлхүүр байхгүй.",

@@ -93,7 +93,11 @@ it('recovers only the selected booking to the verified account and audits the ch
   });
   expect(JSON.stringify(rejected)).not.toContain(code);
   expect(JSON.stringify(rejected)).not.toContain(id);
-  expect(await client.bookings.guestAccess({ id })).toEqual({ state: 'owned', portalId });
+  expect(await client.bookings.guestAccess({ id })).toEqual({
+    state: 'owned',
+    portalId,
+    keyId: null,
+  });
 });
 
 it('refuses unauthorized staff, other tenants, other channels and other accounts', async () => {
@@ -145,7 +149,7 @@ it('rejects an expired code and revokes the previous code on reissue', async () 
   );
 
   expect((await claim(code)).status).toBe(404);
-  expect(await client.bookings.guestAccess({ id })).toEqual({
+  expect(await client.bookings.guestAccess({ id })).toMatchObject({
     state: 'recovery_expired',
     portalId,
   });
@@ -153,10 +157,50 @@ it('rejects an expired code and revokes the previous code on reissue', async () 
   const next = await client.bookings.issueRecovery(issue);
   const stranger = await signedIn(org, portalId);
 
-  expect(await client.bookings.guestAccess({ id })).toEqual({ state: 'recovery', portalId });
+  expect(await client.bookings.guestAccess({ id })).toMatchObject({
+    state: 'recovery',
+    portalId,
+  });
   await expect(
     client.bookings.issueRecovery({ ...issue, customerId: stranger.id }),
   ).rejects.toMatchObject({ code: 'CONFLICT' });
   expect((await claim(code)).status).toBe(404);
   expect((await claim(next.code)).status).toBe(200);
+});
+
+it('preserves a replacement recovery code when staff confirm an older revocation dialog', async () => {
+  const { browser, client, id, issue, org, portalId, traveller } = await legacy();
+
+  await client.bookings.issueRecovery({ ...issue, expectedPortalId: portalId });
+
+  const { keyId } = await client.bookings.guestAccess({ id });
+  const replacement = await client.bookings.issueRecovery({ ...issue, expectedPortalId: portalId });
+
+  expect(keyId).toEqual(expect.any(String));
+  expect(await client.bookings.revokeGuestKey({ id, expectedKeyId: keyId ?? '' })).toEqual({
+    revoked: false,
+  });
+  expect(await auditEntriesOf(org, 'tms.booking.guest_key_revoked')).toEqual([]);
+  expect(
+    (
+      await send(browser, 'POST', '/me/bookings/claim', {
+        customer: traveller.token,
+        key: replacement.code,
+      })
+    ).status,
+  ).toBe(200);
+});
+
+it('refuses issuance when the booking no longer uses the portal staff verified', async () => {
+  const { client, id, issue, org, other, portalId } = await legacy();
+
+  await expect(
+    client.bookings.issueRecovery({ ...issue, expectedPortalId: other.portalId }),
+  ).rejects.toMatchObject({ code: 'CONFLICT' });
+  expect(await auditEntriesOf(org, 'tms.booking.recovery_issued')).toEqual([]);
+  expect(await client.bookings.guestAccess({ id })).toEqual({
+    state: 'none',
+    portalId,
+    keyId: null,
+  });
 });

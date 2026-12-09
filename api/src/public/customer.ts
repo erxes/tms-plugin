@@ -9,6 +9,7 @@ import { customers } from '#/db/schema/customers.ts';
 import { waitlist } from '#/db/schema/waitlist.ts';
 import { bookedBy } from '#/modules/bookings/bookings.ts';
 import { IdempotencyKey } from '#/modules/bookings/holds.ts';
+import { activePortalForRecovery } from '#/modules/bookings/recovery.ts';
 import { customerCopy, resolveCustomer } from '#/modules/customers/link.ts';
 import { Id, Text } from '#/modules/shared.ts';
 import { entriesWhere, WaitlistEntry } from '#/modules/waitlist/model.ts';
@@ -166,10 +167,13 @@ const claim = base
       const [booking] = await tx
         .select({ number: bookings.number, ownerCustomerId: bookings.ownerCustomerId })
         .from(bookings)
-        .where(eq(bookings.id, ofKey.bookingId))
+        .where(and(eq(bookings.id, ofKey.bookingId), eq(bookings.channelId, channelId)))
         .for('update');
 
-      if (booking?.ownerCustomerId && booking.ownerCustomerId !== customer.customerId) {
+      if (!booking || (await activePortalForRecovery(tx, channelId)) !== caller.portalId)
+        throw unavailableKey();
+
+      if (booking.ownerCustomerId && booking.ownerCustomerId !== customer.customerId) {
         if (isRecovery) throw unavailableKey();
 
         throw new ORPCError('CONFLICT', { message: 'This booking is already in another account' });
@@ -188,7 +192,7 @@ const claim = base
           action: ofKey.recovery ? 'tms.booking.recovered' : 'tms.booking.claimed',
           targetType: 'booking',
           targetId: ofKey.bookingId,
-          targetLabel: booking?.number,
+          targetLabel: booking.number,
           changes: { ownerCustomerId: [null, customerId] },
           metadata: { customerId, portalId: caller.portalId, channelId },
         });
