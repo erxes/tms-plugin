@@ -7,6 +7,7 @@ import { holds } from '#/db/schema/bookings.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { waitlist } from '#/db/schema/waitlist.ts';
 import { inOrder } from '#/lib/sequence.ts';
+import { say } from '#/sentences.ts';
 import { type DepartureRow, lockDeparture, seatsOf } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { settingsOf } from '../settings/settings.ts';
@@ -109,7 +110,7 @@ export const offer = async (
       holdId: hold.id,
       expiresAt: hold.expiresAt.toISOString(),
     },
-    summary: `Offered ${entry.seats} ${entry.seats === 1 ? 'seat' : 'seats'} on ${departure.code} from the waitlist`,
+    summary: say('waitlistOffered', { departure: departure.code, count: entry.seats }),
     actorUserId: userId,
     dedupeKey: `tms.waitlist.offered:${hold.id}`,
   });

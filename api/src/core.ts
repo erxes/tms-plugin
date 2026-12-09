@@ -82,6 +82,10 @@ export const PERMISSIONS = {
   settingsManage: 'tms.settings.manage',
   channelManage: 'tms.channel.manage',
   channelPublish: 'tms.channel.publish',
+  enquiryView: 'tms.enquiry.view',
+  enquiryManage: 'tms.enquiry.manage',
+  quotationManage: 'tms.quotation.manage',
+  quotationIssue: 'tms.quotation.issue',
   mtoRegister: 'tms.mto.register',
 } as const;
 
@@ -97,6 +101,8 @@ const STAFF: Permission[] = [
   PERMISSIONS.paymentManage,
   PERMISSIONS.paymentRecord,
   PERMISSIONS.operationManage,
+  PERMISSIONS.enquiryView,
+  PERMISSIONS.enquiryManage,
 ];
 
 const GROUP = 'Tours';
@@ -135,7 +141,8 @@ export const manifest = {
   scopes: [
     'customers:read',
     'customers:write',
-    // Tour photos on channels' websites (`public/images.ts`).
+    // Tour pictures: the builder shows members their own, and `public/images.ts` serves a
+    // published, listed tour's to its channels' websites.
     'files:read',
     'notifications:write',
     'payments:read',
@@ -223,9 +230,25 @@ export const manifest = {
     permission(
       PERMISSIONS.channelManage,
       'Manage sales channels',
-      'Channels, their commission, the portal each runs on and what it may do',
+      'Channels, their commission, the portal each runs on, what it may do, and their website drafts',
     ),
-    permission(PERMISSIONS.channelPublish, 'List tours on sales channels'),
+    permission(
+      PERMISSIONS.channelPublish,
+      'List tours on sales channels',
+      'What each channel sells, and publishing its website for visitors',
+    ),
+    permission(PERMISSIONS.enquiryView, 'View enquiries and quotations'),
+    permission(PERMISSIONS.enquiryManage, 'Take and change enquiries'),
+    permission(
+      PERMISSIONS.quotationManage,
+      'Prepare quotations',
+      'Tailor-made itineraries, supplier and other costs, markup',
+    ),
+    permission(
+      PERMISSIONS.quotationIssue,
+      'Issue quotations and record the answer',
+      'Send prices to customers, accept or decline them, and book an accepted one',
+    ),
     {
       action: PERMISSIONS.mtoRegister,
       label: 'Fill the MTO membership registration',
@@ -237,7 +260,7 @@ export const manifest = {
     {
       key: 'staff',
       label: 'Tours staff',
-      description: 'Sells and runs tours: bookings, payments, tasks and check-in',
+      description: 'Sells and runs tours: enquiries, bookings, payments, tasks and check-in',
       permissions: STAFF,
       defaultRoles: ['member'],
     },

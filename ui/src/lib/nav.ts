@@ -6,6 +6,7 @@ import {
   IconChartBar,
   IconLayoutDashboard,
   IconMap2,
+  IconMessageQuestion,
   IconShare,
   IconTicket,
   IconUsersGroup,
@@ -36,6 +37,12 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
   {
     name: 'Sales',
     links: [
+      {
+        name: 'Enquiries',
+        path: 'enquiries',
+        icon: IconMessageQuestion,
+        action: 'tms.enquiry.view',
+      },
       { name: 'Bookings', path: 'bookings', icon: IconTicket, action: 'tms.booking.view' },
       { name: 'Channels', path: 'channels', icon: IconShare, action: 'tms.tour.view' },
     ],

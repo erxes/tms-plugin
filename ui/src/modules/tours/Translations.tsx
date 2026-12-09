@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, Input, Textarea } from 'erxes-ui';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CardForm } from '~/components/Forms.tsx';
+import { CardForm } from '~/components/SaveForm.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
@@ -103,7 +103,7 @@ const TourFields = ({
       <Pair
         label={t('Type')}
         name="tourType"
-        original={tour.tourType}
+        original={tour.market ?? ''}
         value={row?.tourType ?? ''}
         disabled={disabled}
       />

@@ -1,6 +1,11 @@
 import { boolean, integer, jsonb, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { bankTransferAccount, base, NO_DEPOSIT, paymentTerms, table } from '../table.ts';
-import { type CancellationTier, PASSENGER_DETAILS, STANDARD_CHECKLIST } from './catalog.ts';
+import {
+  type CancellationTier,
+  CONTENT_LANGUAGES,
+  PASSENGER_DETAILS,
+  STANDARD_CHECKLIST,
+} from './catalog.ts';
 
 /** One row per organisation. */
 export const settings = table(
@@ -18,6 +23,8 @@ export const settings = table(
     /** Cancel a confirmed booking this many days after a payment it missed; null: never. */
     cancelUnpaidAfterDays: integer(),
     confirmNeedsDeposit: boolean().notNull().default(false),
+    /** Whether a new infant passenger takes a departure seat. Existing passengers keep theirs. */
+    infantsTakeSeats: boolean().notNull().default(true),
     /** Offer freed seats to the waitlist on their own; off: members offer from the departure. */
     waitlistAutoOffer: boolean().notNull().default(true),
     /** How long a waitlist offer holds its seats. */
@@ -43,6 +50,8 @@ export const settings = table(
         'Зам эсвэл байгалийн цогцолбор хаалттай',
       ]),
     defaultCurrency: text(),
+    /** The language new tours are written in. */
+    contentLanguage: text({ enum: CONTENT_LANGUAGES }).notNull().default('mn'),
     timezone: text().notNull().default('UTC'),
     defaultCancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
     notifications: jsonb().$type<Record<string, unknown>[]>().notNull().default([]),

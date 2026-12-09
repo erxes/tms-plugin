@@ -25,6 +25,7 @@ import { orpc } from '~/orpc.ts';
 import { BookingForm, isAction } from './BookingActions.tsx';
 import { BookingAddons } from './BookingAddons.tsx';
 import { BookingDetails } from './BookingDetails.tsx';
+import { CancellationRequest } from './CancellationRequest.tsx';
 import { Passengers } from './Passengers.tsx';
 import { Payments } from './Payments.tsx';
 
@@ -83,7 +84,11 @@ const Money = ({ booking }: { booking: Booking }) => {
       {price.lines.map((line) => (
         <Field
           key={`${line.addonId ?? line.ruleId}-${line.passengerType}-${line.label}`}
-          label={line.label || label(line.passengerType)}
+          label={
+            line.labelKey === 'agreed_price'
+              ? t('Agreed price · {{reference}}', { reference: line.reference ?? '' })
+              : line.label || label(line.passengerType)
+          }
           icon={IconReceipt}
         >
           {`${line.quantity} × ${amount(line.unitPrice)} = ${amount(line.amount)}`}
@@ -135,6 +140,7 @@ const BookingBody = ({ booking }: { booking: Booking }) => {
 
   return (
     <>
+      <CancellationRequest booking={booking} />
       <Summary booking={booking} />
       <Money booking={booking} />
       <BookingDetails key={booking.updatedAt.toString()} booking={booking} />

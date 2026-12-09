@@ -10,7 +10,7 @@ import {
 import { Button } from 'erxes-ui';
 import { type ComponentProps, createContext, useContext, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CardForm, SaveForm } from '~/components/Forms.tsx';
+import { CardForm, SaveForm } from '~/components/SaveForm.tsx';
 import { ErrorText } from '~/components/Page.tsx';
 import { uploadImage } from './imageUpload.ts';
 
@@ -21,13 +21,14 @@ export const ImageForm = ({
   pending,
   save,
   inline,
+  disableSave = false,
   children,
   ...props
-}: ComponentProps<typeof SaveForm> & { inline?: boolean }) => {
+}: ComponentProps<typeof SaveForm> & { inline?: boolean; disableSave?: boolean }) => {
   const Layout = inline ? CardForm : SaveForm;
   const id = useId();
   const uploading = useIsMutating({ mutationKey: ['tms', 'uploadImages', id] });
-  const busy = pending || uploading > 0;
+  const busy = disableSave || pending || uploading > 0;
 
   return (
     <FormId value={id}>

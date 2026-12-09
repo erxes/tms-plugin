@@ -6,7 +6,7 @@ import { payments } from '#/db/schema/bookings.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { logger } from '#/logger.ts';
 import { queueClosing } from './closeJob.ts';
-import { syncInvoice } from './payments.ts';
+import { pendingOf as openInvoicesOf, syncInvoice } from './payments.ts';
 
 const pendingOf = (tx: Tx, bookingIds: string[]) =>
   tx
@@ -52,4 +52,17 @@ export const closeInvoices = async (orgId: string, payload: Record<string, unkno
   );
 
   return open.length;
+};
+
+/**
+ * Cancels the booking's open invoices on other payment accounts, or every open one for `null` (a
+ * bank transfer): the traveller pays another way.
+ */
+export const switchTo = async (orgId: string, bookingId: string, gatewayId: string | null) => {
+  const open = await openInvoicesOf(orgId, bookingId);
+
+  await inOrder(
+    open.filter(({ invoice }) => invoice.gatewayId !== gatewayId),
+    async ({ invoice }) => closeInvoice(orgId, invoice.id),
+  );
 };

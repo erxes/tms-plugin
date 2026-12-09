@@ -131,7 +131,16 @@ const portalCall: express.RequestHandler = async (req, res, next) => {
     return refuse(res, error.status, error.code, error.message);
   }
 
-  const caller = await portalCaller(call.orgId, call.portalId);
+  const acting = req.header('x-act-as');
+
+  if (acting !== undefined && acting !== 'guest') {
+    return refuse(res, 400, 'BAD_REQUEST', 'X-Act-As takes one value: guest');
+  }
+
+  // A company's server may act as the guest it serves (`X-Act-As: guest`): its checkout then gets
+  // guest keys and the guest's rules, so the site can't open a booking its visitor has no key to.
+  const server = call.key?.kind === 'secret' && acting !== 'guest';
+  const caller = await portalCaller(call.orgId, call.portalId, server);
 
   if ('refused' in caller) return refuse(res, 401, 'UNAUTHORIZED', caller.refused);
 
@@ -156,7 +165,12 @@ const handle =
 
     const { matched } = await portalRest.handle(req, res, {
       prefix,
-      context: { caller, plan, customer: travellers.get(req) ?? null },
+      context: {
+        caller,
+        plan,
+        customer: travellers.get(req) ?? null,
+        guestKey: req.header('x-booking-key') ?? null,
+      },
     });
 
     if (!matched) next();
@@ -215,6 +229,7 @@ const signedInTraveller: express.RequestHandler = async (req, res, next) => {
     channelId: channel.id,
     portalId: customer.portalId,
     scopes: channel.portalScopes,
+    server: false,
   });
   travellers.set(req, customer);
 

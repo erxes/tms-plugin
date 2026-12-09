@@ -3,15 +3,21 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
-import { publishEvent } from '#/db/outbox.ts';
-import { itineraries, priceRules, TOUR_STATUSES, tours } from '#/db/schema/catalog.ts';
-import { callsCore } from '#/orpc.ts';
-import { conflict, found, Id, Name, say } from '../shared.ts';
+import { itineraries, TOUR_STATUSES, tours } from '#/db/schema/catalog.ts';
+import { priceRules } from '#/db/schema/pricing.ts';
+import { callsCore, reads } from '#/orpc.ts';
+import { found, Id, Name } from '../shared.ts';
 import { copyDays } from './itineraries.ts';
 import { withTourCode } from './code.ts';
 import { createProduct, productCopy, productImages, setProductArchived } from './product.ts';
 import {
-  announce,
+  assertArchivable,
+  assertPublishable,
+  assertUnpublishable,
+  PublishCheck,
+  publishChecks,
+} from './publishing.ts';
+import {
   assertCodeFree,
   loadTour,
   savedTaken,
@@ -20,6 +26,9 @@ import {
   tourColumns,
   type TourRow,
 } from './tours.ts';
+import { announce } from './events.ts';
+import { copyContent } from './content.ts';
+import { publishRevision } from './revisions.ts';
 
 const copyLatestItinerary = async (tx: Tx, member: PluginMember, from: string, to: string) => {
   const [latest] = await tx
@@ -65,7 +74,7 @@ const copyPrices = async (tx: Tx, from: string, to: string) => {
   }
 };
 
-/** A copy as a draft, with its latest itinerary and its tour-level prices. */
+/** A copy as a draft, with its latest itinerary, tour-level prices, translations and pictures. */
 const duplicate = callsCore(PERMISSIONS.tourManage)
   .route({
     summary:
@@ -102,9 +111,12 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
             .values({
               ...source,
               ...productCopy(product),
+              legacyProductImageIds: product.imageIds,
               code,
               name: input.name,
               status: 'draft',
+              // A private trip copied is a product: its programme becomes reusable.
+              kind: 'product',
               orgId: member.orgId,
               createdBy: member.userId,
             })
@@ -116,6 +128,7 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
           await announce(tx, member, 'tms.tour.created', tour);
           await copyPrices(tx, id, tour.id);
           await copyLatestItinerary(tx, member, id, tour.id);
+          await copyContent(tx, member, id, tour.id);
 
           return tour;
         });
@@ -123,42 +136,15 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
     );
   });
 
-/** Published needs a description, a published itinerary and an adult price. */
-const missingToPublish = async (tx: Tx, tour: TourRow) => {
-  const [itinerary] = await tx
-    .select({ id: itineraries.id })
-    .from(itineraries)
-    .where(and(eq(itineraries.tourId, tour.id), eq(itineraries.status, 'published')))
-    .limit(1);
-
-  const [price] = await tx
-    .select({ id: priceRules.id })
-    .from(priceRules)
-    .where(
-      and(
-        eq(priceRules.tourId, tour.id),
-        eq(priceRules.passengerType, 'adult'),
-        eq(priceRules.active, true),
-      ),
-    )
-    .limit(1);
-
-  return [
-    tour.description ? null : say('a description'),
-    itinerary ? null : say('a published itinerary'),
-    price ? null : say('an adult price'),
-  ].filter((item) => item !== null);
-};
-
 const tourToSet = (member: PluginMember, id: string, status: TourRow['status']) =>
   withOrg(member.orgId, async (tx) => {
     const tour = await loadTour(tx, id);
 
-    if (status === 'published') {
-      const missing = await missingToPublish(tx, tour);
+    if (status === 'published') await assertPublishable(tx, tour);
 
-      if (missing.length) throw conflict('To publish, the tour needs {{missing}}', { missing });
-    }
+    if (status === 'archived' && tour.status !== 'archived') await assertArchivable(tx, tour.id);
+
+    if (status === 'draft' && tour.status === 'published') await assertUnpublishable(tx, tour.id);
 
     return tour;
   });
@@ -166,7 +152,7 @@ const tourToSet = (member: PluginMember, id: string, status: TourRow['status']) 
 const setStatus = callsCore(PERMISSIONS.tourPublish)
   .route({
     summary:
-      "Set a tour's status, archiving or restoring its core product; publishing needs a description, itinerary and adult price",
+      "Set a tour's status, archiving or restoring its core product; publishing needs what tours.publishCheck lists, archiving needs its departures finished or cancelled",
   })
   .input(z.object({ id: Id, status: z.enum(TOUR_STATUSES) }))
   .output(Tour)
@@ -185,20 +171,24 @@ const setStatus = callsCore(PERMISSIONS.tourPublish)
         .where(eq(tours.id, tour.id))
         .returning(tourColumns);
 
+      // Publishing makes the tour's content as it is now the public's: a new revision. Earlier
+      // revisions stay; unpublishing and archiving keep them for reference.
       if (input.status === 'published' && tour.status !== 'published') {
-        await publishEvent(tx, {
-          orgId: member.orgId,
-          type: 'tms.tour.published',
-          entityType: 'tour',
-          entityId: tour.id,
-          payload: { tourId: tour.id, code: tour.code, name: tour.name },
-          summary: `Published ${tour.name}`,
-          actorUserId: member.userId,
-        });
+        await publishRevision(tx, member, tour.id);
       }
 
       return found(saved, 'No such tour');
     });
   });
 
-export const tourLifecycle = { duplicate, setStatus };
+/** What publishing the tour needs, each with whether the tour has it. */
+const publishCheck = reads(PERMISSIONS.view)
+  .route({
+    summary:
+      'What a tour needs before it is published (description, market, an itinerary covering every day, an adult or group price unless priced on request), each met or not',
+  })
+  .input(z.object({ id: Id }))
+  .output(z.array(PublishCheck))
+  .handler(async ({ input, context: { tx } }) => publishChecks(tx, await loadTour(tx, input.id)));
+
+export const tourLifecycle = { duplicate, setStatus, publishCheck };

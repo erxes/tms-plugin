@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { coreInvoices } from '#/test/fake-payments.ts';
+import { coreInvoices, payInvoice } from '#/test/fake-payments.ts';
 import { auditOf, clientAs, newOrg, openDeparture, people } from '#/test/helpers.ts';
 
 const booked = async (org = newOrg()) => {
@@ -80,5 +80,40 @@ describe('recording a bank transfer by hand', () => {
     await expect(
       staff.payments.record({ bookingId: booking.id, amount: 1_000 }),
     ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('cancels an open online invoice first, so the booking is never paid twice', async () => {
+    const { org, client, booking } = await booked();
+    const online = await client.payments.request({ bookingId: booking.id });
+
+    expect(coreInvoices(org).find((invoice) => invoice.id === online.invoiceId)?.status).toBe(
+      'pending',
+    );
+
+    await client.payments.record({ bookingId: booking.id, amount: booking.totalAmount });
+
+    expect(coreInvoices(org).find((invoice) => invoice.id === online.invoiceId)?.status).toBe(
+      'cancelled',
+    );
+    await expect(client.bookings.get({ id: booking.id })).resolves.toMatchObject({
+      paidAmount: booking.totalAmount,
+      toPay: 0,
+    });
+  });
+
+  it('counts an online invoice paid meanwhile, and refuses a transfer for what it paid', async () => {
+    const { org, client, booking } = await booked();
+    const online = await client.payments.request({ bookingId: booking.id });
+
+    // Paid at the gateway before core told TMS: recording finds it paid, not open.
+    payInvoice(org, online.invoiceId);
+
+    await expect(
+      client.payments.record({ bookingId: booking.id, amount: booking.totalAmount }),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(client.bookings.get({ id: booking.id })).resolves.toMatchObject({
+      paidAmount: booking.totalAmount,
+      toPay: 0,
+    });
   });
 });

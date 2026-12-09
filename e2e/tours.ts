@@ -10,6 +10,31 @@ export const inDays = (days: number) => {
   return date.toISOString().slice(0, 10);
 };
 
+const departsOn = async (tms: Client, day: string) =>
+  (await tms.departures.list({ startDate: day, limit: 1 })).items.length > 0;
+
+/**
+ * A day, from `days` ahead, on which no departure starts, nor on the day before, in the same
+ * month: a calendar test's departure is then the only one on its day, whatever earlier runs
+ * left in the database.
+ */
+export const quietDay = async (tms: Client, days = 400) => {
+  for (let offset = days; offset < days + 3650; offset += 1) {
+    const day = inDays(offset);
+    const before = inDays(offset - 1);
+
+    if (
+      day.slice(0, 8) === before.slice(0, 8) &&
+      !(await departsOn(tms, day)) &&
+      !(await departsOn(tms, before))
+    ) {
+      return day;
+    }
+  }
+
+  throw new Error('No quiet day in ten years');
+};
+
 /** A published two-day tour, priced for adults, with one open departure of `seats`. */
 export const openDeparture = async (tms: Client, seats: number, startDate = inDays(30)) => {
   const code = `E2E${unique()}`.toUpperCase();
@@ -18,6 +43,7 @@ export const openDeparture = async (tms: Client, seats: number, startDate = inDa
     code,
     name: `Говийн аялал ${code}`,
     durationDays: 2,
+    market: 'domestic',
     description: 'Элсэн манхан, хавцал, гэрт хоноглох.',
     currency: 'MNT',
   });

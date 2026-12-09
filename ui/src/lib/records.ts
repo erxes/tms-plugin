@@ -6,6 +6,7 @@ export const TOUR = `${PLUGIN}:tour` as const;
 export const SUPPLIER = `${PLUGIN}:supplier` as const;
 export const RESOURCE = `${PLUGIN}:resource` as const;
 export const CHANNEL = `${PLUGIN}:channel` as const;
+export const ENQUIRY = `${PLUGIN}:enquiry` as const;
 
 export const LIST_PATHS = {
   [BOOKING]: 'bookings',
@@ -14,6 +15,7 @@ export const LIST_PATHS = {
   [SUPPLIER]: 'suppliers',
   [RESOURCE]: 'resources',
   [CHANNEL]: 'channels',
+  [ENQUIRY]: 'enquiries',
 };
 
 export type RecordType = keyof typeof LIST_PATHS;

@@ -61,7 +61,7 @@ describe('payment reminders', () => {
 
     const near = await remind(org);
 
-    expect(near).toEqual([expect.stringContaining('left to pay by')]);
+    expect(near).toEqual([expect.stringContaining('төлөх, эцсийн хугацаа')]);
     expect(await remind(org)).toEqual(near);
 
     on(17);
@@ -71,8 +71,8 @@ describe('payment reminders', () => {
     expect(late).toHaveLength(3);
     expect(late.slice(1)).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('overdue since'),
-        expect.stringContaining('left to pay by'),
+        expect.stringContaining('хугацаа хэтэрсэн'),
+        expect.stringContaining('төлөх, эцсийн хугацаа'),
       ]),
     );
     expect(await remind(org)).toEqual(late);

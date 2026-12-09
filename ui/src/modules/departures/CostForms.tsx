@@ -11,7 +11,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
-import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
@@ -24,7 +25,7 @@ export type Cost = Outputs['costs']['list'][number];
 
 const number = (form: FormData, name: string) => Number(text(form, name) || 0);
 
-const ServicePicker = ({
+export const ServicePicker = ({
   onPick,
 }: {
   onPick: (service: Outputs['suppliers']['get']['services'][number] | undefined) => void;
@@ -93,7 +94,7 @@ const plannedOf = (form: FormData, departureId: string, fallback: string) => {
   };
 };
 
-type SupplierService = Outputs['suppliers']['get']['services'][number];
+export type SupplierService = Outputs['suppliers']['get']['services'][number];
 
 const PlannedFields = ({ service, currency }: { service?: SupplierService; currency: string }) => {
   const { t } = useTranslation('tms');

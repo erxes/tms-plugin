@@ -1,12 +1,15 @@
 import { and, eq, isNull, or } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
-import { PASSENGER_TYPES, priceRules } from '#/db/schema/catalog.ts';
+import { PASSENGER_TYPES, type PRICING_MODES, tours } from '#/db/schema/catalog.ts';
+import { priceRules } from '#/db/schema/pricing.ts';
 import type { PriceSnapshot, RoomPreference } from '#/db/schema/bookings.ts';
 import { conflict } from '../shared.ts';
 
 type PassengerType = (typeof PASSENGER_TYPES)[number];
 
 type Rule = typeof priceRules.$inferSelect;
+
+type PricingMode = (typeof PRICING_MODES)[number];
 
 export interface QuoteRequest {
   departureId: string;
@@ -20,11 +23,15 @@ export interface QuoteRequest {
 
 /**
  * A price from its lines: the discount comes off the subtotal of every line,
- * add-ons too, and commission is on what is left.
+ * add-ons too, and commission is on what is left. It keeps the tour's pricing mode.
  */
 export const totalsOf = (
   lines: PriceSnapshot['lines'],
-  { discount, commissionPercent }: Pick<QuoteRequest, 'discount' | 'commissionPercent'>,
+  {
+    discount,
+    commissionPercent,
+    pricingMode,
+  }: Pick<QuoteRequest, 'discount' | 'commissionPercent'> & Pick<PriceSnapshot, 'pricingMode'>,
 ): PriceSnapshot => {
   const subtotal = lines.reduce((total, line) => total + line.amount, 0);
 
@@ -33,6 +40,7 @@ export const totalsOf = (
   const total = subtotal - discount;
 
   return {
+    pricingMode,
     lines,
     subtotal,
     discount,
@@ -66,13 +74,67 @@ const ruleFor = (rules: Rule[], request: QuoteRequest, type: PassengerType) =>
         b.minPassengers - a.minPassengers,
     )[0];
 
+type Lines = PriceSnapshot['lines'];
+
+/** Single rooms asked for add the rule's supplement for each passenger in one. */
+const singlesLine = (
+  rule: Rule,
+  passengers: QuoteRequest['passengers'],
+  passengerType: string,
+): Lines => {
+  // Only a single room asked for pays: an unplanned single is staff's to charge or waive.
+  const singles = passengers.filter((passenger) => passenger.roomType === 'single').length;
+
+  return singles && rule.singleSupplement
+    ? [
+        {
+          label: 'Single supplement',
+          passengerType,
+          quantity: singles,
+          unitPrice: rule.singleSupplement,
+          amount: rule.singleSupplement * singles,
+          ruleId: rule.id,
+        },
+      ]
+    : [];
+};
+
 /**
- * Prices a group from the tour's rules. Pricing never looks at cost; the
- * result is kept on the booking as it was, so later price changes don't
- * touch it.
+ * One price for the whole group: the rule for the largest group size it reaches. A group rule is
+ * stored as an adult rule and counts every passenger, whatever their type.
  */
-export const priceOf = (rules: Rule[], request: QuoteRequest): PriceSnapshot => {
-  const lines: PriceSnapshot['lines'] = [];
+const groupLines = (rules: Rule[], request: QuoteRequest): Lines => {
+  const rule = ruleFor(rules, request, 'adult');
+
+  if (!rule) throw conflict('No group price applies to this departure');
+
+  return [
+    {
+      label: rule.label || 'Group',
+      passengerType: 'group',
+      quantity: 1,
+      unitPrice: rule.amount,
+      amount: rule.amount,
+      ruleId: rule.id,
+    },
+    ...singlesLine(rule, request.passengers, 'group'),
+  ];
+};
+
+/**
+ * A tour priced on request has no price list: each enquiry gets its own quote. Until quotes for
+ * enquiries exist, booking it here is refused with a code a caller can act on.
+ */
+const onRequest = () =>
+  conflict(
+    'This tour is priced on request: ask for a quote',
+    {},
+    { pricingMode: 'on_request', code: 'PRICE_ON_REQUEST' },
+  );
+
+/** A line per passenger type, each at its own rule's price. */
+const personLines = (rules: Rule[], request: QuoteRequest): Lines => {
+  const lines: Lines = [];
 
   for (const type of PASSENGER_TYPES) {
     const group = request.passengers.filter((passenger) => passenger.passengerType === type);
@@ -83,35 +145,48 @@ export const priceOf = (rules: Rule[], request: QuoteRequest): PriceSnapshot => 
 
     if (!rule) throw conflict('No {{type}} price applies to this departure', { type });
 
-    lines.push({
-      label: rule.label || `${type[0]?.toUpperCase()}${type.slice(1)}`,
-      passengerType: type,
-      quantity: group.length,
-      unitPrice: rule.amount,
-      amount: rule.amount * group.length,
-      ruleId: rule.id,
-    });
-
-    // Only a single room asked for pays: an unplanned single is staff's to charge or waive.
-    const singles = group.filter((passenger) => passenger.roomType === 'single').length;
-
-    if (singles && rule.singleSupplement) {
-      lines.push({
-        label: 'Single supplement',
+    lines.push(
+      {
+        label: rule.label || `${type[0]?.toUpperCase()}${type.slice(1)}`,
         passengerType: type,
-        quantity: singles,
-        unitPrice: rule.singleSupplement,
-        amount: rule.singleSupplement * singles,
+        quantity: group.length,
+        unitPrice: rule.amount,
+        amount: rule.amount * group.length,
         ruleId: rule.id,
-      });
-    }
+      },
+      ...singlesLine(rule, group, type),
+    );
   }
 
-  return totalsOf(lines, request);
+  return lines;
 };
 
-/** Prices from the rules stored for the tour and this departure. */
+/**
+ * Prices a group from the tour's rules, as the tour's pricing mode says. Pricing never looks at
+ * cost; the result is kept on the booking as it was, so later price changes don't touch it.
+ */
+export const priceOf = (
+  rules: Rule[],
+  request: QuoteRequest,
+  pricingMode: PricingMode = 'per_person',
+): PriceSnapshot => {
+  if (pricingMode === 'on_request') throw onRequest();
+
+  const lines =
+    pricingMode === 'per_group' ? groupLines(rules, request) : personLines(rules, request);
+
+  return totalsOf(lines, { ...request, pricingMode });
+};
+
+/** Prices from the rules stored for the tour and this departure, in the tour's pricing mode. */
 export const quote = async (tx: Tx, tourId: string, request: QuoteRequest) => {
+  const [tour] = await tx
+    .select({ pricingMode: tours.pricingMode })
+    .from(tours)
+    .where(eq(tours.id, tourId));
+
+  if (tour?.pricingMode === 'on_request') throw onRequest();
+
   const rules = await tx
     .select()
     .from(priceRules)
@@ -122,5 +197,5 @@ export const quote = async (tx: Tx, tourId: string, request: QuoteRequest) => {
       ),
     );
 
-  return priceOf(rules, request);
+  return priceOf(rules, request, tour?.pricingMode);
 };

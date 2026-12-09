@@ -36,10 +36,16 @@ test('a member adds a vehicle with its seats, and sees the departures it is assi
 
 test('a guide on the team keeps the skills typed before the member was picked', async ({
   page,
+  api,
   tms,
 }) => {
+  // The member picker shows the owner by their full name, whoever set the database up.
+  const owner = (await api.auth.me()).user.fullName ?? '';
+
+  expect(owner).not.toBe('');
+
   // A member is one resource at most, so free the owner from the guide an earlier run made.
-  for (const guide of (await tms.resources.list({ search: 'Oyun Owner' })).items) {
+  for (const guide of (await tms.resources.list({ search: owner })).items) {
     await tms.resources.update({ id: guide.id, userId: null, name: `Хуучин хөтөч ${unique()}` });
   }
 
@@ -50,12 +56,12 @@ test('a guide on the team keeps the skills typed before the member was picked', 
 
   await expect(member).toHaveText('Гишүүн сонгох');
   await member.click();
-  await page.getByRole('option', { name: /Oyun Owner/ }).click();
+  await page.getByRole('option', { name: owner }).click();
 
-  await expect(page.getByRole('textbox', { name: 'Нэр' })).toHaveValue('Oyun Owner');
+  await expect(page.getByRole('textbox', { name: 'Нэр' })).toHaveValue(owner);
   await expect(page.getByRole('textbox', { name: 'Ур чадвар' })).toHaveValue('Морь, Уулын аялал');
   await page.getByRole('button', { name: 'Нөөц үүсгэх' }).click();
   await expect
-    .poll(async () => (await tms.resources.list({ search: 'Oyun Owner' })).items)
+    .poll(async () => (await tms.resources.list({ search: owner })).items)
     .toMatchObject([{ type: 'guide', skills: ['Морь', 'Уулын аялал'] }]);
 });

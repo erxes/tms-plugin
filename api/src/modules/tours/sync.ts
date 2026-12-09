@@ -49,6 +49,7 @@ export const refreshTour = async (orgId: string, productId: string) => {
         description: product.description ?? '',
         ...(code && { code }),
         productSyncedAt: updatedAt,
+        productImageIds: product.imageIds,
       })
       .where(
         and(

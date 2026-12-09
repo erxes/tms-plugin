@@ -11,6 +11,7 @@ import { reads, writes } from '#/orpc.ts';
 import { lockDeparture } from '../departures/capacity.ts';
 import { settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id, Name, Text } from '../shared.ts';
+import { say } from '#/sentences.ts';
 
 const { orgId, ...columns } = getTableColumns(tasks);
 
@@ -200,7 +201,7 @@ const update = writes(PERMISSIONS.operationManage)
           title: current.title,
           kind: current.kind,
         },
-        summary: `Done: ${current.title}`,
+        summary: say('taskDone', { task: current.title }),
         actorUserId: member.userId,
       });
     }

@@ -7,7 +7,15 @@ import { writes } from '#/orpc.ts';
 import { lockDeparture } from '../departures/capacity.ts';
 import { conflict, found, Id } from '../shared.ts';
 import { placeHold } from './holds.ts';
-import { Booking, bookingColumns, lockBooking, passengersOf, reprice } from './model.ts';
+import {
+  Booking,
+  bookingColumns,
+  lockBooking,
+  passengersOf,
+  reprice,
+  seatsTakenBy,
+} from './model.ts';
+import { say } from '#/sentences.ts';
 
 const reinstate = writes(PERMISSIONS.bookingCancel)
   .route({
@@ -28,7 +36,7 @@ const reinstate = writes(PERMISSIONS.bookingCancel)
 
     const hold = await placeHold(tx, member, {
       departureId: departure.id,
-      seats: people.length,
+      seats: seatsTakenBy(people),
       channelId: booking.channelId,
     });
 
@@ -57,7 +65,7 @@ const reinstate = writes(PERMISSIONS.bookingCancel)
         channelId: booking.channelId,
         passengers: people.length,
       },
-      summary: `Reinstated booking ${booking.number}`,
+      summary: say('bookingReinstated', { number: booking.number }),
       actorUserId: member.userId,
     });
     await recordAudit(tx, {

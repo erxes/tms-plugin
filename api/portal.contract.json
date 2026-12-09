@@ -1,0 +1,608 @@
+{
+  "site": {
+    "~orpc": {
+      "errorMap": {},
+      "meta": {},
+      "route": {
+        "method": "GET",
+        "path": "/site",
+        "summary": "The channel's name and the settings a website shows: time zone, today, and how it books online",
+        "tags": [
+          "Site"
+        ]
+      }
+    }
+  },
+  "website": {
+    "~orpc": {
+      "errorMap": {},
+      "meta": {},
+      "route": {
+        "method": "GET",
+        "path": "/site/website",
+        "summary": "The channel's website as visitors see it: name, languages, colours, pictures, words, contact and home page; with a member's preview token (secret key only), the draft",
+        "tags": [
+          "Site"
+        ]
+      }
+    }
+  },
+  "tours": {
+    "list": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/tours",
+          "summary": "The tours this channel sells, newest first, with the price each starts from and its next departure; `total` counts every match",
+          "tags": [
+            "Tours"
+          ]
+        }
+      }
+    },
+    "get": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/tours/{id}",
+          "summary": "A tour with its day-by-day itinerary, the add-ons on sale with it and its payment terms",
+          "tags": [
+            "Tours"
+          ]
+        }
+      }
+    },
+    "facets": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/tours/facets",
+          "summary": "What the channel’s tours can be filtered by, each value with its number of tours; destinations with a picture from their newest tour",
+          "tags": [
+            "Tours"
+          ]
+        }
+      }
+    }
+  },
+  "departures": {
+    "list": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/departures",
+          "summary": "Departures on sale for this channel, soonest first, with the seats it can still sell and the price they start from",
+          "tags": [
+            "Departures"
+          ]
+        }
+      }
+    },
+    "get": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/departures/{id}",
+          "summary": "One departure on sale for this channel",
+          "tags": [
+            "Departures"
+          ]
+        }
+      }
+    }
+  },
+  "availability": {
+    "~orpc": {
+      "errorMap": {},
+      "meta": {},
+      "route": {
+        "method": "GET",
+        "path": "/availability",
+        "summary": "Whether a departure still has the seats asked for",
+        "tags": [
+          "Departures"
+        ]
+      }
+    }
+  },
+  "quotes": {
+    "create": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/quotes",
+          "summary": "What a group would pay on a departure now, and by when; nothing is kept",
+          "tags": [
+            "Quotes"
+          ]
+        }
+      }
+    }
+  },
+  "holds": {
+    "create": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/capacity-holds",
+          "summary": "Keep seats on a departure for a while",
+          "tags": [
+            "Capacity holds"
+          ]
+        }
+      }
+    },
+    "get": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/capacity-holds/{id}",
+          "summary": "A hold, and whether it still keeps its seats",
+          "tags": [
+            "Capacity holds"
+          ]
+        }
+      }
+    },
+    "release": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/capacity-holds/{id}/release",
+          "summary": "Give the held seats back; releasing twice is harmless",
+          "tags": [
+            "Capacity holds"
+          ]
+        }
+      }
+    },
+    "confirm": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/capacity-holds/{id}/confirm",
+          "summary": "Turn held seats into a confirmed booking for the passengers given",
+          "tags": [
+            "Capacity holds"
+          ]
+        }
+      }
+    }
+  },
+  "bookings": {
+    "create": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/bookings",
+          "summary": "Book a departure for a group; the same idempotencyKey returns the first booking",
+          "tags": [
+            "Bookings"
+          ]
+        }
+      }
+    },
+    "get": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/bookings/{id}",
+          "summary": "A booking with its passengers and payments; a browser or app sees passengers without their documents",
+          "tags": [
+            "Bookings"
+          ]
+        }
+      }
+    },
+    "update": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "PATCH",
+          "path": "/bookings/{id}",
+          "summary": "Change a booking's contact, reference or notes (the company's server only)",
+          "tags": [
+            "Bookings"
+          ]
+        }
+      }
+    },
+    "confirm": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/bookings/{id}/confirm",
+          "summary": "Confirm a booking: its held seats become its own; confirming twice is harmless",
+          "tags": [
+            "Bookings"
+          ]
+        }
+      }
+    },
+    "cancel": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/bookings/{id}/cancel",
+          "summary": "Cancel a booking and give its seats back (the company’s server only); answers with the refund its policy gives",
+          "tags": [
+            "Bookings"
+          ]
+        }
+      }
+    },
+    "find": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/bookings/find",
+          "summary": "A booking by its number and its contact's email, for the company's server to look up for a traveller",
+          "tags": [
+            "Bookings"
+          ]
+        }
+      }
+    },
+    "pay": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/bookings/{id}/payments",
+          "summary": "Pay what is left, or the deposit, online; open invoices never add up to more than is due",
+          "tags": [
+            "Payments"
+          ]
+        }
+      }
+    },
+    "refreshPayments": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/bookings/{id}/payments/refresh",
+          "summary": "Ask core how the booking's open invoices stand, then answer the booking with its payments",
+          "tags": [
+            "Payments"
+          ]
+        }
+      }
+    },
+    "bankTransfer": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/bookings/{id}/bank-transfer",
+          "summary": "Pay what is left, or the deposit, by bank transfer: the account, the amount and the reference to write in the transfer note",
+          "tags": [
+            "Payments"
+          ]
+        }
+      }
+    }
+  },
+  "payments": {
+    "gateways": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/payments/gateways",
+          "summary": "The payment accounts this channel's travellers pay through, in the order to show them; `gatewayId` when paying picks one",
+          "tags": [
+            "Payments"
+          ]
+        }
+      }
+    },
+    "bankTransfer": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/payments/bank-transfer",
+          "summary": "The bank account this channel's travellers may transfer to, when it offers bank transfer; staff confirm the payment by hand",
+          "tags": [
+            "Payments"
+          ]
+        }
+      }
+    }
+  },
+  "me": {
+    "me": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/me",
+          "summary": "The signed-in traveller: name, contact and the travel details TMS keeps",
+          "tags": [
+            "Profile"
+          ]
+        }
+      }
+    },
+    "bookings": {
+      "list": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "GET",
+            "path": "/me/bookings",
+            "summary": "The traveller’s bookings made on this website or by the office for them, newest first (up to 200)",
+            "tags": [
+              "Bookings"
+            ]
+          }
+        }
+      },
+      "get": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "GET",
+            "path": "/me/bookings/{number}",
+            "summary": "One of their bookings by its number, with its payments",
+            "tags": [
+              "Bookings"
+            ]
+          }
+        }
+      },
+      "pay": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "POST",
+            "path": "/me/bookings/{number}/payments",
+            "summary": "Pay the deposit or the rest of one of their bookings online",
+            "tags": [
+              "Payments"
+            ]
+          }
+        }
+      },
+      "claim": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "POST",
+            "path": "/me/bookings/claim",
+            "summary": "Add a guest booking to the signed-in traveller’s, with its key in X-Booking-Key; the key then stops working",
+            "tags": [
+              "Bookings"
+            ]
+          }
+        }
+      },
+      "bankTransfer": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "POST",
+            "path": "/me/bookings/{number}/bank-transfer",
+            "summary": "Pay the deposit or the rest of one of their bookings by bank transfer: the account, the amount and the reference",
+            "tags": [
+              "Payments"
+            ]
+          }
+        }
+      },
+      "refreshPayments": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "POST",
+            "path": "/me/bookings/{number}/payments/refresh",
+            "summary": "Ask core how one of their bookings' open invoices stand, then answer the booking with its payments",
+            "tags": [
+              "Payments"
+            ]
+          }
+        }
+      },
+      "paymentList": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "GET",
+            "path": "/me/bookings/{number}/payments",
+            "summary": "The payments of one of their bookings, newest first: amount, status, and how and when each was paid",
+            "tags": [
+              "Payments"
+            ]
+          }
+        }
+      },
+      "receipts": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "GET",
+            "path": "/me/bookings/{number}/receipts",
+            "summary": "The eBarimt receipts core issued for one of their bookings' payments, newest first",
+            "tags": [
+              "Payments"
+            ]
+          }
+        }
+      },
+      "receipt": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "GET",
+            "path": "/me/bookings/{number}/receipts/{id}",
+            "summary": "One of their booking's receipts as a whole HTML page, in the company's print template; only one still in force prints",
+            "tags": [
+              "Payments"
+            ]
+          }
+        }
+      },
+      "cancellation": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "GET",
+            "path": "/me/bookings/{number}/cancellation",
+            "summary": "One of their bookings' cancellation: its policy, what cancelling today would refund, and their request",
+            "tags": [
+              "Bookings"
+            ]
+          }
+        }
+      },
+      "requestCancellation": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "POST",
+            "path": "/me/bookings/{number}/cancellation",
+            "summary": "Ask the company to cancel one of their bookings, with an optional reason; asking again answers the request waiting",
+            "tags": [
+              "Bookings"
+            ]
+          }
+        }
+      },
+      "travellers": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "GET",
+            "path": "/me/bookings/{number}/travellers",
+            "summary": "Who travels on one of their bookings, with the details they may change; private details only say they're on file",
+            "tags": [
+              "Bookings"
+            ]
+          }
+        }
+      },
+      "updateTraveller": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "PATCH",
+            "path": "/me/bookings/{number}/travellers/{id}",
+            "summary": "Change the details of a traveller on one of their bookings: their own, or one on the booking only; before the cut-off",
+            "tags": [
+              "Bookings"
+            ]
+          }
+        }
+      }
+    },
+    "waitlist": {
+      "join": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "POST",
+            "path": "/me/waitlist",
+            "summary": "Wait for seats on a departure this website cannot sell them on now; freed seats are offered in order; idempotent by key",
+            "tags": [
+              "Waitlist"
+            ]
+          }
+        }
+      },
+      "list": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "GET",
+            "path": "/me/waitlist",
+            "summary": "The traveller's waitlist entries on this website, with their place in line and any open offer",
+            "tags": [
+              "Waitlist"
+            ]
+          }
+        }
+      },
+      "get": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "GET",
+            "path": "/me/waitlist/{id}",
+            "summary": "One waitlist entry; an offered one names the hold to confirm with POST /capacity-holds/{id}/confirm",
+            "tags": [
+              "Waitlist"
+            ]
+          }
+        }
+      },
+      "leave": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "DELETE",
+            "path": "/me/waitlist/{id}",
+            "summary": "Leave the waitlist; an open offer gives its seats to the next in line",
+            "tags": [
+              "Waitlist"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

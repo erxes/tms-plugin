@@ -32,6 +32,20 @@ number in TMS, or else created in core. Without a named booker, the first
 passenger books. A passenger with the booker's name is the booker, so one
 person is one customer.
 
+A booking's customer is always a core customer: they buy. A passenger may be
+traveller-only (`traveller_only`): a name and details on the booking's row, no
+core customer found or made. The office ticks it per passenger; a booking from an
+accepted quotation makes every traveller one except the customer's own row. Without a
+contact, the first passenger who is a customer books; a booking with none is
+refused. Traveller-only passengers are listed, checked in, marked no-show,
+moved and cancelled like any passenger, and the link job leaves them. A sales
+channel can't mark one, but TMS does for it: from a channel, only the booker (or,
+with no contact, the first passenger) and passengers with an email or phone of
+their own become customers. A companion known only by name, or by name and
+passport, or typed with the booker's email or phone, travels on the booking only,
+so a website never makes a duplicate customer from a name. A
+traveller-only passenger's name changes on the booking; a customer's in contacts.
+
 `tms_customers` is TMS's profile of a core customer, keyed by `(org_id,
 customer_id)`. It copies the name, phone and email for lists and search, and
 holds what only TMS knows: passport, nationality, birth date, emergency contact
@@ -55,6 +69,13 @@ tab, and Save or Cancel goes back to the tab it came from. Deleting a draft
 departure takes it out of the panel. Each record's events carry `entity_type` `tms.<record>` and a summary, so
 core's Activity tab shows them. A booking's events also go to its customer's
 timeline, and a supplier's events to its company's timeline.
+
+For automations, each event names its record (`record`: "Tour booking") and each TMS id it
+carries names its record type (`recordType`: `booking`). Core's builder lists those records
+from `GET /api/automations/records/<type>` (`api/src/automations.ts`) with the member's
+session token: the newest 500, under row-level security and the type's view permission. A
+listing event's `externalProductId` is the channel's own product id, not a TMS record, so
+it has no type, and core still warns about it.
 
 Each record type also has core's Fields tab. Owners add the fields in
 core's Settings › Data model; TMS keeps each record's values in
@@ -150,6 +171,14 @@ column falls back to the original. The tour's Translations tab edits them (`tran
 tour copies its days' translations with the days, and saving a draft keeps a day's id, so its
 translations stay; a day removed from a draft takes its translations with it.
 
+The builder edits bilingual tour content through `tourContent.listTranslations`,
+`tourContent.saveTranslation` and `tourContent.removeTranslation`. The last operation
+removes only the selected language from the tour's editable builder content. Published
+tour revisions and itinerary days retain their translations. The upstream
+`translations.remove` contract still removes the tour and day rows for that language
+from `tms_translations`. Deploy the updated builder together with this API. An older
+RC2.8 builder calls the upstream route when removing a translation.
+
 ## Suppliers
 
 Each supplier is a core company (`tms_suppliers.company_id`, one supplier per
@@ -163,14 +192,23 @@ The `core.link` job gives older suppliers a company.
 ## Seats
 
 Seats are never stored as counters. A departure's taken seats are the
-passengers of its confirmed, in-progress, completed and no-show bookings plus
-its live holds. Every change that adds seats locks the departure row
+passengers who take a seat (`takes_seat`) of its confirmed, in-progress, completed and
+no-show bookings plus its live holds. Every change that adds seats locks the departure row
 (`SELECT … FOR UPDATE`), counts, and only then writes, so two bookings can't
 both take the last seat. Two departures are locked in id order.
 The database checks the same rule again at commit (`drizzle/0013_seat_rules.sql`): a
 constraint trigger counts the departure's seats under its lock and refuses a hold,
 passenger, confirmation or smaller capacity that would oversell it. CHECK constraints keep
 seats, capacity and money from going negative.
+
+- Whether a passenger takes a seat is fixed when they are added. An infant takes one while
+  the organisation's `infants_take_seats` is on (the default); off, infants travel on a lap:
+  counted as passengers, listed, checked in and priced by their fare, but no seat. Changing
+  the setting changes no existing passenger, so no sold seat is freed or taken. Changing a
+  passenger's type sets it again under today's setting. A booking keeps at least one passenger
+  who takes a seat. `drizzle/0025_passenger_seats.sql` makes the commit-time check count the
+  same; holds, confirmations, moves, reinstatements and channel allocations count seats, not
+  passengers.
 
 - A hold (`tms_holds`) keeps seats for a while. Only TMS makes, confirms and
   releases holds. Another plugin's cart can hold seats and then pass `holdId`
@@ -198,7 +236,93 @@ with a link to the portal. A booking that takes the hold turns the entry `conver
 Staff can offer, book and remove from the departure's Waitlist tab with
 `tms.booking.manage`.
 
+## Tours
+
+A tour is scheduled (dated departures with seats) or runs on request (no departure needed). Its
+market is inbound, outbound or domestic. Publishing needs a description, a market, a published
+itinerary covering every day and the price its pricing mode needs; `tours.publishCheck` lists
+them. A published tour keeps them: an edit or a price change that loses one is refused. It
+can't be unpublished while a departure is open, closed or running, nor archived while any
+departure is unfinished. A published itinerary never changes; database triggers refuse it
+(`drizzle/0020_itinerary_published_guard.sql`). The free-text `tour_type` is retired: the link
+job moves values naming a scheduling or market exactly and leaves the rest in the column.
+
+## Tour content and pictures
+
+A tour's own text is in its `content_language` (`mn` or `en`; new tours take the organisation's
+`content_language`). Content is structured: name, summary (a line or two), description,
+highlights, included, excluded, important information, terms, an SEO title (70) and description
+(160), and its places as an ordered `destinations` list. `destination` keeps them joined for lists,
+filters and the v1 API; a client that sends only `destination` gets the list split from it, and
+the link job splits it for tours from before the list.
+
+- A translation (`tms_tour_translations`) holds the other language, field by field. A null field
+  is not translated: readers get the tour's own text for it, and are told which (`fallback`). An
+  empty field is saved as null. A tour's own text is never a translation, and its language changes
+  only while no translation is in the new one, so nothing is replaced by accident.
+- Pictures are files in core's file storage, by id: members upload them with erxes-ui's upload
+  (core checks size and type), then TMS asks core (`files:read`) that the file is this
+  organisation's, fully stored and an image before keeping it. A tour has a cover and a gallery in
+  order (`tms_tour_media`); each day of an itinerary version has its own pictures in order
+  (`tms_itinerary_day_media`, by day number, so saving a draft's days keeps them). Each picture has
+  alt text and a caption in Mongolian and English, falling back to the tour's language like its
+  text, and may be marked decoration. Publishing needs alt text in the tour's language on every
+  picture that is not decoration, the tour's own and its latest published itinerary's.
+- A published itinerary version's pictures never change (a trigger refuses it, as for its days);
+  a new draft copies them. Taking a picture off says whether a tour, a day, a published
+  revision or the tour's core product still shows the file; only when nothing does, the
+  member's UI deletes it in core. When core can't say about the product, the file is kept.
+- The tour's pictures are its own: a core product's photos become the tour's only when a member
+  adds them (`media.importProductPhotos`), in the product's order, and stay the product's.
+- Members see pictures through core's session-checked address (`/core/v1/files/<id>/download`).
+  The portal API shows a tour's `images` and `pictures` (address, alt text and caption in the
+  language asked) from its latest published revision only, never a draft's or a private trip's.
+  A tour whose latest revision has no pictures (or that has none yet) shows its core product's
+  photos as upstream did, without words; its own take over once published. Each address is upstream's `/public/images/{org}/{tour}/{file}`,
+  which redirects to core's short-lived link for the file only while the tour is a published
+  product and the file is in that revision, or, for a tour without, among its product's photos. TMS reuses a link for a minute, and the redirect may
+  be cached for a minute, so a picture taken off or a tour taken off sale can still open for
+  about a minute; a link already given out works until core's link expires (5 minutes by
+  default).
+
+## Tour revisions
+
+The public reads a tour's latest published revision (`tms_tour_revisions`), never staff's
+working copy. A revision keeps the public-facing content as it was published: the words, places,
+category, difficulty, language, translations and pictures, and the itinerary version it shows.
+A trigger refuses changing or deleting one, so every earlier version stays for reference.
+
+- Staff edit the tour itself, its translations and pictures, and itinerary versions as before.
+  Saving changes nothing public. `tours.revisionState` says which fields differ from the published
+  revision; the builder previews the draft or any published version, in either language.
+- Publishing the tour, or publishing its changes (`tours.publishChanges`, the publish right),
+  checks what publishing needs and adds the next revision in the same transaction; the public
+  reads it from then on. It is a `tms.tour.published` event with its version, and an audit entry.
+- Publishing a new itinerary version shows publicly only with the next revision.
+- A tour published before revisions has none until its first change: the change first keeps what
+  the public read as revision 1, and the link job does it for the rest, before it fills places.
+  It locks the tour first, so a concurrent change, publish or job waits and then finds the
+  revision; it inserts version 1 only if none exists, so running it again does nothing. Until
+  then the public reads the tour's own fields, which are still what was published.
+- What customers read never comes from staff's working copy: the catalogue reads the published
+  revision; a booking's lists, traveller messages and invoices name the tour as the revision
+  published when it was booked (the first revision for older bookings); departure messages use
+  the latest published name. Invoices already made keep what they say.
+- Unpublishing and archiving keep the revisions. Prices, departures, seats and other selling
+  fields are not revised: they apply as they change. Bookings keep their own price and itinerary.
+
+The tour builder (`/tms/tours/<id>/builder`) edits all of this in seven steps (basics, places,
+content, pictures, itinerary with day pictures, pricing, preview and publishing). Each step saves
+on its own, shows what publishing needs and what would make the page better, and warns before
+unsaved changes are lost.
+
 ## Prices
+
+A tour's pricing mode is separate from its scheduling. Per person, a rule prices one passenger
+type. Per group, a rule (stored as an adult rule) prices the whole group, by the largest group
+size reached. On request, the tour has no price list and quoting or booking it is refused with
+`PRICE_ON_REQUEST` until enquiry quotes exist. The mode changes only while the tour has no
+price rules.
 
 A rule prices one passenger type for a tour, or for one departure. The
 departure's own rule wins, then a seasonal (dated) one, then the highest
@@ -242,12 +366,87 @@ first. When the total changes (passengers, a discount, another departure) the
 rows not yet paid are planned again from the terms; fully paid rows stay.
 `tms.payment.manage` may edit a schedule whose amounts add up to the total,
 due by the departure. "Deposit before confirming" asks for what falls due on
-the day of booking. An hourly `booking.cancel-overdue` job cancels bookings
+the day of booking.
+
+Seats, prices and deposits are counted apart:
+
+- Seats are the passengers who take one. An infant takes one only while `infants_take_seats` is on.
+- A per-person tour prices each passenger by their fare, infants included. A per-group tour prices
+  the group once, by its size.
+- A deposit per passenger is the amount times every passenger on the booking. It counts infants,
+  with or without a seat, and is never more than the total. A percent deposit is a share of the
+  total.
+- The website shows a quote's schedule (`POST /quotes`) before the customer books, and the
+  booking asks the same rows. The office form makes the schedule when the booking is created,
+  and the booking's Payments panel shows it.
+- Payment links and invoices take their amounts from the schedule.
+
+`depositRules.test.ts` and `depositQuote.test.ts` check these rules. An hourly `booking.cancel-overdue` job cancels bookings
 unpaid that many days past a due date, when Settings turns it on.
 
 Days are counted in the organisation's time zone (`tms_settings.timezone`,
 `UTC` until set): refund tiers, channel cutoffs and the window a resource is
 assigned for.
+
+Activity summaries TMS writes (a tour created, a departure scheduled, a booking made) come from
+fixed sentences (`api/src/sentences.ts`) with data in `{{slots}}`. The manifest translates each
+sentence, and core reads a summary back against them, so it shows in Mongolian or English.
+Entries written before keep their text.
+
+## Enquiries and quotations
+
+An enquiry is a request for a tailor-made, private or FIT trip. These rules are proposed and
+were not in the earlier designs:
+
+- Every enquiry has a core customer, picked or found by phone or email, as a booker is. An
+  agency is an optional core company, found or added by its name.
+- Numbers run `E-1`, `E-2`… per organisation; gaps are allowed. Statuses: new → in progress →
+  quoted → accepted → booked, or lost (with a reason) and reopened. A member moves new, lost and
+  reopened; quotations move the rest. Starting a first quotation moves a new enquiry on.
+- A quotation is an option (1, 2, 3…) in versions. Each version keeps its own days, lines and
+  terms. A draft changes; issuing freezes it, and database triggers refuse any later change
+  (`drizzle/0026_enquiries_quotations.sql`). Revising an issued, declined or expired version
+  makes the next version a draft; issuing that one marks the earlier one superseded. Accepting
+  an option marks the enquiry's other issued options not selected. Declined means the customer
+  said no, with a reason; not selected means they chose another option; expired means its date
+  passed. Each is its own status and event, so reports tell them apart. An accepted quotation
+  never changes.
+- The tailor-made programme is the quotation's days, in the itinerary editor's shape. A first
+  option starts from the enquiry's base tour's published itinerary, if it has one.
+- Money is exact. A line's quantity (3 decimals) and rate (8 decimals) are decimal strings; the
+  cost in the selling currency is quantity × unit cost × rate, moved between the currencies'
+  smallest units, in integer arithmetic, rounded half up once per line. A line in another
+  currency needs a rate typed in; none is looked up. A draft line may wait for its rate: it
+  keeps its amount and currency, the price leaves it out, and issuing refuses until every line
+  has one. Changing a draft's selling currency keeps every line as entered, keeps rates only for
+  lines already in the new currency (rate 1) and asks for the rest. Issued versions keep their
+  rates. The price is the cost plus the markup percent, rounded half up.
+- The average per traveller is the total divided by every traveller (adults, children and
+  infants), rounded half up, labelled an average and shown to compare options. The seats are
+  the travellers who take one under the infant seat setting, and size the private departure.
+- Issuing needs a programme covering days 1 to the last, a cost line, a price and a validity
+  date from today. Accepting refuses a quotation past its date; the hourly link job marks such
+  quotations expired.
+- Costs and margin show to members who prepare quotations or see costs; others see the price.
+- Booking an accepted quotation makes a private trip (a tour row with `kind` private: runs and
+  priced on request, published, its itinerary the quotation's days), a private departure on the
+  chosen date with the quoted travellers' seats and no cutoff, and a pending booking at
+  the agreed price in the quotation's currency. Its one price line carries `labelKey`
+  `agreed_price` and the version's `reference` (`E-10 · #1 · v2`): the UI words it in the
+  member's language, and `label` keeps an English text for readers of the snapshot. All of it is one transaction. The booking keeps
+  the quotation (`quotation_id`, one booking per quotation), and a repeat returns it. Passenger
+  changes never reprice it.
+- A private trip exists because departures and bookings need a tour (its currency, policy and
+  itinerary). It is not a product: the tours list, overview counts, channel listings, the public
+  API and the link job leave it out, so it gets no core product and is never sold. Copying it
+  makes a draft product. Making departures and bookings work without a tour is the larger
+  alternative and is not done.
+- The enquiry's customer books. Whether they travel is asked, never assumed: by default they
+  don't, and if they do the member picks their row. The quoted adults, children and infants never
+  change. Every other traveller is traveller-only, named now or later on the booking. A customer
+  passenger's name changes in contacts.
+- Activity summaries of enquiries, quotations and the booking they make use the translated
+  sentences described above.
 
 ## Sales channels
 
@@ -272,7 +471,16 @@ and never makes, renames or re-addresses a portal on its own: the portal's name
 and web addresses are edited in Settings › Portals. A portal takes one channel.
 Travellers sign in to that portal, so a traveller account belongs to one
 channel. The customer API maps the token's portal to its channel and shows
-only that channel's bookings. Channels are never deleted, so their portals stay.
+only that channel's bookings, and the office's for that customer (no channel: by phone, or from
+an accepted quotation), so a FIT traveller follows and pays their trip there. Channels are never
+deleted, so their portals stay.
+
+A database that ran its own 0019–0025 (the line with tour content and enquiries before they
+joined this repo) skipped `0019_portals`: the runner applies only migrations dated after the
+newest one recorded. `0023_portals_catch_up` does that work there and nothing elsewhere. It keeps
+`tms_api_keys`, which nothing reads: its keys were revoked, and dropping them is a separate
+decision. `api/src/db/__tests__/migrations.test.ts` migrates a new database, one on 0022 and
+one on that line, and requires the same schema and every row kept.
 
 ## Public API
 
@@ -294,12 +502,30 @@ core's API reference shows it.
   in core stops its tokens within 15 minutes; switching the channel off stops
   them at once.
 - A channel sees its published listings, and only the holds and bookings it
-  made: another channel's are a 404. Availability is the smaller of the seats
+  made: another channel's, and the office's, are a 404. Its booking shows the
+  passengers without the office's flags (`travellerOnly`, `takesSeat`) and the price
+  lines without `labelKey` or `reference`, so the public documents are unchanged. Availability is the smaller of the seats
   left and the allocation left.
 - An `idempotencyKey` is unique per channel. Confirming or cancelling twice
   returns the same booking.
 - Events and audit rows of a channel's work have no actor; the payload names
   the channel.
+
+## Travellers' requests
+
+A signed-in traveller may ask, from their account, to cancel their booking
+(`tms_cancellation_requests`). Asking cancels nothing and frees no seat: it keeps the reason and
+the policy's refund estimate then. One request waits per booking; asking again answers it. The
+office sees it on the booking and approves (the booking is cancelled exactly as Cancel booking
+does, with that day's refund share, and no refund is paid by itself) or declines with a note the
+traveller sees. A cancellation made any other way answers the waiting request. Both are on the
+booking's timeline.
+
+The traveller also keeps who travels up to date until the departure's booking cut-off or its first
+day: their own travel details (TMS's profile of them) and those of travellers on the booking only.
+A companion who is a customer of their own keeps theirs. Passports, birth dates and emergency
+contacts are written, never read back (the page says whether they are on file), and the audit names
+the fields changed, never their values.
 
 ## Operations
 
@@ -382,6 +608,13 @@ confirmed travellers), and a departure below its minimum (managers). Each fires 
 per payment, booking or departure, kept in `tms_reminders_sent`, and again only if its
 dates change.
 
+Core shows a notification's text as TMS sent it and keeps no language for a
+member or a customer, so every notice reads in the organisation's content
+language (Settings › General; Mongolian until changed), with amounts and days in
+that language's format. Booking numbers, codes, tour names and reasons stay as
+written. A notice already sent keeps its words, and a retry after a language
+change sends nothing again: the dedupe key never depends on the language.
+
 ## MTO
 
 Tour operators and agents that belong to MTO, the Mongolian tourism
@@ -434,7 +667,10 @@ the token in memory, uses no cookies or storage, and its calls arrive with
 the page asks for a new one five minutes before that, or on Reload. Only an
 https address, or http on localhost, is accepted. MTO's refusals keep their
 codes: `NOT_CONNECTED` (also when TMS has no link), `NO_REGISTRATION`,
-`WEBSITE_NOT_SET`, `INVALID_CODE`, and `MTO_UNREACHABLE`.
+`WEBSITE_NOT_SET`, `INVALID_CODE`, and `MTO_UNREACHABLE`. A member who may
+read the link (`tms.settings.manage`) gets it from `mto.get` first, and the
+page asks for no form while there is none. One with only `tms.mto.register`
+learns it from `NOT_CONNECTED`, a 404 the browser logs.
 
 ## Out of scope
 
@@ -447,3 +683,8 @@ and books through the public API, or follows the `tms.*` events.
 ## Not built yet
 
 - Guide language and qualification checks, accounting export.
+- Website add-ons. Show the tour's add-ons at checkout, let `POST /quotes` price them, and send
+  them with the order. Then the review shows the same total the booking asks.
+- Website waitlist sign-up. A full date lets a signed-in visitor wait (`POST /me/waitlist`), and
+  the account lists their places in line. The offer page (`docs/site.md`) is built; only staff put
+  travellers in line for now.

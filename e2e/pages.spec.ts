@@ -5,6 +5,7 @@ const PAGES = [
   'overview',
   'tours',
   'departures',
+  'enquiries',
   'calendar',
   'bookings',
   'resources',

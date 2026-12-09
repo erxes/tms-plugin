@@ -8,6 +8,7 @@ import {
   IconPlus,
   IconTrash,
   IconUser,
+  IconUserOff,
   IconUsers,
   IconUserStar,
 } from '@tabler/icons-react';
@@ -15,11 +16,13 @@ import { useMutation } from '@tanstack/react-query';
 import { Button, type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormGroup, FormInput, FormSelect, FormTextarea, SaveForm } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
+import { FormCheck } from '~/components/CheckFields.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { channelOf, ChannelSelect, useChannelsOf } from '@/channels/ChannelSelect.tsx';
 import { FieldRows } from '@/fields/FieldRows.tsx';
-import { optionalNumber, text } from '~/lib/form.ts';
+import { checked, optionalNumber, text } from '~/lib/form.ts';
 import { isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { BOOKING_CHANNELS, oneOf, PASSENGER_TYPES, ROOM_PREFERENCES } from '~/lib/options.ts';
@@ -31,6 +34,7 @@ const passengerOf = (form: FormData, index: number) => ({
   lastName: text(form, `lastName-${index}`),
   passengerType: oneOf(PASSENGER_TYPES, text(form, `passengerType-${index}`)),
   roomType: oneOf(ROOM_PREFERENCES, text(form, `roomType-${index}`)),
+  travellerOnly: checked(form, `travellerOnly-${index}`),
 });
 
 const PassengerRow = ({
@@ -61,6 +65,12 @@ const PassengerRow = ({
         name={`roomType-${id}`}
         options={ROOM_PREFERENCES}
         defaultValue="twin"
+      />
+      <FormCheck
+        label={t('Record name only')}
+        icon={IconUserOff}
+        hint={t('No customer record is made for them; the booking keeps its customer.')}
+        name={`travellerOnly-${id}`}
       />
       {onRemove && (
         <div>

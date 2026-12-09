@@ -5,10 +5,12 @@ import {
   IconChecklist,
   IconClipboardList,
   IconCoins,
+  IconFileInvoice,
   IconHourglass,
   IconLanguage,
   IconList,
   IconMap2,
+  IconMessageQuestion,
   IconPlane,
   IconPuzzle,
   IconRoute,
@@ -20,38 +22,53 @@ import {
   IconUsersGroup,
   IconWallet,
 } from '@tabler/icons-react';
-import type { IUIConfig, TRecordDataFields } from 'erxes-ui';
+import type { IUIConfig } from 'erxes-ui';
 import { RECORD_CONTACTS } from '~/lib/recordContacts.ts';
+import {
+  booking,
+  channel,
+  dataFieldsOf,
+  departure,
+  enquiry,
+  later,
+  resource,
+  supplier,
+  tour,
+} from '~/lib/configSlots.ts';
 import {
   BOOKING,
   CHANNEL,
   DEPARTURE,
+  ENQUIRY,
   detailPath,
   RESOURCE,
   SUPPLIER,
   timelineOf,
   TOUR,
 } from '~/lib/records.ts';
-import { later } from './later.ts';
-import { client, orpc, PLUGIN } from './orpc.ts';
 
-type PropertyType = Parameters<typeof client.properties.save>[0]['type'];
-
-const dataFieldsOf = (type: PropertyType): TRecordDataFields => ({
-  type: `${PLUGIN}.${type}`,
-  values: (id) => orpc.properties.get.queryOptions({ input: { type, id } }),
-  save: (id, patch) => client.properties.save({ type, id, patch }),
-});
-
-const booking = () => import('@/bookings/BookingPanel.tsx');
-const departure = () => import('@/departures/DeparturePanel.tsx');
-const tour = () => import('@/tours/TourPanel.tsx');
-const supplier = () => import('@/suppliers/SupplierPanel.tsx');
-const resource = () => import('@/resources/ResourcePanel.tsx');
-const channel = () => import('@/channels/ChannelPanel.tsx');
-
-/** Each record TMS adds to core's side panel: its title, actions, detail and tabs. */
-export const RECORD_TYPES: NonNullable<IUIConfig['recordTypes']> = [
+/** TMS's records in erxes: each one's title, panel, tabs, new form, contacts and activity. */
+export const RECORD_TYPES: IUIConfig['recordTypes'] = [
+  {
+    contentType: ENQUIRY,
+    title: 'Enquiry',
+    icon: IconMessageQuestion,
+    detailPath: detailPath(ENQUIRY),
+    Title: later(async () => (await enquiry()).EnquiryTitle),
+    Actions: later(async () => (await enquiry()).EnquiryActions),
+    Detail: later(async () => (await enquiry()).EnquiryDetail),
+    tabs: [
+      {
+        value: 'quotations',
+        label: 'Quotations',
+        icon: IconFileInvoice,
+        component: later(async () => (await enquiry()).EnquiryQuotationsTab),
+      },
+    ],
+    New: later(async () => (await import('@/enquiries/EnquiryForm.tsx')).EnquiryNew),
+    contacts: RECORD_CONTACTS.enquiry,
+    activity: timelineOf(ENQUIRY),
+  },
   {
     contentType: BOOKING,
     title: 'Booking',
@@ -148,6 +165,13 @@ export const RECORD_TYPES: NonNullable<IUIConfig['recordTypes']> = [
     Detail: later(async () => (await tour()).TourDetail),
     tabs: [
       {
+        value: 'translations',
+        label: 'Translations',
+        icon: IconLanguage,
+        component: later(async () => (await tour()).TourTranslationsTab),
+      },
+
+      {
         value: 'itinerary',
         label: 'Itinerary',
         icon: IconRoute,
@@ -170,12 +194,6 @@ export const RECORD_TYPES: NonNullable<IUIConfig['recordTypes']> = [
         label: 'Departures',
         icon: IconPlane,
         component: later(async () => (await tour()).TourDeparturesTab),
-      },
-      {
-        value: 'translations',
-        label: 'Translations',
-        icon: IconLanguage,
-        component: later(async () => (await tour()).TourTranslationsTab),
       },
     ],
     New: later(async () => (await import('@/tours/TourForm.tsx')).TourNew),

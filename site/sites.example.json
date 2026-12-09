@@ -1,0 +1,21 @@
+{
+  "trustedProxies": [],
+  "sites": [
+    {
+      "id": "gobi",
+      "origins": ["http://localhost:4100"],
+      "coreUrl": "http://localhost:3410",
+      "tmsUrl": "http://localhost:3409",
+      "publishableKey": "erxpk_replace_with_the_portal_publishable_key",
+      "secretKeyEnv": "GOBI_SECRET_KEY"
+    },
+    {
+      "id": "steppe",
+      "origins": ["http://127.0.0.1:4100"],
+      "coreUrl": "http://localhost:3410",
+      "tmsUrl": "http://localhost:3409",
+      "publishableKey": "erxpk_replace_with_the_portal_publishable_key",
+      "secretKeyEnv": "STEPPE_SECRET_KEY"
+    }
+  ]
+}

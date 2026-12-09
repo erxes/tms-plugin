@@ -19,6 +19,7 @@ import { SETTINGS_HOME, sectionOf, settingsByGroup } from './sections.ts';
 import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSections.tsx';
 import { WaitlistSection } from './WaitlistSection.tsx';
 import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
+import { SiteSettings } from './site/SiteSettings.tsx';
 import { WebsiteApi } from './website/WebsiteApi.tsx';
 
 /** Asks before leaving settings with changes; moving between settings pages keeps them. */
@@ -171,6 +172,7 @@ export const SettingsPage = () => {
               {/* The pages that save at once, each drawn only while it is open. */}
               {section?.id === 'payments' && <PaymentsPage />}
               {section?.id === 'receipts' && <ReceiptsSection />}
+              {section?.id === 'site' && <SiteSettings />}
               {section?.id === 'website' && <WebsiteApi />}
               {/* Kept on every page: what another page changed stays in the form until saved. */}
               {ofForm && settings.data ? (

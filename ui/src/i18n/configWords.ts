@@ -19,6 +19,9 @@ export const addConfigWords = () => {
       Costs: 'Зардал',
       Departure: 'Хуваарь',
       Departures: 'Хуваарь',
+      Enquiry: 'Хүсэлт',
+      Enquiries: 'Хүсэлт',
+      Quotations: 'Үнийн санал',
       'Departures in the next two weeks, with their seats and readiness.':
         'Ойрын хоёр долоо хоногийн хуваарь, суудал ба бэлэн байдлын хамт.',
       Itinerary: 'Маршрут',

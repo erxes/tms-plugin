@@ -6,6 +6,7 @@ import cors from 'cors';
 import express from 'express';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
+import { automationRecordsRouter } from '#/automations.ts';
 import { config, PLUGIN } from '#/config.ts';
 import { manifest } from '#/core.ts';
 import { eventsRouter } from '#/events.ts';
@@ -79,7 +80,7 @@ export const createApp = ({
   app.use(pinoHttp({ logger: log }));
   // Core's API reference reads the documents from web at the organisation's own address.
   app.use(
-    ['/api/rpc', '/api/member', '/api/openapi', '/ui'],
+    ['/api/rpc', '/api/member', '/api/openapi', '/api/automations', '/ui'],
     cors({ origin: true, credentials: false, maxAge: 600 }),
   );
 
@@ -103,6 +104,8 @@ export const createApp = ({
   // adds it, and a script gets one from core with an API key.
   app.use('/api/rpc', signedIn('/api/rpc', rpc));
   app.use('/api/member/v1', signedIn('/api/member/v1', memberRest));
+  // Records core's automation builder offers in pickers, for the same session token.
+  app.use('/api', automationRecordsRouter(memberOf));
 
   // The channel's portal API, for its apps (publishable key) and server (secret key); its old
   // addresses while they move.

@@ -6,7 +6,8 @@ import { itineraries, itineraryDays } from '#/db/schema/catalog.ts';
 import { translations } from '#/db/schema/translations.ts';
 import { reads, writes } from '#/orpc.ts';
 import { Id, Language, refuse, Short, Tags, Text } from '../shared.ts';
-import { announce, loadTour } from '../tours/tours.ts';
+import { announce } from '../tours/events.ts';
+import { loadTour } from '../tours/tours.ts';
 import { languagesOf, Translation, translationColumns } from './rows.ts';
 
 const TourItem = z.object({

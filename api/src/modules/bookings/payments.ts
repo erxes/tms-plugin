@@ -16,6 +16,8 @@ import { whilePaying } from './claim.ts';
 import { linesOf } from './invoiceLines.ts';
 import { queueClosing } from './closeJob.ts';
 import { lockBooking } from './model.ts';
+import { bookedTourName } from '../tours/revisions.ts';
+import { say } from '#/sentences.ts';
 import { dueAtBooking } from './schedule.ts';
 
 // Core owns the money: invoices, gateways and refunds. TMS keeps which
@@ -41,10 +43,12 @@ export const loadToPay = async (tx: Tx, bookingId: string) => {
 
   if (booking.status === 'cancelled') throw conflict('This booking is cancelled');
 
+  // The invoice names the tour as the booking was sold; invoices already made keep theirs.
   const [tour] = await tx
-    .select({ name: tours.name, productId: tours.productId })
-    .from(tours)
-    .where(eq(tours.id, booking.tourId));
+    .select({ name: bookedTourName, productId: tours.productId })
+    .from(bookings)
+    .innerJoin(tours, eq(tours.id, bookings.tourId))
+    .where(eq(bookings.id, booking.id));
 
   return { booking, tour, deposit: await dueAtBooking(tx, booking) };
 };
@@ -79,7 +83,7 @@ const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: st
       entityId: booking.id,
       customerId: booking.customerId,
       payload: { bookingId: booking.id, number: booking.number, paid, currency: booking.currency },
-      summary: `Booking ${booking.number} paid in full`,
+      summary: say('bookingPaid', { number: booking.number }),
       actorUserId,
       dedupeKey: `booking-paid:${booking.id}`,
     });
@@ -127,7 +131,7 @@ export const dueOf = (booking: ToPay['booking']) =>
 
 type InvoiceExtras = Pick<
   Parameters<ReturnType<typeof core.forOrg>['payments']['createInvoice']>[0],
-  'expiresInMinutes' | 'taxBuyer' | 'taxReceipt' | 'gatewayId' | 'ebarimtId'
+  'expiresInMinutes' | 'taxBuyer' | 'taxReceipt' | 'gatewayId' | 'ebarimtId' | 'returnUrl'
 > & { dedupeKey: string };
 
 const ENDED = ['expired', 'cancelled', 'failed'] as const;

@@ -1,12 +1,20 @@
 import { readFile } from 'node:fs/promises';
 import { expect, expectAccessible, test } from './fixtures.ts';
-import { inDays, openDeparture } from './tours.ts';
+import { openDeparture, quietDay } from './tours.ts';
+
+const dayBefore = (day: string) => {
+  const date = new Date(`${day}T00:00:00Z`);
+
+  date.setUTCDate(date.getUTCDate() - 1);
+
+  return date.toISOString().slice(0, 10);
+};
 
 test('a member opens a scheduled day, sees live seats and books the chosen departure', async ({
   page,
   tms,
 }) => {
-  const trip = await openDeparture(tms, 3, `${inDays(760).slice(0, 8)}17`);
+  const trip = await openDeparture(tms, 3, await quietDay(tms, 760));
   await tms.bookings.create({ departureId: trip.id, passengers: [{ firstName: 'Болд' }] });
   await page.goto(`/tms/calendar?date=${trip.startDate}`);
 
@@ -19,7 +27,7 @@ test('a member opens a scheduled day, sees live seats and books the chosen depar
   await expect(scheduled).toHaveAccessibleName(/аялал эхэлнэ/u);
   await expect(scheduled).toContainText('•');
   await expect(page.getByRole('status').filter({ hasText: /сар/u }).first()).toBeVisible();
-  const other = `${trip.startDate.slice(0, 8)}16`;
+  const other = dayBefore(trip.startDate);
   await page.locator(`[data-day="${other}"] button`).click();
   await expect(page).toHaveURL(new RegExp(`date=${other}`));
   await expect(item).toHaveCount(0);
@@ -43,7 +51,7 @@ test('the guide finds passengers by name, booking and attendance and exports the
   page,
   tms,
 }) => {
-  const trip = await openDeparture(tms, 4);
+  const trip = await openDeparture(tms, 4, await quietDay(tms));
 
   const first = await tms.bookings.create({
     departureId: trip.id,
@@ -87,7 +95,7 @@ test('the read-only calendar shows seats and limits the actions to the member’
   page,
   tms,
 }) => {
-  const trip = await openDeparture(tms, 2);
+  const trip = await openDeparture(tms, 2, await quietDay(tms));
   await page.route('**/api/rpc/settings/me**', (route) =>
     route.fulfill({
       json: {

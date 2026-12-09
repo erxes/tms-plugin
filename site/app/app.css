@@ -1,0 +1,139 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/lora';
+
+/* The website's design tokens. The company's colours come from /brand.css (theme.ts): --brand,
+   --accent, the text that reads on them (--brand-fg, --accent-fg), and shades of them that read as
+   text on the page (--brand-ink, --accent-ink). Surfaces follow the visitor's theme. */
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Lora Variable', Georgia, 'Times New Roman', serif;
+
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: color-mix(in oklab, var(--brand) 9%, var(--surface));
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: color-mix(in oklab, var(--accent) 9%, var(--surface));
+
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-on-photo: #ffffff;
+  --color-photo-shade: rgb(12 10 9 / 0.7);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  /* Behind the company's logo: none on light pages, a light plate on dark ones, so a logo drawn
+     for white paper still reads. */
+  --color-logo-plate: var(--logo-plate);
+}
+
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --sunken: #f5f5f4;
+  --ink: #1c1917;
+  --muted: #57534e;
+  --line: #e7e5e4;
+  --line-strong: #d6d3d1;
+  --success: #166534;
+  --success-soft: #dcfce7;
+  --warning: #92400e;
+  --warning-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --logo-plate: transparent;
+}
+
+/* Dark tokens, for the visitor's choice or their device's: more specific than :root, so they
+   win over the light ones above. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #0f1115;
+  --raised: #171a21;
+  --sunken: #0b0d10;
+  --ink: #f5f5f4;
+  --muted: #a8a29e;
+  --line: #292524;
+  --line-strong: #44403c;
+  --success: #86efac;
+  --success-soft: #052e16;
+  --warning: #fcd34d;
+  --warning-soft: #422006;
+  --danger: #fca5a5;
+  --danger-soft: #450a0a;
+  --logo-plate: #f5f5f4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --surface: #0f1115;
+    --raised: #171a21;
+    --sunken: #0b0d10;
+    --ink: #f5f5f4;
+    --muted: #a8a29e;
+    --line: #292524;
+    --line-strong: #44403c;
+    --success: #86efac;
+    --success-soft: #052e16;
+    --warning: #fcd34d;
+    --warning-soft: #422006;
+    --danger: #fca5a5;
+    --danger-soft: #450a0a;
+    --logo-plate: #f5f5f4;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--brand-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  dialog::backdrop {
+    background: rgb(12 10 9 / 0.6);
+    backdrop-filter: blur(2px);
+  }
+}

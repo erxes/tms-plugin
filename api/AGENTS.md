@@ -3,7 +3,13 @@
 Node 26 runs the TypeScript directly; imports carry `.ts` and `#/` is `src/`.
 
 - `src/main.ts` starts in this order: migrations, `core.registerManifest(manifest)`,
-  then the server. Core installs the plugin itself in development
+  then the server. `pnpm dev:api` starts `src/dev.ts` instead, which applies no
+  migration: with one pending it stops and names it, so a half-written migration
+  never runs. Finish it, then `pnpm db:migrate`.
+- `pnpm dev:api` restarts when a file the API imports, or `.env`, changes
+  (`node --watch`). Don't use `--watch-path`: with `--env-file` it also watches
+  everything under the env file's folder, the repo root, so `.git`, builds and
+  e2e output restart it. Core installs the plugin itself in development
   (`PLUGINS_AUTO_INSTALL`).
 - `src/core.ts` holds the core client and the manifest. Every permission, event
   and kind in the manifest starts with `tms.`. A new scope waits for the

@@ -18,6 +18,8 @@ test('a member books two travellers on an open departure from the bookings page'
   await page.getByRole('textbox', { name: 'Нэр' }).first().fill('Цэцэг');
   await page.getByRole('button', { name: 'Аялагч нэмэх' }).click();
   await page.getByRole('textbox', { name: 'Нэр' }).last().fill('Ариун');
+  // The second traveller is a name on the booking only, not a customer.
+  await page.getByRole('checkbox', { name: 'Зөвхөн нэр бүртгэх' }).last().check();
   await page.getByRole('button', { name: 'Захиалга үүсгэх' }).click();
 
   // The new booking opens in the panel.
@@ -28,6 +30,15 @@ test('a member books two travellers on an open departure from the bookings page'
   ]);
   await expectAccessible(page);
   expect((await tms.departures.get({ id: departure.id })).heldSeats).toBe(2);
+
+  const [booking] = (await tms.bookings.list({ departureId: departure.id })).items;
+  const detail = await tms.bookings.get({ id: booking?.id ?? '' });
+
+  expect(detail.passengers.map((row) => [row.firstName, row.travellerOnly])).toEqual([
+    ['Цэцэг', false],
+    ['Ариун', true],
+  ]);
+  expect(detail.passengers[1]?.customerId).toBeNull();
 });
 
 test('a member adds a traveller to a booking and removes one', async ({ page, tms }) => {

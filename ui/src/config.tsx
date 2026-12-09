@@ -9,9 +9,9 @@ import {
 } from '@tabler/icons-react';
 import type { IUIConfig } from 'erxes-ui';
 import { addConfigWords } from '~/i18n/configWords.ts';
-import { later } from './later.ts';
+import { later } from '~/lib/configSlots.ts';
+import { RECORD_TYPES } from '~/lib/recordTypes.ts';
 import { PLUGIN } from './orpc.ts';
-import { RECORD_TYPES } from './recordTypes.tsx';
 
 addConfigWords();
 

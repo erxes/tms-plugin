@@ -60,7 +60,7 @@ export const coreClient = (request: APIRequestContext, baseURL: string | undefin
  * The plugin's typed client as the signed-in member: core issues the session token,
  * as it does for the plugin's UI.
  */
-const pluginClient = async (
+export const pluginClient = async (
   request: APIRequestContext,
   baseURL: string | undefined,
   pluginURL: string,
@@ -106,7 +106,11 @@ export const expectAccessible = async (page: Page) => {
       ),
   );
 
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  // A frame sandboxed without scripts (core's receipt preview) can't run axe: it would wait for it
+  // until the test times out. Its page is core's to check.
+  const { violations } = await new AxeBuilder({ page })
+    .exclude('iframe[sandbox]:not([sandbox~="allow-scripts"])')
+    .analyze();
 
   const blocking = violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')

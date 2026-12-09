@@ -19,6 +19,7 @@ import {
   Quantity,
   Short,
 } from '../shared.ts';
+import { say } from '#/sentences.ts';
 
 const { orgId, ...columns } = getTableColumns(costs);
 
@@ -243,7 +244,7 @@ const recordActual = writes(...MANAGE)
         departureId: cost.departureId,
         category: line.category,
       },
-      summary: `Recorded the actual cost of ${line.description || line.category}`,
+      summary: say('costRecorded', { cost: line.description || line.category }),
       actorUserId: member.userId,
     });
 

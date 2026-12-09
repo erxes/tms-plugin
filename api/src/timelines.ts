@@ -1,4 +1,6 @@
 import type { DataField } from '@erxes/core-contract';
+import { z } from 'zod';
+import type { RecordType } from '#/automations.ts';
 import type { Permission } from '#/core.ts';
 
 export const TIMELINES = {
@@ -8,6 +10,7 @@ export const TIMELINES = {
   supplier: { label: 'Supplier', permission: 'tms.tour.view', path: 'suppliers' },
   resource: { label: 'Resource', permission: 'tms.tour.view', path: 'resources' },
   channel: { label: 'Sales channel', permission: 'tms.tour.view', path: 'channels' },
+  enquiry: { label: 'Enquiry', permission: 'tms.enquiry.view', path: 'enquiries' },
 } as const satisfies Record<string, { label: string; permission: Permission; path: string }>;
 
 export type Timeline = keyof typeof TIMELINES;
@@ -33,6 +36,8 @@ const EVENTS = [
   ['tms.booking.moved', 'Tour booking moved', 'IconCalendarEvent', ORANGE],
   ['tms.booking.confirmed', 'Tour booking confirmed', 'IconTicket', GREEN],
   ['tms.booking.cancelled', 'Tour booking cancelled', 'IconTicket', RED],
+  ['tms.booking.cancellation_requested', 'Cancellation requested', 'IconTicket', ORANGE],
+  ['tms.booking.cancellation_declined', 'Cancellation request declined', 'IconTicket', GREY],
   ['tms.booking.reinstated', 'Tour booking reinstated', 'IconTicket', BLUE],
   ['tms.booking.paid', 'Tour booking paid', 'IconCash', GREEN],
   ['tms.booking.passenger_added', 'Passenger added', 'IconUserCheck', BLUE],
@@ -54,15 +59,46 @@ const EVENTS = [
   ['tms.channel.updated', 'Sales channel changed', 'IconFileText', GREY],
   ['tms.listing.published', 'Tour listed on a sales channel', 'IconShoppingCart', GREEN],
   ['tms.listing.unpublished', 'Tour taken off a sales channel', 'IconShoppingCart', GREY],
+  ['tms.enquiry.created', 'Enquiry received', 'IconMessageQuestion', BLUE],
+  ['tms.enquiry.updated', 'Enquiry changed', 'IconFileText', GREY],
+  ['tms.enquiry.status_changed', 'Enquiry status changed', 'IconMessageQuestion', ORANGE],
+  ['tms.quotation.issued', 'Quotation issued', 'IconFileInvoice', BLUE],
+  ['tms.quotation.accepted', 'Quotation accepted', 'IconFileCheck', GREEN],
+  ['tms.quotation.declined', 'Quotation declined', 'IconFileX', RED],
+  ['tms.quotation.expired', 'Quotation expired', 'IconFileX', GREY],
+  ['tms.quotation.superseded', 'Quotation revised', 'IconFileText', GREY],
+  ['tms.quotation.not_selected', 'Quotation not selected', 'IconFileText', GREY],
+  ['tms.quotation.booked', 'Quotation booked', 'IconTicket', GREEN],
 ] as const;
 
 export type EventType = (typeof EVENTS)[number][0];
 
-const field = <Key extends string>(key: Key, label: string, type: DataField['type'] = 'text') => ({
-  key,
-  label,
-  type,
-});
+/** The TMS record an id field holds, so automations offer a picker for it. */
+const RECORD_OF: Record<string, RecordType> = {
+  tourId: 'tour',
+  departureId: 'departure',
+  fromDepartureId: 'departure',
+  toDepartureId: 'departure',
+  bookingId: 'booking',
+  passengerId: 'passenger',
+  holdId: 'hold',
+  channelId: 'channel',
+  listingId: 'listing',
+  resourceId: 'resource',
+  assignmentId: 'assignment',
+  taskId: 'task',
+  costId: 'cost',
+  supplierId: 'supplier',
+  enquiryId: 'enquiry',
+  quotationId: 'quotation',
+  waitlistId: 'waitlist',
+};
+
+const field = (key: string, label: string, type: DataField['type'] = 'text'): DataField => {
+  const recordType = RECORD_OF[key];
+
+  return recordType ? { key, label, type, recordType } : { key, label, type };
+};
 
 const TOUR = field('tourId', 'Tour');
 const DEPARTURE = field('departureId', 'Departure');
@@ -86,6 +122,21 @@ const TOTAL = field('total', 'Total', 'number');
 const PAID = field('paid', 'Paid', 'number');
 const ACTIVE = field('active', 'Active', 'boolean');
 const CHANGED = field('changed', 'Changed fields', 'list');
+
+const ENQUIRY = field('enquiryId', 'Enquiry');
+const ENQUIRY_NUMBER = field('enquiryNumber', 'Enquiry number', 'number');
+const ENQUIRY_FIELDS = [ENQUIRY, ENQUIRY_NUMBER, STATUS];
+
+const QUOTATION_FIELDS = [
+  ENQUIRY,
+  ENQUIRY_NUMBER,
+  field('quotationId', 'Quotation'),
+  field('option', 'Option', 'number'),
+  field('version', 'Version', 'number'),
+  TOTAL,
+  CURRENCY,
+  REASON,
+];
 
 const TOUR_FIELDS = [TOUR, CODE, NAME];
 const DEPARTURE_FIELDS = [DEPARTURE, TOUR, START];
@@ -119,7 +170,7 @@ const LISTING_FIELDS = [
 const EVENT_FIELDS = {
   'tms.tour.created': [...TOUR_FIELDS, STATUS, CHANGED],
   'tms.tour.updated': [...TOUR_FIELDS, STATUS, CHANGED],
-  'tms.tour.published': TOUR_FIELDS,
+  'tms.tour.published': [...TOUR_FIELDS, field('version', 'Version', 'number')],
   'tms.departure.created': [...DEPARTURE_FIELDS, field('capacity', 'Seats', 'number')],
   'tms.departure.updated': [
     DEPARTURE,
@@ -160,6 +211,13 @@ const EVENT_FIELDS = {
     PAID,
     field('refundPercent', 'Refund %', 'number'),
   ],
+  'tms.booking.cancellation_requested': [
+    BOOKING,
+    NUMBER,
+    REASON,
+    field('estimatedRefund', 'Estimated refund', 'number'),
+  ],
+  'tms.booking.cancellation_declined': [BOOKING, NUMBER, field('note', 'Note')],
   'tms.booking.reinstated': [BOOKING, NUMBER, DEPARTURE, CHANNEL, PASSENGERS],
   'tms.booking.paid': [BOOKING, NUMBER, PAID, CURRENCY],
   'tms.booking.passenger_added': PASSENGER_FIELDS,
@@ -188,6 +246,16 @@ const EVENT_FIELDS = {
   'tms.channel.updated': [CHANNEL, NAME, ACTIVE, CHANGED],
   'tms.listing.published': LISTING_FIELDS,
   'tms.listing.unpublished': LISTING_FIELDS,
+  'tms.enquiry.created': [...ENQUIRY_FIELDS, field('market', 'Market')],
+  'tms.enquiry.updated': [...ENQUIRY_FIELDS, CHANGED],
+  'tms.enquiry.status_changed': [...ENQUIRY_FIELDS, field('from', 'Old status'), REASON],
+  'tms.quotation.issued': QUOTATION_FIELDS,
+  'tms.quotation.accepted': QUOTATION_FIELDS,
+  'tms.quotation.declined': QUOTATION_FIELDS,
+  'tms.quotation.expired': QUOTATION_FIELDS,
+  'tms.quotation.superseded': QUOTATION_FIELDS,
+  'tms.quotation.not_selected': QUOTATION_FIELDS,
+  'tms.quotation.booked': [...QUOTATION_FIELDS, BOOKING, NUMBER, TOUR, DEPARTURE],
 } satisfies Record<EventType, DataField[]>;
 
 export type PayloadOf<Type extends EventType> = Record<
@@ -195,9 +263,44 @@ export type PayloadOf<Type extends EventType> = Record<
   unknown
 >;
 
+/** An event's family: `tms.<family>.<what happened>`. */
+const Family = z.enum([
+  'tour',
+  'departure',
+  'booking',
+  'hold',
+  'resource',
+  'task',
+  'cost',
+  'supplier',
+  'channel',
+  'listing',
+  'enquiry',
+  'quotation',
+  'waitlist',
+]);
+
+/** What a family's events are about, singular: the builder lists their fields as "The tour …". */
+const RECORDS: Record<z.infer<typeof Family>, string> = {
+  tour: 'Tour',
+  departure: 'Departure',
+  booking: 'Tour booking',
+  hold: 'Seat hold',
+  resource: 'Resource',
+  task: 'Operation task',
+  cost: 'Cost',
+  supplier: 'Supplier',
+  channel: 'Sales channel',
+  listing: 'Channel listing',
+  enquiry: 'Enquiry',
+  quotation: 'Quotation',
+  waitlist: 'Waitlist entry',
+};
+
+const recordOf = (type: EventType) => RECORDS[Family.parse(type.split('.')[1])];
+
 const subjectOf = (type: EventType) => {
-  if (type.startsWith('tms.booking.') || type.startsWith('tms.waitlist.'))
-    return 'customer' as const;
+  if (/^tms\.(booking|enquiry|quotation|waitlist)\./.test(type)) return 'customer' as const;
 
   return type.startsWith('tms.supplier.') ? ('company' as const) : undefined;
 };
@@ -212,6 +315,7 @@ export const TIMELINE_MANIFEST = {
     type,
     label,
     subject: subjectOf(type),
+    record: recordOf(type),
     fields: EVENT_FIELDS[type],
   })),
   activityTypes: EVENTS.map(([type, label, icon, color]) => ({ type, label, icon, color })),

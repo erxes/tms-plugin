@@ -12,6 +12,7 @@ import { reads, writes } from '#/orpc.ts';
 import { lockDeparture } from '../departures/capacity.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { conflict, found, Id, Short, Text } from '../shared.ts';
+import { say } from '#/sentences.ts';
 
 const { orgId, ...columns } = getTableColumns(assignments);
 const { orgId: _resourceOrg, ...resourceColumns } = getTableColumns(resources);
@@ -208,7 +209,7 @@ const assign = writes(PERMISSIONS.resourceManage)
         type: resource.type,
         userId: resource.userId,
       },
-      summary: `${resource.name} assigned to ${departure.code}`,
+      summary: say('resourceAssigned', { resource: resource.name, departure: departure.code }),
       actorUserId: member.userId,
     });
 

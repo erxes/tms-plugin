@@ -11,6 +11,7 @@ import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity
 import { assertAllocation, assertChannelSells } from '../distribution/allocation.ts';
 import { settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id } from '../shared.ts';
+import { say } from '#/sentences.ts';
 
 const { orgId, ...columns } = getTableColumns(holds);
 
@@ -89,7 +90,7 @@ export const placeHold = async (tx: Tx, member: PluginMember, request: HoldReque
       seats: hold.seats,
       expiresAt: hold.expiresAt.toISOString(),
     },
-    summary: `Held ${hold.seats} ${hold.seats === 1 ? 'seat' : 'seats'} on ${departure.code}`,
+    summary: say('seatsHeld', { departure: departure.code, seats: hold.seats }),
     actorUserId: member.userId,
   });
 
@@ -117,7 +118,7 @@ export const releaseHold = async (tx: Tx, member: PluginMember, id: string) => {
         seats: released.seats,
         lapsed: false,
       },
-      summary: `Released ${released.seats} held ${released.seats === 1 ? 'seat' : 'seats'}`,
+      summary: say('seatsReleased', { seats: released.seats }),
       actorUserId: member.userId,
     });
   }

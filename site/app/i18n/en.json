@@ -1,0 +1,10 @@
+{
+  "See all {{count}} tours_one": "See {{count}} tour",
+  "{{count}} days or more before the trip_one": "{{count}} day or more before the trip",
+  "{{count}} days_one": "{{count}} day",
+  "{{count}} seats held for you_one": "{{count}} seat held for you",
+  "{{count}} seats left_one": "{{count}} seat left",
+  "{{count}} tours_one": "{{count}} tour",
+  "The rest is due {{count}} days before the start._one": "The rest is due {{count}} day before the start.",
+  "{{count}} seats are held for you until {{until}}. Book them before then._one": "{{count}} seat is held for you until {{until}}. Book it before then."
+}

@@ -1,13 +1,17 @@
+import { departureSeats } from '#/modules/departures/seats.ts';
 import type { RouterClient } from '@orpc/server';
 import { addonProcedures } from '#/modules/addons/catalogue.ts';
 import { bookingAddonProcedures } from '#/modules/addons/taken.ts';
 import type { BOOKING_FILTER, BOOKING_SORTABLE } from '#/modules/bookings/bookings.ts';
+import type { publicRouter } from '#/public/router.ts';
 import { bookingProcedures } from '#/modules/bookings/bookings.ts';
 import { bookingBulk } from '#/modules/bookings/bulk.ts';
 import { createProcedures } from '#/modules/bookings/create.ts';
+import { guestKeyProcedures } from '#/modules/bookings/guestKeys.ts';
 import { holdProcedures } from '#/modules/bookings/holds.ts';
 import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
 import { passengerProcedures } from '#/modules/bookings/passengers.ts';
+import { cancellationRequestProcedures } from '#/modules/bookings/cancellationRequests.ts';
 import { reinstateProcedures } from '#/modules/bookings/reinstate.ts';
 import { scheduleProcedures } from '#/modules/bookings/scheduleEdit.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
@@ -36,19 +40,49 @@ import { bookingGateways, paymentSettingsProcedures } from '#/modules/settings/p
 import { settingsProcedures } from '#/modules/settings/settings.ts';
 import type { SUPPLIER_FILTER, SUPPLIER_SORTABLE } from '#/modules/suppliers/suppliers.ts';
 import { supplierProcedures } from '#/modules/suppliers/suppliers.ts';
+import { tourContentProcedures } from '#/modules/tours/content.ts';
 import { itineraryProcedures } from '#/modules/tours/itineraries.ts';
+import { mediaProcedures } from '#/modules/tours/media.ts';
+import { productPhotoProcedures } from '#/modules/tours/productPhotos.ts';
+import { dayMediaProcedures } from '#/modules/tours/dayMedia.ts';
+import { publicationProcedures } from '#/modules/tours/publication.ts';
+import { wordProcedures } from '#/modules/tours/words.ts';
 import { tourLifecycle } from '#/modules/tours/lifecycle.ts';
-import type { TOUR_FILTER, TOUR_SORTABLE } from '#/modules/tours/tours.ts';
+import type { TOUR_FILTER, TOUR_SORTABLE } from '#/modules/tours/list.ts';
+import { tourList } from '#/modules/tours/list.ts';
 import { tourProcedures } from '#/modules/tours/tours.ts';
+import { enquiryChanges } from '#/modules/enquiries/enquiries.ts';
+import type { ENQUIRY_FILTER, ENQUIRY_SORTABLE } from '#/modules/enquiries/model.ts';
+import { enquiryReads } from '#/modules/enquiries/model.ts';
+import { quotationConvert } from '#/modules/quotations/convert.ts';
+import { quotationDrafts } from '#/modules/quotations/drafts.ts';
+import { quotationLifecycle } from '#/modules/quotations/lifecycle.ts';
+import { quotationLineProcedures } from '#/modules/quotations/lines.ts';
+import { quotationReads } from '#/modules/quotations/model.ts';
+import { websiteProcedures } from '#/modules/website/website.ts';
 import { translationProcedures } from '#/modules/translations/translations.ts';
 import { waitlistProcedures } from '#/modules/waitlist/waitlist.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
-  tours: { ...tourProcedures, ...tourLifecycle },
+  tours: {
+    ...tourList,
+    ...tourProcedures,
+    ...tourLifecycle,
+    ...wordProcedures,
+    ...publicationProcedures,
+  },
   itineraries: itineraryProcedures,
   translations: translationProcedures,
-  departures: { ...departureProcedures, ...departureLifecycle, ...departureBulk },
+  tourContent: tourContentProcedures,
+  media: { ...mediaProcedures, ...productPhotoProcedures },
+  dayMedia: dayMediaProcedures,
+  departures: {
+    ...departureProcedures,
+    ...departureSeats,
+    ...departureLifecycle,
+    ...departureBulk,
+  },
   prices: priceProcedures,
   addons: addonProcedures,
   holds: holdProcedures,
@@ -58,11 +92,13 @@ export const router = {
     ...createProcedures,
     ...lifecycleProcedures,
     ...reinstateProcedures,
+    ...guestKeyProcedures,
     ...scheduleProcedures,
     ...bookingBulk,
   },
   passengers: passengerProcedures,
   bookingAddons: bookingAddonProcedures,
+  cancellationRequests: cancellationRequestProcedures,
   customers: travelProcedures,
   payments: { ...paymentProcedures, gateways: bookingGateways, record: recordPayment },
   receipts: receiptProcedures,
@@ -75,14 +111,26 @@ export const router = {
   costs: costProcedures,
   reports: reportProcedures,
   channels: channelProcedures,
+  website: websiteProcedures,
   listings: listingProcedures,
   settings: { ...settingsProcedures, ...paymentSettingsProcedures },
   properties: propertyProcedures,
+  enquiries: { ...enquiryReads, ...enquiryChanges },
+  quotations: {
+    ...quotationReads,
+    ...quotationDrafts,
+    ...quotationLineProcedures,
+    ...quotationLifecycle,
+    ...quotationConvert,
+  },
   mto: mtoProcedures,
 };
 
 /** The typed client the UI builds (`ui/src/orpc.ts`). */
 export type Client = RouterClient<typeof router>;
+
+/** The portal API (`/portal/v1`), typed for clients that call it over HTTP, such as site/. */
+export type PortalClient = RouterClient<typeof publicRouter>;
 
 export type FilterPaths = {
   bookings: keyof typeof BOOKING_FILTER;
@@ -91,6 +139,7 @@ export type FilterPaths = {
   suppliers: keyof typeof SUPPLIER_FILTER;
   resources: keyof typeof RESOURCE_FILTER;
   channels: keyof typeof CHANNEL_FILTER;
+  enquiries: keyof typeof ENQUIRY_FILTER;
 };
 
 export type SortKeys = {
@@ -100,4 +149,5 @@ export type SortKeys = {
   suppliers: (typeof SUPPLIER_SORTABLE)[number];
   resources: (typeof RESOURCE_SORTABLE)[number];
   channels: (typeof CHANNEL_SORTABLE)[number];
+  enquiries: (typeof ENQUIRY_SORTABLE)[number];
 };

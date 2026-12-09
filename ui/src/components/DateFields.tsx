@@ -23,7 +23,7 @@ const DayPicker = ({
     <>
       <input type="hidden" name={name} value={value} {...{ [PICKED]: required ? '' : undefined }} />
       <DatePicker
-        placeholder="YYYY/MM/DD"
+        placeholder={t('YYYY/MM/DD')}
         clearLabel={t('Clear')}
         value={dayOf(value)}
         defaultMonth={dayOf(value)}

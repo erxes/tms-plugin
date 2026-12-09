@@ -35,7 +35,10 @@ export default defineConfig<StackOptions>({
     baseURL: E2E_BASE_URL ?? 'http://localhost:8080',
     // The plugin as this host reaches it (the stack publishes TMS_PORT).
     pluginURL,
-    trace: 'retain-on-failure',
+    // A failure keeps the trace's actions, network and screenshots. DOM snapshots stay off: their
+    // recorder runs a script in every frame, and a frame sandboxed without scripts (core's receipt
+    // preview) logs the block as a console error that no spec could tell from a real one.
+    trace: { mode: 'retain-on-failure', snapshots: false },
     screenshot: 'only-on-failure',
   },
   projects: [

@@ -6,7 +6,9 @@ import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { WAITLIST_STATUSES, waitlist } from '#/db/schema/waitlist.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
-import { CreateInput, createBooking, repeatedBooking, resolvePeople } from '../bookings/create.ts';
+import { say } from '#/sentences.ts';
+import { CreateInput, createBooking, repeatedBooking } from '../bookings/create.ts';
+import { resolvePeople } from '../bookings/people.ts';
 import { IdempotencyKey, isLive, loadHold, releaseHold } from '../bookings/holds.ts';
 import { assertPersonalAllowed, Booking, PassengerInput } from '../bookings/model.ts';
 import { assertOnSale, lockDeparture } from '../departures/capacity.ts';
@@ -99,7 +101,7 @@ export const joinWaitlist = async (tx: Tx, member: PluginMember, input: JoinInpu
       channelId: entry.channelId,
       seats: entry.seats,
     },
-    summary: `Joined the waitlist of ${departure.code} for ${entry.seats} ${entry.seats === 1 ? 'seat' : 'seats'}`,
+    summary: say('waitlistJoined', { departure: departure.code, count: entry.seats }),
     actorUserId: member.userId,
   });
 

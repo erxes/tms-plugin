@@ -1,15 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, asc, count, desc, eq, getTableColumns } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, notInArray } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
-import { itineraries, itineraryDays } from '#/db/schema/catalog.ts';
+import { CONTENT_LANGUAGES, itineraries, itineraryDays } from '#/db/schema/catalog.ts';
 import { suppliers } from '#/db/schema/operations.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
-import { conflict, found, Id, Name, say, Short, Tags, Text, TimeOfDay } from '../shared.ts';
+import { conflict, found, Id, say, Text } from '../shared.ts';
 import { copyTranslations, dropTranslations } from '../translations/rows.ts';
+import { itineraryDayMedia } from '#/db/schema/content.ts';
+import { keepPublished } from './revisions.ts';
+import { unusedOf } from './pictures.ts';
+import { copyDayPictures, dayPicturesOf } from './dayMedia.ts';
+import { assertTranslatable, keptTranslations } from './content.ts';
+import { EditedDay, ItineraryDayInput } from './daySchema.ts';
 import { checkImages } from './images.ts';
 import { loadTour } from './tours.ts';
 
@@ -24,36 +30,6 @@ const {
 } = getTableColumns(itineraryDays);
 
 const Itinerary = createSelectSchema(itineraries).omit({ orgId: true });
-
-export const ItineraryDay = createSelectSchema(itineraryDays).omit({
-  orgId: true,
-  itineraryId: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-const DayInput = z
-  .object({
-    /** A day the draft has keeps its id and its translations; without one it is a new day. */
-    id: Id.optional(),
-    dayNumber: z.int().min(1).max(365),
-    imageIds: z.array(Id).max(5).default([]),
-    title: Name,
-    description: Text.default(''),
-    location: Short.default(''),
-    startTime: TimeOfDay.nullable().default(null),
-    endTime: TimeOfDay.nullable().default(null),
-    activities: Tags.default([]),
-    meals: Tags.default([]),
-    accommodation: Short.default(''),
-    transport: Short.default(''),
-    supplierId: Id.nullable().default(null),
-    notes: Text.default(''),
-  })
-  .refine((day) => !day.startTime || !day.endTime || day.startTime < day.endTime, {
-    message: 'A day entry ends after it starts',
-    path: ['endTime'],
-  });
 
 const loadItinerary = async (tx: Tx, id: string) =>
   found(
@@ -123,10 +99,10 @@ export const copyDays = async (tx: Tx, member: PluginMember, from: string, to: s
     'itinerary_day',
     copies.map((copy) => ({ from: copy.from, to: copy.id })),
   );
+  await copyDayPictures(tx, member, from, to);
 };
 
 /** A member's view of the days: each with the name of its supplier. */
-const EditedDay = ItineraryDay.extend({ supplierName: z.string().nullable() });
 
 const editedDaysOf = (tx: Tx, id: string) =>
   tx
@@ -218,10 +194,10 @@ const saveDays = callsCore(PERMISSIONS.tourManage)
       id: Id,
       notes: Text.optional(),
       coverImageId: Id.nullable().optional(),
-      days: z.array(DayInput).max(500),
+      days: z.array(ItineraryDayInput).max(500),
     }),
   )
-  .output(Itinerary.extend({ days: z.array(EditedDay) }))
+  .output(Itinerary.extend({ days: z.array(EditedDay), released: z.array(z.string()) }))
   .handler(async ({ input, context: { member } }) => {
     const imageIds = input.days.flatMap((day) => day.imageIds);
 
@@ -230,7 +206,9 @@ const saveDays = callsCore(PERMISSIONS.tourManage)
 
     return withOrg(member.orgId, async (tx) => {
       const draft = await loadDraft(tx, input.id);
-      const had = new Set((await daysOf(tx, draft.id)).map((day) => day.id));
+      const tour = await loadTour(tx, draft.tourId);
+      const previous = new Map((await daysOf(tx, draft.id)).map((day) => [day.id, day]));
+      const had = new Set(previous.keys());
       const kept = new Set<string>();
 
       const days = input.days.map(({ id, ...day }, position) => {
@@ -238,8 +216,17 @@ const saveDays = callsCore(PERMISSIONS.tourManage)
 
         if (keep) kept.add(id);
 
+        const translations = keptTranslations(
+          day.translations ?? (keep ? previous.get(id)?.translations : undefined) ?? {},
+        );
+
+        for (const language of CONTENT_LANGUAGES) {
+          if (translations[language]) assertTranslatable(tour, language);
+        }
+
         return {
           ...day,
+          translations,
           id: keep ? id : randomUUID(),
           position,
           orgId: member.orgId,
@@ -262,12 +249,29 @@ const saveDays = callsCore(PERMISSIONS.tourManage)
         .set({ notes: input.notes, coverImageId: input.coverImageId, updatedAt: new Date() })
         .where(eq(itineraries.id, draft.id));
 
-      return { ...(await loadItinerary(tx, draft.id)), days: await editedDaysOf(tx, draft.id) };
+      const dropped = await tx
+        .delete(itineraryDayMedia)
+        .where(
+          and(
+            eq(itineraryDayMedia.itineraryId, draft.id),
+            notInArray(itineraryDayMedia.dayNumber, [0, ...input.days.map((day) => day.dayNumber)]),
+          ),
+        )
+        .returning({ fileId: itineraryDayMedia.fileId });
+
+      return {
+        ...(await loadItinerary(tx, draft.id)),
+        days: await editedDaysOf(tx, draft.id),
+        released: await unusedOf(
+          tx,
+          dropped.map((row) => row.fileId),
+        ),
+      };
     });
   });
 
 /** Every day of the tour has a plan, and no plan falls after the last day. */
-const checkDays = (days: { dayNumber: number }[], durationDays: number) => {
+export const checkDays = (days: { dayNumber: number }[], durationDays: number) => {
   const numbers = new Set(days.map((day) => day.dayNumber));
 
   const missing = Array.from({ length: durationDays }, (_, index) => index + 1).filter(
@@ -300,11 +304,14 @@ const publish = writes(PERMISSIONS.tourPublish)
   })
   .input(z.object({ id: Id }))
   .output(Itinerary)
-  .handler(async ({ input, context: { tx } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
     const draft = await loadDraft(tx, input.id);
     const tour = await loadTour(tx, draft.tourId);
 
     checkDays(await daysOf(tx, draft.id), tour.durationDays);
+
+    // A published tour keeps showing the itinerary its revision has until the next publish.
+    await keepPublished(tx, member.orgId, tour.id);
 
     const [published] = await tx
       .update(itineraries)
@@ -315,15 +322,20 @@ const publish = writes(PERMISSIONS.tourPublish)
     return found(published, 'No such itinerary');
   });
 
+/**
+ * Deletes a draft with its days and pictures. `released` names the files nothing shows any more,
+ * which the member's UI may delete from core.
+ */
 const removeDraft = writes(PERMISSIONS.tourManage)
   .route({
     summary:
       'Delete a draft itinerary, its days and their translations; a published one never changes',
   })
   .input(z.object({ id: Id }))
-  .output(z.object({ id: z.string() }))
+  .output(z.object({ id: z.string(), released: z.array(z.string()) }))
   .handler(async ({ input, context: { tx } }) => {
     const draft = await loadDraft(tx, input.id);
+    const files = (await dayPicturesOf(tx, draft.id)).map((picture) => picture.fileId);
 
     await dropTranslations(
       tx,
@@ -332,7 +344,7 @@ const removeDraft = writes(PERMISSIONS.tourManage)
     );
     await tx.delete(itineraries).where(eq(itineraries.id, draft.id));
 
-    return { id: draft.id };
+    return { id: draft.id, released: await unusedOf(tx, files) };
   });
 
 export const itineraryProcedures = { list, get, createDraft, saveDays, publish, removeDraft };

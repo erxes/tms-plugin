@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024", "esnext.temporal", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["node", "vite/client"],
+    "resolveJsonModule": true,
+    "rootDirs": [".", "./.react-router/types"]
+  },
+  "include": ["app", "server", "e2e", ".react-router/types/**/*", "*.ts"]
+}

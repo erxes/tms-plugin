@@ -5,8 +5,9 @@ import { departures, tours } from '#/db/schema/catalog.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { owedBy } from '../bookings/schedule.ts';
 import { seatsOf } from '../departures/capacity.ts';
-import { digitsOf } from '../shared.ts';
 import type { NoticeKey } from './notices.ts';
+import { bookedTourName, publishedText } from '../tours/revisions.ts';
+import type { NoticeWords, Words } from './words.ts';
 
 export const NoticeEvent = z.object({
   key: z.string().min(1),
@@ -41,16 +42,6 @@ const Facts = z.object({
   overdue: z.boolean().optional(),
 });
 
-export const amount = (minor: number, currency: string) =>
-  new Intl.NumberFormat('en', { style: 'currency', currency }).format(
-    minor / 10 ** digitsOf(currency),
-  );
-
-export const day = (date: string) =>
-  new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-    new Date(`${date}T00:00:00Z`),
-  );
-
 export const departureFacts = async (tx: Tx, id: string) => {
   const [row] = await tx
     .select({
@@ -60,7 +51,8 @@ export const departureFacts = async (tx: Tx, id: string) => {
       capacity: departures.capacity,
       minParticipants: departures.minParticipants,
       status: departures.status,
-      tour: tours.name,
+      // As the public reads it: staff's unpublished changes don't reach travellers.
+      tour: publishedText('name'),
     })
     .from(departures)
     .innerJoin(tours, eq(tours.id, departures.tourId))
@@ -82,15 +74,19 @@ export const bookingFacts = async (tx: Tx, id: string) => {
       status: bookings.status,
       paid: bookings.paidAmount,
       refunded: bookings.refundedAmount,
+      tour: bookedTourName,
     })
     .from(bookings)
+    .innerJoin(tours, eq(tours.id, bookings.tourId))
     .where(eq(bookings.id, id));
 
   if (!row) return undefined;
 
-  const departure = await departureFacts(tx, row.departureId);
+  const { tour, ...booking } = row;
+  const departure = await departureFacts(tx, booking.departureId);
 
-  return departure && { ...row, departure };
+  // A booking's messages name the tour as it was sold.
+  return departure && { ...booking, departure: { ...departure, tour } };
 };
 
 type Departure = NonNullable<Awaited<ReturnType<typeof departureFacts>>>;
@@ -106,9 +102,14 @@ export const owes = (booking: Booking) =>
 
 /**
  * What is left to pay of the payments due by the reminder's due date, or null once they are paid:
- * `₮300,000 left to pay by 12 Dec`, or `overdue since` once the day has passed.
+ * `MNT 300,000.00 left to pay by Dec 12`, or overdue once the day has passed.
  */
-export const leftToPay = async (tx: Tx, booking: Booking, payload: Record<string, unknown>) => {
+export const leftToPay = async (
+  tx: Tx,
+  booking: Booking,
+  payload: Record<string, unknown>,
+  words: NoticeWords,
+) => {
   const { dueDate, overdue } = Facts.parse(payload);
 
   if (!dueDate) return null;
@@ -116,26 +117,30 @@ export const leftToPay = async (tx: Tx, booking: Booking, payload: Record<string
   const owed = await owedBy(tx, { id: booking.id, paid: booking.paid - booking.refunded }, dueDate);
 
   return owed > 0
-    ? `${amount(owed, booking.currency)} ${overdue ? 'overdue since' : 'left to pay by'} ${day(dueDate)}`
+    ? words.say(overdue ? 'overdue' : 'leftToPay', {
+        amount: words.amount(owed, booking.currency),
+        date: words.day(dueDate),
+      })
     : null;
 };
 
-const trip = (departure: Departure) =>
-  `${departure.tour} · ${departure.code} · ${day(departure.startDate)}`;
+const trip = (departure: Departure, words: NoticeWords) =>
+  `${departure.tour} · ${departure.code} · ${words.day(departure.startDate)}`;
 
-const BOOKING_TITLES: Partial<Record<NoticeKey, (number: string) => string>> = {
-  'tms.booking.created': (number) => `New booking ${number}`,
-  'tms.booking.confirmed': (number) => `Booking ${number} confirmed`,
-  'tms.booking.cancelled': (number) => `Booking ${number} cancelled`,
-  'tms.booking.paid': (number) => `Booking ${number} paid in full`,
-  'tms.booking.moved': (number) => `Booking ${number} moved`,
-  'tms.booking.balance_due': (number) => `Balance due on ${number}`,
+const BOOKING_TITLES: Partial<Record<NoticeKey, Words>> = {
+  'tms.booking.created': 'newBooking',
+  'tms.booking.confirmed': 'bookingConfirmed',
+  'tms.booking.cancelled': 'bookingCancelled',
+  'tms.booking.paid': 'bookingPaid',
+  'tms.booking.moved': 'bookingMoved',
+  'tms.booking.balance_due': 'balanceDue',
 };
 
 const bookingMessage = async (
   tx: Tx,
   notice: NoticeKey,
   event: NoticeEvent,
+  words: NoticeWords,
 ): Promise<Message | null> => {
   const title = BOOKING_TITLES[notice];
   const booking = await bookingFacts(tx, event.entityId);
@@ -145,17 +150,17 @@ const bookingMessage = async (
   if (notice === 'tms.booking.cancelled' && booking.departure.status === 'cancelled') return null;
 
   const facts = Facts.parse(event.payload);
-  const details = [trip(booking.departure)];
+  const details = [trip(booking.departure, words)];
 
   if (notice === 'tms.booking.created') {
-    details.push(amount(booking.total, booking.currency));
-    details.push(booking.channelId ? 'from a sales channel' : 'by staff');
+    details.push(words.amount(booking.total, booking.currency));
+    details.push(words.say(booking.channelId ? 'fromChannel' : 'byStaff'));
   }
 
   if (notice === 'tms.booking.cancelled' && facts.reason) details.push(facts.reason);
 
   if (notice === 'tms.booking.balance_due') {
-    const left = owes(booking) && (await leftToPay(tx, booking, event.payload));
+    const left = owes(booking) && (await leftToPay(tx, booking, event.payload, words));
 
     if (!left) return null;
 
@@ -163,7 +168,7 @@ const bookingMessage = async (
   }
 
   return {
-    title: title(booking.number),
+    title: words.say(title, { number: booking.number }),
     body: details.join(' · '),
     path: `bookings/${booking.id}`,
     dedupeKey: `${notice}:${event.key}`,
@@ -176,6 +181,7 @@ const seatsMessage = async (
   tx: Tx,
   notice: NoticeKey,
   event: NoticeEvent,
+  words: NoticeWords,
 ): Promise<Message | null> => {
   const facts = Facts.parse(event.payload);
   const id = facts.toDepartureId ?? facts.departureId;
@@ -190,11 +196,11 @@ const seatsMessage = async (
   if (notice === 'tms.departure.sold_out' ? left > 0 : left === 0 || left > few) return null;
 
   return {
-    title:
-      notice === 'tms.departure.sold_out'
-        ? `${departure.code} is sold out`
-        : `${departure.code} is almost full: ${left} ${left === 1 ? 'seat' : 'seats'} left`,
-    body: trip(departure),
+    title: words.say(
+      notice === 'tms.departure.sold_out' ? 'soldOut' : left === 1 ? 'almostFullOne' : 'almostFull',
+      { code: departure.code, left },
+    ),
+    body: trip(departure, words),
     path: `departures/${departure.id}`,
     dedupeKey: `${notice}:${departure.id}:${departure.capacity}`,
     departureId: departure.id,
@@ -205,14 +211,18 @@ const departureMessage = async (
   tx: Tx,
   notice: NoticeKey,
   event: NoticeEvent,
+  words: NoticeWords,
 ): Promise<Message | null> => {
   const facts = Facts.parse(event.payload);
   const departure = await departureFacts(tx, facts.departureId ?? event.entityId);
 
   if (!departure) return null;
 
+  const { code } = departure;
+  const date = words.day(departure.startDate);
+
   const base = {
-    body: trip(departure),
+    body: trip(departure, words),
     path: `departures/${departure.id}`,
     dedupeKey: `${notice}:${event.key}`,
     departureId: departure.id,
@@ -221,25 +231,25 @@ const departureMessage = async (
   switch (notice) {
     case 'tms.departure.rescheduled':
       return facts.rescheduled
-        ? { ...base, title: `${departure.code} now starts ${day(departure.startDate)}` }
+        ? { ...base, title: words.say('departureRescheduled', { code, date }) }
         : null;
     case 'tms.departure.cancelled':
       return {
         ...base,
-        title: `${departure.code} cancelled`,
-        body: [trip(departure), facts.reason].filter(Boolean).join(' · '),
+        title: words.say('departureCancelled', { code }),
+        body: [trip(departure, words), facts.reason].filter(Boolean).join(' · '),
       };
     case 'tms.task.assigned':
       return facts.assigneeUserId && facts.title
-        ? { ...base, title: `Task for you: ${facts.title}` }
+        ? { ...base, title: words.say('taskAssigned', { task: facts.title }) }
         : null;
     case 'tms.resource.assigned':
-      return facts.userId ? { ...base, title: `You are on ${departure.code}` } : null;
+      return facts.userId ? { ...base, title: words.say('resourceAssigned', { code }) } : null;
     case 'tms.cost.actual_recorded':
-      return { ...base, title: `Cost to approve on ${departure.code}` };
+      return { ...base, title: words.say('costToApprove', { code }) };
     case 'tms.departure.starting_soon':
       return ahead(departure)
-        ? { ...base, title: `${departure.code} starts ${day(departure.startDate)}` }
+        ? { ...base, title: words.say('departureStarts', { code, date }) }
         : null;
     case 'tms.departure.below_minimum': {
       const { confirmed } = await seatsOf(tx, departure.id);
@@ -247,7 +257,11 @@ const departureMessage = async (
       return ahead(departure) && confirmed < departure.minParticipants
         ? {
             ...base,
-            title: `${departure.code} is below its minimum: ${confirmed} of ${departure.minParticipants} travellers`,
+            title: words.say('belowMinimum', {
+              code,
+              confirmed,
+              minimum: departure.minParticipants,
+            }),
           }
         : null;
     }
@@ -257,12 +271,13 @@ const departureMessage = async (
   }
 };
 
-export const messageOf = (tx: Tx, notice: NoticeKey, event: NoticeEvent) => {
-  if (notice.startsWith('tms.booking.')) return bookingMessage(tx, notice, event);
+/** The team's notification for this notice, in the organisation's words, or null when it has none. */
+export const messageOf = (tx: Tx, notice: NoticeKey, event: NoticeEvent, words: NoticeWords) => {
+  if (notice.startsWith('tms.booking.')) return bookingMessage(tx, notice, event, words);
 
   if (notice === 'tms.departure.almost_full' || notice === 'tms.departure.sold_out') {
-    return seatsMessage(tx, notice, event);
+    return seatsMessage(tx, notice, event, words);
   }
 
-  return departureMessage(tx, notice, event);
+  return departureMessage(tx, notice, event, words);
 };

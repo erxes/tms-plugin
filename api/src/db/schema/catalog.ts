@@ -12,10 +12,34 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { bankTransferAccount, base, money, paymentTerms, percent, table } from '../table.ts';
+import { bankTransferAccount, base, paymentTerms, percent, table } from '../table.ts';
 
 export const TOUR_STATUSES = ['draft', 'published', 'archived'] as const;
+
+/** Who travels: visitors arriving (inbound), residents going abroad (outbound) or at home. */
+export const TOUR_MARKETS = ['inbound', 'outbound', 'domestic'] as const;
+
+/**
+ * How a tour runs. A scheduled tour sells seats on dated departures; an on-request tour runs when
+ * a customer asks, so it needs no departure or fixed seats. Pricing is a separate matter.
+ */
+export const TOUR_SCHEDULINGS = ['scheduled', 'on_request'] as const;
+
+/**
+ * How a tour's price is worked out, whatever its scheduling: per passenger by type, one price for
+ * the whole group, or on request (no price list; a quote is made for each enquiry).
+ */
+export const PRICING_MODES = ['per_person', 'per_group', 'on_request'] as const;
+
+/**
+ * A product is sold from the catalogue. A private trip carries one booked quotation's own
+ * programme and departure: it never shows in the catalogue, on a channel or in core's products.
+ */
+export const TOUR_KINDS = ['product', 'private'] as const;
 export const ITINERARY_STATUSES = ['draft', 'published'] as const;
+
+/** The languages tour content is written in. A tour's own fields are in its `contentLanguage`. */
+export const CONTENT_LANGUAGES = ['mn', 'en'] as const;
 
 export const DEPARTURE_STATUSES = [
   'draft',
@@ -77,9 +101,35 @@ export const tours = table(
     name: text().notNull(),
     category: text().notNull().default(''),
     destination: text().notNull().default(''),
+    /**
+     * Retired free text, replaced by `scheduling` and `market`. Nothing writes it; the link job
+     * moves unambiguous values to those fields, and the public API still shows it as deprecated.
+     */
     tourType: text().notNull().default(''),
+    /** Null until a member sets it. */
+    market: text({ enum: TOUR_MARKETS }),
+    scheduling: text({ enum: TOUR_SCHEDULINGS }).notNull().default('scheduled'),
+    pricingMode: text({ enum: PRICING_MODES }).notNull().default('per_person'),
+    kind: text({ enum: TOUR_KINDS }).notNull().default('product'),
     durationDays: integer().notNull(),
+    /** The language the tour's own text is in; translations hold the others. */
+    contentLanguage: text({ enum: CONTENT_LANGUAGES }).notNull().default('mn'),
+    /** A line or two for lists and cards. */
+    summary: text().notNull().default(''),
     description: text().notNull().default(''),
+    highlights: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    importantInfo: text().notNull().default(''),
+    terms: text().notNull().default(''),
+    seoTitle: text().notNull().default(''),
+    seoDescription: text().notNull().default(''),
+    /** Where it goes, in order; `destination` keeps them joined for lists, filters and the v1 API. */
+    destinations: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     difficulty: text().notNull().default(''),
     minGroupSize: integer().notNull().default(1),
     maxGroupSize: integer(),
@@ -99,10 +149,25 @@ export const tours = table(
     status: text({ enum: TOUR_STATUSES }).notNull().default('draft'),
     createdBy: text().notNull(),
     productId: text(),
+    /** Latest linked product gallery. Null until captured for a pre-revision installation. */
+    productImageIds: text().array(),
+    /** Original fallback gallery for immutable revisions made before they captured file IDs. */
+    legacyProductImageIds: text().array(),
     productSyncedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     uniqueIndex(TOUR_CODE_INDEX).on(t.orgId, sql`lower(${t.code})`),
+    check(
+      'tms_tours_market_check',
+      sql`${t.market} is null or ${t.market} in ('inbound', 'outbound', 'domestic')`,
+    ),
+    check('tms_tours_scheduling_check', sql`${t.scheduling} in ('scheduled', 'on_request')`),
+    check('tms_tours_kind_check', sql`${t.kind} in ('product', 'private')`),
+    check('tms_tours_content_language_check', sql`${t.contentLanguage} in ('mn', 'en')`),
+    check(
+      'tms_tours_pricing_mode_check',
+      sql`${t.pricingMode} in ('per_person', 'per_group', 'on_request')`,
+    ),
     uniqueIndex(TOUR_PRODUCT_INDEX)
       .on(t.orgId, t.productId)
       .where(sql`${t.productId} is not null`),
@@ -138,6 +203,19 @@ export const itineraries = table(
   ],
 );
 
+/** A day's words in a language besides its tour's own; a field left out shows the tour's own. */
+export interface DayWords {
+  title?: string;
+  description?: string;
+  location?: string;
+  activities?: string[];
+  accommodation?: string;
+  transport?: string;
+}
+
+/** A day's translations by language. The tour's own language never has one. */
+export type DayTranslations = Partial<Record<(typeof CONTENT_LANGUAGES)[number], DayWords>>;
+
 export const itineraryDays = table(
   'itinerary_days',
   {
@@ -166,6 +244,7 @@ export const itineraryDays = table(
     transport: text().notNull().default(''),
     supplierId: text(),
     notes: text().notNull().default(''),
+    translations: jsonb().$type<DayTranslations>().notNull().default({}),
   },
   (t) => [
     index('tms_itinerary_days_org_itinerary_idx').on(
@@ -269,47 +348,5 @@ export const channels = table(
     uniqueIndex('tms_channels_org_name_key').on(t.orgId, sql`lower(${t.name})`),
     unique('tms_channels_org_id_key').on(t.orgId, t.id),
     uniqueIndex('tms_channels_org_portal_key').on(t.orgId, t.portalId),
-  ],
-);
-
-/**
- * A price per passenger type. A channel's own rule beats the general ones,
- * a departure's own rule beats the tour's, a seasonal (dated) rule beats an
- * undated one, and then the highest group minimum the group reaches wins.
- */
-export const priceRules = table(
-  'price_rules',
-  {
-    ...base(),
-    tourId: text().notNull(),
-    departureId: text(),
-    channelId: text(),
-    passengerType: text({ enum: PASSENGER_TYPES }).notNull(),
-    amount: money().notNull(),
-    singleSupplement: money().notNull().default(0),
-    /** Group pricing: applies when the booking has at least this many passengers. */
-    minPassengers: integer().notNull().default(1),
-    validFrom: date({ mode: 'string' }),
-    validUntil: date({ mode: 'string' }),
-    active: boolean().notNull().default(true),
-    label: text().notNull().default(''),
-  },
-  (t) => [
-    index('tms_price_rules_org_tour_idx').on(t.orgId, t.tourId),
-    foreignKey({
-      name: 'tms_price_rules_tour_fk',
-      columns: [t.orgId, t.tourId],
-      foreignColumns: [tours.orgId, tours.id],
-    }).onDelete('cascade'),
-    foreignKey({
-      name: 'tms_price_rules_departure_fk',
-      columns: [t.orgId, t.departureId],
-      foreignColumns: [departures.orgId, departures.id],
-    }).onDelete('cascade'),
-    foreignKey({
-      name: 'tms_price_rules_channel_fk',
-      columns: [t.orgId, t.channelId],
-      foreignColumns: [channels.orgId, channels.id],
-    }).onDelete('cascade'),
   ],
 );

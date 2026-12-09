@@ -1,5 +1,6 @@
 import {
   IconAdjustmentsHorizontal,
+  IconBrowser,
   IconBell,
   IconCash,
   IconCircleX,
@@ -81,6 +82,15 @@ const SETTINGS_SECTIONS = [
     ...FORM,
   },
   { id: 'notifications', group: 'Operations', name: 'Notifications', icon: IconBell, ...FORM },
+  {
+    id: 'site',
+    group: 'Access and connections',
+    name: 'Website',
+    icon: IconBrowser,
+    saves: 'instant',
+    action: 'tms.channel.manage',
+    wide: true,
+  },
   {
     id: 'website',
     group: 'Access and connections',

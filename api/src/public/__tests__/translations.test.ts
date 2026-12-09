@@ -19,6 +19,7 @@ describe('tours in a language', () => {
     const { client, tour, key } = await shop();
 
     await client.tours.update({ id: tour.id, included: ['Breakfast'] });
+    await client.tours.publishChanges({ id: tour.id });
     await client.settings.update({ languages: ['zh', 'de'] });
 
     const translated = await client.translations.list({ tourId: tour.id, language: 'zh' });

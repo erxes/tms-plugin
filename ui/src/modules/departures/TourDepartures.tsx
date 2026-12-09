@@ -33,6 +33,11 @@ export const TourDepartures = ({ tour }: { tour: Tour }) => {
         )
       }
     >
+      {tour.scheduling === 'on_request' && (
+        <p className="text-xs text-muted-foreground">
+          {t('This tour runs on request: it needs no departures. Add one when a group books it.')}
+        </p>
+      )}
       <DataList
         rows={rowsOf(departures.data)}
         more={departures}

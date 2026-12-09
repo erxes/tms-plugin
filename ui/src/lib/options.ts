@@ -52,6 +52,20 @@ export const DEPARTURE_STATUSES = [
   'cancelled',
 ] as const satisfies NonNullable<Inputs['departures']['list']['status']>[];
 
+export const TOUR_MARKETS = ['inbound', 'outbound', 'domestic'] as const satisfies NonNullable<
+  Inputs['tours']['create']['market']
+>[];
+
+export const TOUR_SCHEDULINGS = ['scheduled', 'on_request'] as const satisfies NonNullable<
+  Inputs['tours']['create']['scheduling']
+>[];
+
+export const PRICING_MODES = [
+  'per_person',
+  'per_group',
+  'on_request',
+] as const satisfies NonNullable<Inputs['tours']['create']['pricingMode']>[];
+
 export const TOUR_STATUSES = ['draft', 'published', 'archived'] as const satisfies NonNullable<
   Inputs['tours']['list']['status']
 >[];
@@ -129,3 +143,16 @@ export const withSaved = <T extends { id: string }>(
 
   return [...rows, ...saved.filter((row): row is T => row !== undefined && !known.has(row.id))];
 };
+
+export const ENQUIRY_STATUSES = [
+  'new',
+  'in_progress',
+  'quoted',
+  'accepted',
+  'booked',
+  'lost',
+] as const satisfies NonNullable<Inputs['enquiries']['list']['status']>[];
+
+export const QUOTATION_LINE_KINDS = ['supplier', 'additional'] as const satisfies NonNullable<
+  Inputs['quotations']['saveLines']['lines'][number]['kind']
+>[];

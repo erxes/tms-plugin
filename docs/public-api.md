@@ -40,8 +40,13 @@ Past a limit, the answer is 429 `RATE_LIMITED`.
 a wrong or lapsed one, a portal no Tours channel runs, or a switched-off channel. 403
 `ORIGIN_NOT_ALLOWED`: a browser without a publishable key's token from its own address. 403: the
 channel's portal lacks a scope, or Tours is off or read-only for the organisation. 404: not on
-sale to this channel, or no such route. 409: the seats or the state changed. 503: erxes did not
+sale to this channel, or no such route. 409: the seats or the state changed; `PRICE_ON_REQUEST`
+when the tour's `pricingMode` is `on_request`, so it has no list price. 503: erxes did not
 answer; try again shortly.
+
+**Tours** say how they run (`scheduling`: `scheduled` or `on_request`), their `market` and their
+`pricingMode` (`per_person`, `per_group`, `on_request`). A per-group quote has one `group` line.
+`tourType` is deprecated: new tours leave it empty.
 
 **Signed-in travellers:** send the traveller's customer token from core as
 `Authorization: Bearer <token>` next to the portal token. A booking made with it is theirs and
@@ -54,30 +59,47 @@ call then acts for the channel whose portal the traveller signed in to, under it
 stops when that channel is switched off. Its limits count per agent. A traveller's own token
 always needs `X-Portal-Token` with it.
 
-| Group      | Route                                                   | Scope                                   | Purpose                                            |
-| ---------- | ------------------------------------------------------- | --------------------------------------- | -------------------------------------------------- |
-| Tours      | `GET /tours?search=&cursor=&limit=&language=`           | `catalog:read`                          | Tours this channel sells, with refund rules        |
-| Tours      | `GET /tours/{id}?language=`                             | `catalog:read`                          | A tour with its day-by-day itinerary               |
-| Departures | `GET /departures?tourId=&from=&to=`                     | `catalog:read`                          | Departures on sale, soonest first, with seats left |
-| Departures | `GET /departures/{id}`, `GET /availability`             | `catalog:read`                          | One departure; whether it has the seats asked for  |
-| Quotes     | `POST /quotes`                                          | `catalog:read`                          | What a group would pay now; nothing is kept        |
-| Holds      | `POST /capacity-holds`, `/release`                      | `bookings:write`                        | Keep seats for a while, or give them back          |
-| Holds      | `GET /capacity-holds/{id}`                              | `bookings:read`                         | Whether a hold still keeps its seats               |
-| Holds      | `POST /capacity-holds/{id}/confirm`                     | `bookings:write` and `bookings:confirm` | Book the held seats for the passengers given       |
-| Bookings   | `POST /bookings`, `GET`, `PATCH`, `/confirm`, `/cancel` | `bookings:*`                            | Book, read, confirm and cancel                     |
-| Bookings   | `POST /bookings/find`                                   | `bookings:read`                         | A booking by its number and contact email          |
-| Payments   | `POST /bookings/{id}/payments`                          | `bookings:write`                        | Pay the deposit or the rest online                 |
-| Payments   | `GET /payments/gateways`                                | `bookings:write`                        | The payment accounts to offer, in order            |
-| Payments   | `GET /payments/bank-transfer`                           | `bookings:write`                        | The bank account to transfer to, when offered      |
-| Payments   | `POST /bookings/{id}/bank-transfer`                     | `bookings:write`                        | Pay by transfer: account, amount and reference     |
+| Group      | Route                                                                                        | Scope                                   | Purpose                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
+| Site       | `GET /site`                                                                                  | `catalog:read`                          | The channel's name, time zone, today, deposit, and how it books online                  |
+| Site       | `GET /site/website?preview=`                                                                 | `catalog:read`                          | The published website: name, languages, colours, pictures, words, contact, home page    |
+| Tours      | `GET /tours?search=&destination=&category=&market=&month=&minDays=&maxDays=&available=&ids=` | `catalog:read`                          | Tours this channel sells, filtered, with `total`, `fromPrice` and `nextDeparture`       |
+| Tours      | `GET /tours/facets`                                                                          | `catalog:read`                          | The filters' values, each with its number of tours                                      |
+| Tours      | `GET /tours/{id}`                                                                            | `catalog:read`                          | A tour with its day-by-day itinerary                                                    |
+| Departures | `GET /departures?tourId=&from=&to=&closed=&language=`                                        | `catalog:read`                          | Departures on sale, soonest first, with seats left, `state`, `fromPrice` and `tourName` |
+| Departures | `GET /departures/{id}`, `GET /availability`                                                  | `catalog:read`                          | One departure; whether it has the seats asked for                                       |
+| Quotes     | `POST /quotes`                                                                               | `catalog:read`                          | What a group would pay now; nothing is kept                                             |
+| Holds      | `POST /capacity-holds`, `/release`                                                           | `bookings:write`                        | Keep seats for a while, or give them back                                               |
+| Holds      | `GET /capacity-holds/{id}`                                                                   | `bookings:read`                         | Whether a hold still keeps its seats                                                    |
+| Holds      | `POST /capacity-holds/{id}/confirm`                                                          | `bookings:write` and `bookings:confirm` | Book the held seats for the passengers given                                            |
+| Bookings   | `POST /bookings`, `GET`, `PATCH`, `/confirm`, `/cancel`                                      | `bookings:*`                            | Book, read, confirm and cancel                                                          |
+| Bookings   | `POST /bookings/find`                                                                        | `bookings:read`                         | A booking by its number and contact email                                               |
+| Payments   | `POST /bookings/{id}/payments`                                                               | `bookings:write`                        | Pay the deposit or the rest online                                                      |
+| Payments   | `GET /payments/gateways`                                                                     | `bookings:write`                        | The payment accounts to offer, in order                                                 |
+| Payments   | `GET /payments/bank-transfer`                                                                | `bookings:write`                        | The bank account to transfer to, when offered                                           |
+| Payments   | `POST /bookings/{id}/bank-transfer`                                                          | `bookings:write`                        | Pay by transfer: account, amount and reference                                          |
+| Payments   | `POST /bookings/{id}/payments/refresh`                                                       | `bookings:read`                         | Ask erxes how the open invoices stand; the booking with its payments                    |
 
-A tour's `images` are its product photos, thumbnail first. `GET /tours/{id}` also returns
-`itineraryCoverUrl` (null without a cover) and an `images` array for each entry in the latest
-published itinerary. Each photo URL is
+**Prices and dates in lists.** Each tour gives `fromPrice` (`amount`, `currency`, `per`:
+`person` or `group`), the pricing rules' price for a group of the tour's minimum size at its
+cheapest departure on sale (or today, with none), and null for a tour priced on request.
+`nextDeparture` is the soonest departure with seats, else the soonest on sale. Filters and
+search read the tour as published. `month` is YYYY-MM: tours with a departure on sale that month.
+`closed=true` adds future departures whose sales closed, with `state: "closed"`, never bookable.
+
+A tour's `images` contains its approved gallery, with the cover first. When the
+tour has no picture of its own, the published revision uses the linked product's gallery. `GET /tours/{id}` also
+gives `pictures`, each with its address, `role`, `alt` text and `caption` in the language asked
+(empty `alt` for a decorative one). Each address is
 `<plugin address>/public/images/{orgId}/{tourId}/{fileId}`, which an `<img src>` opens with no
-key. It redirects to the file's short-lived storage link and may be cached for a minute. Within
-a minute of unpublishing the tour or removing the photo from both the product and its published
-itinerary, the URL answers 404.
+key. Each request checks the current publication before redirecting to a short-lived
+storage link. A storage link already issued expires on its normal schedule.
+
+**Upgrading from #83.** The itinerary cover (`itineraryCoverUrl`) and each day's
+`images` follow the published tour revision. `dayPictures` includes the builder's
+captioned photographs, each with its day number, alt text and caption. Saving a draft or publishing the itinerary
+alone keeps the previous public URLs. Publish the tour changes to switch the catalogue
+and image route to the approved itinerary. Existing bookings keep their itinerary IDs.
 
 Both tour routes take an optional `language`, such as `zh`. When the organisation offers that
 language (Settings › General › Translation languages), the tour's and each day's translated text
@@ -89,7 +111,31 @@ still allows. A full departure says `waitlistOpen` (see [Waitlist](#waitlist)). 
 booking is cancelled at least so many days before the start.
 
 Create calls take an `idempotencyKey`. Repeating a call with the same key returns the first
-result, so retries are safe.
+result, so retries are safe. From a browser or app it needs at least 22 random characters.
+
+**Browsers and apps** (a publishable key) reach an existing hold or booking only with proof it is
+theirs: the traveller's token for a booking they own, or its guest key in `X-Booking-Key`. The
+answer to their `POST /capacity-holds`, `POST /bookings` or hold confirm carries the guest key
+once, as `accessKey`; a hold's key also opens its booking. Keep it with the booking: it works
+until 30 days after the trip. With proof they may read (passengers' documents and birth dates
+hidden), pay, get transfer details and confirm. `PATCH`, `/cancel` and `/bookings/find` are the
+company's server's. Without proof, the answer is 404. `docs/browser-booking-access.md` has the
+model.
+
+**A server acting as its visitor.** A company's server that books for a visitor sends
+`X-Act-As: guest` with its secret key's token. TMS then treats the call as that visitor's browser:
+it hands out guest keys, asks for them, and hides passports, as above. The site in `site/` books
+this way, so a fault on the site can't open another visitor's booking. Any other value answers 400.
+
+`GET /site/website` answers what the company published in TMS › Settings › Website, each word
+filled in every language it offers. `preview` (a member's one-hour preview link) answers the draft
+instead, to a secret key only. `ids` on `GET /tours` (up to 12, comma-separated) lists those
+tours, for the featured tours on a home page.
+
+`GET /site` also says how the channel books online: `booksOnline` (its portal may read, make and
+confirm bookings), `infantsTakeSeats`, `travellerDetails` (what the company needs of each
+traveller before the trip: `lastName`, `contact`, `birthDate`, `nationality`, `documentNumber`,
+`emergencyContact`) and `holdMinutes`.
 
 Answers never show the office's notes, who in the office made a record, suppliers or costs.
 `notes` sent with a booking reach the office but are not read back.
@@ -104,7 +150,10 @@ Answers never show the office's notes, who in the office made a record, supplier
 3. `POST /bookings/{id}/payments` with `part`: `deposit` or `balance` (the default), and
    `gatewayId`: one of `GET /payments/gateways`, the channel's payment accounts (Settings ›
    Payments), else its first. Picking another account cancels the open invoices on the others.
-   The answer has `qrImage`, `shortUrl` and bank app `links`, and `expiresAt`. A new invoice, from the website or the office, never takes
+   The answer has `qrImage`, `shortUrl` and bank app `links`, and `expiresAt`. `returnUrl` is
+   where card pages send the payer back; it must be on one of the portal's web addresses (400
+   otherwise). Opening a link marks nothing paid: `POST /bookings/{id}/payments/refresh` asks
+   erxes how each open invoice stands and answers the booking with its paid total. A new invoice, from the website or the office, never takes
    the open invoices past what is left to pay. Asking again for the same part returns its open invoice.
    With the deposit's invoice open, `balance` asks only for the rest; when the open invoices
    already cover what is due, the answer is the newest of them. An open invoice comes back
@@ -128,10 +177,11 @@ Answers never show the office's notes, who in the office made a record, supplier
    oldest due first. Payments cover the rows in that order. `deposit` asks for what falls
    due on the day of booking: the deposit row, or all of it when booked inside the balance
    window. The office may change the schedule and plans it again when the total changes.
-4. A traveller looks up a booking with `POST /bookings/find`, `number` (any case) and
-   `email`. A wrong pair and a booking of another channel both answer 404. The answer shows
-   passengers' names only, never their documents or birth dates. `POST /bookings/{id}/cancel`
-   cancels it and answers with the refund its rules give.
+4. The company's server looks a booking up for a traveller with `POST /bookings/find`, `number`
+   (any case) and `email`. A wrong pair and a booking of another channel both answer 404; a
+   browser's call answers 403. The answer shows passengers' names only, never their documents or
+   birth dates. The server's `POST /bookings/{id}/cancel` cancels it and answers with the refund
+   its rules give.
 
 **Add-ons.** `GET /tours/{id}` lists the tour's add-ons on sale in `addons`: `id`, `name`,
 `description`, `unit` (`per_passenger` or `per_booking`), `price` in the tour's currency,
@@ -189,19 +239,31 @@ these routes were `/customer/me`, `/customer/bookings` … with the traveller's 
 address still answers while apps move (a browser there only from the channel's web addresses,
 a switched-off channel 403).
 
-A traveller sees only the bookings they made on the channel they signed in to. Another booking
-answers 404. Answers hide the same office-only fields as the website API, and passengers'
-documents and birth dates.
+A traveller sees the bookings they own on the channel they signed in to (booked signed in, or
+claimed), and the ones the office made for them (by phone, or from an accepted quotation). A guest
+booking that only has their email doesn't show until they claim it. Another channel's booking, or another
+traveller's, answers 404. Answers hide the same office-only fields as the website API, and
+passengers' documents and birth dates. One booking also gives `endDate` and its `itinerary`: the
+days of the version it was sold with.
 
-| Route                                 | Purpose                                                                          |
-| ------------------------------------- | -------------------------------------------------------------------------------- |
-| `GET /me`                             | Their name and contact, and the travel details TMS keeps                         |
-| `GET /me/bookings`                    | Their bookings, newest first, up to 200                                          |
-| `GET /me/bookings/{number}`           | One booking by its number (any case), with passengers, payments and the schedule |
-| `POST /me/bookings/{number}/payments` | Pay the `deposit` or the `balance`, as above                                     |
-| `POST /me/waitlist`                   | Wait for seats on a full departure: `departureId`, `seats`, `note`, key          |
-| `GET /me/waitlist`, `/{id}`           | Their waitlist entries on this channel, with place in line and any offer         |
-| `DELETE /me/waitlist/{id}`            | Leave the line; an open offer's seats go back on sale                            |
+| Route                                            | Purpose                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `GET /me`                                        | Their name and contact, and the travel details TMS keeps                             |
+| `GET /me/bookings`                               | Their bookings, newest first, up to 200                                              |
+| `GET /me/bookings/{number}`                      | One booking by its number (any case): passengers, payments, schedule, days           |
+| `POST /me/bookings/{number}/payments`            | Pay the `deposit` or the `balance`, as above                                         |
+| `POST /me/bookings/{number}/bank-transfer`       | Pay the `deposit` or the `balance` by transfer: account, amount, reference           |
+| `POST /me/bookings/{number}/payments/refresh`    | Ask erxes how its open invoices stand; the booking with its payments                 |
+| `GET /me/bookings/{number}/payments`             | Each payment: amount, status, method and when core saw it paid                       |
+| `GET /me/bookings/{number}/receipts`             | The eBarimt receipts core issued for the booking                                     |
+| `GET /me/bookings/{number}/receipts/{id}`        | A receipt as an HTML page in the company's print template                            |
+| `GET`, `POST /me/bookings/{number}/cancellation` | The policy and today's refund estimate; ask the office to cancel (one request waits) |
+| `GET /me/bookings/{number}/travellers`           | Who travels; private details only say they're on file                                |
+| `PATCH /me/bookings/{number}/travellers/{id}`    | Change their own or a booking-only traveller's details, before the cut-off           |
+| `POST /me/bookings/claim`                        | Make a guest booking theirs, with its key in `X-Booking-Key`; the key stops          |
+| `POST /me/waitlist`                              | Wait for seats on a full departure: `departureId`, `seats`, `note`, key              |
+| `GET /me/waitlist`, `/{id}`                      | Their waitlist entries on this channel, with place in line and any offer             |
+| `DELETE /me/waitlist/{id}`                       | Leave the line; an open offer's seats go back on sale                                |
 
 ## Waitlist
 

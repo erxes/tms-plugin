@@ -10,6 +10,7 @@ import { listings } from '#/db/schema/distribution.ts';
 import { reads, writes } from '#/orpc.ts';
 import { conflict, found, Id, Percent, Short } from '../shared.ts';
 import { listingColumns, loadChannel } from './allocation.ts';
+import { say } from '#/sentences.ts';
 
 const Listing = createSelectSchema(listings).omit({ orgId: true });
 
@@ -28,10 +29,19 @@ const Target = z.object({ channelId: Id, tourId: Id, departureId: Id.nullable().
 const checkTarget = async (tx: Tx, target: z.infer<typeof Target>) => {
   await loadChannel(tx, target.channelId);
 
-  found(
-    (await tx.select({ id: tours.id }).from(tours).where(eq(tours.id, target.tourId)))[0],
+  const tour = found(
+    (
+      await tx
+        .select({ id: tours.id, kind: tours.kind })
+        .from(tours)
+        .where(eq(tours.id, target.tourId))
+    )[0],
     'No such tour',
   );
+
+  if (tour.kind === 'private') {
+    throw conflict('A private trip is never listed: copy it as a product to sell it');
+  }
 
   if (!target.departureId) return;
 
@@ -104,7 +114,7 @@ const announce = async (tx: Tx, member: PluginMember, listing: ListingRow, publi
       departureId: listing.departureId,
       externalProductId: listing.externalProductId,
     },
-    summary: published ? `Listed ${what}` : `Took ${what} off sale`,
+    summary: say(published ? 'listed' : 'unlisted', { listing: what }),
     actorUserId: member.userId,
   });
 };

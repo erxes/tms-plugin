@@ -207,3 +207,43 @@ describe('tour translations', () => {
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });
+
+it('keeps the upstream and builder deletion scopes independent on the same tour and language', async () => {
+  const org = newOrg();
+  const client = clientAs(org);
+  const { tour, days } = await tourWithDays(client);
+  const target = { tourId: tour.id, language: 'en' as const };
+  await client.settings.update({ languages: ['en'] });
+
+  const upstream = {
+    ...target,
+    items: [
+      { objectType: 'tour' as const, objectId: tour.id, name: 'Upstream tour' },
+      dayItem(days[0]?.id ?? '', 'Upstream day'),
+    ],
+  };
+
+  await client.translations.save(upstream);
+  await client.tourContent.saveTranslation({ ...target, name: 'Builder tour' });
+
+  for (const [caller, code] of [
+    [clientAs(org, [PERMISSIONS.view]), 'FORBIDDEN'],
+    [clientAs(newOrg()), 'NOT_FOUND'],
+  ] as const) {
+    await expect(caller.translations.remove(target)).rejects.toMatchObject({ code });
+    await expect(caller.tourContent.removeTranslation(target)).rejects.toMatchObject({ code });
+  }
+
+  const before = await client.translations.list(target);
+  expect(before.items).toHaveLength(2);
+  await expect(client.tourContent.removeTranslation(target)).resolves.toEqual(target);
+  expect(await client.tourContent.listTranslations({ tourId: tour.id })).toEqual([]);
+  expect(await client.translations.list(target)).toEqual(before);
+
+  await client.tourContent.saveTranslation({ ...target, name: 'Builder tour' });
+  await expect(client.translations.remove(target)).resolves.toEqual({ ...target, removed: 2 });
+  expect((await client.translations.list(target)).items).toEqual([]);
+  expect(await client.tourContent.listTranslations({ tourId: tour.id })).toMatchObject([
+    { language: 'en', name: 'Builder tour' },
+  ]);
+});

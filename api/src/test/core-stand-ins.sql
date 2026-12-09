@@ -7,7 +7,7 @@ CREATE TABLE test_core_events (
   entity_id text
 );
 CREATE UNIQUE INDEX test_core_events_dedupe ON test_core_events (org_id, dedupe_key) WHERE dedupe_key IS NOT NULL;
-CREATE TABLE test_core_audit (id serial PRIMARY KEY, org_id text, action text, actor_user_id text, target_type text, target_id text);
+CREATE TABLE test_core_audit (id serial PRIMARY KEY, org_id text, action text, actor_user_id text, target_type text, target_id text, target_label text, changes jsonb, metadata jsonb, created_at timestamptz NOT NULL DEFAULT now());
 CREATE OR REPLACE FUNCTION core_publish_event(
   p_org_id text, p_source text, p_type text, p_payload jsonb DEFAULT '{}'::jsonb,
   p_subject_type text DEFAULT NULL, p_subject_id text DEFAULT NULL, p_summary text DEFAULT NULL,
@@ -35,8 +35,8 @@ BEGIN
   IF p_action NOT LIKE p_source || '.%' THEN
     RAISE EXCEPTION 'core_record_audit: the action must start with "%."', p_source;
   END IF;
-  INSERT INTO test_core_audit (org_id, action, actor_user_id, target_type, target_id)
-  VALUES (p_org_id, p_action, p_actor_user_id, p_target_type, p_target_id);
+  INSERT INTO test_core_audit (org_id, action, actor_user_id, target_type, target_id, target_label, changes, metadata)
+  VALUES (p_org_id, p_action, p_actor_user_id, p_target_type, p_target_id, p_target_label, p_changes, p_metadata);
   RETURN p_action;
 END $$;
 CREATE TABLE test_core_jobs (id serial PRIMARY KEY, org_id text, name text, payload jsonb, dedupe_key text);

@@ -1,6 +1,7 @@
 import {
   IconAlignLeft,
   IconCalendar,
+  IconCalendarRepeat,
   IconCategory,
   IconCheck,
   IconCircleCheck,
@@ -8,8 +9,11 @@ import {
   IconCreditCard,
   IconHash,
   IconLetterCase,
+  IconLock,
   IconMapPin,
   IconMountain,
+  IconPlaneArrival,
+  IconReceipt2,
   IconReceiptRefund,
   IconUsersGroup,
   IconX,
@@ -17,17 +21,25 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { PanelSection } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { Editable, EditList, EditNumber, EditRefunds, EditText } from '~/components/EditFields.tsx';
+import {
+  Editable,
+  EditChoice,
+  EditList,
+  EditNumber,
+  EditRefunds,
+  EditText,
+} from '~/components/EditFields.tsx';
 import { Field, MemberRow } from '~/components/Panel.tsx';
 import { EditTerms } from '~/components/PaymentTerms.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Inputs, Tour } from '~/lib/api.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
+import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS } from '~/lib/options.ts';
 import { TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
-type TextField = 'name' | 'code' | 'destination' | 'category' | 'tourType' | 'difficulty';
+type TextField = 'name' | 'code' | 'destination' | 'category' | 'difficulty';
 
 const useTourEdit = (tour: Tour) => {
   const scope = `${TOUR}.${tour.id}`;
@@ -57,6 +69,13 @@ export const TourFacts = ({ tour }: { tour: Tour }) => {
       <Field label="Status" icon={IconCircleCheck}>
         <StatusBadge status={tour.status} />
       </Field>
+      {tour.kind === 'private' && (
+        <Field label="Kind" icon={IconLock}>
+          <span className="text-sm">
+            {t('Private trip: one booking’s, never listed. Copy it to sell it.')}
+          </span>
+        </Field>
+      )}
       <Editable editable={can('tms.tour.manage')}>
         <EditText label="Name" icon={IconLetterCase} {...text('name')} />
         <EditText label="Code" icon={IconHash} {...text('code')} />
@@ -66,6 +85,30 @@ export const TourFacts = ({ tour }: { tour: Tour }) => {
           scope={`${scope}.durationDays`}
           value={tour.durationDays}
           onSave={(days) => save({ durationDays: days || 1 })}
+        />
+        <EditChoice
+          label="Runs"
+          icon={IconCalendarRepeat}
+          scope={`${scope}.scheduling`}
+          value={tour.scheduling}
+          options={TOUR_SCHEDULINGS}
+          onSave={(scheduling) => save({ scheduling })}
+        />
+        <EditChoice
+          label="Pricing"
+          icon={IconReceipt2}
+          scope={`${scope}.pricingMode`}
+          value={tour.pricingMode}
+          options={PRICING_MODES}
+          onSave={(pricingMode) => save({ pricingMode })}
+        />
+        <EditChoice
+          label="Market"
+          icon={IconPlaneArrival}
+          scope={`${scope}.market`}
+          value={tour.market}
+          options={TOUR_MARKETS}
+          onSave={(market) => save({ market })}
         />
         <EditNumber
           label="Min group"
@@ -104,7 +147,6 @@ export const TourDetails = ({ tour }: { tour: Tour }) => {
       <Editable editable={can('tms.tour.manage')}>
         <EditText label="Destination" icon={IconMapPin} {...text('destination')} />
         <EditText label="Category" icon={IconCategory} {...text('category')} />
-        <EditText label="Type" icon={IconCategory} {...text('tourType')} />
         <EditText label="Difficulty" icon={IconMountain} {...text('difficulty')} />
         <EditRefunds
           label="Refunds"

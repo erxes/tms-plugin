@@ -26,6 +26,11 @@ export const RECORD_CONTACTS = {
 
     return contactsOf(bookings.items.map((row) => row.customerId));
   }),
+  enquiry: contacts('enquiry', async (id) => {
+    const enquiry = await client.enquiries.get({ id });
+
+    return contactsOf([enquiry.customerId], [enquiry.companyId]);
+  }),
   supplier: contacts('supplier', async (id) =>
     contactsOf([], [(await client.suppliers.get({ id })).companyId]),
   ),

@@ -1,12 +1,12 @@
 import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
-import { type AnyColumn, and, desc, eq, getTableColumns, or, sql } from 'drizzle-orm';
+import { type AnyColumn, and, desc, eq, getTableColumns, isNull, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
-import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
+import { changedFields, publishEvent } from '#/db/outbox.ts';
 import { channels, departures, tours } from '#/db/schema/catalog.ts';
 import { BOOKING_STATUSES, bookings, passengers, payments } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
@@ -28,7 +28,7 @@ import {
   Text,
 } from '../shared.ts';
 import { isLive, loadHold } from './holds.ts';
-import { refundDue } from './lifecycle.ts';
+import { refundDue } from './refunds.ts';
 import {
   Booking,
   type BookingRow,
@@ -40,6 +40,8 @@ import {
   reprice,
   visible,
 } from './model.ts';
+import { bookedTourName } from '../tours/revisions.ts';
+import { sayChanged } from '#/sentences.ts';
 import { overdueAmount, PaymentDue, scheduleOf } from './schedule.ts';
 
 const { orgId, ...paymentColumns } = getTableColumns(payments);
@@ -65,7 +67,8 @@ const listedColumns = {
   customerName: sql<string>`case when ${customers.customerId} is null then coalesce(${bookings.typedName}, '') else trim(concat(${customers.firstName}, ' ', ${customers.lastName})) end`,
   customerPhone: sql<string>`coalesce(${customers.phone}, ${bookings.typedPhone}, '')`,
   customerEmail: sql<string>`coalesce(${customers.email}, ${bookings.typedEmail}, '')`,
-  tourName: tours.name,
+  // As sold: later revisions of the tour never change a booking's name for it.
+  tourName: bookedTourName,
   departureCode: departures.code,
   startDate: departures.startDate,
   channelName: channels.name,
@@ -91,11 +94,22 @@ const selectListed = (tx: Tx) =>
     .leftJoin(channels, eq(channels.id, bookings.channelId))
     .leftJoin(customers, eq(customers.customerId, bookings.customerId));
 
-/** The customer's bookings on one channel, newest first. */
+/**
+ * A traveller's own online: on the channel they signed in to, the ones they own (booked signed in,
+ * or claimed with the guest key); and the ones the office booked for them (no channel). A
+ * channel's booking that only matches their email is not theirs (docs/browser-booking-access.md).
+ */
+export const ownedOnline = (customerId: string, channelId: string) =>
+  or(
+    and(eq(bookings.channelId, channelId), eq(bookings.ownerCustomerId, customerId)),
+    and(isNull(bookings.channelId), eq(bookings.customerId, customerId)),
+  );
+
+/** A traveller's own online, newest first. */
 export const bookedBy = async (tx: Tx, customerId: string, channelId: string) =>
   (
     await selectListed(tx)
-      .where(and(eq(bookings.customerId, customerId), eq(bookings.channelId, channelId)))
+      .where(ownedOnline(customerId, channelId))
       .orderBy(desc(bookings.createdAt), desc(bookings.id))
       .limit(200)
   ).map(withAmounts);
@@ -302,7 +316,7 @@ export const updateBooking = async (
       entityId: id,
       customerId: booker?.id ?? booking.customerId,
       payload: { bookingId: id, number: booking.number, changed },
-      summary: changedSummary(changed, `booking ${booking.number}`),
+      summary: sayChanged(changed, booking.number),
       actorUserId: member.userId,
     });
   }

@@ -62,6 +62,34 @@ export const auditOf = async (orgId: string) => {
   return rows.filter((row) => row.org_id === orgId);
 };
 
+/** What the organisation's `action` audit entries say changed, as core was sent it. */
+export const auditChangesOf = async (orgId: string, action: string) => {
+  const { rows } = await db.execute<{ org_id: string; action: string; changes: unknown }>(
+    sql`select org_id, action, changes from test_core_audit order by id`,
+  );
+
+  return rows
+    .filter((row) => row.org_id === orgId && row.action === action)
+    .map((row) => row.changes);
+};
+
+/** The organisation's `action` audit entries in full, as core was sent them. */
+export const auditEntriesOf = async (orgId: string, action: string) => {
+  const { rows } = await db.execute<{
+    org_id: string;
+    action: string;
+    actor_user_id: string | null;
+    target_type: string;
+    target_id: string;
+    target_label: string | null;
+    changes: unknown;
+    metadata: unknown;
+    created_at: string;
+  }>(sql`select * from test_core_audit order by id`);
+
+  return rows.filter((row) => row.org_id === orgId && row.action === action);
+};
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 export const daysFromNow = (days: number) => {
@@ -81,6 +109,7 @@ export const openDeparture = async (client: Client, capacity = 10, startInDays =
     code: `T${randomUUID().slice(0, 6)}`,
     name: 'Gobi in three days',
     durationDays: 3,
+    market: 'domestic',
     description: 'Dunes, canyons and a night in a ger.',
     currency: 'MNT',
     cancellationPolicy: [

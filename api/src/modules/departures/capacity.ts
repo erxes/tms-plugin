@@ -5,9 +5,10 @@ import { departures } from '#/db/schema/catalog.ts';
 import { bookings, holds, passengers, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { conflict, found } from '../shared.ts';
+import { say } from '#/sentences.ts';
 
 // Seats are never stored as counters. A departure's taken seats are its
-// confirmed passengers plus its live holds, counted while its row is locked,
+// confirmed passengers who take a seat plus its live holds, counted while its row is locked,
 // so two bookings can't both take the last seat.
 
 const { orgId, ...columns } = getTableColumns(departures);
@@ -73,7 +74,7 @@ const releaseLapsed = async (tx: Tx, departureId: string) => {
         seats: hold.seats,
         lapsed: true,
       },
-      summary: `${hold.seats} held ${hold.seats === 1 ? 'seat' : 'seats'} lapsed`,
+      summary: say('seatsLapsed', { seats: hold.seats }),
     }),
   );
 };
@@ -99,7 +100,7 @@ export interface Seats {
   held: number;
 }
 
-/** Confirmed passengers and live holds per departure: all of them, or one sales channel's. */
+/** Confirmed seat-taking passengers and live holds per departure: all of them, or one sales channel's. */
 export const seatCounts = async (
   tx: Tx,
   departureIds: string[],
@@ -118,6 +119,7 @@ export const seatCounts = async (
       and(
         inArray(bookings.departureId, departureIds),
         inArray(bookings.status, [...SEAT_TAKING]),
+        eq(passengers.takesSeat, true),
         except.bookingId ? ne(bookings.id, except.bookingId) : undefined,
         channelId ? eq(bookings.channelId, channelId) : undefined,
       ),

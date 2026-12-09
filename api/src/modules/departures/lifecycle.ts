@@ -18,6 +18,7 @@ import { conflict, Id } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { type DepartureRow, lockDeparture, seatsOf } from './capacity.ts';
 import { Departure, loadDeparture } from './departures.ts';
+import { say } from '#/sentences.ts';
 
 type Status = (typeof DEPARTURE_STATUSES)[number];
 
@@ -50,10 +51,11 @@ const setStatus = async (
     .where(eq(departures.id, id));
 };
 
+/** Each event's sentence on the timeline, which core shows in the member's language. */
 const SUMMARIES = {
-  'tms.departure.started': 'Started',
-  'tms.departure.completed': 'Completed',
-  'tms.departure.cancelled': 'Cancelled',
+  'tms.departure.started': 'departureStarted',
+  'tms.departure.completed': 'departureCompleted',
+  'tms.departure.cancelled': 'departureCancelled',
 } as const;
 
 const placeOf = (departure: DepartureRow) => ({
@@ -76,7 +78,7 @@ const announce = <Type extends keyof typeof SUMMARIES>(
     entityType: 'departure',
     entityId: departure.id,
     payload,
-    summary: `${SUMMARIES[type]} ${departure.code}${why ? `: ${why}` : ''}`,
+    summary: say(SUMMARIES[type], { departure: departure.code, reason: why }),
     actorUserId: member.userId,
   });
 

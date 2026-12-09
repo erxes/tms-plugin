@@ -11,7 +11,8 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps, useConfirm, useRecordPanel } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { FormInput, SaveForm } from '~/components/Forms.tsx';
+import { FormInput } from '~/components/Forms.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import { ReasonForm } from '~/components/ReasonForm.tsx';
 import { type MenuItem, MoreMenu } from '~/components/MoreMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';

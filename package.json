@@ -5,17 +5,20 @@
   "description": "Tour products, departures, capacity, bookings, passengers, resources, suppliers and costing",
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter @tms/api build && pnpm --filter @tms/ui build",
-    "db:generate": "pnpm --filter @tms/api db:generate",
-    "db:check": "pnpm --filter @tms/api db:check",
-    "db:migrate": "pnpm --filter @tms/api db:migrate",
-    "openapi": "pnpm --filter @tms/api openapi",
+    "build": "pnpm --filter @tms/api build && pnpm --filter @tms/ui build && pnpm --filter @tms/site build",
     "check:generated": "node tools/check-generated.ts",
+    "check:i18n": "node tools/check-i18n.ts",
     "check:rls": "bash tools/check-rls.sh",
+    "db:check": "pnpm --filter @tms/api db:check",
+    "db:generate": "pnpm --filter @tms/api db:generate",
+    "db:migrate": "pnpm --filter @tms/api db:migrate",
     "dev:api": "pnpm --filter @tms/api dev",
+    "dev:site": "pnpm --filter @tms/site dev",
     "dev:ui": "pnpm --filter @tms/ui dev",
     "e2e": "playwright test -c e2e/playwright.config.ts",
-    "image:context": "pnpm build && rm -rf .runtime && pnpm --filter @tms/api deploy --prod .runtime"
+    "e2e:site": "pnpm --filter @tms/site build && playwright test -c site/e2e/playwright.config.ts",
+    "image:context": "pnpm build && rm -rf .runtime && pnpm --filter @tms/api deploy --prod .runtime",
+    "openapi": "pnpm --filter @tms/api openapi"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
@@ -28,10 +31,12 @@
     "@tms/api": "workspace:*",
     "@types/node": "^26.6.6",
     "knip": "^6.45.1",
+    "oxc-parser": "0.156.0",
     "react-doctor": "0.9.23",
     "tsrs": "0.25.0-ts7.1.0-beta",
     "typescript": "7.0.2",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=26"

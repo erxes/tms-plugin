@@ -182,7 +182,7 @@ const overview = reads(PERMISSIONS.view)
     const [active] = await tx
       .select({ value: count() })
       .from(tours)
-      .where(eq(tours.status, 'published'));
+      .where(and(eq(tours.status, 'published'), eq(tours.kind, 'product')));
 
     const upcoming = await tx
       .select({ id: departures.id, capacity: departures.capacity, readyAt: departures.readyAt })

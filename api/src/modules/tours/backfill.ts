@@ -2,6 +2,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import { withOrg } from '#/db/client.ts';
 import { tours } from '#/db/schema/catalog.ts';
 import { inOrder } from '#/lib/sequence.ts';
+import { logger } from '#/logger.ts';
 import { skipRefused } from '../shared.ts';
 import { createProduct, productCopy, setProductArchived } from './product.ts';
 
@@ -19,7 +20,8 @@ const unlinkedTours = (orgId: string) =>
         status: tours.status,
       })
       .from(tours)
-      .where(isNull(tours.productId))
+      // A private trip is no product: it stays out of core's catalogue.
+      .where(and(isNull(tours.productId), eq(tours.kind, 'product')))
       .orderBy(asc(tours.createdAt), asc(tours.id))
       .limit(BATCH),
   );
@@ -36,11 +38,17 @@ const linkTour = async (orgId: string, tour: Unlinked) => {
 
   if (tour.status === 'archived') await setProductArchived(orgId, product.id, true);
 
-  await withOrg(orgId, (tx) =>
+  const linked = await withOrg(orgId, (tx) =>
     tx
       .update(tours)
       .set(productCopy(product))
-      .where(and(eq(tours.id, tour.id), isNull(tours.productId))),
+      .where(and(eq(tours.id, tour.id), isNull(tours.productId)))
+      .returning({ id: tours.id }),
+  );
+
+  logger.info(
+    { orgId, tourId: tour.id, productId: product.id, linked: linked.length > 0 },
+    'tour linked to its core product',
   );
 
   return 1;

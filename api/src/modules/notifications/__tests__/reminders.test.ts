@@ -59,15 +59,18 @@ describe('reminders', () => {
 
     expect(await remind(org)).toEqual([]);
     expect(sent(org, 'tms.booking.balance_due')).toEqual([
-      expect.objectContaining({ userIds: [sales], title: `Balance due on ${booking.number}` }),
+      expect.objectContaining({
+        userIds: [sales],
+        title: `Захиалга ${booking.number}: төлөх үлдэгдэлтэй`,
+      }),
     ]);
     expect(told(org, 'tms.booking.balance_due')).toEqual([
       expect.objectContaining({
         customerIds: [customer.id],
-        title: `Balance due for booking ${booking.number}`,
+        title: `${booking.number} захиалгын төлөх үлдэгдэл`,
       }),
     ]);
-    expect(told(org, 'tms.booking.balance_due')[0]?.body).toContain('left to pay');
+    expect(told(org, 'tms.booking.balance_due')[0]?.body).toContain('төлөх, эцсийн хугацаа');
   });
 
   it('sends only between 9:00 and 20:00 local time, and nothing for a cancelled booking', async () => {
@@ -153,7 +156,7 @@ describe('reminders', () => {
     expect(sent(org, 'tms.departure.below_minimum')).toEqual([
       expect.objectContaining({
         userIds: [`owner-${org}`],
-        title: `${departure.code} is below its minimum: 1 of 4 travellers`,
+        title: `${departure.code} хуваарь доод тоондоо хүрээгүй: 4 аялагчаас 1`,
         link: `/tms/departures/${departure.id}`,
       }),
     ]);

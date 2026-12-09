@@ -159,3 +159,22 @@ export const shop = async (capacity = 10, allocation: number | null = null) => {
 
   return { org, client, tour, departure, channel, key, portalId };
 };
+
+/** A company with a tour on sale on its website channel, and a draft written in both languages. */
+export const websiteShop = async () => {
+  const site = await shop();
+  const { draft } = await site.client.website.get({ channelId: site.channel.id });
+
+  return {
+    ...site,
+    draft: {
+      ...draft,
+      name: 'Gobi Tours',
+      colours: { primary: '#9A3412', accent: '#0f766e' },
+      headline: { mn: 'Говь руу хамтдаа', en: '' },
+      about: { mn: 'Бид говийн аялал хийдэг.', en: 'We run desert tours.' },
+      email: 'hello@gobi.example',
+      legal: { terms: 'https://gobi.example/terms', privacy: '', booking: '' },
+    },
+  };
+};

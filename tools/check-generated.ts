@@ -34,7 +34,7 @@ const run = (entry: string, ...args: string[]) => {
 try {
   run(join(api, 'scripts/openapi.ts'), dir);
 
-  for (const name of ['openapi.json', 'openapi.v1.json']) {
+  for (const name of ['openapi.json', 'openapi.v1.json', 'portal.contract.json']) {
     if (readFileSync(join(api, name), 'utf8') !== readFileSync(join(dir, name), 'utf8'))
       throw new Error(`Contract drift. Run pnpm openapi and commit api/${name}.`);
   }

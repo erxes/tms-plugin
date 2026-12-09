@@ -1,4 +1,3 @@
-import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -6,30 +5,30 @@ import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { BOOKING_CHANNELS, type CancellationTier } from '#/db/schema/catalog.ts';
-import { bookings, passengers } from '#/db/schema/bookings.ts';
-import { inOrder } from '#/lib/sequence.ts';
+import { bookings, type PriceSnapshot } from '#/db/schema/bookings.ts';
 import { callsCore } from '#/orpc.ts';
-import {
-  filled,
-  linkCustomer,
-  type Person,
-  resolveCustomer,
-  resolveCustomers,
-  splitName,
-} from '../customers/link.ts';
 import { AddonChoice, choicesOf, saveChoices } from '../addons/choices.ts';
 import { withAddons } from '../addons/model.ts';
 import { assertOnSale, type DepartureRow, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { quote } from '../pricing/quote.ts';
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
-import { nextBookingNumber, settingsOf } from '../settings/settings.ts';
+import { infantsTakeSeatsOf, nextBookingNumber, settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id, Money, Percent, refuse, Short, Text } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { claimOffer } from '../waitlist/model.ts';
 import { IdempotencyKey, isLive, loadHold, placeHold, resizeHold } from './holds.ts';
-import { assertPersonalAllowed, Booking, bookingColumns, PassengerInput } from './model.ts';
+import {
+  assertPersonalAllowed,
+  Booking,
+  bookingColumns,
+  type BookingRow,
+  PassengerInput,
+  takesSeat,
+} from './model.ts';
+import { type BookingPeople, resolvePeople, savePeople } from './people.ts';
 import { planPayments } from './schedule.ts';
+import { say } from '#/sentences.ts';
 
 export const CreateInput = z.object({
   departureId: Id,
@@ -58,15 +57,23 @@ export const CreateInput = z.object({
 
 type CreateInput = z.infer<typeof CreateInput>;
 
-/** The hold the booking keeps its seats in, if any. */
+/**
+ * A price agreed in an accepted quotation: the booking keeps it as it is, instead of pricing the
+ * passengers from the tour's rules, and remembers the quotation.
+ */
+export interface AgreedPrice {
+  quotationId: string;
+  price: PriceSnapshot;
+}
+
+/** The hold the booking keeps its seats in, if any: one seat per passenger who takes one. */
 const holdFor = async (
   tx: Tx,
   member: PluginMember,
   departure: DepartureRow,
   input: CreateInput,
+  seats: number,
 ) => {
-  const seats = input.passengers.length;
-
   if (input.holdId) {
     const hold = await loadHold(tx, input.holdId);
 
@@ -100,11 +107,6 @@ const holdFor = async (
   ).id;
 };
 
-export interface BookingPeople {
-  booker: Customer;
-  travellers: Customer[];
-}
-
 export const repeatedBooking = (orgOf: string, idempotencyKey: string | undefined) =>
   idempotencyKey
     ? withOrg(orgOf, async (tx) => {
@@ -117,98 +119,32 @@ export const repeatedBooking = (orgOf: string, idempotencyKey: string | undefine
       })
     : undefined;
 
-const nameOf = (person: Person) =>
-  `${person.firstName ?? ''} ${person.lastName ?? ''}`.trim().toLowerCase();
-
-const isBooker = (passenger: Person, booker: Person) =>
-  !passenger.customerId &&
-  nameOf(passenger) !== '' &&
-  nameOf(passenger) === nameOf(booker) &&
-  (!passenger.phone || passenger.phone === booker.phone) &&
-  (!passenger.email || passenger.email === booker.email);
-
-const namedBooker = (input: CreateInput): Person | undefined => {
-  if (input.customerId) return { customerId: input.customerId };
-
-  return input.contactName || input.contactEmail || input.contactPhone
-    ? { ...splitName(input.contactName), phone: input.contactPhone, email: input.contactEmail }
-    : undefined;
-};
-
-export const resolvePeople = async (orgOf: string, input: CreateInput): Promise<BookingPeople> => {
-  const named = namedBooker(input);
-
-  if (!named) {
-    const travellers = await resolveCustomers(orgOf, input.passengers);
-
-    return { booker: found(travellers[0], 'A booking needs a passenger'), travellers };
-  }
-
-  const booker = await resolveCustomer(orgOf, named);
-
-  const known: Person = named.customerId
-    ? {
-        firstName: booker.firstName ?? '',
-        lastName: booker.lastName ?? '',
-        phone: booker.primaryPhone ?? '',
-        email: booker.primaryEmail ?? '',
-      }
-    : named;
-
-  const travellers = await resolveCustomers(
-    orgOf,
-    input.passengers.map((passenger) =>
-      isBooker(passenger, known) ? { customerId: booker.id } : passenger,
-    ),
-  );
-
-  return { booker, travellers };
-};
-
-const savePeople = async (
+/** The cancellation policy a booking on the tour is sold with: the tour's, else the company's. */
+export const policyOf = async (
   tx: Tx,
-  orgOf: string,
-  booking: { id: string; departureId: string },
-  input: CreateInput,
-  people: BookingPeople,
-) => {
-  await linkCustomer(tx, orgOf, people.booker);
-  await inOrder(people.travellers, (traveller, index) =>
-    linkCustomer(tx, orgOf, traveller, filled(input.passengers[index] ?? {})),
-  );
-  const at = Date.now();
-
-  const saved = await tx
-    .insert(passengers)
-    .values(
-      input.passengers.map((passenger, index) => ({
-        orgId: orgOf,
-        createdAt: new Date(at + index),
-        bookingId: booking.id,
-        departureId: booking.departureId,
-        customerId: people.travellers[index]?.id,
-        passengerType: passenger.passengerType,
-        roomType: passenger.roomType,
-        specialRequirements: passenger.specialRequirements,
-      })),
-    )
-    .returning({ id: passengers.id });
-
-  return saved.map((passenger) => passenger.id);
-};
-
-const policyOf = async (tx: Tx, org: string, tour: { cancellationPolicy: CancellationTier[] }) =>
+  org: string,
+  tour: { cancellationPolicy: CancellationTier[] },
+) =>
   tour.cancellationPolicy.length
     ? tour.cancellationPolicy
     : (await settingsOf(tx, org)).defaultCancellationPolicy;
 
-/** The tour's price for the booking's passengers, with the add-ons chosen at today's prices. */
+/**
+ * The booking's price with the add-ons chosen at today's prices: the quotation's agreed price, or
+ * the tour's for its passengers. A quotation's add-ons are its own lines, so it takes none here.
+ */
 const priceFor = async (
   tx: Tx,
   { tourId, departure }: { tourId: string; departure: DepartureRow },
   input: CreateInput,
-  commissionPercent: number,
+  { commissionPercent, agreed }: { commissionPercent: number; agreed: AgreedPrice | undefined },
 ) => {
+  if (agreed) {
+    if (input.addons.length) throw conflict('A booking from a quotation takes no add-ons');
+
+    return { price: agreed.price, chosen: [] };
+  }
+
   const quoted = await quote(tx, tourId, {
     ...input,
     passengers: input.passengers.map((passenger) => ({
@@ -225,15 +161,17 @@ const priceFor = async (
   return { price: withAddons(quoted, extras.lines), chosen: extras.chosen };
 };
 
-const announce = (
+/** Says on the timeline that the booking was made, in a sentence core translates. */
+const announceCreated = (
   tx: Tx,
   member: PluginMember,
-  booking: z.infer<typeof Booking>,
-  {
-    tour,
-    departure,
-    travellers,
-  }: { tour: { id: string; name: string }; departure: DepartureRow; travellers: number },
+  booking: Pick<
+    BookingRow,
+    'id' | 'number' | 'customerId' | 'channelId' | 'totalAmount' | 'currency'
+  >,
+  tour: { id: string; name: string },
+  departure: { id: string; startDate: string },
+  count: number,
 ) =>
   publishEvent(tx, {
     orgId: member.orgId,
@@ -247,11 +185,15 @@ const announce = (
       tourId: tour.id,
       departureId: departure.id,
       channelId: booking.channelId,
-      passengers: travellers,
+      passengers: count,
       total: booking.totalAmount,
       currency: booking.currency,
     },
-    summary: `Booked ${tour.name} (${departure.startDate}) for ${travellers}`,
+    summary: say('bookingCreated', {
+      tour: tour.name,
+      date: departure.startDate,
+      count,
+    }),
     actorUserId: member.userId,
   });
 
@@ -260,6 +202,7 @@ export const createBooking = async (
   member: PluginMember,
   input: CreateInput,
   people: BookingPeople,
+  agreed?: AgreedPrice,
 ) => {
   const departure = await lockDeparture(tx, input.departureId);
 
@@ -282,14 +225,20 @@ export const createBooking = async (
 
   const sale = input.channelId ? await assertChannelSells(tx, input.channelId, departure, 0) : null;
 
-  const holdId = await holdFor(tx, member, departure, input);
+  const infantsTakeSeats = await infantsTakeSeatsOf(tx);
 
-  const { price, chosen } = await priceFor(
-    tx,
-    { tourId: tour.id, departure },
-    input,
-    input.commissionPercent ?? sale?.commissionPercent ?? 0,
-  );
+  const seats = input.passengers.filter((passenger) =>
+    takesSeat(passenger.passengerType, infantsTakeSeats),
+  ).length;
+
+  if (seats === 0) throw conflict('A booking needs at least one traveller who takes a seat');
+
+  const holdId = await holdFor(tx, member, departure, input, seats);
+
+  const { price, chosen } = await priceFor(tx, { tourId: tour.id, departure }, input, {
+    commissionPercent: input.commissionPercent ?? sale?.commissionPercent ?? 0,
+    agreed,
+  });
 
   const policy = await policyOf(tx, member.orgId, tour);
 
@@ -309,6 +258,7 @@ export const createBooking = async (
       price,
       totalAmount: price.total,
       cancellationPolicy: policy,
+      quotationId: agreed?.quotationId ?? null,
       createdBy: member.userId,
     })
     .returning(bookingColumns);
@@ -317,14 +267,14 @@ export const createBooking = async (
 
   if (holdId) await claimOffer(tx, holdId, booking.id);
 
-  const passengerIds = await savePeople(tx, member.orgId, booking, input, people);
+  const passengerIds = await savePeople(tx, member.orgId, booking, input, people, infantsTakeSeats);
 
   await saveChoices(tx, { orgId: member.orgId, id: booking.id }, chosen, passengerIds);
   await planPayments(tx, booking.id, {
     startDate: departure.startDate,
     passengers: input.passengers.length,
   });
-  await announce(tx, member, booking, { tour, departure, travellers: input.passengers.length });
+  await announceCreated(tx, member, booking, tour, departure, input.passengers.length);
 
   return booking;
 };

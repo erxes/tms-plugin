@@ -1,4 +1,5 @@
 import type { PluginManifest } from '@erxes/core-contract';
+import { SENTENCES_MN } from './sentences.ts';
 
 /**
  * The manifest's words in Mongolian, keyed by the English text, in the words the UI uses
@@ -64,6 +65,10 @@ const MN: Record<string, string> = {
   'Tour booking moved': 'Аяллын захиалгыг өөр хуваарьт шилжүүлсэн',
   'Tour booking confirmed': 'Аяллын захиалга баталгаажсан',
   'Tour booking cancelled': 'Аяллын захиалга цуцлагдсан',
+  'Cancellation requested': 'Цуцлах хүсэлт ирсэн',
+  'Cancellation request declined': 'Цуцлах хүсэлтийг татгалзсан',
+  'Estimated refund': 'Буцаах дүнгийн тооцоо',
+  Note: 'Тэмдэглэл',
   'Tour booking reinstated': 'Аяллын захиалгыг сэргээсэн',
   'Tour booking paid': 'Аяллын захиалгыг төлсөн',
   'Passenger added': 'Аялагч нэмсэн',
@@ -85,6 +90,11 @@ const MN: Record<string, string> = {
   'Sales channel changed': 'Борлуулалтын суваг өөрчилсөн',
   'Tour listed on a sales channel': 'Аяллыг борлуулалтын сувагт байршуулсан',
   'Tour taken off a sales channel': 'Аяллыг борлуулалтын сувгаас буулгасан',
+
+  // What events are about, for automations.
+  'Seat hold': 'Суудлын түр барилт',
+  'Operation task': 'Үйл ажиллагааны даалгавар',
+  'Channel listing': 'Сувгийн байршуулалт',
 
   // Event fields, for automations.
   Code: 'Код',
@@ -177,9 +187,11 @@ const MN: Record<string, string> = {
   'Approve actual costs': 'Бодит зардал батлах',
   'Change tour settings': 'Аяллын тохиргоо өөрчлөх',
   'Manage sales channels': 'Борлуулалтын суваг удирдах',
-  'Channels, their commission, the portal each runs on and what it may do':
-    'Сувгууд, тэдний шимтгэл, ажиллах портал ба порталын эрх',
+  'Channels, their commission, the portal each runs on, what it may do, and their website drafts':
+    'Сувгууд, тэдний шимтгэл, ажиллах портал, порталын эрх ба вэбсайтын ноорог',
   'List tours on sales channels': 'Аяллыг борлуулалтын сувагт байршуулах',
+  'What each channel sells, and publishing its website for visitors':
+    'Суваг бүрийн борлуулах аялал, вэбсайтыг зочдод нийтлэх',
   MTO: 'MTO',
   'Fill the MTO membership registration': 'MTO-ийн гишүүнчлэлийн бүртгэл бөглөх',
   "The company's registration form on MTO's website, opened from Tours":
@@ -188,8 +200,33 @@ const MN: Record<string, string> = {
   "Fills the company's MTO membership registration":
     'Компанийн MTO гишүүнчлэлийн бүртгэлийг бөглөнө',
   'Tours staff': 'Аяллын ажилтан',
-  'Sells and runs tours: bookings, payments, tasks and check-in':
-    'Аялал зарж, явуулна: захиалга, төлбөр, даалгавар, бүртгэл',
+  'Sells and runs tours: enquiries, bookings, payments, tasks and check-in':
+    'Аялал зарж, явуулна: хүсэлт, захиалга, төлбөр, даалгавар, бүртгэл',
+  'View enquiries and quotations': 'Хүсэлт, үнийн санал харах',
+  'Take and change enquiries': 'Хүсэлт хүлээн авах, өөрчлөх',
+  'Prepare quotations': 'Үнийн санал бэлтгэх',
+  'Tailor-made itineraries, supplier and other costs, markup':
+    'Захиалгат маршрут, нийлүүлэгчийн болон бусад зардал, нэмэгдэл',
+  'Issue quotations and record the answer': 'Үнийн санал илгээх, хариуг бүртгэх',
+  'Send prices to customers, accept or decline them, and book an accepted one':
+    'Харилцагчид үнэ илгээх, зөвшөөрсөн эсвэл татгалзсаныг бүртгэх, зөвшөөрснийг захиалга болгох',
+  Enquiry: 'Хүсэлт',
+  'Enquiry received': 'Хүсэлт ирсэн',
+  'Enquiry changed': 'Хүсэлт өөрчлөгдсөн',
+  'Enquiry status changed': 'Хүсэлтийн төлөв өөрчлөгдсөн',
+  'Quotation issued': 'Үнийн санал илгээсэн',
+  'Quotation accepted': 'Үнийн санал зөвшөөрсөн',
+  'Quotation declined': 'Үнийн саналаас татгалзсан',
+  'Quotation expired': 'Үнийн саналын хугацаа дууссан',
+  'Quotation booked': 'Үнийн саналаар захиалга үүссэн',
+  'Quotation revised': 'Үнийн санал засварлагдсан',
+  'Quotation not selected': 'Үнийн санал сонгогдоогүй',
+  'Enquiry number': 'Хүсэлтийн дугаар',
+  Quotation: 'Үнийн санал',
+  Option: 'Хувилбар',
+  Version: 'Засвар',
+  'Old status': 'Хуучин төлөв',
+  Market: 'Жуулчны урсгал',
   'Tours manager': 'Аяллын менежер',
   'Everything in Tours, with prices, costs, suppliers, channels and settings':
     'Аяллын бүх зүйл, үнэ, зардал, нийлүүлэгч, суваг, тохиргооны хамт',
@@ -208,4 +245,6 @@ const MN: Record<string, string> = {
     'Сар бүр хэдэн жуулчинд үйлчилснээ улсаар нь MTO-д илгээх',
 };
 
-export const TRANSLATIONS = { mn: MN } satisfies PluginManifest['translations'];
+export const TRANSLATIONS = {
+  mn: { ...MN, ...SENTENCES_MN },
+} satisfies PluginManifest['translations'];
