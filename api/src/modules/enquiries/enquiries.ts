@@ -1,3 +1,4 @@
+import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -78,10 +79,10 @@ const checkTrip = (trip: Pick<EnquiryRow, keyof typeof TRIP>) => {
   }
 };
 
-const nextNumber = async (tx: Tx) => {
-  // One organisation's numbers are counted under its own lock; gaps are allowed.
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('tms:enquiry-number'))`);
+export const lockEnquiryNumber = (tx: Tx) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext('tms:enquiry-number'))`);
 
+const nextNumber = async (tx: Tx) => {
   const [row] = await tx
     .select({ last: sql<number>`coalesce(max(${enquiries.number}), 0)`.mapWith(Number) })
     .from(enquiries);
@@ -115,6 +116,33 @@ const announce = (
     }),
     actorUserId: member.userId,
   });
+
+/** Saves a new enquiry and publishes the same intake event for every source. */
+export const saveEnquiry = async (
+  tx: Tx,
+  member: PluginMember,
+  customer: Customer,
+  trip: Omit<typeof enquiries.$inferInsert, 'orgId' | 'number' | 'customerId' | 'createdBy'>,
+) => {
+  await linkCustomer(tx, member.orgId, customer);
+
+  const [saved] = await tx
+    .insert(enquiries)
+    .values({
+      ...trip,
+      orgId: member.orgId,
+      number: await nextNumber(tx),
+      customerId: customer.id,
+      createdBy: member.userId,
+    })
+    .returning(enquiryColumns);
+
+  const enquiry = found(saved, 'The enquiry was not saved');
+
+  await announce(tx, member, enquiry, 'tms.enquiry.created');
+
+  return enquiry;
+};
 
 const create = callsCore(PERMISSIONS.enquiryManage)
   .route({
@@ -154,26 +182,13 @@ const create = callsCore(PERMISSIONS.enquiryManage)
     return withOrg(member.orgId, async (tx) => {
       if (trip.tourId) await loadTour(tx, trip.tourId);
 
-      await linkCustomer(tx, member.orgId, customer);
+      await lockEnquiryNumber(tx);
 
-      const [saved] = await tx
-        .insert(enquiries)
-        .values({
-          ...trip,
-          orgId: member.orgId,
-          number: await nextNumber(tx),
-          customerId: customer.id,
-          companyId: agency?.id ?? null,
-          contactName: [customer.firstName, customer.lastName].filter(Boolean).join(' '),
-          createdBy: member.userId,
-        })
-        .returning(enquiryColumns);
-
-      const enquiry = found(saved, 'The enquiry was not saved');
-
-      await announce(tx, member, enquiry, 'tms.enquiry.created');
-
-      return enquiry;
+      return saveEnquiry(tx, member, customer, {
+        ...trip,
+        companyId: agency?.id ?? null,
+        contactName: [customer.firstName, customer.lastName].filter(Boolean).join(' '),
+      });
     });
   });
 

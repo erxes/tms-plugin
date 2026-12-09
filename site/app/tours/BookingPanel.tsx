@@ -118,6 +118,7 @@ export const BookingPanel = ({
   scheduling,
   deposit,
   bookPath,
+  enquiryPath,
 }: {
   site: PublicSite;
   price: PriceView;
@@ -125,6 +126,7 @@ export const BookingPanel = ({
   scheduling: 'scheduled' | 'on_request';
   deposit: TourDetail['deposit'];
   bookPath: string | null;
+  enquiryPath: string | null;
 }) => {
   const { t } = useTranslation();
 
@@ -158,11 +160,16 @@ export const BookingPanel = ({
             {t('See every date')}
           </a>
         </div>
-      ) : (
+      ) : !enquiryPath ? (
         <Direct
           site={site}
           title={price.kind === 'request' ? t('Ask for a price') : t('Book with the company')}
         />
+      ) : null}
+      {enquiryPath && (
+        <ButtonLink to={enquiryPath} variant="primary" size="lg" wrap className="w-full">
+          {t('Enquire about this tour')}
+        </ButtonLink>
       )}
     </div>
   );

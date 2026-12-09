@@ -333,6 +333,7 @@ describe('the channel’s settings', () => {
       today: new Date().toISOString().slice(0, 10),
       contentLanguage: 'mn',
       booksOnline: true,
+      takesEnquiries: false,
       infantsTakeSeats: true,
       travellerDetails: [],
       holdMinutes: 30,

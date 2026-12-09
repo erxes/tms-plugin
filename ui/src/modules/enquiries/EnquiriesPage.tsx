@@ -13,11 +13,13 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
 import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
-import type { Enquiry } from '~/lib/api.ts';
+import type { Outputs } from '~/lib/api.ts';
 import { day, label } from '~/lib/format.ts';
 import { ENQUIRY_STATUSES, TOUR_MARKETS } from '~/lib/options.ts';
 import { ENQUIRY } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
+
+type Enquiry = Outputs['enquiries']['list']['items'][number];
 
 /** `12 Jun – 15 Jun`, `from 12 Jun`, or nothing yet. */
 export const travelDates = (enquiry: Enquiry) => {

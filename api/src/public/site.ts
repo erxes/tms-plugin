@@ -15,6 +15,7 @@ import { sold } from './catalog.ts';
 import { imageUrl } from './images.ts';
 import { offered } from './onSale.ts';
 import { fetches } from './orpc.ts';
+import { acceptsEnquiries } from './enquiries.ts';
 
 // What a website reads besides its tours: the channel's settings that shape its pages, and the
 // values its catalogue can be filtered by, with how many tours each has.
@@ -36,6 +37,7 @@ const site = fetches('catalog:read')
       contentLanguage: z.enum(CONTENT_LANGUAGES),
       /** Whether visitors book online: the portal may read, make and confirm bookings. */
       booksOnline: z.boolean(),
+      takesEnquiries: z.boolean(),
       /** Whether infants take a seat, so count against the seats left. */
       infantsTakeSeats: z.boolean(),
       /** The traveller details the company needs before a trip, to ask for when booking. */
@@ -44,7 +46,7 @@ const site = fetches('catalog:read')
       holdMinutes: z.int(),
     }),
   )
-  .handler(async ({ context: { tx, channelId, caller } }) => {
+  .handler(async ({ context: { tx, channelId, caller, member } }) => {
     const [channel] = await tx
       .select({ name: channels.name })
       .from(channels)
@@ -68,6 +70,7 @@ const site = fetches('catalog:read')
       today: dayIn(timezone),
       contentLanguage: own?.contentLanguage ?? 'mn',
       booksOnline: canBookOnline(caller.scopes),
+      takesEnquiries: member.canChange() && acceptsEnquiries(caller),
       infantsTakeSeats: own?.infantsTakeSeats ?? true,
       travellerDetails: own?.travellerDetails ?? [],
       holdMinutes: own?.holdMinutes ?? 30,

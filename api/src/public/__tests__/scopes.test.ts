@@ -5,7 +5,13 @@ import type { Caller, Plan } from '#/public/caller.ts';
 import { publicRouter } from '#/public/router.ts';
 import { newOrg } from '#/test/helpers.ts';
 
-const SCOPES: ApiScope[] = ['catalog:read', 'bookings:read', 'bookings:write', 'bookings:confirm'];
+const SCOPES: ApiScope[] = [
+  'catalog:read',
+  'bookings:read',
+  'bookings:write',
+  'bookings:confirm',
+  'enquiries:write',
+];
 
 // Every website route, found by walking the router, so a new one is covered the day it lands.
 const routes: [string, AnyProcedure][] = [];
@@ -51,6 +57,7 @@ const EXPECTED: Record<string, { needs: ApiScope[]; changes: boolean }> = {
   'departures.get': { needs: ['catalog:read'], changes: false },
   availability: { needs: ['catalog:read'], changes: false },
   'quotes.create': { needs: ['catalog:read'], changes: false },
+  'enquiries.create': { needs: ['catalog:read', 'enquiries:write'], changes: true },
   'holds.create': { needs: ['bookings:write'], changes: true },
   'holds.get': { needs: ['bookings:read'], changes: false },
   'holds.release': { needs: ['bookings:write'], changes: true },

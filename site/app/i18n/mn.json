@@ -479,5 +479,19 @@
   "This code has expired or does not match this account. Ask the office to check it.": "Кодын хугацаа дууссан эсвэл энэ бүртгэлд тохирохгүй байна. Компаниас кодоо шалгуулна уу.",
   "Add booking": "Захиалга нэмэх",
   "The details differ from the original booking": "Мэдээлэл анхны захиалгынхаас зөрж байна",
-  "Check My bookings or ask the company to verify the existing booking before trying again.": "Дахин оролдохын өмнө «Миний захиалгууд» хэсгийг шалгах эсвэл компаниас өмнөх захиалгаа шалгуулна уу."
+  "Check My bookings or ask the company to verify the existing booking before trying again.": "Дахин оролдохын өмнө «Миний захиалгууд» хэсгийг шалгах эсвэл компаниас өмнөх захиалгаа шалгуулна уу.",
+  "Enquire about this tour": "Энэ аяллын талаар лавлах",
+  "The company received your enquiry": "Компани таны лавлагааг хүлээн авлаа",
+  "This tour is unavailable for online enquiries.": "Энэ аяллын талаар онлайнаар лавлагаа илгээх боломжгүй.",
+  "The enquiry form could not load": "Лавлагааны маягтыг ачаалж чадсангүй",
+  "This sends a request to the company. It does not confirm a booking or take payment.": "Таны лавлагааг компанид илгээнэ. Ингэснээр захиалга баталгаажихгүй бөгөөд төлбөр авахгүй.",
+  "Send enquiry": "Лавлагаа илгээх",
+  "Enter an email address or phone number": "Имэйл хаяг эсвэл утасны дугаараа оруулна уу",
+  "Preferred travel date": "Аялахыг хүссэн огноо",
+  "Number of travellers": "Аялагчдын тоо",
+  "Leave out passport numbers and other sensitive details.": "Паспортын дугаар болон бусад нууц мэдээллийг бүү оруулна уу.",
+  "Check your name, contact details, travel date and number of travellers. Provide an email address or a valid phone number.": "Нэр, холбоо барих мэдээлэл, аяллын огноо, аялагчдын тоог шалгана уу. Имэйл хаяг эсвэл хүчинтэй утасны дугаар оруулна уу.",
+  "Too many enquiries. Wait a minute and try again.": "Хэт олон лавлагаа илгээсэн байна. Нэг минут хүлээгээд дахин оролдоно уу.",
+  "An enquiry was already sent from this form. Reopen it to start a new enquiry.": "Энэ маягтаар лавлагаа аль хэдийн илгээсэн байна. Шинэ лавлагаа илгээх бол маягтыг дахин нээнэ үү.",
+  "The enquiry could not be sent. Try again in a moment.": "Лавлагааг илгээж чадсангүй. Түр хүлээгээд дахин оролдоно уу."
 }

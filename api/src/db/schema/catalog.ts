@@ -60,6 +60,7 @@ export const API_SCOPES = [
   'bookings:read',
   'bookings:write',
   'bookings:confirm',
+  'enquiries:write',
 ] as const;
 
 export type ApiScope = (typeof API_SCOPES)[number];

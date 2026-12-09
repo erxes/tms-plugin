@@ -14,7 +14,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { base, money, table } from '../table.ts';
-import { TOUR_MARKETS, tours } from './catalog.ts';
+import { channels, TOUR_MARKETS, tours } from './catalog.ts';
 import { suppliers, supplierServices } from './operations.ts';
 
 /**
@@ -77,6 +77,9 @@ export const enquiries = table(
     companyId: text(),
     /** The customer's name as typed, for lists and search. */
     contactName: text().notNull().default(''),
+    /** Contact as submitted on the website, even when Core matched an existing customer. */
+    contactEmail: text(),
+    contactPhone: text(),
     market: text({ enum: TOUR_MARKETS }).notNull(),
     destinations: text()
       .array()
@@ -103,6 +106,9 @@ export const enquiries = table(
     specialRequests: text().notNull().default(''),
     /** A tour to start the programme from; its published itinerary seeds a new quotation. */
     tourId: text(),
+    channelId: text(),
+    websiteRequestId: text(),
+    websiteRequestHash: text(),
     assignedTo: text(),
     status: text({ enum: ENQUIRY_STATUSES }).notNull().default('new'),
     lostReason: text().notNull().default(''),
@@ -114,6 +120,9 @@ export const enquiries = table(
     uniqueIndex('tms_enquiries_org_number_key').on(t.orgId, t.number),
     index('tms_enquiries_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id.desc()),
     index('tms_enquiries_org_customer_idx').on(t.orgId, t.customerId),
+    uniqueIndex('tms_enquiries_website_request_key')
+      .on(t.orgId, t.channelId, t.websiteRequestId)
+      .where(sql`${t.websiteRequestId} is not null`),
     check(
       'tms_enquiries_travellers_check',
       sql`${t.adults} >= 0 and ${t.children} >= 0 and ${t.infants} >= 0 and ${t.adults} + ${t.children} + ${t.infants} > 0`,
@@ -130,6 +139,11 @@ export const enquiries = table(
       name: 'tms_enquiries_tour_fk',
       columns: [t.orgId, t.tourId],
       foreignColumns: [tours.orgId, tours.id],
+    }),
+    foreignKey({
+      name: 'tms_enquiries_channel_fk',
+      columns: [t.orgId, t.channelId],
+      foreignColumns: [channels.orgId, channels.id],
     }),
   ],
 );

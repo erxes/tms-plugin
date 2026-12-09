@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import {
   type CustomerSignIn,
   PortalRequestError,
@@ -8,11 +9,12 @@ import { OpenAPIHandler } from '@orpc/openapi/node';
 import { onError, ORPCError } from '@orpc/server';
 import cors from 'cors';
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { config } from '#/config.ts';
 import { logger } from '#/logger.ts';
 import { channelOfPortal, portalOrigins } from '#/modules/distribution/portals.ts';
 import { type Caller, type PlanOf, portalCaller } from './caller.ts';
+import { acceptsEnquiries } from './enquiries.ts';
 import { publicRouter } from './router.ts';
 
 const failed = (error: unknown) => {
@@ -22,7 +24,7 @@ const failed = (error: unknown) => {
 const portalRest = new OpenAPIHandler(publicRouter, { interceptors: [onError(failed)] });
 
 /** A server's limits a minute; a publishable key's caller gets a quarter of each. */
-export const LIMITS = { calls: 600, changes: 120, lookups: 60 };
+export const LIMITS = { calls: 600, changes: 120, lookups: 60, enquiries: 6, portalEnquiries: 60 };
 
 type Prefix = '/portal/v1' | '/public/v1' | '/customer';
 
@@ -74,11 +76,44 @@ const perTraveller = (limit: number) =>
     return customer && `${customer.orgId}:${customer.customerId}`;
   });
 
+const enquiryVisitor = (req: express.Request) => {
+  const caller = callers.get(req);
+  const visitor = visitors.get(req);
+
+  if (!caller || !visitor) return visitor;
+
+  const prefix = `${caller.orgId}:ip:`;
+
+  if (!visitor.startsWith(prefix)) return visitor;
+
+  const ip = visitor.slice(prefix.length);
+
+  return isIP(ip)
+    ? `${prefix}${ipKeyGenerator(ip, 64)}`
+    : `${caller.orgId}:portal:${caller.portalId}`;
+};
+
+const skipEnquiryLimits = (req: express.Request) => {
+  const caller = callers.get(req);
+
+  return !caller || !acceptsEnquiries(caller);
+};
+
 /** One set of limits for `/portal/v1` and its old addresses. */
 const limits = {
   calls: perVisitor(LIMITS.calls),
   changes: perVisitor(LIMITS.changes, (req) => lookups.has(req)),
   lookups: perVisitor(LIMITS.lookups),
+  enquiries: perMinute(LIMITS.enquiries, enquiryVisitor, skipEnquiryLimits),
+  portalEnquiries: perMinute(
+    LIMITS.portalEnquiries,
+    (req) => {
+      const caller = callers.get(req);
+
+      return caller && `${caller.orgId}:${caller.portalId}`;
+    },
+    skipEnquiryLimits,
+  ),
   travellerCalls: perTraveller(LIMITS.calls),
   travellerChanges: perTraveller(LIMITS.changes),
 };
@@ -188,6 +223,7 @@ export const portalApi = (planOf: PlanOf, prefix: '/portal/v1' | '/public/v1') =
   if (prefix === '/portal/v1') router.use(cors({ origin: true, maxAge: 600 }));
   router.use(portalCall);
   router.use(limits.calls);
+  router.post('/enquiries', limits.enquiries, limits.portalEnquiries);
   router.post('/bookings/find', limits.lookups, (req, _res, next) => {
     lookups.add(req);
     next();

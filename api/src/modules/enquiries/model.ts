@@ -4,15 +4,25 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
+import { channels, tours } from '#/db/schema/catalog.ts';
 import { ENQUIRY_STATUSES, enquiries } from '#/db/schema/sales.ts';
 import { reads } from '#/orpc.ts';
 import { found, Id, listQuery, Page, pageOf, searchSql, sortedKeyset } from '../shared.ts';
 
-const { orgId: _orgId, ...columns } = getTableColumns(enquiries);
+const {
+  orgId: _orgId,
+  websiteRequestId: _requestId,
+  websiteRequestHash: _hash,
+  ...columns
+} = getTableColumns(enquiries);
 
 export const enquiryColumns = columns;
 
-export const Enquiry = createSelectSchema(enquiries).omit({ orgId: true });
+export const Enquiry = createSelectSchema(enquiries).omit({
+  orgId: true,
+  websiteRequestId: true,
+  websiteRequestHash: true,
+});
 
 export type EnquiryRow = z.infer<typeof Enquiry>;
 
@@ -103,7 +113,16 @@ const get = reads(PERMISSIONS.enquiryView)
       'An enquiry for a tailor-made trip: its customer, travellers, dates, wishes, budget and status',
   })
   .input(z.object({ id: Id }))
-  .output(Enquiry)
-  .handler(async ({ input, context: { tx } }) => loadEnquiry(tx, input.id));
+  .output(Enquiry.extend({ channelName: z.string().nullable(), tourName: z.string().nullable() }))
+  .handler(async ({ input, context: { tx } }) => {
+    const [foundRow] = await tx
+      .select({ ...columns, channelName: channels.name, tourName: tours.name })
+      .from(enquiries)
+      .leftJoin(channels, eq(channels.id, enquiries.channelId))
+      .leftJoin(tours, eq(tours.id, enquiries.tourId))
+      .where(eq(enquiries.id, input.id));
+
+    return found(foundRow, 'No such enquiry');
+  });
 
 export const enquiryReads = { list, get };

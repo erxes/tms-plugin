@@ -53,6 +53,7 @@ const GRANTS: Record<ApiScope, Permission[]> = {
     PERMISSIONS.passengerPersonal,
   ],
   'bookings:confirm': [PERMISSIONS.bookingConfirm],
+  'enquiries:write': [],
 };
 
 /** Someone outside the office, acting as `userId` with these permissions under the org's plan. */

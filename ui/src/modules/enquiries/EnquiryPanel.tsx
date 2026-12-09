@@ -44,6 +44,7 @@ import { usePanelForm } from '~/lib/panelForm.ts';
 import { ENQUIRY } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { enquiryTitle } from './EnquiriesPage.tsx';
+import { EnquirySource } from './EnquirySource.tsx';
 
 const useEnquiry = (id: string) => useQuery(orpc.enquiries.get.queryOptions({ input: { id } }));
 
@@ -135,7 +136,7 @@ const EnquiryFacts = ({ enquiry }: { enquiry: Enquiry }) => {
           onSave={(assignedTo) => save({ assignedTo })}
         />
       </Editable>
-      <MemberRow label="Created by" memberId={enquiry.createdBy} />
+      {!enquiry.channelId && <MemberRow label="Created by" memberId={enquiry.createdBy} />}
     </PanelSection>
   );
 };
@@ -215,6 +216,7 @@ const EnquiryBody = ({ enquiry }: { enquiry: Enquiry }) => {
   return (
     <>
       <EnquiryFacts enquiry={enquiry} />
+      <EnquirySource enquiry={enquiry} />
       <EnquiryNeeds enquiry={enquiry} />
     </>
   );

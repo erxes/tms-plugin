@@ -20,6 +20,7 @@ import { readsCore } from './orpc.ts';
 import { imageUrl, withProductPhotos } from './images.ts';
 import { Sales, salesOf } from './sales.ts';
 import { filtersOf, TourFilters } from './tourFilters.ts';
+import { isEnquiryTour } from './enquiries.ts';
 
 /** `images`: the tour's pictures, the cover first, as addresses an `<img src>` opens with no key. */
 const PublicTour = Tour.omit({ createdBy: true, productId: true, kind: true })
@@ -120,6 +121,7 @@ const getTour = readsCore('catalog:read')
       paymentTerms: PaymentTerms,
       /** What a booking is sold with: the tour's cancellation policy, else the company's. */
       cancellationPolicy: CancellationPolicy,
+      enquiryEligible: z.boolean(),
     }),
   )
   .handler(async ({ input, context: { member, channelId } }) => {
@@ -179,6 +181,7 @@ const getTour = readsCore('catalog:read')
         paymentTerms: await termsFor(tx, { tourId: found.id, channelId }),
         // What a booking is sold with, so the website shows the rule the traveller will have.
         cancellationPolicy: await policyOf(tx, member.orgId, read.tour),
+        enquiryEligible: isEnquiryTour(read.tour),
       };
     });
 

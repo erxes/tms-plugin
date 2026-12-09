@@ -307,3 +307,13 @@ only from loopback and private networks. Run the site server where core sees it 
 
 `pnpm e2e:site` gives Gobi an eBarimt config at a PosAPI stand-in (`site/e2e/posapi.ts`, port
 4190), so core issues real receipts in the tests.
+
+## Website enquiries
+
+Enable **Receive tour enquiries** in the channel's **Website API** settings. This grants `enquiries:write` to the website server and leaves booking and payment scopes unchanged. The tour must be a published, listed product with dates or a price on request. Staff-only private trips stay outside the public catalogue.
+
+The form asks for a name, an email or phone number, group size, and optional date and requirements. The request appears in **Enquiries** with its source channel, tour and submitted contact details. From **Quotations**, choose **New option** to start with the tour's published itinerary. The group size starts in Adults until staff confirm the breakdown. Submitting the form creates no booking, invoice or payment and sends no acknowledgement email.
+
+The API uses a secret portal token. It limits intake to six requests per minute per visitor (IPv4 address or IPv6 /64) and 60 per minute across a portal, shared by its keys and API aliases. The counters are in memory per API instance. Retries with the same request ID and details acknowledge the existing enquiry.
+
+Migration 0035 adds nullable intake fields, a tenant-scoped channel foreign key and a partial unique index to the existing enquiry table. Existing records keep their values. Apply it before starting the new API, then refresh the staff UI and website before enabling the scope. An older API can still use the migrated table, with website intake unavailable until the new API starts.

@@ -234,7 +234,13 @@ const seedCompany = async (
     name: `${name} website ${tag}`,
     kind: 'website',
     commissionPercent: 0,
-    portalScopes: ['catalog:read', 'bookings:read', 'bookings:write', 'bookings:confirm'],
+    portalScopes: [
+      'catalog:read',
+      'bookings:read',
+      'bookings:write',
+      'bookings:confirm',
+      'enquiries:write',
+    ],
     portal: { kind: 'new', name: `${name} ${tag}`, origins: [`http://${host}`] },
   });
 
