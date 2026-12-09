@@ -213,10 +213,18 @@ const steppeContext = async () => {
         '--password',
         STEPPE_OWNER.password,
       ],
-      { cwd: CORE_DIR, env: { ...process.env, DATA_URL: E2E_DATA_URL }, stdio: 'ignore' },
+      {
+        cwd: CORE_DIR,
+        // Keep plugin installation tenant-scoped even when the test bootstrap runs as the owner.
+        env: { ...process.env, DATA_URL: E2E_DATA_URL, PLUGINS_AUTO_INSTALL: 'false' },
+        stdio: 'ignore',
+      },
     );
 
-    return signedIn(STEPPE_OWNER);
+    const context = await signedIn(STEPPE_OWNER);
+    await coreClient(context, CORE).plugins.install({ name: 'tms' });
+
+    return context;
   }
 };
 

@@ -132,7 +132,9 @@ const itinerary = async (page: Page, tms: Client, tour: Tour) => {
   await page.getByRole('textbox', { name: 'Гарчиг' }).nth(2).fill('Ёлын ам');
   await page.getByRole('button', { name: 'Өдрүүдийг хадгалах' }).click();
 
-  // A picture of day 1, with its alt text, before the version is published.
+  // Saving folds the saved days. Open them to add a picture with alt text to day 1.
+  await page.getByRole('button', { name: 'Бүх өдрийг дэлгэх' }).click();
+
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
     page.getByRole('button', { name: 'Зураг нэмэх', exact: true }).first().click(),
