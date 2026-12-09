@@ -13,6 +13,7 @@ export const itineraryFor = async (tx: Tx, tourId: string, itineraryId?: string 
 
 import { addDays, daysBetween } from '#/lib/days.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
+import { websiteSeatsOf } from '#/public/onSale.ts';
 import {
   conflict,
   Day,
@@ -83,6 +84,9 @@ const list = reads(PERMISSIONS.view)
     Page.extend({
       ...listQuery(DEPARTURE_SORTABLE),
       tourId: Id.optional(),
+      websiteChannelId: Id.optional().meta({
+        description: 'Also check online booking for this channel.',
+      }),
       status: z.enum(DEPARTURE_STATUSES).optional(),
       startDate: Day.optional(),
       from: Day.optional(),
@@ -92,9 +96,21 @@ const list = reads(PERMISSIONS.view)
   .output(
     z.object({
       items: z.array(
-        Departure.extend({ tourName: z.string(), cutoffPassed: z.boolean(), waitlisted: z.int() }),
+        Departure.extend({
+          tourName: z.string(),
+          cutoffPassed: z.boolean(),
+          waitlisted: z.int(),
+          websiteSeats: z
+            .int()
+            .optional()
+            .meta({ description: 'Seats offered on the requested website channel.' }),
+        }),
       ),
       nextCursor: z.string().nullable(),
+      websiteBooking: z
+        .boolean()
+        .optional()
+        .meta({ description: 'Whether the requested channel allows online booking.' }),
     }),
   )
   .handler(async ({ input, context: { tx, member } }) => {
@@ -137,13 +153,24 @@ const list = reads(PERMISSIONS.view)
     const ids = rows.map((row) => row.id);
     const seats = await seatCounts(tx, ids);
 
-    return pageOf(
-      await withWaitlisted(
-        tx,
-        rows.map((row) => withSeats(row, seats.get(row.id) ?? { confirmed: 0, held: 0 })),
-      ),
-      input.limit,
+    const website = input.websiteChannelId
+      ? await websiteSeatsOf(tx, input.websiteChannelId, ids)
+      : undefined;
+
+    const counted = await withWaitlisted(
+      tx,
+      rows.map((row) => withSeats(row, seats.get(row.id) ?? { confirmed: 0, held: 0 })),
     );
+
+    if (!website) return pageOf(counted, input.limit);
+
+    return {
+      ...pageOf(
+        counted.map((row) => ({ ...row, websiteSeats: website.seats.get(row.id) ?? 0 })),
+        input.limit,
+      ),
+      websiteBooking: website.enabled,
+    };
   });
 
 const get = reads(PERMISSIONS.view)

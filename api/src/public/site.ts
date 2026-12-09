@@ -7,9 +7,9 @@ import {
   tours,
   channels,
 } from '#/db/schema/catalog.ts';
-import type { ApiScope } from '#/db/schema/catalog.ts';
 import { settings } from '#/db/schema/settings.ts';
 import { dayIn } from '#/lib/days.ts';
+import { canBookOnline } from '#/modules/distribution/portals.ts';
 import { publishedList, publishedPictures, publishedText } from '#/modules/tours/revisions.ts';
 import { sold } from './catalog.ts';
 import { imageUrl } from './images.ts';
@@ -18,9 +18,6 @@ import { fetches } from './orpc.ts';
 
 // What a website reads besides its tours: the channel's settings that shape its pages, and the
 // values its catalogue can be filtered by, with how many tours each has.
-
-/** What a portal needs to take a booking online, from seats held to a confirmed booking. */
-const BOOKS_ONLINE: ApiScope[] = ['bookings:read', 'bookings:write', 'bookings:confirm'];
 
 const site = fetches('catalog:read')
   .route({
@@ -70,7 +67,7 @@ const site = fetches('catalog:read')
       timezone,
       today: dayIn(timezone),
       contentLanguage: own?.contentLanguage ?? 'mn',
-      booksOnline: BOOKS_ONLINE.every((scope) => caller.scopes.includes(scope)),
+      booksOnline: canBookOnline(caller.scopes),
       infantsTakeSeats: own?.infantsTakeSeats ?? true,
       travellerDetails: own?.travellerDetails ?? [],
       holdMinutes: own?.holdMinutes ?? 30,
