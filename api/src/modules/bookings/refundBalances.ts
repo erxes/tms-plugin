@@ -87,7 +87,14 @@ export const loadBalances = async (member: PluginMember, payment: SelectedPaymen
     0,
   );
 
-  const totalRefunded = invoices.reduce((total, row) => total + row.refundedAmount, 0);
+  const totalRefunded = invoices.reduce(
+    (total, row, index) => total + Math.max(row.refundedAmount, linked[index]?.refundedAmount ?? 0),
+    0,
+  );
+
+  if (!Number.isSafeInteger(totalPaid) || !Number.isSafeInteger(totalRefunded)) {
+    throw conflict('The booking payment totals exceed the supported amount.');
+  }
 
   const stale = invoices.filter((row, index) => {
     const local = linked[index];

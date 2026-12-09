@@ -2,47 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { ORPCError } from '@orpc/client';
 import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS as P } from '#/core.ts';
-import { coreInvoices, payInvoice, paymentsOf, whileRefunding } from '#/test/fake-payments.ts';
-import { auditOf, clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
+import { coreInvoices, paymentsOf, whileRefunding } from '#/test/fake-payments.ts';
+import { auditOf, clientAs, newOrg } from '#/test/helpers.ts';
 
-const paidBooking = async (days: number, amounts = [100_001], cancelled = true) => {
-  const org = newOrg();
-  const staff = clientAs(org);
-  const { departure } = await openDeparture(staff, 10, days);
-
-  const booking = await staff.bookings.create({
-    departureId: departure.id,
-    passengers: [{ firstName: 'Synthetic traveller' }],
-  });
-
-  const payments = [];
-
-  for (const amount of amounts) {
-    const row = await staff.payments.request({ bookingId: booking.id, amount });
-
-    payInvoice(org, row.invoiceId);
-    await staff.payments.refresh({ paymentId: row.id });
-    payments.push(row);
-  }
-
-  if (cancelled) await staff.bookings.cancel({ id: booking.id, reason: 'Changed plans' });
-
-  const [payment, second] = payments;
-
-  if (!payment) throw new Error('No synthetic payment');
-
-  const input = {
-    bookingId: booking.id,
-    paymentId: payment.id,
-    reason: 'Cancellation refund',
-    requestId: randomUUID(),
-    cancellation: cancelled,
-  };
-
-  const refunds = () => paymentsOf(org).refunds({ id: payment.invoiceId });
-
-  return { org, booking, staff, payment, second, input, refunds };
-};
+import { paidBooking } from './refundFixture.ts';
 
 describe('booking cancellation refunds', () => {
   it('allows no refund for a zero-percent policy, including an omitted amount and manual recording', async () => {
@@ -254,7 +217,7 @@ describe('refund dispatch and reconciliation', () => {
 
     try {
       expect(await staff.payments.refundQuote(input)).toMatchObject({
-        activeStatus: 'pending',
+        activeStatus: 'uncertain',
         remaining: 75_000,
         refunded: 0,
       });
@@ -299,7 +262,10 @@ describe('refund dispatch and reconciliation', () => {
         refunded: 0,
         remaining: 50_001,
       });
-      expect(await staff.payments.checkRefund(input)).toEqual({ settled: false });
+      expect(await staff.payments.checkRefund(input)).toMatchObject({
+        settled: false,
+        canConfirmFailure: mode === 'failed',
+      });
       expect((await refunds()).data).toHaveLength(mode === 'failed' ? 1 : 0);
     }
   });
@@ -331,7 +297,7 @@ describe('refund dispatch and reconciliation', () => {
 
     await expect(staff.payments.refund(input)).rejects.toThrow('outcome unconfirmed');
     expect(await staff.bookings.get({ id: input.bookingId })).toMatchObject({ refundedAmount: 0 });
-    expect(await staff.payments.checkRefund(input)).toEqual({ settled: true });
+    expect(await staff.payments.checkRefund(input)).toMatchObject({ settled: true });
     expect(await staff.payments.refund(input)).toMatchObject({ refundedAmount: 50_001 });
     expect(await staff.bookings.get({ id: input.bookingId })).toMatchObject({
       refundedAmount: 50_001,

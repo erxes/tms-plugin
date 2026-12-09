@@ -38,7 +38,14 @@ Migration 0034 adds tenant-scoped refund attempts. A database at the reconciled 
 
 Use TMS Payments for TMS booking refunds. Staff need Manage bookings and Manage payments. For a cancelled booking, TMS limits each refund to the lower of the remaining policy amount and the Core invoice’s refundable balance. Clients should reuse the same request ID and terms after an interrupted response.
 
-When the provider accepts requests before settlement, as PayPal and WeChat Pay can, verify settlement outside erxes before recording the completed refund. Core’s current contract cannot distinguish acceptance from settlement for those providers. When Core reports an unknown outcome on an attempted refund, work with the provider and check Core for the matching reference. The status check reads history. It never dispatches another refund. An unresolved attempt blocks another TMS refund for the booking, including manual recording.
+A refund reserves the booking before calling Core. **Check refund status** can close an interrupted reservation if dispatch never began. Once dispatch starts, a timeout or a lost worker leaves the attempt unconfirmed. The status check never sends a gateway refund.
+
+- If Core has a matching completed refund, TMS reconciles it and updates the booking total.
+- If Core has a matching failed refund, ask the provider to confirm final failure and that no money was returned. Use **Close failed attempt** with the provider confirmation reference. TMS audits the decision. A new refund requires a new request ID.
+- If the provider confirms settlement but Core has no matching completed refund, have finance verify the original request can no longer move money and check the Core invoice history. Record the exact amount once through Core as paid back externally. Start the Core reason with the reconciliation reference shown in TMS, followed by a space and the provider confirmation reference. Run **Check refund status** again. Serialize this work with other staff and settle any invoice, currency or amount mismatch with finance.
+- When Core has no record or the result is still unknown, leave the booking blocked and escalate with the invoice ID and reconciliation reference. Do not close a missing receipt as a failure. After support verifies the original request is over and the provider confirms no money moved, finance can coordinate one external refund and record it through the same procedure.
+
+PayPal and WeChat Pay can accept refund requests before settlement. Use the provider's final result before recording these refunds as external. Core's current contract cannot distinguish acceptance from settlement for these providers. Refunds initiated directly in Core or at the provider are outside TMS's booking-wide limit.
 
 ## Rollback
 

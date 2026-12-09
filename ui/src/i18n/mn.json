@@ -1441,7 +1441,6 @@
   "Authorized by cancellation policy": "Цуцлалтын нөхцөлийн дагуу буцаах дүн",
   "Refunds completed": "Буцаан олгосон дүн",
   "Refundable on this payment": "Энэ төлбөрөөс буцаах боломжтой дүн",
-  "Refund outcome unconfirmed. Verify it with the payment provider before returning any more money.": "Буцаалтын үр дүн баталгаажаагүй байна. Дахин мөнгө буцаахаас өмнө төлбөрийн үйлчилгээ үзүүлэгчээс лавлана уу.",
   "A refund is pending. Only completed refunds count in the totals.": "Буцаалт хүлээгдэж байна. Зөвхөн дууссан буцаалтыг нийт дүнд тооцно.",
   "Check refund status": "Буцаалтын төлөв шалгах",
   "Record an external refund of {{amount}}?": "Системээс гадуур буцаасан {{amount}}-ийг бүртгэх үү?",
@@ -1633,5 +1632,16 @@
   "Verification case reference": "Баталгаажуулсан хүсэлтийн дугаар",
   "Use an internal case reference without personal information.": "Хувийн мэдээлэл агуулаагүй дотоод хүсэлтийн дугаар ашиглана уу.",
   "I verified this traveller, booking and portal account.": "Би аялагч, захиалга болон порталын бүртгэлийг баталгаажуулсан.",
-  "Recover online booking access": "Цахим хандалтыг сэргээх"
+  "Recover online booking access": "Цахим хандалтыг сэргээх",
+  "The booking payment totals exceed the supported amount.": "Захиалгын төлбөрийн нийт дүн зөвшөөрөгдсөн хэмжээнээс хэтэрсэн байна.",
+  "The refund attempt changed. Check its status again.": "Буцаалтын төлөв өөрчлөгдлөө. Төлөвийг дахин шалгана уу.",
+  "Core has no matching failed refund that can be closed. Check the refund status.": "Core-д хаах боломжтой тохирох амжилтгүй буцаалт олдсонгүй. Буцаалтын төлөвийг шалгана уу.",
+  "Close this failed refund attempt?": "Амжилтгүй болсон энэ буцаалтыг хаах уу?",
+  "Confirm the provider verified a final failure and that no money was returned. This releases the booking for a new refund.": "Үйлчилгээ үзүүлэгч буцаалт эцэслэн амжилтгүй болж, мөнгө буцаагдаагүйг баталгаажуулсан эсэхийг шалгана уу. Хаасны дараа шинэ буцаалт хийх боломжтой.",
+  "Close failed attempt": "Амжилтгүй буцаалтыг хаах",
+  "Provider confirmation reference": "Үйлчилгээ үзүүлэгчийн баталгааны дугаар",
+  "The refund may still be processing. Check Core and verify the final result with the provider before returning money.": "Буцаалт боловсруулагдаж байж магадгүй. Мөнгө буцаахаас өмнө Core дахь бүртгэлийг шалгаж, эцсийн үр дүнг үйлчилгээ үзүүлэгчээс баталгаажуулна уу.",
+  "If the provider confirms this exact amount was returned and Core has no completed refund for it, ask finance to record it as an external refund on this Core invoice. Use the reference below followed by the provider confirmation reference, then check the refund status again.": "Үйлчилгээ үзүүлэгч энэ дүнг яг хэвээр нь буцаасныг баталгаажуулсан боловч Core-д дууссан буцаалт байхгүй бол санхүүгийн ажилтнаар энэ нэхэмжлэхэд системээс гадуур хийсэн буцаалт гэж бүртгүүлнэ үү. Доорх лавлагааны араас үйлчилгээ үзүүлэгчийн баталгааны дугаарыг бичээд буцаалтын төлөвийг дахин шалгана уу.",
+  "Invoice": "Нэхэмжлэх",
+  "Refund reconciliation reference": "Буцаалт тулгах лавлагаа"
 }

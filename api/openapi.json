@@ -20043,6 +20043,42 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "activeAttempt": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "invoiceId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000000
+                            },
+                            "settlementReference": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "invoiceId",
+                            "amount",
+                            "settlementReference"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -20055,7 +20091,8 @@
                     "maximum",
                     "gateway",
                     "requiresExternalSettlement",
-                    "activeStatus"
+                    "activeStatus",
+                    "activeAttempt"
                   ]
                 }
               }
@@ -20107,10 +20144,84 @@
                   "properties": {
                     "settled": {
                       "type": "boolean"
+                    },
+                    "released": {
+                      "type": "boolean"
+                    },
+                    "canConfirmFailure": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
-                    "settled"
+                    "settled",
+                    "released",
+                    "canConfirmFailure"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.payment.manage"
+        ]
+      }
+    },
+    "/payments/confirmRefundFailure": {
+      "post": {
+        "operationId": "payments.confirmRefundFailure",
+        "summary": "Close a failed Core refund after verifying final refusal with its provider",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paymentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "bookingId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "attemptId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 255
+                  }
+                },
+                "required": [
+                  "paymentId",
+                  "attemptId",
+                  "evidence"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "released": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "released"
                   ]
                 }
               }

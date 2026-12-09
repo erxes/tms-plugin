@@ -12,7 +12,6 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormCheck } from '~/components/CheckFields.tsx';
 import { FormInput, FormTextarea } from '~/components/Forms.tsx';
-import { ErrorText } from '~/components/Page.tsx';
 import { Loaded } from '~/components/Panel.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import type { BookingDetail, Outputs } from '~/lib/api.ts';
@@ -20,6 +19,7 @@ import { text } from '~/lib/form.ts';
 import { money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { RefundStatus } from './RefundStatus.tsx';
 
 type Quote = Outputs['payments']['refundQuote'];
 
@@ -55,47 +55,6 @@ const Totals = ({ quote }: { quote: Quote }) => {
       <dt>{t('Refundable on this payment')}</dt>
       <dd>{show(quote.paymentRefundable)}</dd>
     </dl>
-  );
-};
-
-const RefundStatus = ({
-  input,
-  quote,
-  onClose,
-}: {
-  input: Selection;
-  quote: Quote;
-  onClose: () => void;
-}) => {
-  const { t } = useTranslation('tms');
-
-  const check = useMutation(
-    orpc.payments.checkRefund.mutationOptions(
-      useAfterChange(refreshKeys, ({ settled }: { settled: boolean }) => {
-        if (settled) onClose();
-      }),
-    ),
-  );
-
-  return (
-    <div className="flex flex-col items-start gap-2 text-sm">
-      <output>
-        {quote.activeStatus === 'uncertain' || check.data?.settled === false
-          ? t(
-              'Refund outcome unconfirmed. Verify it with the payment provider before returning any more money.',
-            )
-          : t('A refund is pending. Only completed refunds count in the totals.')}
-      </output>
-      <ErrorText error={check.error} />
-      <div className="flex gap-2">
-        <Button variant="outline" disabled={check.isPending} onClick={() => check.mutate(input)}>
-          {t('Check refund status')}
-        </Button>
-        <Button variant="ghost" onClick={onClose}>
-          {t('Back')}
-        </Button>
-      </div>
-    </div>
   );
 };
 

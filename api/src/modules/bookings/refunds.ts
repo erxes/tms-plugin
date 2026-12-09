@@ -24,8 +24,11 @@ const shareOf = (booking: BookingRow, startDate: string) => {
   );
 };
 
+const roundedShare = (amount: number, percent: number) =>
+  Number((BigInt(amount) * BigInt(percent) + 50n) / 100n);
+
 export const refundAuthorized = (booking: BookingRow, startDate: string) =>
-  Math.round((booking.paidAmount * shareOf(booking, startDate)) / 100);
+  roundedShare(booking.paidAmount, shareOf(booking, startDate));
 
 export const refundDue = (booking: BookingRow, startDate: string) =>
   Math.max(refundAuthorized(booking, startDate) - booking.refundedAmount, 0);
@@ -43,6 +46,6 @@ export const refundEstimate = async (tx: Tx, booking: BookingRow, startDate: str
 
   return {
     percent,
-    amount: Math.max(Math.round((booking.paidAmount * percent) / 100) - booking.refundedAmount, 0),
+    amount: Math.max(roundedShare(booking.paidAmount, percent) - booking.refundedAmount, 0),
   };
 };

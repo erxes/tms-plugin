@@ -8,7 +8,7 @@ import { withOrg } from '#/db/client.ts';
 import { payments } from '#/db/schema/bookings.ts';
 import { logger } from '#/logger.ts';
 import { callsCore, readsCore } from '#/orpc.ts';
-import { conflict, Money } from '../shared.ts';
+import { conflict, Id, Money } from '../shared.ts';
 import { whilePaying } from './claim.ts';
 import { lockBooking } from './model.ts';
 import { syncInvoice } from './payments.ts';
@@ -25,12 +25,16 @@ import {
   activeRefund,
   attemptByKey,
   finishRefund,
+  markDispatched,
   matchesRefund,
   noteAttempt,
   refundReference,
   refundUnconfirmed,
   reserveRefund,
+  settlementReference,
 } from './refundAttempts.ts';
+
+import { loadActive, recover, refundRecovery } from './refundRecovery.ts';
 
 const Payment = createSelectSchema(payments).omit({ orgId: true });
 
@@ -51,14 +55,32 @@ const refundQuote = readsCore(...permissions)
       gateway: z.enum(['none', 'full', 'partial']),
       requiresExternalSettlement: z.boolean(),
       activeStatus: z.enum(['pending', 'uncertain', 'succeeded', 'rejected']).nullable(),
+      activeAttempt: z
+        .object({
+          id: Id,
+          invoiceId: Id,
+          amount: Money,
+          settlementReference: z.string(),
+        })
+        .nullable(),
     }),
   )
   .handler(async ({ input, context: { member } }) => {
     const payment = await withOrg(member.orgId, (tx) => loadPayment(tx, input));
     const balances = await loadBalances(member, payment);
-    const activeAttempt = await withOrg(member.orgId, (tx) => activeRefund(tx, payment.bookingId));
+    const active = await withOrg(member.orgId, (tx) => loadActive(tx, payment));
 
-    return quoteOf(balances, activeAttempt);
+    return {
+      ...quoteOf(balances, active?.attempt),
+      activeAttempt: active
+        ? {
+            id: active.attempt.id,
+            invoiceId: active.payment.invoiceId,
+            amount: active.attempt.amount,
+            settlementReference: settlementReference(active.attempt).trimEnd(),
+          }
+        : null,
+    };
   });
 
 const Request = RefundSelection.extend({
@@ -103,20 +125,6 @@ const amountOf = (input: RefundRequest, quote: ReturnType<typeof quoteOf>) => {
   return amount;
 };
 
-const recover = async (member: PluginMember, attempt: RefundAttempt, payment: SelectedPayment) => {
-  const client = core.forOrg(member.orgId).payments;
-  const { data } = await client.refunds({ id: payment.invoiceId });
-  const row = data.find((candidate) => matchesRefund(candidate, payment.invoiceId, attempt));
-
-  if (row?.status !== 'succeeded') return null;
-
-  return finishRefund(
-    member,
-    attempt,
-    checkedInvoice(await client.getInvoice({ id: payment.invoiceId }), payment),
-  );
-};
-
 const dispatch = async (
   member: PluginMember,
   payment: SelectedPayment,
@@ -124,6 +132,8 @@ const dispatch = async (
   input: RefundRequest,
   currency: string,
 ) => {
+  await markDispatched(member, attempt);
+
   const client = core.forOrg(member.orgId).payments;
 
   const result = await client
@@ -164,7 +174,12 @@ const dispatch = async (
     throw refundUnconfirmed();
   }
 
-  return finishRefund(member, attempt, checkedInvoice(result.invoice, payment, currency));
+  return finishRefund(
+    member,
+    attempt,
+    checkedInvoice(result.invoice, payment, currency),
+    result.refund,
+  );
 };
 
 const refund = callsCore(...permissions)
@@ -237,27 +252,4 @@ const refund = callsCore(...permissions)
     });
   });
 
-const checkRefund = callsCore(...permissions)
-  .route({ summary: 'Check Core for a settled refund without resending the request' })
-  .input(RefundSelection)
-  .output(z.object({ settled: z.boolean() }))
-  .handler(async ({ input, context: { member } }) => {
-    const rows = await withOrg(member.orgId, async (tx) => {
-      const selected = await loadPayment(tx, input);
-      const attempt = await activeRefund(tx, selected.bookingId);
-
-      return attempt
-        ? {
-            attempt,
-            payment: await loadPayment(tx, {
-              bookingId: selected.bookingId,
-              paymentId: attempt.paymentId,
-            }),
-          }
-        : null;
-    });
-
-    return { settled: !!rows && !!(await recover(member, rows.attempt, rows.payment)) };
-  });
-
-export const refundProcedures = { refund, refundQuote, checkRefund };
+export const refundProcedures = { refund, refundQuote, ...refundRecovery };
