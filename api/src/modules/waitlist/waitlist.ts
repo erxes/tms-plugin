@@ -7,9 +7,10 @@ import { publishEvent } from '#/db/outbox.ts';
 import { WAITLIST_STATUSES, waitlist } from '#/db/schema/waitlist.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
 import { say } from '#/sentences.ts';
-import { CreateInput, createBooking, repeatedBooking } from '../bookings/create.ts';
+import { CreateInput, createBooking } from '../bookings/create.ts';
+import { bookingRequest, repeatedBooking } from '../bookings/retry.ts';
 import { resolvePeople } from '../bookings/people.ts';
-import { IdempotencyKey, isLive, loadHold, releaseHold } from '../bookings/holds.ts';
+import { IdempotencyKey, releaseHold } from '../bookings/holds.ts';
 import { assertPersonalAllowed, Booking, PassengerInput } from '../bookings/model.ts';
 import { assertOnSale, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
@@ -222,11 +223,9 @@ const offerBooking = async (orgId: string, input: z.infer<typeof ConvertInput>) 
   withOrg(orgId, async (tx) => {
     const entry = await loadEntry(tx, input.id);
 
-    if (entry.status !== 'offered' || !entry.holdId) {
+    if (!entry.holdId || !['offered', 'converted'].includes(entry.status)) {
       throw conflict('Only an entry with an open offer becomes a booking');
     }
-
-    if (!isLive(await loadHold(tx, entry.holdId))) throw conflict('The offer has expired');
 
     return CreateInput.parse({
       departureId: entry.departureId,
@@ -249,14 +248,17 @@ const convert = callsCore(PERMISSIONS.bookingManage)
   .handler(async ({ input, context: { member } }) => {
     for (const passenger of input.passengers) assertPersonalAllowed(member, passenger);
 
-    const same = await repeatedBooking(member.orgId, input.idempotencyKey);
+    const order = await offerBooking(member.orgId, input);
+    const request = bookingRequest(order, `waitlist:${input.id}`);
+    const same = await repeatedBooking(member.orgId, request);
 
     if (same) return same;
 
-    const order = await offerBooking(member.orgId, input);
     const people = await resolvePeople(member.orgId, order);
 
-    return withOrg(member.orgId, (tx) => createBooking(tx, member, order, people));
+    return withOrg(member.orgId, (tx) =>
+      createBooking(tx, member, order, people, undefined, request),
+    );
   });
 
 export const waitlistProcedures = { list, add, offer: offerSeats, remove, convert };

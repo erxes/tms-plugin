@@ -1,4 +1,10 @@
-import { IconArrowsExchange, IconCircleCheck, IconRestore, IconX } from '@tabler/icons-react';
+import {
+  IconArrowsExchange,
+  IconCircleCheck,
+  IconKey,
+  IconRestore,
+  IconX,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps, toast } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
@@ -15,9 +21,11 @@ import { usePanelForm } from '~/lib/panelForm.ts';
 import { BOOKING } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
+import { BookingRecovery } from './BookingRecovery.tsx';
+
 const keys = [orpc.bookings.key(), orpc.departures.key()];
 
-const ACTIONS = ['move', 'cancel'] as const;
+const ACTIONS = ['move', 'cancel', 'recover'] as const;
 
 type Action = (typeof ACTIONS)[number];
 
@@ -94,12 +102,15 @@ export const BookingForm = ({
   booking: BookingDetail;
   action: Action;
   onDone: () => void;
-}) =>
-  action === 'move' ? (
+}) => {
+  if (action === 'recover') return <BookingRecovery booking={booking} onDone={onDone} />;
+
+  return action === 'move' ? (
     <MoveForm booking={booking} onDone={onDone} />
   ) : (
     <CancelForm booking={booking} onDone={onDone} />
   );
+};
 
 const useBookingMenu = (booking: BookingDetail): MenuItem[] => {
   const { t } = useTranslation('tms');
@@ -118,6 +129,12 @@ const useBookingMenu = (booking: BookingDetail): MenuItem[] => {
       primary: true,
       shown: live && booking.status !== 'confirmed' && can('tms.booking.confirm'),
       run: () => confirm.mutate(input),
+    },
+    {
+      label: t('Recover online booking access'),
+      icon: IconKey,
+      shown: Boolean(booking.channelId) && !booking.ownerCustomerId && can('tms.booking.manage'),
+      run: () => form.open('recover'),
     },
     {
       label: t('Move to another departure'),

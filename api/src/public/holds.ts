@@ -1,11 +1,11 @@
-import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { type Tx, withOrg } from '#/db/client.ts';
-import { bookings } from '#/db/schema/bookings.ts';
+import { bookingForRetry, lockBookingRequest } from '#/modules/bookings/retry.ts';
 import { createBooking } from '#/modules/bookings/create.ts';
 import {
   Hold,
   HoldInput,
+  isLive,
   loadHold,
   placeHold,
   releaseHold,
@@ -86,15 +86,6 @@ const releaseHeld = changes('bookings:write')
     return shown(await releaseHold(context.tx, context.member, input.id));
   });
 
-const takenBy = async (tx: Tx, holdId: string) => {
-  const [taken] = await tx
-    .select({ id: bookings.id, status: bookings.status })
-    .from(bookings)
-    .where(eq(bookings.holdId, holdId));
-
-  return taken;
-};
-
 /** The booking as handed over (`handOver`), read again so it shows its owner. */
 export const handedOver = async (
   tx: Tx,
@@ -118,7 +109,7 @@ const confirmHold = callsCore('bookings:write', 'bookings:confirm')
   .input(Order.extend({ id: Id }))
   .output(MadeBooking)
   .handler(async ({ input: { id, ...order }, context }) => {
-    const { member, channelId, customer } = context;
+    const { member } = context;
 
     assertStrongKey(context.caller, order.idempotencyKey);
 
@@ -126,41 +117,42 @@ const confirmHold = callsCore('bookings:write', 'bookings:confirm')
       await reachHold(tx, context, id);
 
       const hold = await loadHold(tx, id);
-      const taken = await takenBy(tx, hold.id);
+      const request = orderOf(context, { ...order, departureId: hold.departureId, holdId: id });
 
-      const booking =
-        taken &&
-        (taken.status === 'confirmed'
-          ? await stored(tx, taken.id)
-          : await confirmBooking(tx, member, taken.id, { fromChannel: true }));
+      await lockBookingRequest(tx, member.orgId, request);
 
-      return {
-        booking: booking && (await handedOver(tx, context, booking, id)),
-        departureId: hold.departureId,
-      };
+      const booking = await bookingForRetry(tx, request, true);
+
+      if (!booking) {
+        if (!isLive(hold))
+          throw conflict('That hold has expired, was released or belongs to another booking');
+
+        return { request };
+      }
+
+      const confirmed =
+        booking.status === 'confirmed'
+          ? booking
+          : await confirmBooking(tx, member, booking.id, { fromChannel: true, requireHoldId: id });
+
+      return { request, made: await handedOver(tx, context, confirmed, id) };
     });
 
-    if (before.booking) return before.booking;
+    if (before.made) return before.made;
 
-    const wanted = orderOf(channelId, customer, {
-      ...order,
-      departureId: before.departureId,
-      holdId: id,
-    });
-
-    const people = await resolvePeople(member.orgId, wanted, { fromChannel: true });
+    const { request } = before;
+    const people = await resolvePeople(member.orgId, request.input, { fromChannel: true });
 
     return withOrg(member.orgId, async (tx) => {
+      await lockBookingRequest(tx, member.orgId, request);
       await reachHold(tx, context, id);
 
-      // A retry that raced this one may have made and confirmed the booking meanwhile: the
-      // departure lock in createBooking orders them, and its idempotency key answers it.
-      const booked = (await takenBy(tx, id)) ?? (await createBooking(tx, member, wanted, people));
+      const booked = await createBooking(tx, member, request.input, people, undefined, request);
 
       const booking =
         booked.status === 'confirmed'
-          ? await stored(tx, booked.id)
-          : await confirmBooking(tx, member, booked.id, { fromChannel: true });
+          ? booked
+          : await confirmBooking(tx, member, booked.id, { fromChannel: true, requireHoldId: id });
 
       return handedOver(tx, context, booking, id);
     });

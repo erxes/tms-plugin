@@ -21,6 +21,9 @@ export const guestKeys = table(
     bookingId: text(),
     keyHash: text().notNull(),
     sealed: text().notNull(),
+    recoveryCustomerId: text(),
+    recoveryPortalId: text(),
+    recoveryExpiresAt: timestamp({ withTimezone: true }),
     revokedAt: timestamp({ withTimezone: true }),
     revokedReason: text({ enum: GUEST_KEY_ENDS }),
   },
@@ -36,6 +39,10 @@ export const guestKeys = table(
     check(
       'tms_guest_keys_subject_check',
       sql`${t.holdId} is not null or ${t.bookingId} is not null`,
+    ),
+    check(
+      'tms_guest_keys_recovery_check',
+      sql`(${t.recoveryCustomerId} is null and ${t.recoveryPortalId} is null and ${t.recoveryExpiresAt} is null) or (${t.recoveryCustomerId} is not null and ${t.recoveryPortalId} is not null and ${t.recoveryExpiresAt} is not null and ${t.bookingId} is not null and ${t.holdId} is null)`,
     ),
     check(
       'tms_guest_keys_revoked_check',

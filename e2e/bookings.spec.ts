@@ -120,3 +120,46 @@ test('a member cancels a booking with a reason, then reinstates it', async ({ pa
     .not.toBe('cancelled');
   await expect(page.getByText('Цуцлагдсан', { exact: true })).toHaveCount(0);
 });
+
+test('staff issue a recovery code only after confirming the booking and account', async ({
+  page,
+  tms,
+}) => {
+  const departure = await openDeparture(tms, 4);
+  const title = `Recovery ${unique()}`;
+
+  const channel = await tms.channels.create({
+    name: title,
+    kind: 'website',
+    portal: { kind: 'new', name: title, origins: [] },
+  });
+
+  await tms.listings.save({ channelId: channel.id, tourId: departure.tourId });
+
+  const booking = await tms.bookings.create({
+    departureId: departure.id,
+    channelId: channel.id,
+    contactName: 'Бат',
+    contactEmail: `${unique()}@example.test`,
+    passengers: [{ firstName: 'Бат' }],
+  });
+
+  await page.goto(`/tms/bookings/${booking.id}`);
+  await act(page, 'Цахим хандалтыг сэргээх');
+  await page
+    .getByRole('textbox', { name: 'Баталгаажуулсан бүртгэлийн харилцагчийн ID' })
+    .fill(booking.customerId ?? '');
+  await page
+    .getByRole('textbox', { name: 'Баталгаажуулсан хүсэлтийн дугаар' })
+    .fill('E2E-VERIFIED');
+  await page.getByRole('button', { name: 'Сэргээх код олгох' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /^trk_/ })).toHaveCount(0);
+  await page
+    .getByRole('checkbox', {
+      name: 'Би аялагч, захиалга болон порталын бүртгэлийг баталгаажуулсан.',
+    })
+    .check();
+  await page.getByRole('button', { name: 'Сэргээх код олгох' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /^trk_[\w-]{43}$/ })).toBeVisible();
+  expect((await tms.bookings.get({ id: booking.id })).ownerCustomerId).toBeNull();
+});

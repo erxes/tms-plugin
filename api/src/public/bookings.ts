@@ -6,7 +6,8 @@ import {
   resolveBooker,
   updateBooking,
 } from '#/modules/bookings/bookings.ts';
-import { createBooking, repeatedBooking } from '#/modules/bookings/create.ts';
+import { bookingForRetry, lockBookingRequest } from '#/modules/bookings/retry.ts';
+import { createBooking } from '#/modules/bookings/create.ts';
 import { cancelBooking, confirmBooking, Reason } from '#/modules/bookings/lifecycle.ts';
 import { resolvePeople } from '#/modules/bookings/people.ts';
 import { Id } from '#/modules/shared.ts';
@@ -33,25 +34,35 @@ const createOne = callsCore('bookings:write')
   )
   .output(MadeBooking)
   .handler(async ({ input, context }) => {
-    const { member, channelId, customer } = context;
+    const { member } = context;
     const holdId = input.holdId ?? null;
 
     assertStrongKey(context.caller, input.idempotencyKey);
 
-    // A hold that isn't the caller's is never booked, and no core customer is made for it.
-    if (holdId) await withOrg(member.orgId, (tx) => reachHold(tx, context, holdId));
+    const request = orderOf(context, input);
 
-    const order = orderOf(channelId, customer, input);
-    const same = await repeatedBooking(member.orgId, order.idempotencyKey);
+    const existing = await withOrg(member.orgId, async (tx) => {
+      await lockBookingRequest(tx, member.orgId, request);
 
-    if (same) return withOrg(member.orgId, (tx) => handedOver(tx, context, same, holdId));
-
-    const people = await resolvePeople(member.orgId, order, { fromChannel: true });
-
-    return withOrg(member.orgId, async (tx) => {
       if (holdId) await reachHold(tx, context, holdId);
 
-      return handedOver(tx, context, await createBooking(tx, member, order, people), holdId);
+      const same = await bookingForRetry(tx, request, true);
+
+      return same ? handedOver(tx, context, same, holdId) : undefined;
+    });
+
+    if (existing) return existing;
+
+    const people = await resolvePeople(member.orgId, request.input, { fromChannel: true });
+
+    return withOrg(member.orgId, async (tx) => {
+      await lockBookingRequest(tx, member.orgId, request);
+
+      if (holdId) await reachHold(tx, context, holdId);
+
+      const booking = await createBooking(tx, member, request.input, people, undefined, request);
+
+      return handedOver(tx, context, booking, holdId);
     });
   });
 

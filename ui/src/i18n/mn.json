@@ -1014,7 +1014,6 @@
   "{{seats}} seats do not fit on {{code}} yet": "{{code}} хуваарьт {{seats}} суудал одоогоор багтахгүй",
   "This entry is no longer on the waitlist": "Энэ бичилт хүлээлгийн жагсаалтад байхаа больсон",
   "Only an entry with an open offer becomes a booking": "Зөвхөн хүчинтэй саналтай бичилт захиалга болно",
-  "The offer has expired": "Саналын хугацаа дууссан",
   "No such waitlist entry": "Хүлээлгийн жагсаалтад ийм бичилт алга",
   "The waitlist entry was not saved": "Хүлээлгийн бичилт хадгалагдсангүй",
   "A passenger shares a room with another passenger of the same booking": "Аялагч зөвхөн нэг захиалгын аялагчтай өрөө хуваана",
@@ -1554,5 +1553,15 @@
   "Email codes go through Organization email: check it is set up in core, or pick a Mail service connection for the portal.": "Имэйл код байгууллагын имэйлээр явна: core-д тохируулсан эсэхийг шалгах эсвэл порталд имэйл үйлчилгээний холболт сонгоно уу.",
   "Phone sign-in is on, but the portal neither texts codes nor takes a texted one: no phone code reaches anyone.": "Утсаар нэвтрэх идэвхтэй ч портал код илгээхгүй, илгээсэн кодыг ч хүлээн авахгүй байна: утасны код хэнд ч хүрэхгүй.",
   "Phone codes are texted through the organisation’s oldest SMS connection: check one is connected.": "Утасны код байгууллагын хамгийн анхны SMS холболтоор илгээгдэнэ: холболт байгаа эсэхийг шалгана уу.",
-  "No way to pay on the website: add a payment account or a bank account in Settings › Payments.": "Вэбсайтад төлөх арга алга: Тохиргоо › Төлбөр хэсэгт төлбөрийн данс эсвэл банкны данс нэмнэ үү."
+  "No way to pay on the website: add a payment account or a bank account in Settings › Payments.": "Вэбсайтад төлөх арга алга: Тохиргоо › Төлбөр хэсэгт төлбөрийн данс эсвэл банкны данс нэмнэ үү.",
+  "Recover booking {{number}}": "{{number}} захиалгыг сэргээх",
+  "Give this code privately to the verified traveller. They must enter it under My bookings on this channel’s website.": "Энэ кодыг баталгаажуулсан аялагчид нууцлан өгнө үү. Аялагч энэ сувгийн вэбсайтын «Миний захиалгууд» хэсэгт кодыг оруулна.",
+  "Code expires {{time}}": "Кодын хүчинтэй хугацаа {{time}}-д дуусна",
+  "Issue recovery code": "Сэргээх код олгох",
+  "Check the original booking and verify the traveller through your office procedure. Confirm the customer record for their account on this booking’s portal.": "Анхны захиалгыг шалгаж, байгууллагынхаа журмаар аялагчийг баталгаажуулна уу. Энэ захиалгын портал дахь бүртгэлтэй нь холбоотой харилцагчийг шалгана уу.",
+  "Verified account customer ID": "Баталгаажуулсан бүртгэлийн харилцагчийн ID",
+  "Verification case reference": "Баталгаажуулсан хүсэлтийн дугаар",
+  "Use an internal case reference without personal information.": "Хувийн мэдээлэл агуулаагүй дотоод хүсэлтийн дугаар ашиглана уу.",
+  "I verified this traveller, booking and portal account.": "Би аялагч, захиалга болон порталын бүртгэлийг баталгаажуулсан.",
+  "Recover online booking access": "Цахим хандалтыг сэргээх"
 }

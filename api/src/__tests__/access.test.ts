@@ -134,6 +134,7 @@ const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'bookings.changeDeparture': change(P.bookingManage),
   'bookings.reinstate': change(P.bookingCancel),
   'bookings.revokeGuestKey': change(P.bookingManage),
+  'bookings.issueRecovery': change(P.bookingManage),
   'cancellationRequests.list': read(P.bookingView),
   'cancellationRequests.approve': change(P.bookingCancel),
   'cancellationRequests.decline': change(P.bookingCancel),

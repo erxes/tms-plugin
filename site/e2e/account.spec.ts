@@ -4,15 +4,15 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { z } from 'zod';
 import { book, newAddress, sessionCookie, signIn, signUp } from './accounts.ts';
-import { at, noSideScroll, seeded, watch } from './helpers.ts';
-import { office } from './staff.ts';
+import { at, noSideScroll, seeded, tourOf, watch } from './helpers.ts';
+import { office, openDate } from './staff.ts';
 import { CORE, LOG, MAIL_LOG, OUT } from './stack.ts';
 import { visitor } from './steps.ts';
 
 // Travellers' accounts on the real stack: core signs them in with emailed codes, TMS answers their
 // `/me`, and the site keeps the session in its cookie. Each test is its own traveller.
 
-const TOKENS = /\b(?:eyJ[\w-]{20,}|tgk_[\w-]{20,})/;
+const TOKENS = /\b(?:eyJ[\w-]{20,}|t[gr]k_[\w-]{20,})/;
 
 test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders(visitor());
@@ -161,6 +161,43 @@ test('C: a guest booking joins the account only when the traveller adds it', asy
   await expect(stranger.getByText(/can’t be added any more/)).toBeVisible();
   await expect(stranger.getByRole('link', { name: new RegExp(number) })).toHaveCount(0);
   await other.close();
+});
+
+test('an office recovery code adds a legacy booking to its verified account', async ({ page }) => {
+  const { gobi } = seeded();
+  const address = newAddress('recovery');
+
+  await signUp(page, gobi, { address, firstName: 'Verified traveller' });
+
+  const staff = await office(gobi);
+  const departure = await openDate(staff, tourOf(gobi, 'lake').id, 4);
+
+  const booking = await staff.tms.bookings.create({
+    channelId: gobi.channelId,
+    departureId: departure.id,
+    contactEmail: address,
+    contactName: 'Verified traveller',
+    passengers: [{ firstName: 'Verified traveller' }],
+  });
+
+  expect(booking.customerId).toBeTruthy();
+  expect(booking.ownerCustomerId).toBeNull();
+  await expect(page.getByText(booking.number, { exact: true })).toHaveCount(0);
+
+  const { code } = await staff.tms.bookings.issueRecovery({
+    id: booking.id,
+    customerId: booking.customerId ?? '',
+    verified: true,
+    verificationReference: 'E2E-RECOVERY',
+  });
+
+  await page.getByText('Recover a booking with an office code', { exact: true }).click();
+  await page.getByLabel('Booking recovery code').fill(code);
+  await page.getByRole('button', { name: 'Add booking', exact: true }).click();
+  await expect(page.getByText(`Added to your account: ${booking.number}`)).toBeVisible();
+  await expect(page.getByRole('link', { name: new RegExp(booking.number) })).toBeVisible();
+  expect(page.url()).not.toMatch(TOKENS);
+  expect(await page.content()).not.toMatch(TOKENS);
 });
 
 test('D: signed in on one company’s site, the other company’s stays signed out', async ({

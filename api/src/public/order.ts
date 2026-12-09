@@ -1,4 +1,3 @@
-import type { CustomerSignIn } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -7,6 +6,8 @@ import { bookings } from '#/db/schema/bookings.ts';
 import { CreateInput } from '#/modules/bookings/create.ts';
 import { IdempotencyKey } from '#/modules/bookings/holds.ts';
 import { bookingColumns, PassengerInput } from '#/modules/bookings/model.ts';
+import { bookingRequest } from '#/modules/bookings/retry.ts';
+import type { Asking } from './access.ts';
 import { PaymentDue } from '#/modules/bookings/schedule.ts';
 import { PublicBooking } from './shown.ts';
 
@@ -45,16 +46,18 @@ export const MadeBooking = PublicBooking.extend({
 
 /** The CRM booker is the signed-in traveller, else found or added by the contact's details. */
 export const orderOf = (
-  channelId: string,
-  customer: CustomerSignIn | null,
+  { caller, customer }: Pick<Asking, 'caller' | 'customer'>,
   order: z.infer<typeof Order> & { departureId: string; holdId?: string; hold?: boolean },
 ) =>
-  CreateInput.parse({
-    ...order,
-    customerId: customer?.customerId ?? null,
-    channelId,
-    idempotencyKey: keyed(channelId, order.idempotencyKey),
-  });
+  bookingRequest(
+    CreateInput.parse({
+      ...order,
+      customerId: customer?.customerId ?? null,
+      channelId: caller.channelId,
+      idempotencyKey: keyed(caller.channelId, order.idempotencyKey),
+    }),
+    JSON.stringify(['portal', caller.portalId, caller.server]),
+  );
 
 export const stored = async (tx: Tx, id: string) => {
   const [row] = await tx.select(bookingColumns).from(bookings).where(eq(bookings.id, id));

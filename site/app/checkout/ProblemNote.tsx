@@ -40,6 +40,10 @@ const WORDS: Record<Problem | 'nothingDue', { title: string; text: string }> = {
     title: 'We couldn’t reach the booking system',
     text: 'Check your connection and try again. What you entered is kept, and trying again never holds or books twice.',
   },
+  retryMismatch: {
+    title: 'The details differ from the original booking',
+    text: 'Check My bookings or ask the company to verify the existing booking before trying again.',
+  },
   unrecovered: {
     title: 'Your booking can’t open here',
     text: 'It went through, but this browser doesn’t have the details to show it. The company has your booking: contact them to see it.',

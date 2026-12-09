@@ -131,3 +131,20 @@ export const claimBooking = async (
     return data<ClaimAnswer>({ ok: false, number, problem: 'failed' });
   }
 };
+
+/** Redeem a code issued by the office while signed in to the booking's own portal. */
+export const recoverBooking = async (visit: SiteRequest, language: Language, code: string) => {
+  if (!/^trk_[\w-]{43}$/.test(code)) return data({ recovered: false as const }, { status: 400 });
+
+  try {
+    const booking = await visit.guest(code).me.bookings.claim();
+
+    return redirect(`/${language}/account?${new URLSearchParams({ added: booking.number })}`);
+  } catch (error) {
+    if (error instanceof ORPCError && (error.status === 404 || error.status === 409)) {
+      return data({ recovered: false as const }, { status: error.status });
+    }
+
+    throw error;
+  }
+};

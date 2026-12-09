@@ -63,9 +63,11 @@ const checkout = async (seats = 1) => {
     body: { departureId: site.departure.id, seats, idempotencyKey: randomUUID() },
   });
 
-  const book = (idempotencyKey = randomUUID()) =>
+  const details = order(seats);
+
+  const book = (idempotencyKey = details.idempotencyKey) =>
     asGuest(site.key, 'POST', `/capacity-holds/${idOf(hold)}/confirm`, {
-      body: order(seats, idempotencyKey),
+      body: { ...details, idempotencyKey },
       key: keyOf(hold),
     });
 

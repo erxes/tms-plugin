@@ -39,7 +39,7 @@ export const confirmBooking = async (
   tx: Tx,
   member: PluginMember,
   id: string,
-  { fromChannel = false } = {},
+  { fromChannel = false, requireHoldId }: { fromChannel?: boolean; requireHoldId?: string } = {},
 ) => {
   const booking = await lockBooking(tx, id);
 
@@ -50,6 +50,10 @@ export const confirmBooking = async (
   const people = await passengersOf(tx, booking.id);
   const hold = booking.holdId ? await loadHold(tx, booking.holdId) : null;
   const live = hold && isLive(hold) ? hold : null;
+
+  if (requireHoldId && live?.id !== requireHoldId) {
+    throw conflict('That hold has expired, was released or belongs to another booking');
+  }
 
   if (!['open', 'closed'].includes(departure.status)) {
     throw conflict('Departure {{code}} is {{status}}', {

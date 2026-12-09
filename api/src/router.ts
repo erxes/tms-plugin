@@ -7,6 +7,7 @@ import type { publicRouter } from '#/public/router.ts';
 import { bookingProcedures } from '#/modules/bookings/bookings.ts';
 import { bookingBulk } from '#/modules/bookings/bulk.ts';
 import { createProcedures } from '#/modules/bookings/create.ts';
+import { recoveryProcedures } from '#/modules/bookings/recovery.ts';
 import { guestKeyProcedures } from '#/modules/bookings/guestKeys.ts';
 import { holdProcedures } from '#/modules/bookings/holds.ts';
 import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
@@ -93,6 +94,7 @@ export const router = {
     ...lifecycleProcedures,
     ...reinstateProcedures,
     ...guestKeyProcedures,
+    ...recoveryProcedures,
     ...scheduleProcedures,
     ...bookingBulk,
   },

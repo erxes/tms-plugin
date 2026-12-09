@@ -154,6 +154,14 @@ export const handOver = async (
   booking: { id: string; ownerCustomerId: string | null },
   holdId: string | null,
 ) => {
+  if (
+    booking.ownerCustomerId &&
+    !caller.server &&
+    booking.ownerCustomerId !== customer?.customerId
+  ) {
+    throw noBooking();
+  }
+
   if (customer) {
     await ownBy(tx, booking.id, customer.customerId);
 

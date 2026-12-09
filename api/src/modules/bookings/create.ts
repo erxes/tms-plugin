@@ -27,6 +27,7 @@ import {
   takesSeat,
 } from './model.ts';
 import { type BookingPeople, resolvePeople, savePeople } from './people.ts';
+import { bookingForRetry, bookingRequest, lockBookingRequest, repeatedBooking } from './retry.ts';
 import { planPayments } from './schedule.ts';
 import { say } from '#/sentences.ts';
 
@@ -55,7 +56,7 @@ export const CreateInput = z.object({
   idempotencyKey: IdempotencyKey.optional(),
 });
 
-type CreateInput = z.infer<typeof CreateInput>;
+export type CreateInput = z.infer<typeof CreateInput>;
 
 /**
  * A price agreed in an accepted quotation: the booking keeps it as it is, instead of pricing the
@@ -106,18 +107,6 @@ const holdFor = async (
     await placeHold(tx, member, { departureId: departure.id, seats, channelId: input.channelId })
   ).id;
 };
-
-export const repeatedBooking = (orgOf: string, idempotencyKey: string | undefined) =>
-  idempotencyKey
-    ? withOrg(orgOf, async (tx) => {
-        const [same] = await tx
-          .select(bookingColumns)
-          .from(bookings)
-          .where(eq(bookings.idempotencyKey, idempotencyKey));
-
-        return same;
-      })
-    : undefined;
 
 /** The cancellation policy a booking on the tour is sold with: the tour's, else the company's. */
 export const policyOf = async (
@@ -203,17 +192,15 @@ export const createBooking = async (
   input: CreateInput,
   people: BookingPeople,
   agreed?: AgreedPrice,
+  request = bookingRequest(input, 'member', agreed),
 ) => {
+  await lockBookingRequest(tx, member.orgId, request);
+
+  const same = await bookingForRetry(tx, request, true);
+
+  if (same) return same;
+
   const departure = await lockDeparture(tx, input.departureId);
-
-  if (input.idempotencyKey) {
-    const [same] = await tx
-      .select(bookingColumns)
-      .from(bookings)
-      .where(eq(bookings.idempotencyKey, input.idempotencyKey));
-
-    if (same) return same;
-  }
 
   if (input.discount && !member.can(PERMISSIONS.priceOverride)) {
     throw refuse('FORBIDDEN', 'You need the {{action}} permission to give a discount', {
@@ -259,6 +246,7 @@ export const createBooking = async (
       totalAmount: price.total,
       cancellationPolicy: policy,
       quotationId: agreed?.quotationId ?? null,
+      requestFingerprint: request.fingerprint,
       createdBy: member.userId,
     })
     .returning(bookingColumns);
@@ -289,7 +277,8 @@ const create = callsCore(PERMISSIONS.bookingManage)
   .handler(async ({ input: { values: patch, ...input }, context: { member } }) => {
     for (const passenger of input.passengers) assertPersonalAllowed(member, passenger);
 
-    const same = await repeatedBooking(member.orgId, input.idempotencyKey);
+    const request = bookingRequest(input, 'member', { values: patch });
+    const same = await repeatedBooking(member.orgId, request);
 
     if (same) return same;
 
@@ -297,7 +286,12 @@ const create = callsCore(PERMISSIONS.bookingManage)
     const values = await checkNewValues(member, 'booking', patch);
 
     return withOrg(member.orgId, async (tx) => {
-      const booking = await createBooking(tx, member, input, people);
+      await lockBookingRequest(tx, member.orgId, request);
+      const retry = await bookingForRetry(tx, request, true);
+
+      if (retry) return retry;
+
+      const booking = await createBooking(tx, member, input, people, undefined, request);
 
       await storeNew(tx, member, 'booking', booking.id, values);
 

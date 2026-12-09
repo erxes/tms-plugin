@@ -17,6 +17,7 @@ import { CancellationPolicy, Day, found, refuse, Short, Text } from '../shared.t
 const {
   orgId,
   idempotencyKey,
+  requestFingerprint,
   typedName,
   typedEmail,
   typedPhone,
@@ -31,6 +32,7 @@ export type BookingRow = Omit<
   typeof bookings.$inferSelect,
   | 'orgId'
   | 'idempotencyKey'
+  | 'requestFingerprint'
   | 'typedName'
   | 'typedEmail'
   | 'typedPhone'
@@ -44,6 +46,7 @@ export const Booking = createSelectSchema(bookings, {
 }).omit({
   orgId: true,
   idempotencyKey: true,
+  requestFingerprint: true,
   typedName: true,
   typedEmail: true,
   typedPhone: true,

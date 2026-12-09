@@ -19,7 +19,13 @@ import { lockBooking } from './model.ts';
 // docs/browser-booking-access.md has the rules.
 
 /** How guests send it: `X-Booking-Key: tgk_…`. */
-export const GuestKey = z.string().regex(/^tgk_[\w-]{43}$/);
+const newGuestKey = () => `tgk_${randomBytes(32).toString('base64url')}`;
+
+const GuestKey = z.string().regex(/^tgk_[\w-]{43}$/);
+
+export const RecoveryCode = z.string().regex(/^trk_[\w-]{43}$/);
+
+export const newRecoveryCode = () => `trk_${randomBytes(32).toString('base64url')}`;
 
 /** A booking's key works until this long after its trip ends. */
 export const KEY_DAYS_AFTER_TRIP = 30;
@@ -28,9 +34,9 @@ const SEAL = Buffer.from(
   hkdfSync('sha256', config.pluginSecret, '', 'tms guest booking key seal v1', 32),
 );
 
-const hashOf = (key: string) => createHash('sha256').update(key).digest('base64url');
+export const guestKeyHash = (key: string) => createHash('sha256').update(key).digest('base64url');
 
-const seal = (key: string) => {
+export const sealGuestKey = (key: string) => {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', SEAL, iv);
   const sealed = Buffer.concat([cipher.update(key, 'utf8'), cipher.final()]);
@@ -73,21 +79,25 @@ export const issueKey = async (
   subject: Subject,
 ): Promise<string | null> => {
   const before = await tx
-    .select({ sealed: guestKeys.sealed, revokedAt: guestKeys.revokedAt })
+    .select({
+      sealed: guestKeys.sealed,
+      revokedAt: guestKeys.revokedAt,
+      recoveryCustomerId: guestKeys.recoveryCustomerId,
+    })
     .from(guestKeys)
     .where(of(subject));
 
-  const working = before.find((row) => !row.revokedAt);
+  const working = before.find((row) => !row.revokedAt && !row.recoveryCustomerId);
 
   if (working) return unseal(working.sealed);
 
   if (before.length) return null;
 
-  const key = `tgk_${randomBytes(32).toString('base64url')}`;
+  const key = newGuestKey();
 
   const [made] = await tx
     .insert(guestKeys)
-    .values({ orgId, channelId, ...subject, keyHash: hashOf(key), sealed: seal(key) })
+    .values({ orgId, channelId, ...subject, keyHash: guestKeyHash(key), sealed: sealGuestKey(key) })
     .onConflictDoNothing()
     .returning({ id: guestKeys.id });
 
@@ -96,8 +106,10 @@ export const issueKey = async (
 };
 
 /** The working key row for `key`, if `key` is one. */
-const working = async (tx: Tx, key: string | null) => {
-  if (!key || !GuestKey.safeParse(key).success) return undefined;
+const working = async (tx: Tx, key: string | null, allowRecovery = false) => {
+  const recovery = allowRecovery && RecoveryCode.safeParse(key).success;
+
+  if (!key || (!recovery && !GuestKey.safeParse(key).success)) return undefined;
 
   const [row] = await tx
     .select({
@@ -105,9 +117,12 @@ const working = async (tx: Tx, key: string | null) => {
       channelId: guestKeys.channelId,
       holdId: guestKeys.holdId,
       bookingId: guestKeys.bookingId,
+      recoveryCustomerId: guestKeys.recoveryCustomerId,
+      recoveryPortalId: guestKeys.recoveryPortalId,
+      recoveryLive: sql<boolean>`${guestKeys.recoveryExpiresAt} > now()`,
     })
     .from(guestKeys)
-    .where(and(eq(guestKeys.keyHash, hashOf(key)), isNull(guestKeys.revokedAt)));
+    .where(and(eq(guestKeys.keyHash, guestKeyHash(key)), isNull(guestKeys.revokedAt)));
 
   return row;
 };
@@ -117,11 +132,26 @@ export const opensHold = async (tx: Tx, key: string | null, holdId: string) =>
   (await working(tx, key))?.holdId === holdId;
 
 /** The booking `key` opens, with its channel, while the trip ended under 30 days ago. */
-export const bookingOfKey = async (tx: Tx, key: string | null) => {
-  const row = await working(tx, key);
+export const bookingOfKey = async (
+  tx: Tx,
+  key: string | null,
+  account?: { customerId: string; portalId: string },
+) => {
+  const row = await working(tx, key, Boolean(account));
   const bookingId = row?.bookingId;
 
   if (!bookingId) return undefined;
+
+  if (row.recoveryCustomerId !== null) {
+    if (
+      !row.recoveryLive ||
+      row.recoveryCustomerId !== account?.customerId ||
+      row.recoveryPortalId !== account.portalId
+    )
+      return undefined;
+
+    return { bookingId, channelId: row.channelId, recovery: true };
+  }
 
   const [live] = await tx
     .select({ id: bookings.id })
@@ -134,7 +164,7 @@ export const bookingOfKey = async (tx: Tx, key: string | null) => {
       ),
     );
 
-  return live ? { bookingId, channelId: row.channelId } : undefined;
+  return live ? { bookingId, channelId: row.channelId, recovery: false } : undefined;
 };
 
 /** Whether `key` opens this booking now. */

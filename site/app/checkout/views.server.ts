@@ -118,6 +118,7 @@ export type Problem =
   | 'invalid'
   | 'failed'
   | 'offline'
+  | 'retryMismatch'
   | 'unrecovered';
 
 const codeOf = (error: unknown) => {
@@ -141,6 +142,8 @@ export const problemOf = (
   const refused = codeOf(error);
 
   if (refused?.code === 'PRICE_ON_REQUEST') return 'priceOnRequest';
+
+  if (refused?.code === 'BOOKING_RETRY_MISMATCH') return 'retryMismatch';
 
   if (refused?.status === 404) return 'gone';
 

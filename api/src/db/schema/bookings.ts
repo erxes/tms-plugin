@@ -168,6 +168,7 @@ export const bookings = table(
     cancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
     externalReference: text(),
     idempotencyKey: text(),
+    requestFingerprint: text(),
     notes: text().notNull().default(''),
     confirmedAt: timestamp({ withTimezone: true }),
     cancelledAt: timestamp({ withTimezone: true }),

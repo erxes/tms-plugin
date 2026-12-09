@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { data } from 'react-router';
+import { data, useFetcher } from 'react-router';
 import { endedOr, signInFirst } from '../account/auth.server.ts';
 import { BookingList, ListTabs, TABS } from '../account/BookingList.tsx';
-import { claimBooking, myBookings, type When } from '../account/bookings.server.ts';
+import { claimBooking, myBookings, recoverBooking, type When } from '../account/bookings.server.ts';
 import { ClaimedNote, ClaimList } from '../account/ClaimList.tsx';
 import { GuestAccount } from '../account/GuestAccount.tsx';
 import { keptBookings } from '../checkout/booking.server.ts';
 import { siteContext } from '../context.ts';
 import { languageOf } from '../languages.ts';
+import { Button } from '../ui/button.tsx';
 import { pageMeta } from '../meta.ts';
 import type { Route } from './+types/account';
 
@@ -55,6 +56,17 @@ export const action = async ({ context, params, request }: Route.ActionArgs) => 
   const visit = context.get(siteContext);
   const language = languageOf(visit.site, params.lang);
   const form = await request.formData();
+
+  if (form.get('intent') === 'recover' && visit.customer) {
+    const code = form.get('code');
+
+    try {
+      return await recoverBooking(visit, language, typeof code === 'string' ? code.trim() : '');
+    } catch (error) {
+      return endedOr(error, visit, language, `/${language}/account`);
+    }
+  }
+
   const number = form.get('number');
 
   if (!visit.customer || typeof number !== 'string') {
@@ -84,7 +96,7 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
   }
 
   const { bookings, claimable, show, language, added } = loaderData;
-  const refused = actionData?.ok === false && actionData.number ? actionData : null;
+  const refused = actionData && 'ok' in actionData && actionData.number ? actionData : null;
 
   const counts = {
     upcoming: bookings.filter((booking) => booking.when === 'upcoming').length,
@@ -99,6 +111,43 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
       <ListTabs current={show} counts={counts} />
       <BookingList bookings={bookings} when={show} language={language} />
       <ClaimList numbers={claimable} refused={refused} />
+      <RecoveryForm />
     </div>
   );
 }
+
+const RecoveryForm = () => {
+  const { t } = useTranslation();
+  const fetcher = useFetcher<Route.ComponentProps['actionData']>();
+  const answer = fetcher.data;
+
+  return (
+    <details className="rounded-xl border border-line p-4">
+      <summary className="cursor-pointer font-medium">
+        {t('Recover a booking with an office code')}
+      </summary>
+      <fetcher.Form method="post" className="mt-3 flex max-w-md flex-col gap-3">
+        <input type="hidden" name="intent" value="recover" />
+        <label className="flex flex-col gap-2">
+          {t('Booking recovery code')}
+          <input
+            name="code"
+            type="password"
+            autoComplete="off"
+            required
+            maxLength={80}
+            className="rounded-lg border border-line bg-surface px-3 py-2"
+          />
+        </label>
+        {answer && 'recovered' in answer && (
+          <p role="alert">
+            {t('This code has expired or does not match this account. Ask the office to check it.')}
+          </p>
+        )}
+        <Button type="submit" disabled={fetcher.state !== 'idle'}>
+          {t('Add booking')}
+        </Button>
+      </fetcher.Form>
+    </details>
+  );
+};

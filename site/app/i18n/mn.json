@@ -470,5 +470,11 @@
   "Read the tour’s terms (opens in a new tab)": "Аяллын нөхцөлийг унших (шинэ таб нээгдэнэ)",
   "{{page}} (opens in a new tab)": "{{page}} (шинэ таб нээгдэнэ)",
   "This tour has no published booking terms.": "Энэ аялалд нийтэлсэн захиалгын нөхцөл байхгүй.",
-  "Cancellation and terms": "Цуцлалт ба нөхцөл"
+  "Cancellation and terms": "Цуцлалт ба нөхцөл",
+  "Recover a booking with an office code": "Компанийн кодоор захиалга сэргээх",
+  "Booking recovery code": "Захиалга сэргээх код",
+  "This code has expired or does not match this account. Ask the office to check it.": "Кодын хугацаа дууссан эсвэл энэ бүртгэлд тохирохгүй байна. Компаниас кодоо шалгуулна уу.",
+  "Add booking": "Захиалга нэмэх",
+  "The details differ from the original booking": "Мэдээлэл анхны захиалгынхаас зөрж байна",
+  "Check My bookings or ask the company to verify the existing booking before trying again.": "Дахин оролдохын өмнө «Миний захиалгууд» хэсгийг шалгах эсвэл компаниас өмнөх захиалгаа шалгуулна уу."
 }

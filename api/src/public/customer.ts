@@ -153,7 +153,7 @@ const claim = base
     }
 
     return withOrg(context.customer.orgId, async (tx) => {
-      const ofKey = await bookingOfKey(tx, context.guestKey);
+      const ofKey = await bookingOfKey(tx, context.guestKey, context.customer);
 
       if (ofKey?.channelId !== context.channelId) {
         throw new ORPCError('NOT_FOUND', { message: 'No booking opens with that key' });
@@ -169,6 +169,10 @@ const claim = base
         throw new ORPCError('CONFLICT', { message: 'This booking is already in another account' });
       }
 
+      if (!(await bookingOfKey(tx, context.guestKey, context.customer))) {
+        throw new ORPCError('NOT_FOUND', { message: 'No booking opens with that key' });
+      }
+
       const { customerId } = context.customer;
 
       // A claim racing this one waited on the lock above and finds the booking already owned:
@@ -177,7 +181,7 @@ const claim = base
         await recordAudit(tx, {
           orgId: context.customer.orgId,
           userId: null,
-          action: 'tms.booking.claimed',
+          action: ofKey.recovery ? 'tms.booking.recovered' : 'tms.booking.claimed',
           targetType: 'booking',
           targetId: ofKey.bookingId,
           targetLabel: booking?.number,
