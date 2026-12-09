@@ -17,13 +17,13 @@ test.beforeEach(async ({ context }) => {
 });
 
 /** A new traveller of Gobi's with a booking of their own; its number, and the office's view of it. */
-const bookedTraveller = async (page: Page, tag: string) => {
+const bookedTraveller = async (page: Page, tag: string, daysAhead?: number) => {
   const { gobi } = seeded();
   const address = newAddress(tag);
 
   await signUp(page, gobi, { address, firstName: 'Altan' });
 
-  const date = await book(page, address);
+  const date = await book(page, address, daysAhead);
   const number = page.url().split('/').at(-1) ?? '';
   const staff = await office(gobi);
   const [listed] = await bookingsOn(staff, date.id);
@@ -105,13 +105,73 @@ test('B: a paid booking’s receipt, to view and to keep', async ({ page }) => {
   await shown.close();
 });
 
+const displayMnt = (value: number) =>
+  '₮' + (value / 100).toLocaleString('en', { maximumFractionDigits: 2 });
+
+const expectTravellerRefund = async (
+  page: Page,
+  {
+    amount,
+    remaining,
+    theme,
+    mongolianUrl,
+  }: {
+    amount: number;
+    remaining: number;
+    theme: string;
+    mongolianUrl: string;
+  },
+) => {
+  await page.reload();
+  await expect(page.getByText('Refunded', { exact: true })).toBeVisible();
+  await expect(page.getByText('Refund due to you')).toBeVisible();
+
+  await expect(page.getByRole('definition').filter({ hasText: displayMnt(amount) })).toBeVisible();
+  await expect(
+    page.getByRole('definition').filter({ hasText: displayMnt(remaining) }),
+  ).toBeVisible();
+  await page.screenshot({ path: resolve(OUT, `refund-traveller-${theme}.png`), fullPage: true });
+  await page.goto(mongolianUrl);
+  await expect(page.getByText('Буцаасан', { exact: true })).toBeVisible();
+  await expect(page.getByText('Танд буцаах дүн', { exact: true })).toBeVisible();
+};
+
+const refundFromDesk = async (
+  desk: Page,
+  { cap, amount, theme }: { cap: number; amount: number; theme: string },
+) => {
+  await desk.getByRole('tab', { name: 'Payments' }).click();
+  await desk.getByRole('button', { name: 'Refund', exact: true }).click();
+
+  const proposed = desk.getByLabel('Proposed refund amount');
+
+  await expect(proposed).toHaveValue((cap / 100).toFixed(2));
+  await expect(desk.getByText('Authorized by cancellation policy')).toBeVisible();
+  await proposed.fill((amount / 100).toFixed(2));
+  await desk.getByLabel('Reason').fill('Synthetic partial cancellation refund');
+  await desk.screenshot({ path: resolve(OUT, `refund-staff-form-${theme}.png`) });
+  await desk.getByRole('button', { name: 'Review refund' }).click();
+
+  const confirm = desk
+    .getByRole('alertdialog')
+    .or(desk.getByRole('dialog', { name: /Refund .* payment provider/ }));
+
+  await expect(confirm.getByText(/through the payment provider/)).toBeVisible();
+  await desk.screenshot({ path: resolve(OUT, `refund-staff-${theme}.png`) });
+  await confirm.getByRole('button', { name: 'Refund', exact: true }).click();
+  await expect(proposed).toHaveCount(0);
+  await expect(desk.getByText(/Refunds completed/)).toBeVisible();
+};
+
 test('C: the traveller asks to cancel, the office approves, and the booking and refund follow', async ({
   page,
   browser,
 }) => {
   test.setTimeout(150_000);
 
-  const { number, staff, id } = await bookedTraveller(page, 'pc');
+  const theme = test.info().project.name;
+
+  const { gobi, number, staff, id } = await bookedTraveller(page, 'pc', theme === 'dark' ? 15 : 14);
 
   await payOnline(page, staff, id);
   // Paid once TMS hears it from core: then the refund has something to return.
@@ -137,13 +197,51 @@ test('C: the traveller asks to cancel, the office approves, and the booking and 
   await expect(desk.getByText('Our plans changed')).toBeVisible({ timeout: 30_000 });
   await desk.getByRole('button', { name: 'Approve and cancel' }).click();
   await expect(desk.getByText(/Refund due/).first()).toBeVisible();
-  await officeContext.close();
+  const before = await staff.tms.bookings.get({ id });
+  const cap = Math.round(before.paidAmount / 2);
+  const amount = Math.floor(cap / 3);
+
+  expect(before).toMatchObject({ status: 'cancelled', refundDue: cap });
 
   await page.reload();
   await expect(page.getByText('Cancelled at your request')).toBeVisible();
   await expect(page.getByText('Refund due to you')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Request cancellation' })).toHaveCount(0);
-  expect((await staff.tms.bookings.get({ id })).status).toBe('cancelled');
+
+  await refundFromDesk(desk, { cap, amount, theme });
+
+  const after = await staff.tms.bookings.get({ id });
+
+  expect(after).toMatchObject({
+    id: before.id,
+    number: before.number,
+    passengers: before.passengers,
+    paidAmount: before.paidAmount,
+    refundedAmount: amount,
+    refundDue: cap - amount,
+    payments: before.payments.map((payment) => ({
+      id: payment.id,
+      invoiceId: payment.invoiceId,
+      paidAmount: payment.paidAmount,
+      refundedAmount: amount,
+    })),
+  });
+  const [paid] = before.payments;
+
+  expect(await staff.core.payments.getInvoice({ id: paid?.invoiceId ?? '' })).toMatchObject({
+    id: paid?.invoiceId,
+    paidAmount: paid?.paidAmount,
+    refundedAmount: amount,
+    status: 'paid',
+  });
+  await officeContext.close();
+
+  await expectTravellerRefund(page, {
+    amount,
+    remaining: cap - amount,
+    theme,
+    mongolianUrl: at(gobi, `/mn/account/bookings/${number}`),
+  });
 });
 
 test('D: the traveller keeps traveller details up to date; private ones never come back', async ({

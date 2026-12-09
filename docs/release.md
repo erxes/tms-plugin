@@ -4,10 +4,10 @@ The API uses the journal dates in its own migration ledger. Preserve each instal
 
 | Starting database               | Migrations applied by this release    | Resulting ledger rows |
 | ------------------------------- | ------------------------------------- | --------------------- |
-| Empty plugin schema             | 0000 through 0033                     | 34                    |
-| Upstream itinerary images (#83) | 0030 through 0033                     | 34                    |
-| Upstream translations (#84)     | 0031 through 0033                     | 34                    |
-| RC2.8 integration at its 0033   | Upstream 0030, then 0031 through 0033 | 44                    |
+| Empty plugin schema             | 0000 through 0034                     | 35                    |
+| Upstream itinerary images (#83) | 0030 through 0034                     | 35                    |
+| Upstream translations (#84)     | 0031 through 0034                     | 35                    |
+| RC2.8 integration at its 0033   | Upstream 0030, then 0031 through 0034 | 45                    |
 
 The last journal date in RC2.8 precedes upstream 0030. Migration 0031 supplies the missing schema on either history. The new 0033 booking migration has a later journal date and a different hash from RC2.8 migration 0033. Upstream image fields, organisation languages and translation rows survive. Historical tour revisions, itinerary versions, bookings and their references keep their IDs. A legacy installation can retain its retired API-key table.
 
@@ -32,6 +32,21 @@ For a channel booking without an online owner or usable guest key, staff with Ma
 
 Give the code privately to the verified traveller. It expires in 30 minutes and is redeemable once in **My bookings** while signed into that account on that portal. Until redemption, ownership stays unchanged. Issuing or redeeming a code is audited. The original booking, passengers and payments are retained. If the booking already has a verified owner, investigate through the office procedure. Recovery cannot reassign it. An existing guest key must be revoked deliberately before issuing a replacement recovery code.
 
+## Cancellation refunds
+
+Migration 0034 adds tenant-scoped refund attempts. A database at the reconciled 0033 applies 0034 and keeps its earlier hashes. This raises the standard ledger from 34 to 35 and the upgraded RC2.8 ledger from 44 to 45. The table tracks dispatch and reconciliation. Existing invoices and settled refund history stay in Core.
+
+Use TMS Payments for TMS booking refunds. Staff need Manage bookings and Manage payments. For a cancelled booking, TMS limits each refund to the lower of the remaining policy amount and the Core invoice’s refundable balance. Clients should reuse the same request ID and terms after an interrupted response.
+
+A refund reserves the booking before calling Core. **Check refund status** can close an interrupted reservation if dispatch never began. Once dispatch starts, a timeout or a lost worker leaves the attempt unconfirmed. The status check never sends a gateway refund.
+
+- If Core has a matching completed refund, TMS reconciles it and updates the booking total.
+- If Core has a matching failed refund, ask the provider to confirm final failure and that no money was returned. Use **Close failed attempt** with the provider confirmation reference. TMS audits the decision. A new refund requires a new request ID.
+- If the provider confirms settlement but Core has no matching completed refund, have finance verify the original request can no longer move money and check the Core invoice history. Record the exact amount once through Core as paid back externally. Start the Core reason with the reconciliation reference shown in TMS, followed by a space and the provider confirmation reference. Run **Check refund status** again. Serialize this work with other staff and settle any invoice, currency or amount mismatch with finance.
+- When Core has no record or the result is still unknown, leave the booking blocked and escalate with the invoice ID and reconciliation reference. Do not close a missing receipt as a failure. After support verifies the original request is over and the provider confirms no money moved, finance can coordinate one external refund and record it through the same procedure.
+
+PayPal and WeChat Pay can accept refund requests before settlement. Use the provider's final result before recording these refunds as external. Core's current contract cannot distinguish acceptance from settlement for these providers. Refunds initiated directly in Core or at the provider are outside TMS's booking-wide limit.
+
 ## Rollback
 
-Returning to older code can change gallery visibility, how draft translations are saved and how booking retries are checked. Keep gallery and itinerary edits, checkout and office recovery paused during a code rollback. Older code cannot redeem recovery codes. Unused codes still expire at their original deadline. Retain the additive columns and all existing owners, bookings and payments. A database restore requires a separate decision that accounts for every write since the backup.
+Returning to older code can change gallery visibility, how draft translations are saved and how booking retries are checked. Keep gallery and itinerary edits, checkout and office recovery paused during a code rollback. Older code cannot redeem recovery codes. Unused codes still expire at their original deadline. Retain the additive columns and all existing owners, bookings and payments. During a code rollback, pause TMS booking refunds and preserve the refund attempt table. Older code does not enforce the cancellation limit or honor an active attempt. A database restore requires a separate decision that accounts for every write since the backup.

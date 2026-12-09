@@ -106,9 +106,9 @@ export const sessionCookie = async (context: BrowserContext, company: SeededComp
 };
 
 /** Books a new date of the lake tour as the page's visitor, from the date's own checkout. */
-export const book = async (page: Page, email: string) => {
+export const book = async (page: Page, email: string, daysAhead?: number) => {
   const { gobi } = seeded();
-  const date = await openDate(await office(gobi), tourOf(gobi, 'lake').id, 8);
+  const date = await openDate(await office(gobi), tourOf(gobi, 'lake').id, 8, daysAhead);
 
   await page.goto(at(gobi, `/en/book/${date.id}`));
   await page.getByRole('button', { name: 'Hold seats and continue' }).click();

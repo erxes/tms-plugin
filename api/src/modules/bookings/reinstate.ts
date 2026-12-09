@@ -7,6 +7,7 @@ import { writes } from '#/orpc.ts';
 import { lockDeparture } from '../departures/capacity.ts';
 import { conflict, found, Id } from '../shared.ts';
 import { placeHold } from './holds.ts';
+import { requireNoActiveRefund } from './refundAttempts.ts';
 import {
   Booking,
   bookingColumns,
@@ -30,6 +31,8 @@ const reinstate = writes(PERMISSIONS.bookingCancel)
     if (booking.status !== 'cancelled') {
       throw conflict("A {{status}} booking can't be reinstated", { status: booking.status });
     }
+
+    await requireNoActiveRefund(tx, [booking.id]);
 
     const departure = await lockDeparture(tx, booking.departureId);
     const people = await passengersOf(tx, booking.id);

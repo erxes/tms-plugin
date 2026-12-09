@@ -292,42 +292,6 @@ const request = callsCore(PERMISSIONS.paymentManage)
     }),
   );
 
-/** Gives money back through core: all that is left of the payment unless `amount`. */
-const refund = callsCore(PERMISSIONS.paymentManage)
-  .route({
-    summary:
-      "Refund a paid payment through core, all that is left or `amount` in minor units, and update the booking's totals",
-  })
-  .input(
-    z.object({
-      paymentId: Id,
-      amount: Money.min(1).optional(),
-      reason: z.string().trim().min(1).max(255),
-      manual: z.boolean().default(false),
-    }),
-  )
-  .output(createSelectSchema(payments).omit({ orgId: true }))
-  .handler(async ({ input, context: { member } }) => {
-    const payment = await withOrg(member.orgId, async (tx) =>
-      found(
-        (await tx.select(columns).from(payments).where(eq(payments.id, input.paymentId)))[0],
-        'No such payment',
-      ),
-    );
-
-    if (payment.status !== 'paid') throw conflict('Only a paid payment can be refunded');
-
-    const { invoice } = await core.forOrg(member.orgId).payments.refund({
-      id: payment.invoiceId,
-      amount: input.amount,
-      reason: input.reason,
-      manual: input.manual,
-      dedupeKey: `${payment.id}:${payment.refundedAmount}:${input.amount ?? 'rest'}`,
-    });
-
-    return found(await syncInvoice(member.orgId, invoice, member.userId), 'No such payment');
-  });
-
 /** Asks core for the invoice again, for a payment the event stream hasn't reached yet. */
 const refresh = callsCore(PERMISSIONS.bookingView)
   .route({
@@ -349,4 +313,4 @@ const refresh = callsCore(PERMISSIONS.bookingView)
     return found(await syncInvoice(member.orgId, invoice, member.userId), 'No such payment');
   });
 
-export const paymentProcedures = { request, refund, refresh };
+export const paymentProcedures = { request, refresh };

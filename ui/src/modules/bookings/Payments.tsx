@@ -4,10 +4,8 @@ import { Button, PanelSection, fromAmountInput, toAmountInput } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormCheck } from '~/components/CheckFields.tsx';
 import { FormInput, FormSelect } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
-import { ReasonForm } from '~/components/ReasonForm.tsx';
 import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -19,6 +17,7 @@ import { orpc } from '~/orpc.ts';
 import { Receipts } from './Receipts.tsx';
 import { RecordPaymentForm } from './RecordPaymentForm.tsx';
 import { Schedule } from './Schedule.tsx';
+import { RefundForm } from './RefundForm.tsx';
 import { BuyerFields, BuyerForm, buyerOf } from './TaxBuyer.tsx';
 
 type Payment = BookingDetail['payments'][number];
@@ -132,11 +131,17 @@ const RequestForm = ({
 };
 
 interface PaymentActions {
-  onRefund: (payment: Payment) => void;
+  onRefund?: (payment: Payment) => void;
+  refundDue: number | null;
   onBuyer: (payment: Payment) => void;
 }
 
-const PaymentButtons = ({ payment, onRefund, onBuyer }: PaymentActions & { payment: Payment }) => {
+const PaymentButtons = ({
+  payment,
+  onRefund,
+  onBuyer,
+  refundDue,
+}: PaymentActions & { payment: Payment }) => {
   const { t } = useTranslation('tms');
   const refresh = useMutation(orpc.payments.refresh.mutationOptions(useAfterChange(keys)));
 
@@ -153,14 +158,14 @@ const PaymentButtons = ({ payment, onRefund, onBuyer }: PaymentActions & { payme
         </Button>
       )}
       {payment.status === 'paid' && (
-        <>
-          <Button size="sm" variant="ghost" onClick={() => onBuyer(payment)}>
-            {t('Receipt')}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => onRefund(payment)}>
-            {t('Refund')}
-          </Button>
-        </>
+        <Button size="sm" variant="ghost" onClick={() => onBuyer(payment)}>
+          {t('Receipt')}
+        </Button>
+      )}
+      {onRefund && (payment.status === 'paid' || payment.status === 'refunded') && (
+        <Button size="sm" variant="outline" onClick={() => onRefund(payment)}>
+          {payment.status === 'refunded' || refundDue === 0 ? t('Refund status') : t('Refund')}
+        </Button>
       )}
     </div>
   );
@@ -179,39 +184,6 @@ const actionsColumn = (actions: PaymentActions): Column<Payment> => ({
   cell: (row) => <PaymentButtons payment={row} {...actions} />,
 });
 
-/**
- * Refunds a paid payment: through the payment provider, or, for money given back outside erxes
- * (a bank transfer, cash), recorded so the booking's totals follow.
- */
-const RefundForm = ({ payment, onClose }: { payment: Payment; onClose: () => void }) => {
-  const { t } = useTranslation('tms');
-  const [paidBack, setPaidBack] = useState(false);
-
-  const refund = useMutation(orpc.payments.refund.mutationOptions(useAfterChange(keys, onClose)));
-
-  return (
-    <ReasonForm
-      title={t('Refund')}
-      submit={t('Refund')}
-      mutation={refund}
-      onSubmit={(reason) => refund.mutate({ paymentId: payment.id, reason, manual: paidBack })}
-      onCancel={onClose}
-    >
-      <FormCheck
-        label={t('Paid back outside erxes')}
-        icon={IconCoins}
-        hint={
-          paidBack
-            ? t('Records that the whole paid amount was given back by bank transfer or in cash.')
-            : t('Off: refunds the whole paid amount through the payment provider.')
-        }
-        name="paidBack"
-        onChange={setPaidBack}
-      />
-    </ReasonForm>
-  );
-};
-
 /** Payments run on core invoices; core reports when one is paid. */
 export const Payments = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
@@ -223,6 +195,7 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
 
   const manage = can('tms.payment.manage');
   const records = can('tms.payment.record');
+  const refundDue = booking.status === 'cancelled' ? booking.refundDue : null;
   const due = booking.toPay;
 
   if (requesting) {
@@ -244,7 +217,9 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
   }
 
   if (refunding) {
-    return <RefundForm payment={refunding} onClose={() => setRefunding(null)} />;
+    return (
+      <RefundForm booking={booking} paymentId={refunding.id} onClose={() => setRefunding(null)} />
+    );
   }
 
   return (
@@ -265,6 +240,13 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
           )
         }
       >
+        {refundDue !== null && (
+          <p className="text-sm">
+            {t('Refunds completed')}: {money(booking.refundedAmount, booking.currency)}
+            {' · '}
+            {t('Refund due')}: {money(refundDue, booking.currency)}
+          </p>
+        )}
         <DataList
           rows={booking.payments}
           rowKey={(row) => row.id}
@@ -272,7 +254,11 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
             manage
               ? [
                   ...columnsOf(booking.currency),
-                  actionsColumn({ onRefund: setRefunding, onBuyer: setBuyerOfPayment }),
+                  actionsColumn({
+                    onRefund: can('tms.booking.manage') ? setRefunding : undefined,
+                    onBuyer: setBuyerOfPayment,
+                    refundDue,
+                  }),
                 ]
               : columnsOf(booking.currency)
           }

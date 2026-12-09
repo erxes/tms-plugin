@@ -22,7 +22,7 @@ const imageFixture = `
   values ('day', 'org', 'version', 1, 'Arrival', array['photo']);
   update tms_itineraries set status='published' where id='version';`;
 
-it.each(['0029_itinerary_images', '0030_tour_translations'])(
+it.each(['0029_itinerary_images', '0030_tour_translations', '0033_booking_retry_recovery'])(
   'keeps existing content and migration hashes when upgrading %s',
   async (tag) => {
     const old = await throwawayDatabase();
