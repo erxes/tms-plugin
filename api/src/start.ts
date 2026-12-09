@@ -47,7 +47,7 @@ export const start = async ({ applyMigrations }: { applyMigrations: boolean }) =
 
   for (const warning of warnings) logger.warn({ warning }, 'manifest');
 
-  const server = createApp().listen(config.port, () => {
+  const server = createApp().listen({ port: config.port, host: config.host }, () => {
     logger.info(`API on ${config.publicUrl}, UI entry ${manifest.ui.entry}`);
   });
 

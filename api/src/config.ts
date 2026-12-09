@@ -17,6 +17,7 @@ const HttpsList = z
 /** Every setting the API reads. Nothing else touches `process.env`. */
 const Env = z.object({
   PORT: z.coerce.number().int().positive().default(3399),
+  API_HOST: z.string().trim().min(1).optional(),
   /** Postgres as the plugin's own role (`pnpm db:plugin-role tms` in core). */
   DATA_URL: z.url(),
   /** Core's address, without `/core/v1`. */
@@ -45,6 +46,7 @@ const env = Env.parse(process.env);
 
 export const config = {
   port: env.PORT,
+  host: env.API_HOST,
   dataUrl: env.DATA_URL,
   coreUrl: env.CORE_URL,
   pluginSecret: env.PLUGIN_SECRET,
