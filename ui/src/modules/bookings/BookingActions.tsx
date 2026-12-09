@@ -114,7 +114,7 @@ export const BookingForm = ({
 
 const useBookingMenu = (booking: BookingDetail): MenuItem[] => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
+  const { can, readOnly } = useAccess();
   const form = usePanelForm(BOOKING, booking.id);
   const after = useAfterChange(keys);
   const confirm = useMutation(orpc.bookings.confirm.mutationOptions(after));
@@ -133,7 +133,11 @@ const useBookingMenu = (booking: BookingDetail): MenuItem[] => {
     {
       label: t('Recover online booking access'),
       icon: IconKey,
-      shown: Boolean(booking.channelId) && !booking.ownerCustomerId && can('tms.booking.manage'),
+      shown:
+        Boolean(booking.channelId) &&
+        !booking.ownerCustomerId &&
+        !readOnly &&
+        can('tms.booking.manage'),
       run: () => form.open('recover'),
     },
     {

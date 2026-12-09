@@ -1,4 +1,5 @@
-import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import type { Client } from '@tms/api';
+import { coreClient, expect, expectAccessible, pluginClient, test, unique } from './fixtures.ts';
 import { act, openTab } from './records.ts';
 import { inDays, openDeparture } from './tours.ts';
 
@@ -121,11 +122,7 @@ test('a member cancels a booking with a reason, then reinstates it', async ({ pa
   await expect(page.getByText('Цуцлагдсан', { exact: true })).toHaveCount(0);
 });
 
-test('staff issue a recovery code only after confirming the booking and account', async ({
-  page,
-  tms,
-}) => {
-  const departure = await openDeparture(tms, 4);
+const openWebsite = async (tms: Client, tourId: string) => {
   const title = `Recovery ${unique()}`;
 
   const channel = await tms.channels.create({
@@ -134,12 +131,23 @@ test('staff issue a recovery code only after confirming the booking and account'
     portal: { kind: 'new', name: title, origins: [] },
   });
 
-  await tms.listings.save({ channelId: channel.id, tourId: departure.tourId });
+  await tms.listings.save({ channelId: channel.id, tourId });
+
+  return channel;
+};
+
+test('staff cannot issue a recovery code to a contact without a portal account', async ({
+  page,
+  tms,
+}) => {
+  const departure = await openDeparture(tms, 4);
+  const channel = await openWebsite(tms, departure.tourId);
+  const name = `Бат ${unique()}`;
 
   const booking = await tms.bookings.create({
     departureId: departure.id,
     channelId: channel.id,
-    contactName: 'Бат',
+    contactName: name,
     contactEmail: `${unique()}@example.test`,
     passengers: [{ firstName: 'Бат' }],
   });
@@ -147,19 +155,78 @@ test('staff issue a recovery code only after confirming the booking and account'
   await page.goto(`/tms/bookings/${booking.id}`);
   await act(page, 'Цахим хандалтыг сэргээх');
   await page
-    .getByRole('textbox', { name: 'Баталгаажуулсан бүртгэлийн харилцагчийн ID' })
-    .fill(booking.customerId ?? '');
-  await page
-    .getByRole('textbox', { name: 'Баталгаажуулсан хүсэлтийн дугаар' })
-    .fill('E2E-VERIFIED');
+    .getByRole('group', { name: 'Баталгаажуулсан порталын бүртгэл' })
+    .getByRole('button')
+    .click();
+  await page.getByRole('combobox').last().fill(name);
+  await page.getByRole('option', { name: new RegExp(name) }).click();
+  await expect(page.getByText('Энэ харилцагч захиалгын порталд бүртгэлгүй байна.')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /Би аялагч/ })).toBeDisabled();
   await page.getByRole('button', { name: 'Сэргээх код олгох' }).click();
   await expect(page.getByRole('status').filter({ hasText: /^trk_/ })).toHaveCount(0);
-  await page
-    .getByRole('checkbox', {
-      name: 'Би аялагч, захиалга болон порталын бүртгэлийг баталгаажуулсан.',
-    })
-    .check();
-  await page.getByRole('button', { name: 'Сэргээх код олгох' }).click();
-  await expect(page.getByRole('status').filter({ hasText: /^trk_[\w-]{43}$/ })).toBeVisible();
+  expect(await tms.bookings.guestAccess({ id: booking.id })).toMatchObject({ state: 'none' });
   expect((await tms.bookings.get({ id: booking.id })).ownerCustomerId).toBeNull();
+});
+
+test('a booking viewer cannot open guest access or use the recovery actions', async ({
+  api,
+  baseURL,
+  browser,
+  pluginURL,
+  tms,
+}) => {
+  const departure = await openDeparture(tms, 4);
+  const suffix = unique();
+  const channel = await openWebsite(tms, departure.tourId);
+
+  const booking = await tms.bookings.create({
+    departureId: departure.id,
+    channelId: channel.id,
+    passengers: [{ firstName: 'Бат' }],
+  });
+
+  const { key: role } = await api.roles.create({
+    name: `Booking viewer ${suffix}`,
+    permissions: ['tms.booking.view'],
+  });
+
+  const credentials = { email: `viewer-${suffix}@example.test`, password: 'E2E-booking-viewer-1' };
+
+  await api.users.invite({ ...credentials, fullName: 'Booking viewer', role });
+
+  const context = await browser.newContext({
+    baseURL,
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: baseURL ?? '', localStorage: [{ name: 'erxes:ui:language', value: '"mn"' }] },
+      ],
+    },
+  });
+
+  try {
+    const staff = coreClient(context.request, baseURL);
+
+    await staff.auth.signIn(credentials);
+    await staff.auth.onboarded({ language: 'mn' });
+
+    const page = await context.newPage();
+
+    await page.goto(`/tms/bookings/${booking.id}`);
+    await expect(page.getByText(booking.number, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Зочны хандалт', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Зочны хандалтыг цуцлах' })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: 'Цахим хандалтыг сэргээх' })).toHaveCount(0);
+
+    const viewer = await pluginClient(context.request, baseURL, pluginURL);
+
+    await expect(viewer.bookings.guestAccess({ id: booking.id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(viewer.bookings.revokeGuestKey({ id: booking.id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  } finally {
+    await context.close();
+  }
 });

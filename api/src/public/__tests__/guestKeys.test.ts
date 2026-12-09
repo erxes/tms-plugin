@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
+import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { departures } from '#/db/schema/catalog.ts';
-import { auditEntriesOf } from '#/test/helpers.ts';
+import { auditEntriesOf, clientAs } from '#/test/helpers.ts';
 import { guestOrder, idOf, keyOf, sender, signedIn, sites } from './access.ts';
 import { text, tokens, usePortalApi } from './portal.ts';
 
@@ -15,12 +16,11 @@ const send = sender(() => at.base);
 
 const guestBooking = async (email?: string) => {
   const site = await sites();
+  const order = guestOrder(site.departure.id, email);
 
-  const made = await send(site.browser, 'POST', '/bookings', {
-    body: guestOrder(site.departure.id, email),
-  });
+  const made = await send(site.browser, 'POST', '/bookings', { body: order });
 
-  return { ...site, made, id: idOf(made), key: keyOf(made), serverKey: site.key };
+  return { ...site, order, made, id: idOf(made), key: keyOf(made), serverKey: site.key };
 };
 
 describe('a guest key', () => {
@@ -114,18 +114,57 @@ describe('a guest key', () => {
   });
 
   it('stops when the office revokes it, and isn’t given again by a retry', async () => {
-    const { client, browser, id, key, departure } = await guestBooking();
+    const { client, browser, id, key, order, org, portalId } = await guestBooking();
+    const readOnly = clientAs(org, [PERMISSIONS.bookingView]);
+    const foreign = await sites();
 
-    expect(await client.bookings.revokeGuestKey({ id })).toEqual({ revoked: true });
+    await expect(readOnly.bookings.guestAccess({ id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(readOnly.bookings.revokeGuestKey({ id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(foreign.client.bookings.guestAccess({ id })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(foreign.client.bookings.revokeGuestKey({ id })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    const access = await client.bookings.guestAccess({ id });
+
+    expect(access).toMatchObject({ state: 'active', portalId });
+    expect(typeof access.keyId).toBe('string');
+    expect((await send(browser, 'GET', `/bookings/${id}`, { key })).status).toBe(200);
+    expect(await auditEntriesOf(org, 'tms.booking.guest_key_revoked')).toEqual([]);
+    expect(await client.bookings.revokeGuestKey({ id, expectedKeyId: access.keyId ?? '' })).toEqual(
+      {
+        revoked: true,
+      },
+    );
+    expect(await client.bookings.revokeGuestKey({ id })).toEqual({ revoked: false });
+    expect(await client.bookings.guestAccess({ id })).toEqual({
+      state: 'revoked',
+      portalId,
+      keyId: null,
+    });
     expect((await send(browser, 'GET', `/bookings/${id}`, { key })).status).toBe(404);
+    expect(await auditEntriesOf(org, 'tms.booking.guest_key_revoked')).toEqual([
+      expect.objectContaining({
+        actor_user_id: `user-${org}`,
+        target_type: 'booking',
+        target_id: id,
+      }),
+    ]);
 
-    const retried = await send(browser, 'POST', '/bookings', { body: guestOrder(departure.id) });
+    const retried = await send(browser, 'POST', '/bookings', { body: order });
 
-    expect(keyOf(retried)).not.toBe(key);
+    expect(retried.status).toBe(200);
+    expect(idOf(retried)).toBe(id);
+    expect(retried.body.accessKey).toBeNull();
   });
 
   it('stops 30 days after the trip ends', async () => {
-    const { org, browser, id, key, departure } = await guestBooking();
+    const { org, client, browser, id, key, departure } = await guestBooking();
     const read = () => send(browser, 'GET', `/bookings/${id}`, { key });
 
     const ended = (days: number) =>
@@ -143,6 +182,7 @@ describe('a guest key', () => {
     expect((await read()).status).toBe(200);
     await ended(31);
     expect((await read()).status).toBe(404);
+    expect(await client.bookings.guestAccess({ id })).toMatchObject({ state: 'expired' });
   });
 });
 

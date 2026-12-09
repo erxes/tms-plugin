@@ -18,6 +18,7 @@ import { ContactName } from '~/components/ContactName.tsx';
 import { Field, Loaded, MemberRow, PanelTitle, RecordLink, TabBody } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { BookingDetail as Booking } from '~/lib/api.ts';
+import { useAccess } from '~/lib/access.tsx';
 import { dateTime, day, label, money } from '~/lib/format.ts';
 import { usePanelForm } from '~/lib/panelForm.ts';
 import { BOOKING, DEPARTURE } from '~/lib/records.ts';
@@ -25,6 +26,7 @@ import { orpc } from '~/orpc.ts';
 import { BookingForm, isAction } from './BookingActions.tsx';
 import { BookingAddons } from './BookingAddons.tsx';
 import { BookingDetails } from './BookingDetails.tsx';
+import { BookingGuestAccess } from './BookingGuestAccess.tsx';
 import { CancellationRequest } from './CancellationRequest.tsx';
 import { Passengers } from './Passengers.tsx';
 import { Payments } from './Payments.tsx';
@@ -135,6 +137,7 @@ const Money = ({ booking }: { booking: Booking }) => {
 
 const BookingBody = ({ booking }: { booking: Booking }) => {
   const { form, close } = usePanelForm(BOOKING, booking.id);
+  const { can } = useAccess();
 
   if (isAction(form)) return <BookingForm booking={booking} action={form} onDone={close} />;
 
@@ -142,6 +145,7 @@ const BookingBody = ({ booking }: { booking: Booking }) => {
     <>
       <CancellationRequest booking={booking} />
       <Summary booking={booking} />
+      {booking.channelId && can('tms.booking.manage') && <BookingGuestAccess id={booking.id} />}
       <Money booking={booking} />
       <BookingDetails key={booking.updatedAt.toString()} booking={booking} />
     </>

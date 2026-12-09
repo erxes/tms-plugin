@@ -267,6 +267,8 @@ describe('the booking page', () => {
     expect(page.text).toContain(number);
     expect(page.text).not.toMatch(KEYS);
     expect(stranger.status).toBe(404);
+    expect(stranger.text).toContain('ask the travel company’s office to verify you');
+    expect(stranger.text).toContain('href="/en/account"');
 
     tms.state.noWays = true;
 
@@ -284,9 +286,10 @@ describe('the booking page', () => {
     const nowhere = await visit(at.direct, STEPPE_HOST, `/en/bookings/${number}`);
 
     expect(nowhere.status).toBe(404);
-    expect(nowhere.text).toContain('This website doesn’t list the company’s contact details.');
-    expect(nowhere.text).toContain('the company finds it by its reference');
-    expect(nowhere.text).not.toContain('and they will help');
+    expect(nowhere.text).toContain('This website lists no contact details.');
+    expect(nowhere.text).toContain('Sign in to the account the office verified');
+    expect(nowhere.text).toContain('href="/en/account"');
+    expect(nowhere.text).not.toContain('href="mailto:');
 
     const paid = await step(
       kept,

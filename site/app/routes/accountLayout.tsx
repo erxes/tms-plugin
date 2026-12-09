@@ -45,7 +45,7 @@ export default function AccountLayout({ loaderData }: Route.ComponentProps) {
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-10 lg:py-8">
       <aside className="flex flex-col gap-3 lg:w-60 lg:shrink-0 lg:gap-4">
         <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start">
-          <p className="min-w-0 truncate font-display text-lg font-semibold lg:text-xl">
+          <p className="min-w-0 max-w-full truncate font-display text-lg font-semibold lg:text-xl">
             {name ? t('Hello, {{name}}', { name }) : t('Your account')}
           </p>
           <Form method="post" action={`/${language}/sign-out`} className="shrink-0 lg:order-last">

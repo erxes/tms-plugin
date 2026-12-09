@@ -17052,6 +17052,92 @@
         ]
       }
     },
+    "/bookings/guestAccess": {
+      "post": {
+        "operationId": "bookings.guestAccess",
+        "summary": "Check staff guest access and recovery status without returning any key",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "none",
+                        "active",
+                        "expired",
+                        "revoked",
+                        "recovery",
+                        "recovery_expired",
+                        "owned"
+                      ],
+                      "type": "string"
+                    },
+                    "portalId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "keyId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The access record identifier for revocation."
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "portalId",
+                    "keyId"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.manage"
+        ],
+        "x-erxes-reads": true
+      }
+    },
     "/bookings/revokeGuestKey": {
       "post": {
         "operationId": "bookings.revokeGuestKey",
@@ -17067,6 +17153,12 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "expectedKeyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Only revoke the access record staff reviewed."
                   }
                 },
                 "required": [
@@ -17121,6 +17213,12 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "expectedPortalId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "The portal where staff verified the customer account."
                   },
                   "verified": {
                     "const": true
