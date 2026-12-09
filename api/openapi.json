@@ -7142,6 +7142,12 @@
                     "minLength": 1,
                     "maxLength": 100
                   },
+                  "websiteChannelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Also check online booking for this channel."
+                  },
                   "status": {
                     "enum": [
                       "draft",
@@ -7337,6 +7343,12 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "websiteSeats": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Seats offered on the requested website channel."
                           }
                         },
                         "required": [
@@ -7378,6 +7390,10 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "websiteBooking": {
+                      "type": "boolean",
+                      "description": "Whether the requested channel allows online booking."
                     }
                   },
                   "required": [

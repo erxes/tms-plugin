@@ -13,6 +13,7 @@ import { orpc } from '~/orpc.ts';
 import { type Language, LANGUAGE_NAMES, otherLanguage } from '@/tours/languages.ts';
 import { PublishChecklist, useTourStatus } from '@/tours/PublishChecklist.tsx';
 import { TourPreview } from './TourPreview.tsx';
+import { WebsiteReadiness } from './WebsiteReadiness.tsx';
 import { CHANGE_NAMES, type Facts } from './steps.ts';
 
 /** Two or more choices shown as pressed buttons, with a name for screen readers. */
@@ -94,7 +95,7 @@ const Revisions = ({ facts, onView }: { facts: Facts; onView: (version: number) 
       aria-label={t('Versions')}
     >
       <p>
-        {t('The public reads version {{version}}, published {{at}}.', {
+        {t('Latest published version {{version}} · {{at}}', {
           version: state.published.version,
           at: dateTime(state.published.createdAt.toISOString()),
         })}
@@ -108,7 +109,7 @@ const Revisions = ({ facts, onView }: { facts: Facts; onView: (version: number) 
       ) : (
         <p className="text-muted-foreground">{t('No changes since it was published.')}</p>
       )}
-      {can('tms.tour.publish') && changed.length > 0 && (
+      {tour.status === 'published' && can('tms.tour.publish') && changed.length > 0 && (
         <Button
           disabled={publish.isPending || !facts.checks.every((check) => check.met)}
           onClick={() => publish.mutate({ id: tour.id })}
@@ -136,18 +137,18 @@ export const PublishStep = ({ facts }: { facts: Facts }) => {
   const [picked, setLanguage] = useState<Language | null>(null);
   const [version, setVersion] = useState(0);
   const language = picked ?? tour.contentLanguage;
-  const published = facts.state.published;
+  const current = tour.status === 'published' ? facts.state.published?.version : undefined;
 
   const versions = [
     { value: 0, label: t('Draft') },
-    ...(published && version !== published.version && version > 0
+    ...(current !== version && version > 0
       ? [{ value: version, label: t('Version {{version}}', { version }) }]
       : []),
-    ...(published
+    ...(current
       ? [
           {
-            value: published.version,
-            label: t('Published (version {{version}})', { version: published.version }),
+            value: current,
+            label: t('Published (version {{version}})', { version: current }),
           },
         ]
       : []),
@@ -173,26 +174,24 @@ export const PublishStep = ({ facts }: { facts: Facts }) => {
             onPick={setLanguage}
           />
         </div>
-        <TourPreview tour={tour} language={language} version={version || undefined} />
+        <TourPreview
+          tour={tour}
+          language={language}
+          version={version || undefined}
+          current={current}
+        />
       </div>
       <aside className="flex flex-col gap-3 lg:w-80 lg:shrink-0" aria-label={t('Publishing')}>
         <div className="flex items-center gap-2 text-sm">
-          {t('Status')}: <StatusBadge status={tour.status} />
+          {t('Tour publication')}: <StatusBadge status={tour.status} />
         </div>
         <PublishChecklist tour={tour} />
-        {tour.status === 'published' && (
-          <>
-            <Revisions facts={facts} onView={setVersion} />
-            {can('tms.tour.publish') && (
-              <Button
-                variant="outline"
-                disabled={status.pending}
-                onClick={() => status.to('draft')}
-              >
-                {t('Unpublish')}
-              </Button>
-            )}
-          </>
+        {tour.kind === 'product' && <WebsiteReadiness tour={tour} />}
+        <Revisions facts={facts} onView={setVersion} />
+        {tour.status === 'published' && can('tms.tour.publish') && (
+          <Button variant="outline" disabled={status.pending} onClick={() => status.to('draft')}>
+            {t('Unpublish')}
+          </Button>
         )}
         {tour.kind === 'private' && (
           <p className="text-sm text-muted-foreground">

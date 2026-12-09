@@ -232,6 +232,11 @@ const editPublished = async (page: Page, tms: Client, tour: Tour) => {
     .poll(async () => (await tms.tours.revisions({ id: tour.id })).map((row) => row.version))
     .toEqual([2, 1]);
   await expect(page.getByText('Нийтлээгүй өөрчлөлттэй')).toBeHidden();
+  await expect(preview).toContainText('Өмнөх 1-р хувилбар.');
+  await expect(preview).not.toContainText('Шинэчилсэн товч тайлбар.');
+  await page.getByRole('button', { name: 'Нийтэлсэн (2-р хувилбар)' }).click();
+  await expect(preview).toContainText('Нийтэлсэн 2-р хувилбар.');
+  await expect(preview).toContainText('Шинэчилсэн товч тайлбар.');
   expect(await tms.itineraries.list({ tourId: tour.id })).toHaveLength(1);
 };
 

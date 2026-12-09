@@ -150,7 +150,7 @@ const Selling = ({ tour }: { tour: Tour }) => {
           ))}
         </ul>
       )}
-      <h3 className="font-semibold">{t('Availability')}</h3>
+      <h3 className="font-semibold">{t('Schedule across all channels')}</h3>
       {tour.scheduling === 'on_request' ? (
         <p>{t('Runs on request: dates are agreed with each customer.')}</p>
       ) : (departures.data?.items.length ?? 0) > 0 ? (
@@ -170,16 +170,44 @@ const Selling = ({ tour }: { tour: Tour }) => {
   );
 };
 
+const PreviewHeading = ({ preview, duration }: { preview: Preview; duration?: number }) => {
+  const { t } = useTranslation('tms');
+  const { words } = preview;
+
+  return (
+    <header className="flex flex-col gap-1">
+      <h2 className="text-lg font-semibold">{words.name}</h2>
+      {words.summary && <p className="text-sm text-muted-foreground">{words.summary}</p>}
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        {duration !== undefined && (
+          <Badge variant="muted">
+            <IconClock aria-hidden className="size-3" />
+            {t('Days: {{days}}', { days: duration })}
+          </Badge>
+        )}
+        {preview.destinations.map((place) => (
+          <Badge key={place} variant="muted">
+            <IconMapPin aria-hidden className="size-3" />
+            {place}
+          </Badge>
+        ))}
+      </div>
+    </header>
+  );
+};
+
 /** The tour as a customer would read it, in one language, built from what is saved. */
 export const TourPreview = ({
   tour,
   language,
   version,
+  current,
 }: {
   tour: Tour;
   language: Language;
   /** A published version; left out, staff's draft as it is now. */
   version?: number;
+  current?: number;
 }) => {
   const { t } = useTranslation('tms');
 
@@ -193,6 +221,7 @@ export const TourPreview = ({
 
   const preview = read.data;
   const { words, fallback } = preview;
+  const historical = version !== undefined && version !== current;
 
   return (
     <article
@@ -202,33 +231,23 @@ export const TourPreview = ({
       <p className="text-xs font-medium">
         {version === undefined
           ? t('Draft: what publishing would show. The public does not see it yet.')
-          : t('Published version {{version}}: what the public reads.', { version })}
+          : historical
+            ? t('Historical version {{version}}. Kept for reference.', { version })
+            : t(
+                'Published version {{version}}. Website visibility depends on its channel listing.',
+                { version },
+              )}
       </p>
       {fallback.length > 0 && (
         <p role="note" className="text-xs text-warning-text">
           {t('Untranslated fields show in {{language}}: {{fields}}.', {
             fields: fallback.length,
-            language: t(LANGUAGE_NAMES[tour.contentLanguage]),
+            language: t(LANGUAGE_NAMES[preview.contentLanguage]),
           })}
         </p>
       )}
       <Gallery pictures={preview.pictures} />
-      <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">{words.name}</h2>
-        {words.summary && <p className="text-sm text-muted-foreground">{words.summary}</p>}
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <Badge variant="muted">
-            <IconClock aria-hidden className="size-3" />
-            {t('Days: {{days}}', { days: tour.durationDays })}
-          </Badge>
-          {preview.destinations.map((place) => (
-            <Badge key={place} variant="muted">
-              <IconMapPin aria-hidden className="size-3" />
-              {place}
-            </Badge>
-          ))}
-        </div>
-      </header>
+      <PreviewHeading preview={preview} duration={historical ? undefined : tour.durationDays} />
       {words.description && <p className="text-sm whitespace-pre-wrap">{words.description}</p>}
       <List title={t('Highlights')} items={words.highlights} icon={IconCheck} />
       <section className="flex flex-col gap-2">
@@ -239,7 +258,7 @@ export const TourPreview = ({
         <List title={t('Included')} items={words.included} icon={IconCheck} />
         <List title={t('Not included')} items={words.excluded} icon={IconX} />
       </div>
-      <Selling tour={tour} />
+      {!historical && <Selling tour={tour} />}
       {words.importantInfo && (
         <section className="flex flex-col gap-1 text-sm">
           <h3 className="font-semibold">{t('Important information')}</h3>

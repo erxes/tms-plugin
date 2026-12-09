@@ -4,7 +4,8 @@ import { departures, tours } from '#/db/schema/catalog.ts';
 import { listings } from '#/db/schema/distribution.ts';
 import { dayIn } from '#/lib/days.ts';
 import { seatCounts } from '#/modules/departures/capacity.ts';
-import { allocationOf } from '#/modules/distribution/allocation.ts';
+import { allocationOf, loadChannel } from '#/modules/distribution/allocation.ts';
+import { canBookOnline } from '#/modules/distribution/portals.ts';
 import { timezoneOf } from '#/modules/settings/settings.ts';
 
 /** Whether a departure sells: `available`, `full`, or `closed` (its sales ended). */
@@ -127,4 +128,22 @@ export const offered = async (
   const own = await seatCounts(tx, ids, {}, channelId);
 
   return rows.map(sellable(all, own));
+};
+
+/** The seats the website offers for the staff list's page of departures. */
+export const websiteSeatsOf = async (tx: Tx, channelId: string, ids: string[]) => {
+  const channel = await loadChannel(tx, channelId);
+
+  const enabled =
+    channel.active &&
+    Boolean(channel.portalId) &&
+    channel.portalScopes.includes('catalog:read') &&
+    canBookOnline(channel.portalScopes);
+
+  const rows =
+    enabled && ids.length
+      ? await offered(tx, channelId, inArray(departures.id, ids), ids.length, { closed: true })
+      : [];
+
+  return { enabled, seats: new Map(rows.map((row) => [row.id, row.availableSeats])) };
 };

@@ -6,9 +6,15 @@ import { z } from 'zod';
 import { PLUGIN } from '#/config.ts';
 import { core } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
-import { channels } from '#/db/schema/catalog.ts';
+import { type ApiScope, channels } from '#/db/schema/catalog.ts';
 import { logger } from '#/logger.ts';
 import { Id, Name, refuse } from '../shared.ts';
+
+/** What a portal needs to take a booking online, from seats held to confirmation. */
+const BOOKING_SCOPES: ApiScope[] = ['bookings:read', 'bookings:write', 'bookings:confirm'];
+
+export const canBookOnline = (scopes: ApiScope[]) =>
+  BOOKING_SCOPES.every((scope) => scopes.includes(scope));
 
 /** The web addresses a new portal's site runs on, as core's `portals.save` takes them. */
 export const Origins = z
