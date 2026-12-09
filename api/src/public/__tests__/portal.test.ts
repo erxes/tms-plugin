@@ -1,7 +1,6 @@
 import { CUSTOMER_TOKEN_SCHEME, PORTAL_TOKEN_SCHEME } from '@erxes/core-contract';
 import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
-import { LIMITS } from '#/public/http.ts';
 import { shop, tokens, usePortalApi } from './portal.ts';
 
 const { at, call } = usePortalApi();
@@ -19,6 +18,8 @@ describe('website API on a portal', () => {
   it('slows one visitor down without slowing another', async () => {
     const { departure, key } = await shop(10);
     const quote = { departureId: departure.id, passengers: [{ passengerType: 'adult' }] };
+    const changesPerMinute = 120;
+    const callsPerMinute = 600;
 
     /** The same server, calling for a visitor it names. */
     const forVisitor = (method: string, path: string, body?: unknown) =>
@@ -32,10 +33,15 @@ describe('website API on a portal', () => {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
 
+    expect((await call(key, 'POST', '/quotes', quote)).status).toBe(200);
+
+    // Rejected inputs still count against the caller's quota. Fill it without running pricing
+    // and catalogue queries for every request, so this measures the HTTP limits.
     const quotes = await Promise.all(
-      Array.from({ length: LIMITS.changes + 1 }, () => call(key, 'POST', '/quotes', quote)),
+      Array.from({ length: changesPerMinute }, () => call(key, 'POST', '/quotes', {})),
     );
 
+    expect(quotes.filter((answer) => answer.status === 400)).toHaveLength(changesPerMinute - 1);
     expect(quotes.filter((answer) => answer.status === 429)).toHaveLength(1);
     expect(quotes.find((answer) => answer.status === 429)?.body).toMatchObject({
       code: 'RATE_LIMITED',
@@ -43,9 +49,14 @@ describe('website API on a portal', () => {
     expect((await forVisitor('POST', '/quotes', quote)).status).toBe(200);
 
     const reads = await Promise.all(
-      Array.from({ length: LIMITS.calls - LIMITS.changes }, () => call(key, 'GET', '/tours')),
+      Array.from({ length: callsPerMinute - changesPerMinute }, () =>
+        call(key, 'GET', '/tours?limit=0'),
+      ),
     );
 
+    expect(reads.filter((answer) => answer.status === 400)).toHaveLength(
+      callsPerMinute - changesPerMinute - 1,
+    );
     expect(reads.filter((answer) => answer.status === 429)).toHaveLength(1);
     expect((await forVisitor('GET', '/tours')).status).toBe(200);
   });
