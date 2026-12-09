@@ -8,8 +8,9 @@ import { z } from 'zod';
 import { coreClient, pluginClient, unique } from '../../e2e/fixtures.ts';
 import { OWNER } from '../../e2e/owner.ts';
 import { GOBI_TOURS, STEPPE_TOURS, type TourSpec } from './catalogue.ts';
-import { POSAPI_URL, startPosApi } from './posapi.ts';
+import { startPosApi } from './posapi.ts';
 import { publishTour } from './seed.ts';
+import { createTaxFixture } from './tax-fixture.ts';
 
 // Core takes plain-http web addresses only for localhost and 127.0.0.1, so the two companies
 // answer at http://localhost:4180 and http://127.0.0.1:4180: two hosts to the site and to core.
@@ -149,19 +150,9 @@ const takePayments = async (context: APIRequestContext, channelId: string) => {
   const { data } = await core.integrations.connections({ key: 'test' });
   const configs = (await core.ebarimt.configs()).data;
 
-  const ebarimt =
-    configs.find((config) => config.name === TEST_EBARIMT) ??
-    (await core.ebarimt.createConfig({
-      name: TEST_EBARIMT,
-      posApiUrl: POSAPI_URL,
-      companyName: 'Gobi Tours E2E',
-      merchantTin: '10000000001',
-      districtCode: '0101',
-      posNo: '1',
-      branchNo: '001',
-      vatPercent: 10,
-      cityTaxPercent: 0,
-    }));
+  const ebarimtId =
+    configs.find((config) => config.name === TEST_EBARIMT)?.id ??
+    (await createTaxFixture(context, CORE, TEST_EBARIMT));
 
   const gateway =
     data.find((connection) => connection.name === TEST_GATEWAY) ??
@@ -170,7 +161,7 @@ const takePayments = async (context: APIRequestContext, channelId: string) => {
   await tms.settings.setPayments({
     channelId,
     gatewayIds: [gateway.id],
-    ebarimtId: ebarimt.id,
+    ebarimtId,
     bankTransfer: {
       offered: true,
       bankCode: '050000',
@@ -364,6 +355,7 @@ export default async function globalSetup() {
       env: {
         ...process.env,
         PORT: String(SITE_PORT),
+        SITE_HOST: '127.0.0.1',
         SITE_CONFIG: resolve(OUT, 'sites.json'),
         LOG_LEVEL: 'debug',
         SITE_COOKIE_SECRET: cookieSecret,
