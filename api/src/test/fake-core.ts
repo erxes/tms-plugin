@@ -4,6 +4,7 @@ import { ORPCError } from '@orpc/server';
 import { ebarimtOf, ebarimtState } from './fake-ebarimt.ts';
 import { coreInvoices, paymentsOf } from './fake-payments.ts';
 import { type FakeField, fieldsOf } from './fake-fields.ts';
+import { filesOf } from './fake-files.ts';
 import { blankCompany, blankCustomer, blankProduct, later, now } from './fake-rows.ts';
 import { teamFor } from './fake-team.ts';
 import { portalsOf } from './fake-portals.ts';
@@ -12,7 +13,6 @@ import { fakeVault, reportIntegration } from './fake-vault.ts';
 type Area = 'customers' | 'products' | 'companies';
 
 interface OrgData {
-  files: Map<string, string>;
   customers: Map<string, Customer>;
   products: Map<string, Product>;
   companies: Map<string, Company>;
@@ -27,7 +27,6 @@ const dataOf = (orgId: string) => {
 
   if (!data) {
     data = {
-      files: new Map(),
       customers: new Map(),
       products: new Map(),
       companies: new Map(),
@@ -255,28 +254,12 @@ export const fakeCore = {
       dataValues: fieldsOf(data.fields),
       portals: portalsOf(orgId),
       secrets: fakeVault(orgId),
-      files: {
-        list: async ({ ids }: { ids: string }) => ({
-          data: ids.split(',').flatMap((id) => {
-            const contentType = data.files.get(id);
-
-            return contentType ? [{ id, contentType }] : [];
-          }),
-        }),
-        get: async ({ id }: { id: string }) => ({ id, downloadUrl: `https://files.test/${id}` }),
-      },
+      files: filesOf(orgId),
       ...teamFor(orgId, (id) => data.customers.has(id)),
     };
   },
   registerManifest: async () => ({ ok: true as const }),
   reportIntegration,
-};
-
-export const addFile = (orgId: string, contentType = 'image/png') => {
-  const id = randomUUID();
-  dataOf(orgId).files.set(id, contentType);
-
-  return id;
 };
 
 export const addCustomer = (orgId: string, fields: Partial<Customer>) => {

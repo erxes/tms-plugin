@@ -8,12 +8,18 @@ export const FormCheck = ({
   hint,
   name,
   defaultChecked,
-}: Named & { defaultChecked?: boolean }) => {
+  onChange,
+}: Named & { defaultChecked?: boolean; onChange?: (checked: boolean) => void }) => {
   const id = useId();
 
   return (
     <PanelFormRow label={label} icon={icon} hint={hint} htmlFor={id}>
-      <Checkbox id={id} name={name} defaultChecked={defaultChecked} />
+      <Checkbox
+        id={id}
+        name={name}
+        defaultChecked={defaultChecked}
+        onCheckedChange={onChange && ((value) => onChange(value))}
+      />
     </PanelFormRow>
   );
 };

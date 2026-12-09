@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent, recordAudit } from '#/db/outbox.ts';
-import type { CancellationTier } from '#/db/schema/catalog.ts';
 import { bookings, holds, passengers } from '#/db/schema/bookings.ts';
+import { cancellationRequests } from '#/db/schema/requests.ts';
 import { dayIn, daysBetween } from '#/lib/days.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { writes } from '#/orpc.ts';
@@ -15,6 +15,7 @@ import { timezoneOf } from '../settings/settings.ts';
 import { conflict, found, Id } from '../shared.ts';
 import { isLive, loadHold, placeHold, releaseHold } from './holds.ts';
 import { queueClosingAll } from './close.ts';
+import { refundDue, refundPercent } from './refunds.ts';
 import { assertStaffCanConfirm } from './staffConfirm.ts';
 import {
   Booking,
@@ -24,7 +25,9 @@ import {
   lockBooking,
   passengersOf,
   reprice,
+  seatsTakenBy,
 } from './model.ts';
+import { say } from '#/sentences.ts';
 
 const saved = async (tx: Tx, id: string) =>
   found(
@@ -32,34 +35,11 @@ const saved = async (tx: Tx, id: string) =>
     'No such booking',
   );
 
-/** The refund share the policy gives `daysBefore` days ahead: the first tier reached, most days first. */
-const refundPercent = (policy: CancellationTier[], daysBefore: number) =>
-  policy
-    .toSorted((a, b) => b.daysBefore - a.daysBefore)
-    .find((tier) => daysBefore >= tier.daysBefore)?.refundPercent ?? 0;
-
-const shareOf = (booking: BookingRow, startDate: string) => {
-  if (!booking.cancelledAt) return 0;
-
-  if (booking.refundPercent !== null) return booking.refundPercent;
-
-  return refundPercent(
-    booking.cancellationPolicy,
-    Math.floor((Date.parse(`${startDate}T00:00:00Z`) - booking.cancelledAt.getTime()) / 86_400_000),
-  );
-};
-
-export const refundDue = (booking: BookingRow, startDate: string) =>
-  Math.max(
-    Math.round((booking.paidAmount * shareOf(booking, startDate)) / 100) - booking.refundedAmount,
-    0,
-  );
-
 export const confirmBooking = async (
   tx: Tx,
   member: PluginMember,
   id: string,
-  { fromChannel = false } = {},
+  { fromChannel = false, requireHoldId }: { fromChannel?: boolean; requireHoldId?: string } = {},
 ) => {
   const booking = await lockBooking(tx, id);
 
@@ -70,6 +50,10 @@ export const confirmBooking = async (
   const people = await passengersOf(tx, booking.id);
   const hold = booking.holdId ? await loadHold(tx, booking.holdId) : null;
   const live = hold && isLive(hold) ? hold : null;
+
+  if (requireHoldId && live?.id !== requireHoldId) {
+    throw conflict('That hold has expired, was released or belongs to another booking');
+  }
 
   if (!['open', 'closed'].includes(departure.status)) {
     throw conflict('Departure {{code}} is {{status}}', {
@@ -83,10 +67,12 @@ export const confirmBooking = async (
   // Without live held seats this is a new sale, so the departure must still be selling.
   if (!live) assertOnSale(departure);
 
-  await assertSeats(tx, departure, people.length, { holdId: live?.id });
+  const seats = seatsTakenBy(people);
+
+  await assertSeats(tx, departure, seats, { holdId: live?.id });
 
   if (!live && booking.channelId) {
-    await assertChannelSells(tx, booking.channelId, departure, people.length);
+    await assertChannelSells(tx, booking.channelId, departure, seats);
   }
 
   if (live) await tx.update(holds).set({ status: 'confirmed' }).where(eq(holds.id, live.id));
@@ -109,7 +95,7 @@ export const confirmBooking = async (
       total: booking.totalAmount,
       currency: booking.currency,
     },
-    summary: `Confirmed booking ${booking.number}`,
+    summary: say('bookingConfirmed', { number: booking.number }),
     actorUserId: member.userId,
   });
 
@@ -165,6 +151,19 @@ export const cancelBookings = async (
     member.orgId,
     rows.map((booking) => booking.id),
   );
+  // A traveller's waiting request is answered by the cancellation, however it came.
+  await tx
+    .update(cancellationRequests)
+    .set({ status: 'approved', decidedBy: member.userId, decidedAt: new Date() })
+    .where(
+      and(
+        inArray(
+          cancellationRequests.bookingId,
+          rows.map((booking) => booking.id),
+        ),
+        eq(cancellationRequests.status, 'pending'),
+      ),
+    );
   await inOrder(rows, async (booking) => {
     await publishEvent(tx, {
       orgId: member.orgId,
@@ -180,7 +179,7 @@ export const cancelBookings = async (
         paid: booking.paidAmount,
         refundPercent: share,
       },
-      summary: `Cancelled booking ${booking.number}: ${reason}`,
+      summary: say('bookingCancelled', { number: booking.number, reason }),
       actorUserId: member.userId,
     });
     await recordAudit(tx, {
@@ -270,11 +269,12 @@ const changeDeparture = writes(PERMISSIONS.bookingManage)
     let holdId = booking.holdId;
 
     const confirmed = booking.status === 'confirmed';
+    const seats = seatsTakenBy(people);
 
-    if (confirmed) await assertSeats(tx, target, people.length);
+    if (confirmed) await assertSeats(tx, target, seats);
 
     if (booking.channelId) {
-      await assertChannelSells(tx, booking.channelId, target, confirmed ? people.length : 0);
+      await assertChannelSells(tx, booking.channelId, target, confirmed ? seats : 0);
     }
 
     if (!confirmed && hold && isLive(hold)) {
@@ -282,7 +282,7 @@ const changeDeparture = writes(PERMISSIONS.bookingManage)
       holdId = (
         await placeHold(tx, member, {
           departureId: target.id,
-          seats: people.length,
+          seats,
           channelId: booking.channelId,
         })
       ).id;
@@ -323,7 +323,11 @@ const changeDeparture = writes(PERMISSIONS.bookingManage)
         fromDepartureId: booking.departureId,
         toDepartureId: target.id,
       },
-      summary: `Moved booking ${booking.number} to ${target.code} (${target.startDate})`,
+      summary: say('bookingMoved', {
+        number: booking.number,
+        departure: target.code,
+        date: target.startDate,
+      }),
       actorUserId: member.userId,
     });
 

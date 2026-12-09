@@ -69,20 +69,24 @@ const ConnectFirst = ({ description }: { description: string }) => {
   );
 };
 
+const NotConnected = () => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <ConnectFirst
+      description={t(
+        'mto-form-connect',
+        'Paste the connection code MTO gave your company in Settings › Integrations › MTO. Then your registration form opens here.',
+      )}
+    />
+  );
+};
+
 const Refused = ({ error, retry }: { error: Error; retry: () => void }) => {
   const { t } = useTranslation('tms');
   const code = codeOf(error);
 
-  if (code === 'NOT_CONNECTED') {
-    return (
-      <ConnectFirst
-        description={t(
-          'mto-form-connect',
-          'Paste the connection code MTO gave your company in Settings › Integrations › MTO. Then your registration form opens here.',
-        )}
-      />
-    );
-  }
+  if (code === 'NOT_CONNECTED') return <NotConnected />;
 
   if (code === 'INVALID_CODE') {
     return (
@@ -138,12 +142,19 @@ const Refused = ({ error, retry }: { error: Error; retry: () => void }) => {
 /**
  * `/tms/mto`: the company's MTO membership registration, MTO's website form in a frame. MTO's
  * address signs the frame in for `expiresIn` seconds; a fresh one is asked for before that.
+ * A member who may read the MTO link sees whether Tours is connected before any form is asked
+ * for; one who may only fill the registration learns it from the form's own answer.
  */
 export const MtoRegistrationPage = () => {
   const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const readsLink = can('tms.settings.manage');
+  const link = useQuery({ ...orpc.mto.get.queryOptions(), enabled: readsLink });
+  const connected = !readsLink || Boolean(link.data);
 
   const session = useQuery({
     ...orpc.mto.formSession.queryOptions(),
+    enabled: connected,
     // The address carries a sign-in: never keep it after the page closes, nor reuse a stale one.
     gcTime: 0,
     staleTime: Infinity,
@@ -153,10 +164,20 @@ export const MtoRegistrationPage = () => {
       data ? Math.max(data.expiresIn - EARLY_SECONDS, 60) * 1000 : false,
   });
 
-  const reload = () => void session.refetch();
+  const reload = () => {
+    if (readsLink) void link.refetch();
+
+    if (connected) void session.refetch();
+  };
+
+  const fetching = link.isFetching || session.isFetching;
 
   const body = () => {
-    if (session.error) return <Refused error={session.error} retry={reload} />;
+    const error = link.error ?? session.error;
+
+    if (error) return <Refused error={error} retry={reload} />;
+
+    if (readsLink && link.data === null) return <NotConnected />;
 
     if (!session.data) {
       return (
@@ -185,8 +206,8 @@ export const MtoRegistrationPage = () => {
       icon={IconWorld}
       crumbs={[{ label: 'MTO' }]}
       actions={
-        <Button variant="outline" size="sm" disabled={session.isFetching} onClick={reload}>
-          {session.isFetching ? <Spinner size="sm" /> : <IconRefresh />}
+        <Button variant="outline" size="sm" disabled={fetching} onClick={reload}>
+          {fetching ? <Spinner size="sm" /> : <IconRefresh />}
           {t('Reload')}
         </Button>
       }

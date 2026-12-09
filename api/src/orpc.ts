@@ -47,24 +47,24 @@ export const signedIn = (actions: readonly Permission[], change: boolean) =>
     ),
   );
 
-const outsideTx = (action: Permission, change: boolean) =>
+const outsideTx = (actions: Actions, change: boolean) =>
   base.use(
     checksPermission(
       base.middleware(({ context: { member }, next }) => {
-        allowed(member, action, change);
+        for (const action of actions) allowed(member, action, change);
 
         return next();
       }),
-      [action],
+      [actions[0]],
       { reads: !change },
     ),
   );
 
 /** A read from core: no transaction is open, and read-only organisations may still read. */
-export const readsCore = (action: Permission) => outsideTx(action, false);
+export const readsCore = (...actions: Actions) => outsideTx(actions, false);
 
 /**
  * A change that calls core: no transaction is open, so the handler runs its
  * own `withOrg` steps around the core call and a failed call rolls nothing back.
  */
-export const callsCore = (action: Permission) => outsideTx(action, true);
+export const callsCore = (...actions: Actions) => outsideTx(actions, true);

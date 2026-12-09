@@ -2,7 +2,8 @@ import type { Page } from '@playwright/test';
 
 /**
  * Runs an action of the open record: its next step is a button beside the menu, the rest sit
- * in the "Бусад үйлдэл" menu.
+ * in the "Бусад үйлдэл" menu, which is waited on to close: while it animates out it hands focus
+ * back to its button, away from what the spec does next.
  */
 export const act = async (page: Page, action: string) => {
   const next = page.getByRole('button', { name: action, exact: true }).first();
@@ -18,6 +19,7 @@ export const act = async (page: Page, action: string) => {
 
   await more.click();
   await page.getByRole('menuitem', { name: action }).click();
+  await page.getByRole('menu').waitFor({ state: 'hidden' });
 };
 
 /** The tab row of the record shown last (the side panel over a page). */
@@ -34,11 +36,17 @@ export const tabsOf = async (page: Page) => {
 
   if (!(await more.isVisible())) return shown;
 
-  await more.click();
+  // The menu opens a moment after the click: read it once it shows, and leave it closed, so the
+  // next click on "+N бусад" opens it again instead of closing it.
+  const menu = page.getByRole('menu');
 
-  const kept = await page.getByRole('menuitem').allTextContents();
+  await more.click();
+  await menu.waitFor();
+
+  const kept = await menu.getByRole('menuitem').allTextContents();
 
   await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'hidden' });
 
   return [...shown, ...kept];
 };

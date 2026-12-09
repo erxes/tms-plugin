@@ -9,7 +9,13 @@ import { config, PLUGIN } from '#/config.ts';
 export const loggerOptions: LoggerOptions = {
   name: PLUGIN,
   level: config.logLevel,
-  redact: [...LOG_REDACT, 'req.url', 'req.query', 'req.headers["x-portal-token"]'],
+  redact: [
+    ...LOG_REDACT,
+    'req.url',
+    'req.query',
+    'req.headers["x-portal-token"]',
+    'req.headers["x-booking-key"]',
+  ],
 };
 
 /** JSON logs on stdout. With OpenTelemetry on, each line carries its trace id. */

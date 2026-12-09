@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { type Permission, PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { recordAudit } from '#/db/outbox.ts';
-import { PASSENGER_DETAILS } from '#/db/schema/catalog.ts';
+import { CONTENT_LANGUAGES, PASSENGER_DETAILS } from '#/db/schema/catalog.ts';
 import { settings } from '#/db/schema/settings.ts';
 import { TimeZone } from '#/lib/days.ts';
 import { reads, signedIn, writes } from '#/orpc.ts';
@@ -40,6 +40,7 @@ const Settings = createSelectSchema(settings, {
   paymentTerms: true,
   cancelUnpaidAfterDays: true,
   confirmNeedsDeposit: true,
+  infantsTakeSeats: true,
   waitlistAutoOffer: true,
   waitlistOfferHours: true,
   confirmNeedsDetails: true,
@@ -47,6 +48,7 @@ const Settings = createSelectSchema(settings, {
   bookingCancelReasons: true,
   departureCancelReasons: true,
   defaultCurrency: true,
+  contentLanguage: true,
   timezone: true,
   defaultCancellationPolicy: true,
   notifications: true,
@@ -59,6 +61,14 @@ export const settingsOf = async (tx: Tx, org: string) => {
 
   return found((await tx.select(columns).from(settings))[0], 'No settings');
 };
+
+/** Whether a new infant passenger takes a seat; on until the organisation turns it off. */
+export const infantsTakeSeatsOf = async (tx: Tx) =>
+  (await tx.select({ on: settings.infantsTakeSeats }).from(settings))[0]?.on ?? true;
+
+/** The language new tours are written in and notifications to the team and travellers read in. */
+export const contentLanguageOf = async (tx: Tx) =>
+  (await tx.select({ language: settings.contentLanguage }).from(settings))[0]?.language ?? 'mn';
 
 export const timezoneOf = async (tx: Tx) =>
   (await tx.select({ timezone: settings.timezone }).from(settings))[0]?.timezone ?? 'UTC';
@@ -120,6 +130,8 @@ const update = writes(PERMISSIONS.settingsManage)
       paymentTerms: PaymentTerms.optional(),
       cancelUnpaidAfterDays: z.int().min(1).max(365).nullable().optional(),
       confirmNeedsDeposit: z.boolean().optional(),
+      /** New infant passengers take a seat. Turning it off frees no seat already taken. */
+      infantsTakeSeats: z.boolean().optional(),
       waitlistAutoOffer: z.boolean().optional(),
       waitlistOfferHours: z
         .int()
@@ -134,6 +146,8 @@ const update = writes(PERMISSIONS.settingsManage)
       bookingCancelReasons: Lines.optional(),
       departureCancelReasons: Lines.optional(),
       defaultCurrency: Currency.nullable().optional(),
+      /** The language new tours are written in; existing tours keep theirs. */
+      contentLanguage: z.enum(CONTENT_LANGUAGES).optional(),
       timezone: TimeZone.optional(),
       defaultCancellationPolicy: CancellationPolicy.optional(),
       notifications: NoticeRules.optional(),

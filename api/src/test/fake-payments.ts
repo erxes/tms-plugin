@@ -84,9 +84,15 @@ interface NewInvoice {
   taxReceipt?: boolean;
   dedupeKey?: string;
   expiresInMinutes?: number;
+  returnUrl?: string;
 }
 
 const deduped = new Map<string, Invoice>();
+
+const returnUrls = new Map<string, string>();
+
+/** Where the invoice's card page sends the payer back, as its maker asked. */
+export const returnUrlOf = (invoiceId: string) => returnUrls.get(invoiceId);
 
 const onNextInvoice = new Map<string, () => Promise<unknown>>();
 
@@ -94,6 +100,40 @@ const onNextInvoice = new Map<string, () => Promise<unknown>>();
 export const whileInvoicing = (orgId: string, meanwhile: () => Promise<unknown>) => {
   onNextInvoice.set(orgId, meanwhile);
 };
+
+/** Refunds what is paid and not yet refunded, or `amount` of it; fully refunded, it says so. */
+const refundIn =
+  (invoices: Invoice[]) =>
+  async ({ id, amount, reason }: { id: string; amount?: number; reason: string }) => {
+    const invoice = invoices.find((row) => row.id === id);
+
+    if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
+
+    const left = (invoice.paidAmount ?? 0) - invoice.refundedAmount;
+    const refunded = amount ?? left;
+
+    if (refunded < 1 || refunded > left) throw new ORPCError('BAD_REQUEST', { status: 400 });
+
+    invoice.refundedAmount += refunded;
+
+    if (invoice.refundedAmount === invoice.paidAmount) invoice.status = 'refunded';
+
+    return {
+      refund: {
+        id: randomUUID(),
+        invoiceId: id,
+        amount: refunded,
+        reason,
+        method: 'gateway' as const,
+        status: 'succeeded' as const,
+        error: null,
+        requestedByType: 'plugin' as const,
+        requestedBy: null,
+        createdAt: now(),
+      },
+      invoice: structuredClone(invoice),
+    };
+  };
 
 /** A payment taken outside a gateway: core keeps it as an invoice paid at once. */
 const recordPaymentIn =
@@ -216,6 +256,8 @@ export const paymentsOf = (orgId: string) => {
 
       invoices.push(invoice);
 
+      if (input.returnUrl) returnUrls.set(invoice.id, input.returnUrl);
+
       if (input.dedupeKey) deduped.set(`${orgId}:${input.dedupeKey}`, invoice);
 
       const meanwhile = onNextInvoice.get(orgId);
@@ -233,6 +275,7 @@ export const paymentsOf = (orgId: string) => {
 
       return structuredClone(invoice);
     },
+    refund: refundIn(invoices),
     cancelInvoice: async ({ id }: { id: string }) => {
       const invoice = invoices.find((row) => row.id === id);
 

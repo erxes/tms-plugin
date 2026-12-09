@@ -2,7 +2,8 @@ import { IconBuildingBank, IconCoins, IconNote } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { PanelSection, fromAmountInput, toAmountInput } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { FormInput, SaveForm } from '~/components/Forms.tsx';
+import { FormInput } from '~/components/Forms.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import type { BookingDetail } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -46,6 +47,7 @@ export const RecordPaymentForm = ({
           label={t('Method')}
           name="method"
           value={t('Bank transfer')}
+          hint={t('Open payment links for this booking are cancelled, so it is not paid twice.')}
           readOnly
         />
         <FormInput

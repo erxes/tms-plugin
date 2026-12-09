@@ -1,55 +1,23 @@
-import { escapeLike } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  getTableColumns,
-  gt,
-  gte,
-  ilike,
-  isNull,
-  lte,
-  or,
-  type SQL,
-  sql,
-} from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { type Tx, withOrg } from '#/db/client.ts';
-import { dayIn } from '#/lib/days.ts';
-import { departures, tours } from '#/db/schema/catalog.ts';
-import { listings } from '#/db/schema/distribution.ts';
-import { onSaleAddons, PublicAddon } from '#/modules/addons/model.ts';
-import { assertOnSale, seatCounts } from '#/modules/departures/capacity.ts';
+import type { Tx } from '#/db/client.ts';
+import { QueryBoolean } from '@erxes/core-contract';
+import { departures, PRICING_MODES, tours } from '#/db/schema/catalog.ts';
+import { assertOnSale } from '#/modules/departures/capacity.ts';
 import { loadDeparture } from '#/modules/departures/departures.ts';
-import { allocationOf, assertChannelSells, listedOn } from '#/modules/distribution/allocation.ts';
+import { assertChannelSells, listedOn } from '#/modules/distribution/allocation.ts';
 import { quote } from '#/modules/pricing/quote.ts';
-import { PriceSnapshot } from '#/db/schema/bookings.ts';
+import { PlannedDue, plannedToday } from '#/modules/bookings/schedule.ts';
 import { PassengerMix } from '#/modules/pricing/rules.ts';
-import { timezoneOf } from '#/modules/settings/settings.ts';
-import { Day, Id, Language, pageOf, Short } from '#/modules/shared.ts';
-import { daysOf, ItineraryDay, publishedItinerary } from '#/modules/tours/itineraries.ts';
-import { Tour } from '#/modules/tours/tours.ts';
-import { daysIn, toursIn } from '#/modules/translations/rows.ts';
-import { imageUrl, photosOf, withImages } from './images.ts';
-import { fetches, readsCore } from './orpc.ts';
+import { Day, Id, pageOf } from '#/modules/shared.ts';
+import { fetches } from './orpc.ts';
+import { PublicPrice } from './shown.ts';
+import { LanguageQuery, published, tourColumns } from './localize.ts';
+import { DEPARTURE_STATES, offered } from './onSale.ts';
+import { FromPrice, priceFrom, rulesOf } from './sales.ts';
 
-const { orgId, createdBy, ...tourColumns } = getTableColumns(tours);
-
-/** `images`: the tour's photos, the main one first, as addresses an `<img src>` opens with no key. */
-const PublicTour = Tour.omit({ createdBy: true, productId: true }).extend({
-  images: z.array(z.string()),
-});
-
-const PublicDay = ItineraryDay.omit({ supplierId: true, notes: true, imageIds: true }).extend({
-  images: z.array(z.string()),
-});
-
-/** A language the organisation translates into: its translated fields over the default text. */
-const InLanguage = z.object({ language: Language.optional() });
-
-const Paging = z.object({
+export const Paging = z.object({
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
@@ -66,87 +34,16 @@ const PublicDeparture = z.object({
   currency: z.string(),
   availableSeats: z.int(),
   soldOut: z.boolean(),
-  /** Sold out for this channel: a signed-in traveller can join its waitlist. */
+  /** Sold out for this channel while it still sells: a signed-in traveller can join its waitlist. */
   waitlistOpen: z.boolean(),
+  state: z.enum(DEPARTURE_STATES).meta({
+    description:
+      '`available` to book, `full`, or `closed`: its sales ended (only with `closed=true`)',
+  }),
 });
 
-const none = { confirmed: 0, held: 0 };
-
-const sold = (tx: Tx, channelId: string) =>
-  and(eq(tours.status, 'published'), listedOn(tx, channelId));
-
-const offered = async (tx: Tx, channelId: string, filter: SQL | undefined, limit: number) => {
-  const today = dayIn(await timezoneOf(tx));
-
-  const listing = tx
-    .select({
-      published: listings.published,
-      allocation: listings.allocation,
-      cutoffDays: listings.cutoffDays,
-    })
-    .from(listings)
-    .where(
-      and(
-        eq(listings.channelId, channelId),
-        eq(listings.tourId, departures.tourId),
-        or(isNull(listings.departureId), eq(listings.departureId, departures.id)),
-      ),
-    )
-    .orderBy(sql`${listings.departureId} is null`)
-    .limit(1)
-    .as('listing');
-
-  const rows = await tx
-    .select({
-      id: departures.id,
-      tourId: departures.tourId,
-      code: departures.code,
-      startDate: departures.startDate,
-      endDate: departures.endDate,
-      departureTime: departures.departureTime,
-      returnTime: departures.returnTime,
-      bookingCutoff: departures.bookingCutoff,
-      capacity: departures.capacity,
-      currency: tours.currency,
-      allocation: listing.allocation,
-    })
-    .from(departures)
-    .innerJoin(tours, eq(tours.id, departures.tourId))
-    .innerJoinLateral(listing, sql`true`)
-    .where(
-      and(
-        eq(departures.status, 'open'),
-        eq(tours.status, 'published'),
-        eq(listing.published, true),
-        or(isNull(departures.bookingCutoff), gt(departures.bookingCutoff, sql`now()`)),
-        or(
-          isNull(listing.cutoffDays),
-          sql`${departures.startDate} - ${today}::date - 1 >= ${listing.cutoffDays}`,
-        ),
-        filter,
-      ),
-    )
-    .orderBy(asc(departures.startDate), asc(departures.id))
-    .limit(limit);
-
-  const ids = rows.map((row) => row.id);
-  const all = await seatCounts(tx, ids);
-  const own = await seatCounts(tx, ids, {}, channelId);
-
-  return rows.map(({ capacity, allocation, ...row }) => {
-    const taken = all.get(row.id) ?? none;
-    const free = Math.max(capacity - taken.confirmed - taken.held, 0);
-    const left = allocationOf({ allocation }, own.get(row.id) ?? none);
-    const availableSeats = left === null ? free : Math.min(free, left);
-
-    return {
-      ...row,
-      availableSeats,
-      soldOut: availableSeats === 0,
-      waitlistOpen: availableSeats === 0,
-    };
-  });
-};
+export const sold = (tx: Tx, channelId: string) =>
+  and(eq(tours.status, 'published'), eq(tours.kind, 'product'), listedOn(tx, channelId));
 
 export const offeredOne = async (tx: Tx, channelId: string, id: string) => {
   const [departure] = await offered(tx, channelId, eq(departures.id, id), 1);
@@ -156,95 +53,40 @@ export const offeredOne = async (tx: Tx, channelId: string, id: string) => {
   return departure;
 };
 
-const listTours = readsCore('catalog:read')
-  .route({
-    method: 'GET',
-    path: '/tours',
-    summary: 'The tours this channel sells, in one of its languages if asked',
-    tags: ['Tours'],
-  })
-  .input(Paging.extend({ search: Short.optional(), ...InLanguage.shape }))
-  .output(z.object({ items: z.array(PublicTour), nextCursor: z.string().nullable() }))
-  .handler(async ({ input, context: { member, channelId } }) => {
-    const pattern = input.search ? `%${escapeLike(input.search)}%` : undefined;
-
-    const rows = await withOrg(member.orgId, async (tx) => {
-      const found = await tx
-        .select(tourColumns)
-        .from(tours)
-        .where(
-          and(
-            sold(tx, channelId),
-            pattern ? or(ilike(tours.name, pattern), ilike(tours.destination, pattern)) : undefined,
-            input.cursor
-              ? sql`(${tours.createdAt}, ${tours.id}) < (select created_at, id from ${tours} where id = ${input.cursor})`
-              : undefined,
-          ),
-        )
-        .orderBy(desc(tours.createdAt), desc(tours.id))
-        .limit(input.limit + 1);
-
-      return toursIn(tx, input.language, found);
-    });
-
-    const page = pageOf(rows, input.limit);
-    const photos = await photosOf(member.orgId, page.items);
-
-    return { ...page, items: page.items.map(withImages(member.orgId, photos)) };
-  });
-
-const getTour = readsCore('catalog:read')
-  .route({
-    method: 'GET',
-    path: '/tours/{id}',
-    summary:
-      'A tour with its day-by-day itinerary and the add-ons on sale with it, in one of its languages if asked',
-    tags: ['Tours'],
-  })
-  .input(z.object({ id: Id, ...InLanguage.shape }))
-  .output(
-    PublicTour.extend({
-      itineraryCoverUrl: z.string().nullable(),
-      itinerary: z.array(PublicDay),
-      addons: z.array(PublicAddon),
-    }),
-  )
-  .handler(async ({ input, context: { member, channelId } }) => {
-    const tour = await withOrg(member.orgId, async (tx) => {
-      const [found] = await tx
-        .select(tourColumns)
-        .from(tours)
-        .where(and(eq(tours.id, input.id), sold(tx, channelId)));
-
-      if (!found) throw new ORPCError('NOT_FOUND', { message: 'No such tour' });
-
-      const version = await publishedItinerary(tx, found.id);
-      const days = await daysIn(tx, input.language, version ? await daysOf(tx, version.id) : []);
-      const url = (id: string) => imageUrl(member.orgId, found.id, id);
-      const [translated = found] = await toursIn(tx, input.language, [found]);
-
-      return {
-        ...translated,
-        itineraryCoverUrl: version?.coverImageId ? url(version.coverImageId) : null,
-        itinerary: days.map(({ imageIds, ...day }) => ({ ...day, images: imageIds.map(url) })),
-        addons: await onSaleAddons(tx, found.id),
-      };
-    });
-
-    return withImages(member.orgId, await photosOf(member.orgId, [tour]))(tour);
-  });
-
 const listDepartures = fetches('catalog:read')
   .route({
     method: 'GET',
     path: '/departures',
-    summary: 'Departures on sale for this channel, soonest first, with the seats it can still sell',
+    summary:
+      'Departures on sale for this channel, soonest first, with the seats it can still sell and the price they start from',
     tags: ['Departures'],
   })
-  .input(Paging.extend({ tourId: Id.optional(), from: Day.optional(), to: Day.optional() }))
-  .output(z.object({ items: z.array(PublicDeparture), nextCursor: z.string().nullable() }))
-  .handler(async ({ input, context: { tx, channelId } }) =>
-    pageOf(
+  .input(
+    Paging.extend({
+      tourId: Id.optional(),
+      from: Day.optional(),
+      to: Day.optional(),
+      closed: QueryBoolean.optional().meta({
+        description: 'Also the future departures whose sales closed, as `closed`',
+      }),
+    }).extend(LanguageQuery.shape),
+  )
+  .output(
+    z.object({
+      items: z.array(
+        PublicDeparture.extend({
+          /** The tour's name in the language asked. */
+          tourName: z.string(),
+          /** How the tour is priced: a group's price is for the whole group. */
+          pricingMode: z.enum(PRICING_MODES),
+          fromPrice: FromPrice.nullable(),
+        }),
+      ),
+      nextCursor: z.string().nullable(),
+    }),
+  )
+  .handler(async ({ input, context: { tx, member, channelId } }) => {
+    const page = pageOf(
       await offered(
         tx,
         channelId,
@@ -257,10 +99,42 @@ const listDepartures = fetches('catalog:read')
             : undefined,
         ),
         input.limit + 1,
+        { closed: input.closed ?? false },
       ),
       input.limit,
-    ),
-  );
+    );
+
+    const tourIds = [...new Set(page.items.map((departure) => departure.tourId))];
+    const rules = await rulesOf(tx, tourIds);
+
+    const rows = tourIds.length
+      ? await tx.select(tourColumns).from(tours).where(inArray(tours.id, tourIds))
+      : [];
+
+    const names = new Map(
+      (await published(tx, member.orgId, rows, input.language)).map((read) => [
+        read.tour.id,
+        read.tour.name,
+      ]),
+    );
+
+    return {
+      ...page,
+      items: page.items.map((departure) => ({
+        ...departure,
+        tourName: names.get(departure.tourId) ?? '',
+        fromPrice:
+          departure.state === 'closed'
+            ? null
+            : priceFrom(
+                rules.filter((rule) => rule.tourId === departure.tourId),
+                { ...departure, id: departure.tourId },
+                channelId,
+                { departureId: departure.id, startDate: departure.startDate },
+              ),
+      })),
+    };
+  });
 
 const getDeparture = fetches('catalog:read')
   .route({
@@ -307,11 +181,17 @@ const createQuote = fetches('catalog:read')
   .route({
     method: 'POST',
     path: '/quotes',
-    summary: 'What a group would pay on a departure now; nothing is kept',
+    summary: 'What a group would pay on a departure now, and by when; nothing is kept',
     tags: ['Quotes'],
   })
   .input(z.object({ departureId: Id, passengers: PassengerMix }))
-  .output(PriceSnapshot.extend({ currency: z.string() }))
+  .output(
+    PublicPrice.extend({
+      currency: z.string(),
+      /** What would be due by when if booked today, from the channel's, tour's or company's terms. */
+      schedule: z.array(PlannedDue),
+    }),
+  )
   .handler(async ({ input, context: { tx, channelId } }) => {
     const { currency } = await offeredOne(tx, channelId, input.departureId);
     const departure = await loadDeparture(tx, input.departureId);
@@ -329,11 +209,16 @@ const createQuote = fetches('catalog:read')
       commissionPercent: sale.commissionPercent,
     });
 
-    return { ...price, currency };
+    const schedule = await plannedToday(
+      tx,
+      { tourId: departure.tourId, channelId },
+      { total: price.total, passengers: input.passengers.length, startDate: departure.startDate },
+    );
+
+    return { ...price, currency, schedule };
   });
 
 export const catalogRoutes = {
-  tours: { list: listTours, get: getTour },
   departures: { list: listDepartures, get: getDeparture },
   availability,
   quotes: { create: createQuote },

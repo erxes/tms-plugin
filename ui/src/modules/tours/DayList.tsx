@@ -1,23 +1,21 @@
 import { IconFold, IconFoldDown } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DayEntries, type Entry, newEntry } from './ItineraryDays.tsx';
+import type { Entry } from './entries.ts';
 
 /**
  * The days of a version, each folded to its titles. Days with a saved plan start folded and days
  * still to fill start open, so a long tour stays short on the page.
  */
-export const DayList = ({
+export const DayGroups = ({
   numbers,
   entries,
-  disabled,
-  onChange,
+  children,
 }: {
   numbers: number[];
   entries: Entry[];
-  disabled: boolean;
-  onChange: (entries: Entry[]) => void;
+  children: (day: number, open: boolean, toggle: (open: boolean) => void) => ReactNode;
 }) => {
   const { t } = useTranslation('tms');
 
@@ -48,21 +46,7 @@ export const DayList = ({
         {allOpen ? <IconFold aria-hidden /> : <IconFoldDown aria-hidden />}
         {allOpen ? t('Collapse all days') : t('Expand all days')}
       </Button>
-      {numbers.map((dayNumber) => (
-        <DayEntries
-          key={dayNumber}
-          dayNumber={dayNumber}
-          entries={entries.filter((entry) => entry.dayNumber === dayNumber)}
-          disabled={disabled}
-          open={open.has(dayNumber)}
-          onOpenChange={(opened) => toggle(dayNumber, opened)}
-          onAdd={() => {
-            onChange([...entries, newEntry(dayNumber)]);
-            toggle(dayNumber, true);
-          }}
-          onRemove={(key) => onChange(entries.filter((entry) => entry.key !== key))}
-        />
-      ))}
+      {numbers.map((day) => children(day, open.has(day), (opened) => toggle(day, opened)))}
     </div>
   );
 };

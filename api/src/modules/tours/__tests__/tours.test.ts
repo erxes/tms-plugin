@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { addFile } from '#/test/fake-core.ts';
+import { addFile } from '#/test/fake-files.ts';
 import { clientAs, newOrg } from '#/test/helpers.ts';
 
 const draftTour = { name: 'Lake Khuvsgul', durationDays: 2, currency: 'MNT' };
@@ -52,8 +52,8 @@ describe('tours', () => {
   it('duplicates a tour with its latest itinerary as a draft, days included', async () => {
     const org = newOrg();
     const client = clientAs(org);
-    const cover = addFile(org);
-    const gallery = [addFile(org), addFile(org)];
+    const cover = addFile(org).id;
+    const gallery = [addFile(org).id, addFile(org).id];
     const tour = await client.tours.create({ ...draftTour, code: 'K3', imageIds: gallery });
     const v1 = await client.itineraries.createDraft({ tourId: tour.id });
 

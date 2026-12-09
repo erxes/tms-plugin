@@ -3,8 +3,9 @@
 Tour products, departures, capacity, bookings, passengers, resources, suppliers and costing
 
 An erxes plugin for the new core (Postgres). `api/` is the API: Express 5,
-oRPC and Drizzle. `ui/` is the Module Federation remote web loads. Read the
-`AGENTS.md` in the folder you edit. `docs/architecture.md` has the domain, the
+oRPC and Drizzle. `ui/` is the Module Federation remote web loads. `site/` is
+the travel companies' public website, a server of its own on the portal API
+(`docs/site.md`). Read the `AGENTS.md` in the folder you edit. `docs/architecture.md` has the domain, the
 seat rules and what TMS leaves to core and other plugins. `api/src/modules/tours`
 is the plainest module: copy its shape for a new one.
 
@@ -38,12 +39,16 @@ without line-by-line review.
 ## This repo
 
 - `vp run check` runs the escape guard, format, lint, types, knip, the docs guard
-  React Doctor on `ui/`, and `pnpm check:generated`. The drift check compares migrations with the schema
+  React Doctor on `ui/`, `pnpm check:i18n` and `pnpm check:generated`. The translation check
+  fails when a `t('…')` key has no Mongolian, a Mongolian entry is no longer in the code, their
+  `{{values}}` differ, or an English plural belongs to no key. The drift check compares migrations with the schema
   and `api/openapi.json` and `api/openapi.v1.json` (the portal API) with the routers' request and
   response schemas. After a deliberate contract change, run `pnpm openapi` and
   commit both documents.
 - Other gates: `vp run test` on real Postgres via `DATA_TEST_URL`,
   `pnpm check:rls`, `pnpm build`. `vp run fix` formats and fixes lint.
+- Run browser tests on an isolated Core and TMS stack. CI uses
+  `deploy/docker-compose.yml`. See `docs/site.md` for website test configuration.
 - Core finds the plugin by these names, so they stay fixed: plugin `tms`,
   remote `tms_ui` exposing `./config` and `./tms`, pages under `/tms/*`.
 - Every table, index and constraint starts with `tms_`, and every table has

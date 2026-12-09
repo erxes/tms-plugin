@@ -1,117 +1,97 @@
-import {
-  IconAlertTriangle,
-  IconCalendarEvent,
-  IconCoins,
-  IconLayoutDashboard,
-  IconMap2,
-  IconTicket,
-  IconUsers,
-} from '@tabler/icons-react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { IconLayoutDashboard } from '@tabler/icons-react';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { buttonVariants, PageSubHeader } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ReportPeriod, type ReportRange } from '~/components/ReportPeriod.tsx';
-import { DataList } from '~/components/DataList.tsx';
-import { DEPARTURE_COLUMNS } from '@/departures/columns.tsx';
-import { ErrorText, Page, Section, Stat } from '~/components/Page.tsx';
-import type { Outputs } from '~/lib/api.ts';
-import { label, money } from '~/lib/format.ts';
+import { Link } from 'react-router-dom';
+import { CursorTable } from '~/components/CursorTable.tsx';
+import { type DayPeriod, DayRange } from '~/components/DayRange.tsx';
+import { ErrorText, Page } from '~/components/Page.tsx';
+import { DEPARTURE_TABLE } from '@/departures/columns.tsx';
+import { isoDay } from '~/lib/format.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
-import { orpc } from '~/orpc.ts';
+import { PLUGIN, orpc } from '~/orpc.ts';
+import { Kpis, Tiles } from './Figures.tsx';
 
-const Figures = ({ data }: { data: Outputs['reports']['overview'] }) => {
+/** The period's departures in core's record table, loading more as it scrolls. */
+const Departures = ({ range }: { range: DayPeriod }) => {
   const { t } = useTranslation('tms');
-  const used = data.capacity ? Math.round((data.passengers / data.capacity) * 100) : 0;
-
-  return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <Stat icon={IconMap2} label={t('Published tours')} value={data.activeTours} />
-      <Stat
-        icon={IconCalendarEvent}
-        tone="info"
-        label={t('Departures')}
-        value={data.departures}
-        hint={t('{{soldOut}} sold out, {{ready}} ready', {
-          soldOut: data.soldOut,
-          ready: data.ready,
-        })}
-      />
-      <Stat
-        icon={IconUsers}
-        tone="info"
-        label={t('Passengers')}
-        value={data.passengers}
-        hint={t('{{held}} seats held, {{used}}% of seats sold', { held: data.heldSeats, used })}
-      />
-      <Stat
-        icon={IconAlertTriangle}
-        tone={data.openIncidents || data.overdueTasks ? 'warning' : 'neutral'}
-        label={t('Open incidents')}
-        value={data.openIncidents}
-        hint={t('{{count}} tasks overdue', { count: data.overdueTasks })}
-      />
-      {Object.entries(data.bookingsByStatus).map(([status, count]) => (
-        <Stat
-          key={status}
-          icon={IconTicket}
-          label={t('Bookings: {{status}}', { status: label(status) })}
-          value={count}
-        />
-      ))}
-      {data.money?.map((row) => (
-        <Stat
-          key={row.currency}
-          icon={IconCoins}
-          tone={row.margin < 0 ? 'danger' : 'success'}
-          label={t('Margin ({{currency}})', { currency: row.currency })}
-          value={money(row.margin, row.currency)}
-          hint={t('Revenue {{revenue}}, cost {{cost}}', {
-            revenue: money(row.revenue, row.currency),
-            cost: money(row.cost, row.currency),
-          })}
-        />
-      ))}
-    </div>
-  );
-};
-
-/** What sells, what leaves in the next weeks, how ready it is and what it earns. */
-const OverviewResults = ({ range }: { range: ReportRange }) => {
-  const { t } = useTranslation('tms');
-  const overview = useQuery(orpc.reports.overview.queryOptions({ input: range }));
 
   const departures = useInfiniteQuery(
-    orpc.departures.list.infiniteOptions(pagesOf({ ...range, limit: 20 })),
+    orpc.departures.list.infiniteOptions({
+      ...pagesOf({ ...range, limit: 30 }),
+      enabled: Boolean(range.from && range.to),
+      placeholderData: keepPreviousData,
+    }),
   );
 
+  const rows = rowsOf(departures.data);
+
   return (
-    <>
-      <ErrorText error={overview.error} />
-      {overview.data && <Figures data={overview.data} />}
-      <Section title={t('Departures in this period')}>
-        <DataList
-          rows={rowsOf(departures.data)}
-          more={departures}
-          pending={departures.isPending}
-          error={departures.error}
-          rowKey={(row) => row.id}
-          columns={DEPARTURE_COLUMNS}
-          empty={t('No departures in this period')}
-        />
-      </Section>
-    </>
+    <section className="flex min-h-96 flex-1 flex-col">
+      <header className="flex items-center justify-between gap-2 px-3">
+        <h2 className="text-sm font-semibold">{t('Departures in this period')}</h2>
+        <Link to="/tms/departures" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+          {t('View all')}
+        </Link>
+      </header>
+      <ErrorText error={departures.error} />
+      {!departures.isPending && !departures.error && !rows.length ? (
+        <p className="m-3 rounded-lg border p-6 text-center text-sm text-muted-foreground">
+          {t('No departures in this period')}
+        </p>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <CursorTable
+            tableId={`${PLUGIN}_overview_departures`}
+            columns={DEPARTURE_TABLE}
+            rows={rows}
+            pending={departures.isPending}
+            more={departures}
+          />
+        </div>
+      )}
+    </section>
   );
 };
 
+/** What sells, what leaves in the period, how full and ready it is and what it earns. */
 export const OverviewPage = () => {
   const { t } = useTranslation('tms');
+  const [range, setRange] = useState<DayPeriod>({ from: isoDay(0), to: isoDay(30) });
+
+  const overview = useQuery(
+    orpc.reports.overview.queryOptions({
+      input: range,
+      enabled: Boolean(range.from && range.to),
+      placeholderData: keepPreviousData,
+    }),
+  );
 
   return (
-    <Page icon={IconLayoutDashboard} crumbs={[{ label: t('Overview') }]}>
-      <div className="flex flex-col gap-6 p-4">
-        <ReportPeriod fromDays={0} toDays={30}>
-          {(range) => <OverviewResults range={range} />}
-        </ReportPeriod>
-      </div>
+    <Page
+      icon={IconLayoutDashboard}
+      crumbs={[{ label: t('Overview') }]}
+      bar={
+        <PageSubHeader className="items-center">
+          <DayRange value={range} onChange={setRange} />
+        </PageSubHeader>
+      }
+    >
+      {range.from && range.to ? (
+        <div className="flex h-full flex-col gap-3 pt-3">
+          <div className="flex flex-col gap-3 px-3">
+            <ErrorText error={overview.error} />
+            <Kpis data={overview.data} />
+            {overview.data && <Tiles data={overview.data} />}
+          </div>
+          <Departures range={range} />
+        </div>
+      ) : (
+        <output className="m-3 text-sm text-muted-foreground">
+          {t('Select a start and end date to view this period.')}
+        </output>
+      )}
     </Page>
   );
 };

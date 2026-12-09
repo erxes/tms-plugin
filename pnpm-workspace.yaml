@@ -1,6 +1,7 @@
 packages:
   - api
   - ui
+  - site
 # `pnpm deploy` copies api/ with real files for the image.
 injectWorkspacePackages: true
 catalog:

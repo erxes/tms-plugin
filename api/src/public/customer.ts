@@ -1,62 +1,40 @@
-import type { CustomerSignIn } from '@erxes/plugin-sdk';
-import { ORPCError, os } from '@orpc/server';
+import { ORPCError } from '@orpc/server';
 import { and, eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { type Tx, withOrg } from '#/db/client.ts';
-import { CUSTOMER_ACTOR } from '#/db/outbox.ts';
+import { recordAudit } from '#/db/outbox.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { waitlist } from '#/db/schema/waitlist.ts';
-import { bookedBy, bookingDetail } from '#/modules/bookings/bookings.ts';
+import { bookedBy } from '#/modules/bookings/bookings.ts';
 import { IdempotencyKey } from '#/modules/bookings/holds.ts';
 import { customerCopy, resolveCustomer } from '#/modules/customers/link.ts';
 import { Id, Text } from '#/modules/shared.ts';
 import { entriesWhere, WaitlistEntry } from '#/modules/waitlist/model.ts';
 import { joinWaitlist, leaveWaitlist } from '#/modules/waitlist/waitlist.ts';
-import { keyed } from './bookings.ts';
-import { type Caller, outsider, type Plan } from './caller.ts';
+import { ownBy } from './access.ts';
+import { bookingOfKey, revokeKeys } from '#/modules/bookings/guestKeys.ts';
 import { offeredOne } from './catalog.ts';
+import { LanguageQuery } from './localize.ts';
+import { keyed } from './order.ts';
 import {
   BookingNumber,
-  GatewayChoice,
-  numberIs,
+  checkedChoice,
   OnlinePayment,
   Part,
+  PayChoice,
   payPart,
 } from './payments.ts';
-import { TravellerBooking, TravellerDetail } from './shown.ts';
+import { TravellerBooking, TravellerDetail, travellerDetail } from './shown.ts';
+import { base, mine, type Traveller } from './traveller.ts';
+import { meCancellationRoutes } from './meCancellation.ts';
+import { mePaymentRoutes } from './mePayments.ts';
+import { meReceiptRoutes } from './meReceipts.ts';
+import { meTravellerRoutes } from './meTravellers.ts';
 
 /** The `/me` routes' address before 2026-11-23, with the traveller's token alone. */
 export const CUSTOMER_PREFIX = '/customer';
-
-/**
- * The signed-in traveller's own (`/me/*`): their token must come with the portal's, for the
- * same portal, and they see what they did on that channel.
- */
-const base = os
-  .$context<{ caller: Caller; plan: Plan; customer: CustomerSignIn | null }>()
-  .use(({ context: { caller, plan, customer }, next }) => {
-    if (!customer) {
-      throw new ORPCError('UNAUTHORIZED', { message: 'Sign in: send the traveller’s token' });
-    }
-
-    return next({
-      context: {
-        customer,
-        channelId: caller.channelId,
-        member: outsider(
-          {
-            userId: `${CUSTOMER_ACTOR}${customer.customerId}`,
-            orgId: customer.orgId,
-            role: 'customer',
-            permissions: [],
-          },
-          plan,
-        ),
-      },
-    });
-  });
 
 const { orgId, syncedAt, createdAt, updatedAt, ...profileColumns } = getTableColumns(customers);
 
@@ -109,34 +87,12 @@ const me = base
     };
   });
 
-/** The traveller's booking with this number, made on the channel they signed in to. */
-const mine = async (tx: Tx, { customer, channelId }: Traveller, number: string) => {
-  const [row] = await tx
-    .select({ id: bookings.id })
-    .from(bookings)
-    .where(
-      and(
-        eq(bookings.customerId, customer.customerId),
-        eq(bookings.channelId, channelId),
-        numberIs(number),
-      ),
-    );
-
-  if (!row) throw new ORPCError('NOT_FOUND', { message: 'No such booking' });
-
-  return row.id;
-};
-
-interface Traveller {
-  customer: CustomerSignIn;
-  channelId: string;
-}
-
 const list = base
   .route({
     method: 'GET',
     path: '/me/bookings',
-    summary: 'The bookings the traveller made on this website, newest first (up to 200)',
+    summary:
+      'The traveller’s bookings made on this website or by the office for them, newest first (up to 200)',
     tags: ['Bookings'],
   })
   .output(z.array(TravellerBooking))
@@ -151,11 +107,11 @@ const get = base
     summary: 'One of their bookings by its number, with its payments',
     tags: ['Bookings'],
   })
-  .input(z.object({ number: BookingNumber }))
+  .input(z.object({ number: BookingNumber }).extend(LanguageQuery.shape))
   .output(TravellerDetail)
   .handler(({ input, context }) =>
     withOrg(context.customer.orgId, async (tx) =>
-      bookingDetail(tx, context.member, await mine(tx, context, input.number)),
+      travellerDetail(tx, context.member, await mine(tx, context, input.number), input.language),
     ),
   );
 
@@ -166,16 +122,78 @@ const pay = base
     summary: 'Pay the deposit or the rest of one of their bookings online',
     tags: ['Payments'],
   })
-  .input(z.object({ number: BookingNumber, part: Part, ...GatewayChoice.shape }))
+  .input(z.object({ number: BookingNumber, part: Part, ...PayChoice.shape }))
   .output(OnlinePayment)
-  .handler(async ({ input, context }) => {
+  .handler(async ({ input: { number, part, ...choice }, context }) => {
     if (!context.member.canChange()) {
       throw new ORPCError('FORBIDDEN', { message: 'Read-only: this plugin left the plan' });
     }
 
-    const id = await withOrg(context.customer.orgId, (tx) => mine(tx, context, input.number));
+    const id = await withOrg(context.customer.orgId, (tx) => mine(tx, context, number));
 
-    return payPart(context.member, id, input.part, input.gatewayId);
+    return payPart(context.member, id, part, await checkedChoice(context.caller, choice));
+  });
+
+/**
+ * A guest booking becomes the signed-in traveller's: they hold its guest key, and it was booked on
+ * the channel they signed in to. The key stops working; the booking now shows under `/me`.
+ */
+const claim = base
+  .route({
+    method: 'POST',
+    path: '/me/bookings/claim',
+    summary:
+      'Add a booking to the signed-in traveller’s account with its guest key or office recovery code in X-Booking-Key',
+    tags: ['Bookings'],
+  })
+  .output(TravellerDetail)
+  .handler(({ context }) => {
+    if (!context.member.canChange()) {
+      throw new ORPCError('FORBIDDEN', { message: 'Read-only: this plugin left the plan' });
+    }
+
+    return withOrg(context.customer.orgId, async (tx) => {
+      const ofKey = await bookingOfKey(tx, context.guestKey, context.customer);
+
+      if (ofKey?.channelId !== context.channelId) {
+        throw new ORPCError('NOT_FOUND', { message: 'No booking opens with that key' });
+      }
+
+      const [booking] = await tx
+        .select({ number: bookings.number, ownerCustomerId: bookings.ownerCustomerId })
+        .from(bookings)
+        .where(eq(bookings.id, ofKey.bookingId))
+        .for('update');
+
+      if (booking?.ownerCustomerId && booking.ownerCustomerId !== context.customer.customerId) {
+        throw new ORPCError('CONFLICT', { message: 'This booking is already in another account' });
+      }
+
+      if (!(await bookingOfKey(tx, context.guestKey, context.customer))) {
+        throw new ORPCError('NOT_FOUND', { message: 'No booking opens with that key' });
+      }
+
+      const { customerId } = context.customer;
+
+      // A claim racing this one waited on the lock above and finds the booking already owned:
+      // only the claim that made it the traveller's is audited.
+      if (await ownBy(tx, ofKey.bookingId, customerId)) {
+        await recordAudit(tx, {
+          orgId: context.customer.orgId,
+          userId: null,
+          action: ofKey.recovery ? 'tms.booking.recovered' : 'tms.booking.claimed',
+          targetType: 'booking',
+          targetId: ofKey.bookingId,
+          targetLabel: booking?.number,
+          changes: { ownerCustomerId: [null, customerId] },
+          metadata: { customerId, portalId: context.caller.portalId, channelId: context.channelId },
+        });
+      }
+
+      await revokeKeys(tx, { bookingId: ofKey.bookingId }, 'claimed');
+
+      return travellerDetail(tx, context.member, ofKey.bookingId);
+    });
   });
 
 const TravellerEntry = WaitlistEntry.pick({
@@ -291,6 +309,15 @@ const leave = writable
 /** `/portal/v1/me`: the signed-in traveller's profile, bookings and waitlist on this channel. */
 export const meRouter = {
   me,
-  bookings: { list, get, pay },
+  bookings: {
+    list,
+    get,
+    pay,
+    claim,
+    ...mePaymentRoutes,
+    ...meReceiptRoutes,
+    ...meCancellationRoutes,
+    ...meTravellerRoutes,
+  },
   waitlist: { join, list: waiting, get: entry, leave },
 };

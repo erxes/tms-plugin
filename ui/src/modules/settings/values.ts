@@ -27,12 +27,14 @@ export interface Values {
   paymentTerms: TermsDraft;
   cancelUnpaidAfterDays: string;
   confirmNeedsDeposit: boolean;
+  infantsTakeSeats: boolean;
   confirmNeedsDetails: Detail[];
   readinessChecklist: LineRow[];
   bookingCancelReasons: LineRow[];
   departureCancelReasons: LineRow[];
   timezone: string;
   defaultCurrency: string;
+  contentLanguage: 'mn' | 'en';
   /** Comma-separated codes, such as `zh, de`. */
   languages: string;
   refunds: RefundRow[];
@@ -68,12 +70,14 @@ export const valuesOf = (settings: Settings): Values => ({
   cancelUnpaidAfterDays:
     settings.cancelUnpaidAfterDays === null ? '' : String(settings.cancelUnpaidAfterDays),
   confirmNeedsDeposit: settings.confirmNeedsDeposit,
+  infantsTakeSeats: settings.infantsTakeSeats,
   confirmNeedsDetails: settings.confirmNeedsDetails,
   readinessChecklist: linesOf(settings.readinessChecklist),
   bookingCancelReasons: linesOf(settings.bookingCancelReasons),
   departureCancelReasons: linesOf(settings.departureCancelReasons),
   timezone: settings.timezone,
   defaultCurrency: settings.defaultCurrency ?? '',
+  contentLanguage: settings.contentLanguage,
   languages: settings.languages.join(', '),
   refunds: rowsOf(settings.defaultCancellationPolicy),
   notifications: settings.notifications,
@@ -91,12 +95,14 @@ export const changesOf = (values: Values, numberChanged: boolean) => ({
     ? Number(values.cancelUnpaidAfterDays)
     : null,
   confirmNeedsDeposit: values.confirmNeedsDeposit,
+  infantsTakeSeats: values.infantsTakeSeats,
   confirmNeedsDetails: values.confirmNeedsDetails,
   readinessChecklist: textsOf(values.readinessChecklist),
   bookingCancelReasons: textsOf(values.bookingCancelReasons),
   departureCancelReasons: textsOf(values.departureCancelReasons),
   timezone: values.timezone,
   defaultCurrency: values.defaultCurrency || null,
+  contentLanguage: values.contentLanguage,
   languages: [...new Set(itemsOf(values.languages.toLowerCase()))],
   defaultCancellationPolicy: tiersOf(values.refunds),
   notifications: values.notifications,

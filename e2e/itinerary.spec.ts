@@ -66,6 +66,54 @@ test('a member plans two entries on one day, books a supplier and drops an entry
   expect(errors).toEqual([]);
 });
 
+test('a member writes a day’s English words beside its own', async ({ page, tms, errors }) => {
+  const code = `E2E${unique()}`.toUpperCase();
+
+  const tour = await tms.tours.create({
+    code,
+    name: `Говийн аялал ${code}`,
+    durationDays: 1,
+    currency: 'MNT',
+  });
+
+  const draft = await tms.itineraries.createDraft({ tourId: tour.id });
+
+  await page.goto(`/tms/tours/${tour.id}`);
+  await page.getByRole('tab', { name: 'Маршрут' }).click();
+  await page.getByRole('textbox', { name: /^Гарчиг/ }).fill('Хонгорын элс');
+
+  // Closed until the day has English words.
+  const english = page.getByRole('group', { name: 'Англи орчуулга' });
+
+  await expect(english).toBeHidden();
+  await page.locator('summary', { hasText: 'Англи орчуулга' }).click();
+  await english.getByRole('textbox', { name: /^Гарчиг/ }).fill('Khongor dunes');
+  await english.getByRole('textbox', { name: /^Байршил/ }).fill('Sevrei');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Өдрүүдийг хадгалах' }).click();
+
+  await expect
+    .poll(async () => (await tms.itineraries.get({ id: draft.id })).days)
+    .toMatchObject([
+      {
+        dayNumber: 1,
+        title: 'Хонгорын элс',
+        translations: { en: { title: 'Khongor dunes', location: 'Sevrei' } },
+      },
+    ]);
+
+  // Expand the saved day and check that its translation opens with the saved words.
+  await page.reload();
+  await page.getByRole('tab', { name: 'Маршрут' }).click();
+  await page.getByRole('button', { name: 'Бүх өдрийг дэлгэх' }).click();
+  await expect(english.getByRole('textbox', { name: /^Гарчиг/ })).toHaveValue('Khongor dunes');
+  await expect(english.getByRole('textbox', { name: /^Гарчиг/ })).toHaveAttribute(
+    'placeholder',
+    'Хонгорын элс',
+  );
+  expect(errors).toEqual([]);
+});
+
 test('a refused publish says why in Mongolian', async ({ page, tms, errors }) => {
   const code = `E2E${unique()}`.toUpperCase();
 

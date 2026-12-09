@@ -1,18 +1,23 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   IconCalendar,
+  IconCalendarRepeat,
+  IconHash,
   IconLetterCase,
   IconMapPin,
   IconNotes,
+  IconPlaneArrival,
+  IconReceipt2,
   IconUsers,
 } from '@tabler/icons-react';
-import type { TDataValue, TRecordDraftProps } from 'erxes-ui';
+import { oneOf, type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
-import { FormInput, FormTextarea } from '~/components/Forms.tsx';
-import { int, optionalInt, text } from '~/lib/form.ts';
+import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { int, optional, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
+import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 import { ImageField, ImageForm, imageIdsOf } from './ImageField.tsx';
 import { FieldRows } from '@/fields/FieldRows.tsx';
@@ -20,7 +25,11 @@ import { FieldRows } from '@/fields/FieldRows.tsx';
 const fieldsOf = (form: FormData) => ({
   name: text(form, 'name'),
   imageIds: imageIdsOf(form, 'imageIds'),
+  code: optional(form, 'code') ?? undefined,
   durationDays: int(form, 'durationDays'),
+  scheduling: oneOf(TOUR_SCHEDULINGS, text(form, 'scheduling')) ?? undefined,
+  market: oneOf(TOUR_MARKETS, text(form, 'market')),
+  pricingMode: oneOf(PRICING_MODES, text(form, 'pricingMode')) ?? undefined,
   currency: text(form, 'currency').toUpperCase(),
   destination: text(form, 'destination'),
   maxGroupSize: optionalInt(form, 'maxGroupSize'),
@@ -34,6 +43,13 @@ const TourFields = ({ currency }: { currency?: string }) => {
     <>
       <FormInput label={t('Name')} icon={IconLetterCase} name="name" required />
       <FormInput
+        label={t('Code')}
+        icon={IconHash}
+        name="code"
+        maxLength={40}
+        hint={t('Left empty, one is made from the name and days')}
+      />
+      <FormInput
         label={t('Days')}
         icon={IconCalendar}
         name="durationDays"
@@ -41,6 +57,31 @@ const TourFields = ({ currency }: { currency?: string }) => {
         min={1}
         required
         defaultValue={1}
+      />
+      <FormSelect
+        label={t('Runs')}
+        icon={IconCalendarRepeat}
+        name="scheduling"
+        options={TOUR_SCHEDULINGS}
+        defaultValue="scheduled"
+        required
+        hint={t('On request needs no departures or fixed seats')}
+      />
+      <FormSelect
+        label={t('Pricing')}
+        icon={IconReceipt2}
+        name="pricingMode"
+        options={PRICING_MODES}
+        defaultValue="per_person"
+        required
+        hint={t('Separate from how it runs: a scheduled tour can be priced on request')}
+      />
+      <FormSelect
+        label={t('Market')}
+        icon={IconPlaneArrival}
+        name="market"
+        options={TOUR_MARKETS}
+        hint={t('Needed to publish')}
       />
       <CurrencySelect required defaultValue={currency} />
       <FormInput label={t('Destination')} icon={IconMapPin} name="destination" />

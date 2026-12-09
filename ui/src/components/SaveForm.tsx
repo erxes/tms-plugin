@@ -1,0 +1,146 @@
+import { Button, PanelFormLayout, Spinner } from 'erxes-ui';
+import { type ReactNode, type SubmitEvent, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { FormErrors, FormReadOnly, PICKED } from './Forms.tsx';
+import { ErrorText } from './Page.tsx';
+
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
+type Translate = ReturnType<typeof useTranslation<'tms'>>['t'];
+
+/**
+ * What is wrong with a field, in the member's language: the browser words its own message in
+ * the browser's language.
+ */
+const problemOf = (element: Field, t: Translate) => {
+  const { validity } = element;
+
+  if (validity.valueMissing) return t('Fill this in');
+
+  if (validity.badInput) return t('Enter a number');
+
+  if (validity.typeMismatch) {
+    return element.type === 'email' ? t('Enter an email address') : t('Enter a web address');
+  }
+
+  if (validity.rangeUnderflow) return t('At least {{min}}', { min: element.getAttribute('min') });
+
+  if (validity.rangeOverflow) return t('At most {{max}}', { max: element.getAttribute('max') });
+
+  if (validity.stepMismatch) return t('Enter a whole number');
+
+  if (validity.tooLong) return t('At most {{max}} characters', { max: element.maxLength });
+
+  return t('Check the format');
+};
+
+const problemsOf = (form: HTMLFormElement, t: Translate) => {
+  const found: Record<string, string> = {};
+
+  for (const element of form.elements) {
+    if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) continue;
+
+    if (!element.name || found[element.name]) continue;
+
+    if (element.type === 'hidden') {
+      if (element.hasAttribute(PICKED) && !element.value) found[element.name] = t('Pick one');
+    } else if (!element.checkValidity()) {
+      found[element.name] = problemOf(element, t);
+    }
+  }
+
+  return found;
+};
+
+interface SaveFormProps {
+  save: (form: FormData) => void;
+  error: { message: string } | null;
+  pending: boolean;
+  submit?: string;
+  onCancel?: () => void;
+  /** Shows the form for a member who may look but not change it: every field and button is off. */
+  readOnly?: boolean;
+  children: ReactNode;
+}
+
+/** Checks the fields in the member's language on submit, then saves the form's data. */
+const useChecked = (save: (form: FormData) => void) => {
+  const { t } = useTranslation('tms');
+  const [problems, setProblems] = useState<Record<string, string>>({});
+
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const found = problemsOf(event.currentTarget, t);
+
+    setProblems(found);
+
+    if (!Object.keys(found).length) save(new FormData(event.currentTarget));
+  };
+
+  return { problems, onSubmit };
+};
+
+/** A form in the side panel: its rows, then Cancel and Save. */
+export const SaveForm = ({
+  save,
+  error,
+  pending,
+  submit,
+  onCancel,
+  readOnly = false,
+  children,
+}: SaveFormProps) => {
+  const { t } = useTranslation('tms');
+  const form = useRef<HTMLFormElement>(null);
+  const { problems, onSubmit } = useChecked(save);
+
+  return (
+    <form ref={form} noValidate onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+      <FormErrors value={problems}>
+        <FormReadOnly value={readOnly}>
+          <fieldset disabled={readOnly} className="contents">
+            <PanelFormLayout
+              onCancel={onCancel ?? (() => form.current?.reset())}
+              saving={pending}
+              saveLabel={submit ?? t('Save')}
+            >
+              {children}
+              <ErrorText error={error} />
+            </PanelFormLayout>
+          </fieldset>
+        </FormReadOnly>
+      </FormErrors>
+    </form>
+  );
+};
+
+/**
+ * A form inside a page's card: its rows, then Save, and Cancel with `onCancel`. Unlike the
+ * panel's, it leaves the focus where it is when it shows.
+ */
+export const CardForm = ({ save, error, pending, submit, onCancel, children }: SaveFormProps) => {
+  const { t } = useTranslation('tms');
+  const { problems, onSubmit } = useChecked(save);
+
+  return (
+    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3">
+      <FormErrors value={problems}>
+        {children}
+        <ErrorText error={error} />
+        {/* The footer core's panel form has: a quiet Cancel, then Save with its spinner. */}
+        <div className="flex justify-end gap-1">
+          {onCancel && (
+            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={onCancel}>
+              {t('Cancel')}
+            </Button>
+          )}
+          <Button type="submit" size="sm" disabled={pending}>
+            {pending && <Spinner size="sm" />}
+            {submit ?? t('Save')}
+          </Button>
+        </div>
+      </FormErrors>
+    </form>
+  );
+};

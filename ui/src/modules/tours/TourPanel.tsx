@@ -1,9 +1,19 @@
-import { IconArchive, IconCopy, IconEyeOff, IconUser, IconWorldUpload } from '@tabler/icons-react';
+import {
+  IconArchive,
+  IconCopy,
+  IconEyeOff,
+  IconLayoutList,
+  IconRestore,
+  IconUser,
+  IconWorldUpload,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
+import { buttonVariants, PanelSection, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput, SaveForm } from '~/components/Forms.tsx';
+import { Link, useNavigate } from 'react-router-dom';
+import { FormInput } from '~/components/Forms.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import { type MenuItem, MoreMenu } from '~/components/MoreMenu.tsx';
 import { Loaded, PanelTitle, TabBody } from '~/components/Panel.tsx';
 import { TourDepartures } from '@/departures/TourDepartures.tsx';
@@ -17,6 +27,7 @@ import { orpc } from '~/orpc.ts';
 import { TourImages } from './TourImages.tsx';
 import { Itinerary } from './Itinerary.tsx';
 import { Prices } from './Prices.tsx';
+import { PublishChecklist, useTourStatus } from './PublishChecklist.tsx';
 import { Addons } from './Addons.tsx';
 import { Translations } from './Translations.tsx';
 import { TourDetails, TourFacts } from './TourFacts.tsx';
@@ -66,13 +77,24 @@ const DuplicateForm = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => 
 };
 
 const TourBody = ({ tour }: { tour: Tour }) => {
+  const { t } = useTranslation('tms');
   const { form, close } = usePanelForm(TOUR, tour.id);
 
   if (form === 'duplicate') return <DuplicateForm tour={tour} onDone={close} />;
 
   return (
     <>
+      <div className="px-2 pt-2">
+        <Link
+          to={`/tms/tours/${tour.id}/builder`}
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        >
+          <IconLayoutList />
+          {t('Open tour builder')}
+        </Link>
+      </div>
       <TourFacts tour={tour} />
+      <PublishChecklist tour={tour} />
       <TourDetails tour={tour} />
       <TourImages tour={tour} />
     </>
@@ -88,38 +110,47 @@ const useTourMenu = (tour: Tour): MenuItem[] => {
   const { can } = useAccess();
   const form = usePanelForm(TOUR, tour.id);
 
-  const setStatus = useMutation(
-    orpc.tours.setStatus.mutationOptions(useAfterChange([orpc.tours.key()])),
-  );
-
-  const to = (status: 'draft' | 'published' | 'archived') =>
-    setStatus.mutate({ id: tour.id, status });
+  const status = useTourStatus(tour);
+  const publisher = can('tms.tour.publish');
+  const navigate = useNavigate();
 
   return [
     {
       label: t('Publish'),
       icon: IconWorldUpload,
       primary: true,
-      shown: can('tms.tour.publish') && tour.status !== 'published',
-      run: () => to('published'),
+      shown: publisher && tour.status === 'draft',
+      run: () => status.to('published'),
     },
     {
       label: t('Unpublish'),
       icon: IconEyeOff,
-      shown: can('tms.tour.publish') && tour.status === 'published',
-      run: () => to('draft'),
+      shown: publisher && tour.status === 'published',
+      run: () => status.to('draft'),
+    },
+    {
+      label: t('Restore as draft'),
+      icon: IconRestore,
+      shown: publisher && tour.status === 'archived',
+      run: () => status.to('draft'),
     },
     {
       label: t('Archive'),
       icon: IconArchive,
-      shown: can('tms.tour.publish') && tour.status === 'published',
-      run: () => to('archived'),
+      shown: publisher && tour.status !== 'archived',
+      run: () => status.to('archived'),
     },
     {
       label: t('Duplicate'),
       icon: IconCopy,
       shown: can('tms.tour.manage'),
       run: () => form.open('duplicate'),
+    },
+    {
+      label: t('Open tour builder'),
+      icon: IconLayoutList,
+      shown: true,
+      run: () => void navigate(`/tms/tours/${tour.id}/builder`),
     },
   ];
 };

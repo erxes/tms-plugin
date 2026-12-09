@@ -5,7 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { CopyButton } from '~/components/CopyButton.tsx';
-import { CardForm } from '~/components/Forms.tsx';
+import { CardForm } from '~/components/SaveForm.tsx';
 import type { Channel } from '~/lib/api.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';

@@ -4,9 +4,13 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
-import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
+import { changedFields, publishEvent } from '#/db/outbox.ts';
 import { DEPARTURE_STATUSES, departures } from '#/db/schema/catalog.ts';
 import { publishedItinerary } from '../tours/itineraries.ts';
+
+export const itineraryFor = async (tx: Tx, tourId: string, itineraryId?: string | null) =>
+  (await publishedItinerary(tx, tourId, itineraryId))?.id ?? null;
+
 import { addDays, daysBetween } from '#/lib/days.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
 import {
@@ -31,6 +35,7 @@ import { DEPARTURE_FILTER, DEPARTURE_SORTABLE, DEPARTURE_SORTS, tourName } from 
 import { calendar } from './calendar.ts';
 import { nextCode } from './code.ts';
 import { cutoffFor, movedCutoff } from './cutoff.ts';
+import { say, sayChanged } from '#/sentences.ts';
 
 const { orgId, ...columns } = getTableColumns(departures);
 
@@ -51,7 +56,7 @@ const Schedule = z.object({
   notes: Text.optional(),
 });
 
-const checkParticipants = (minParticipants: number, capacity: number) => {
+export const checkParticipants = (minParticipants: number, capacity: number) => {
   if (minParticipants > capacity) {
     throw conflict(
       "The fewest participants ({{minParticipants}}) can't be more than the seats ({{capacity}})",
@@ -205,7 +210,7 @@ const create = callsCore(PERMISSIONS.departureManage)
           startDate: departure.startDate,
           capacity: departure.capacity,
         },
-        summary: `Scheduled ${tour.name} on ${departure.startDate}`,
+        summary: say('departureScheduled', { tour: tour.name, date: departure.startDate }),
         actorUserId: member.userId,
       });
 
@@ -279,51 +284,12 @@ const update = writes(PERMISSIONS.departureManage)
       },
       summary:
         startDate === departure.startDate
-          ? changedSummary(changedFields(departure, fields), departure.code)
-          : `Moved ${departure.code} to ${startDate}`,
+          ? sayChanged(changedFields(departure, fields), departure.code)
+          : say('departureMoved', { departure: departure.code, date: startDate }),
       actorUserId: member.userId,
     });
 
     return loadDeparture(tx, id);
   });
 
-/** Never below the seats already taken. */
-const setCapacity = writes(PERMISSIONS.departureManage)
-  .route({ summary: "Change a departure's seats, never below those already confirmed or held" })
-  .input(z.object({ id: Id, capacity: z.int().min(1).max(100_000) }))
-  .output(Departure)
-  .handler(async ({ input, context: { tx, member } }) => {
-    const departure = await lockDeparture(tx, input.id);
-    const seats = await seatsOf(tx, departure.id);
-
-    const taken = seats.confirmed + seats.held;
-
-    if (input.capacity < taken) {
-      throw conflict(
-        taken === 1
-          ? '1 seat is already taken or held'
-          : '{{taken}} seats are already taken or held',
-        { taken },
-      );
-    }
-
-    checkParticipants(departure.minParticipants, input.capacity);
-
-    await tx
-      .update(departures)
-      .set({ capacity: input.capacity })
-      .where(eq(departures.id, departure.id));
-    await publishEvent(tx, {
-      orgId: member.orgId,
-      type: 'tms.departure.capacity_changed',
-      entityType: 'departure',
-      entityId: departure.id,
-      payload: { departureId: departure.id, from: departure.capacity, to: input.capacity },
-      summary: `Seats on ${departure.code}: ${departure.capacity} to ${input.capacity}`,
-      actorUserId: member.userId,
-    });
-
-    return loadDeparture(tx, departure.id);
-  });
-
-export const departureProcedures = { calendar, list, get, create, update, setCapacity };
+export const departureProcedures = { calendar, list, get, create, update };

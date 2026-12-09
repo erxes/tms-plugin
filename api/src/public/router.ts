@@ -4,13 +4,19 @@ import { manifest } from '#/core.ts';
 import { bankTransferRoutes } from './bankTransfer.ts';
 import { bookingRoutes } from './bookings.ts';
 import { catalogRoutes } from './catalog.ts';
+import { tourRoutes } from './tours.ts';
 import { meRouter } from './customer.ts';
 import { paymentRoutes } from './payments.ts';
+import { siteRoutes } from './site.ts';
+import { websiteRoutes } from './website.ts';
 
 /** The portal API; `/public/v1` is its address before 2026-11-23, kept while sites move. */
 export const PORTAL_PREFIX = '/portal/v1';
 
 export const publicRouter = {
+  site: siteRoutes.site,
+  website: websiteRoutes.website,
+  tours: { ...tourRoutes.tours, facets: siteRoutes.facets },
   ...catalogRoutes,
   holds: bookingRoutes.holds,
   bookings: {

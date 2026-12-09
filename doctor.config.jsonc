@@ -1,8 +1,9 @@
 // React Doctor's rules for erxes React code. `vp run check` runs it and fails on any warning.
-// create-erxes gives every plugin this file, with its ui/ as the one project.
+// create-erxes gives every plugin this file, with its ui/ as the one project; site/ is the
+// public website's React.
 {
   "$schema": "https://react.doctor/schema/config.json",
-  "projects": ["ui"],
+  "projects": ["ui", "site"],
   "rules": {
     // How big or branchy a component grows is opinion; max-lines-per-function already caps it.
     "react-doctor/no-high-complexity-react-function": "off",

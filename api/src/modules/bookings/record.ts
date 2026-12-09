@@ -8,6 +8,7 @@ import { callsCore } from '#/orpc.ts';
 import { invoiceRouting } from '../settings/payments.ts';
 import { conflict, found, Id, Money, Short } from '../shared.ts';
 import { whilePaying } from './claim.ts';
+import { switchTo } from './close.ts';
 import { linesOf } from './invoiceLines.ts';
 import { dueOf, INVOICE_REFERENCE, loadToPay, syncInvoiceIn } from './payments.ts';
 
@@ -33,6 +34,10 @@ export const recordPayment = callsCore(PERMISSIONS.paymentRecord)
   .output(createSelectSchema(payments).omit({ orgId: true }))
   .handler(async ({ input, context: { member } }) =>
     whilePaying(member.orgId, input.bookingId, async () => {
+      // The transfer pays what an open online invoice asked for: that invoice is cancelled in core
+      // first, so nobody pays it as well. One paid meanwhile is counted, and then less is due.
+      await switchTo(member.orgId, input.bookingId, null);
+
       const { booking, tour } = await withOrg(member.orgId, (tx) => loadToPay(tx, input.bookingId));
       const due = dueOf(booking);
 

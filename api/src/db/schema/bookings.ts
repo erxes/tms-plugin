@@ -14,12 +14,14 @@ import {
 } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { base, money, table } from '../table.ts';
+import { quotations } from './sales.ts';
 import {
   BOOKING_CHANNELS,
   type CancellationTier,
   channels,
   departures,
   PASSENGER_TYPES,
+  PRICING_MODES,
   tours,
 } from './catalog.ts';
 
@@ -61,20 +63,29 @@ export const PAYMENT_STATUSES = [
 /** Booking statuses whose passengers take seats. drizzle/0013's seat trigger lists them too. */
 export const SEAT_TAKING = ['confirmed', 'in_progress', 'completed', 'no_show'] as const;
 
+/** What a priced line is when its label is not a rule's own: the UI words it in the member's language. */
+export const PRICE_LINE_KEYS = ['agreed_price'] as const;
+
+export const PriceLine = z.object({
+  /** In English, for whoever reads the snapshot as text; `labelKey` says what it is. */
+  label: z.string(),
+  labelKey: z.enum(PRICE_LINE_KEYS).optional(),
+  /** What the line refers to, in no language: `E-10 · #1 · v2` for a quotation. */
+  reference: z.string().optional(),
+  passengerType: z.string(),
+  quantity: z.int(),
+  unitPrice: z.int(),
+  amount: z.int(),
+  ruleId: z.string(),
+  /** Set on an add-on's line; the tour's own lines have none. */
+  addonId: z.string().optional(),
+});
+
 /** What a booking's price was made of when it was quoted. */
 export const PriceSnapshot = z.object({
-  lines: z.array(
-    z.object({
-      label: z.string(),
-      passengerType: z.string(),
-      quantity: z.int(),
-      unitPrice: z.int(),
-      amount: z.int(),
-      ruleId: z.string(),
-      /** Set on an add-on's line; the tour's own lines have none. */
-      addonId: z.string().optional(),
-    }),
-  ),
+  /** How the tour was priced; missing on bookings priced before pricing modes, all per person. */
+  pricingMode: z.enum(PRICING_MODES).optional(),
+  lines: z.array(PriceLine),
   subtotal: z.int(),
   discount: z.int(),
   total: z.int(),
@@ -132,6 +143,11 @@ export const bookings = table(
     departureId: text().notNull(),
     itineraryId: text(),
     customerId: text(),
+    /**
+     * The traveller who may see and pay it online (`/me`): they booked it signed in, or claimed it
+     * with its guest key. Not the CRM customer (`customerId`), which core matches by email.
+     */
+    ownerCustomerId: text(),
     /** Core deleted the customer: the typed contact keeps their name, and the link job leaves it. */
     customerDeletedAt: timestamp({ withTimezone: true }),
     typedName: text('contact_name').notNull().default(''),
@@ -152,12 +168,15 @@ export const bookings = table(
     cancellationPolicy: jsonb().$type<CancellationTier[]>().notNull().default([]),
     externalReference: text(),
     idempotencyKey: text(),
+    requestFingerprint: text(),
     notes: text().notNull().default(''),
     confirmedAt: timestamp({ withTimezone: true }),
     cancelledAt: timestamp({ withTimezone: true }),
     cancelReason: text(),
     refundPercent: integer(),
     payingSince: timestamp({ withTimezone: true }),
+    /** Booked from this accepted quotation, at its agreed price; one booking per quotation. */
+    quotationId: text(),
     createdBy: text().notNull(),
   },
   (t) => [
@@ -173,7 +192,18 @@ export const bookings = table(
     index('tms_bookings_org_created_idx').on(t.orgId, t.createdAt.desc(), t.id.desc()),
     index('tms_bookings_org_departure_idx').on(t.orgId, t.departureId, t.status),
     index('tms_bookings_org_customer_idx').on(t.orgId, t.customerId),
+    index('tms_bookings_org_owner_idx')
+      .on(t.orgId, t.ownerCustomerId)
+      .where(sql`${t.ownerCustomerId} is not null`),
     index('tms_bookings_org_channel_idx').on(t.orgId, t.channelId, t.departureId),
+    uniqueIndex('tms_bookings_org_quotation_key')
+      .on(t.orgId, t.quotationId)
+      .where(sql`${t.quotationId} is not null`),
+    foreignKey({
+      name: 'tms_bookings_quotation_fk',
+      columns: [t.orgId, t.quotationId],
+      foreignColumns: [quotations.orgId, quotations.id],
+    }),
     unique('tms_bookings_org_id_key').on(t.orgId, t.id),
     foreignKey({
       name: 'tms_bookings_tour_fk',
@@ -233,6 +263,17 @@ export const passengers = table(
     customerId: text(),
     /** Core deleted the customer: the typed details keep theirs, and the link job leaves them. */
     customerDeletedAt: timestamp({ withTimezone: true }),
+    /**
+     * A traveller of the booking who is not a core customer: the link job leaves them, and their
+     * name and details stay on this row. Their name may come later.
+     */
+    travellerOnly: boolean().notNull().default(false),
+    /**
+     * Whether the passenger takes a departure seat, fixed when they are added: an infant takes
+     * one only while the organisation's `infantsTakeSeats` is on. Rows from before the setting
+     * all take one, so changing it never frees or takes seats already sold.
+     */
+    takesSeat: boolean().notNull().default(true),
     typedFirstName: text('first_name').notNull().default(''),
     typedLastName: text('last_name').notNull().default(''),
     passengerType: text({ enum: PASSENGER_TYPES }).notNull().default('adult'),

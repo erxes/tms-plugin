@@ -26,6 +26,7 @@ import { label } from '~/lib/format.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
+import { CursorTable } from './CursorTable.tsx';
 import { MoreOnScroll } from './MoreOnScroll.tsx';
 import { moreColumn } from './Columns.tsx';
 import { ListQueryError } from './ListQueryError.tsx';
@@ -166,36 +167,25 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
     ) : (
       <>
         <Groups spec={spec} rows={rows} />
-        {!query.error && <MoreOnScroll query={query} />}
+        {!query.error && <MoreOnScroll more={query} />}
       </>
     );
   }
 
   return (
-    <RecordTable.Provider
-      columns={columns}
-      data={rows}
-      stickyColumns={Bulk ? ['more', 'checkbox', 'name'] : ['more', 'name']}
+    <CursorTable
       tableId={`${PLUGIN}_${spec.name}`}
+      columns={columns}
+      rows={rows}
+      pending={query.isPending}
+      more={query}
+      failed={Boolean(query.error)}
+      sorting={{ sort, sortable: spec.sortable, onSortChange: (next) => void setSort(next) }}
+      sticky={Bulk ? ['more', 'checkbox', 'name'] : ['more', 'name']}
       className="m-3 tms-list-table"
-      sort={sort}
-      sortable={spec.sortable}
-      onSortChange={(next) => void setSort(next)}
     >
-      <RecordTable.CursorProvider
-        dataLength={rows.length}
-        hasNextPage={query.hasNextPage && !query.error}
-      >
-        <RecordTable>
-          <RecordTable.Header />
-          <RecordTable.Body>
-            {query.isPending ? <RecordTable.RowSkeleton rows={8} /> : <RecordTable.RowList />}
-            <RecordTable.CursorForwardSkeleton handleFetchMore={() => void query.fetchNextPage()} />
-          </RecordTable.Body>
-        </RecordTable>
-      </RecordTable.CursorProvider>
       {Bulk && <Bulk rows={rows} />}
-    </RecordTable.Provider>
+    </CursorTable>
   );
 };
 

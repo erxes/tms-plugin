@@ -26,7 +26,14 @@ const unlinkedPassengers = (tx: Tx) =>
   tx
     .select()
     .from(passengers)
-    .where(and(isNull(passengers.customerId), isNull(passengers.customerDeletedAt)))
+    // A traveller-only passenger is no core customer, by design: never made one here.
+    .where(
+      and(
+        isNull(passengers.customerId),
+        isNull(passengers.customerDeletedAt),
+        eq(passengers.travellerOnly, false),
+      ),
+    )
     .orderBy(asc(passengers.createdAt), asc(passengers.id))
     .limit(BATCH);
 

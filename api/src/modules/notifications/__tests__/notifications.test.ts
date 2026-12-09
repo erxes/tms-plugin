@@ -46,7 +46,7 @@ describe('team notifications', () => {
     expect(sent(org, 'tms.booking.created')).toEqual([
       expect.objectContaining({
         userIds: [ids.owner, ids.admin],
-        title: `New booking ${booking.number}`,
+        title: `Шинэ захиалга ${booking.number}`,
         link: `/tms/bookings/${booking.id}`,
         actorUserId: ids.sales,
       }),
@@ -142,14 +142,14 @@ describe('team notifications', () => {
     expect(sent(org, 'tms.departure.almost_full')).toEqual([
       expect.objectContaining({
         userIds: [ids.owner, ids.admin],
-        title: `${departure.code} is almost full: 2 seats left`,
+        title: `${departure.code} хуваарь бараг дүүрсэн: 2 суудал үлдсэн`,
       }),
     ]);
 
     await confirmed(2);
 
     expect(sent(org, 'tms.departure.sold_out')).toEqual([
-      expect.objectContaining({ title: `${departure.code} is sold out` }),
+      expect.objectContaining({ title: `${departure.code} хуваарь дүүрсэн` }),
     ]);
     expect(sent(org, 'tms.departure.almost_full')).toHaveLength(1);
 
@@ -175,7 +175,7 @@ describe('team notifications', () => {
     expect(sent(org, 'tms.task.assigned')).toEqual([
       expect.objectContaining({
         userIds: [ids.guide],
-        title: 'Task for you: Book the ger camp',
+        title: 'Танд оногдсон ажил: Book the ger camp',
         link: `/tms/departures/${departure.id}`,
       }),
     ]);

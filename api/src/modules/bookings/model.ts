@@ -17,6 +17,7 @@ import { CancellationPolicy, Day, found, refuse, Short, Text } from '../shared.t
 const {
   orgId,
   idempotencyKey,
+  requestFingerprint,
   typedName,
   typedEmail,
   typedPhone,
@@ -31,6 +32,7 @@ export type BookingRow = Omit<
   typeof bookings.$inferSelect,
   | 'orgId'
   | 'idempotencyKey'
+  | 'requestFingerprint'
   | 'typedName'
   | 'typedEmail'
   | 'typedPhone'
@@ -44,6 +46,7 @@ export const Booking = createSelectSchema(bookings, {
 }).omit({
   orgId: true,
   idempotencyKey: true,
+  requestFingerprint: true,
   typedName: true,
   typedEmail: true,
   typedPhone: true,
@@ -64,6 +67,8 @@ export const passengerColumns = {
   bookingId: passengers.bookingId,
   departureId: passengers.departureId,
   customerId: passengers.customerId,
+  travellerOnly: passengers.travellerOnly,
+  takesSeat: passengers.takesSeat,
   passengerType: passengers.passengerType,
   roomType: passengers.roomType,
   shareWithId: passengers.shareWithId,
@@ -122,6 +127,8 @@ export const Passenger = createSelectSchema(passengers)
     bookingId: true,
     departureId: true,
     customerId: true,
+    travellerOnly: true,
+    takesSeat: true,
     passengerType: true,
     roomType: true,
     shareWithId: true,
@@ -132,7 +139,20 @@ export const Passenger = createSelectSchema(passengers)
   .extend(Travel.shape)
   .extend({ email: z.string(), phone: z.string(), personalHidden: z.boolean() });
 
+/** Whether a new passenger of this type takes a departure seat, under the organisation's setting. */
+export const takesSeat = (passengerType: string | undefined, infantsTakeSeats: boolean) =>
+  passengerType !== 'infant' || infantsTakeSeats;
+
+/** The seats these passengers take: each fixed when they were added. */
+export const seatsTakenBy = (people: readonly { takesSeat: boolean }[]) =>
+  people.filter((person) => person.takesSeat).length;
+
 export const PassengerInput = z.object({
+  /**
+   * A traveller who is only a passenger of this booking: no core customer is found or made, and
+   * their name and details stay on the row. The booking's customer is a core customer still.
+   */
+  travellerOnly: z.boolean().optional(),
   customerId: z.string().trim().min(1).max(100).nullable().optional(),
   firstName: z.string().trim().max(100).optional(),
   lastName: z.string().trim().max(100).optional(),
@@ -148,6 +168,21 @@ export const PassengerInput = z.object({
   emergencyContact: Short.optional(),
   specialRequirements: Text.optional(),
   dietaryRequirements: Text.optional(),
+});
+
+/** A traveller-only passenger's own name and details, as the row keeps them. */
+export const typedDetails = (passenger: z.infer<typeof PassengerInput>) => ({
+  typedFirstName: passenger.firstName ?? '',
+  typedLastName: passenger.lastName ?? '',
+  typedEmail: passenger.email ?? '',
+  typedPhone: passenger.phone ?? '',
+  typedBirthDate: passenger.birthDate ?? null,
+  typedNationality: passenger.nationality ?? '',
+  typedDocumentType: passenger.documentType ?? '',
+  typedDocumentNumber: passenger.documentNumber ?? '',
+  typedDocumentExpiry: passenger.documentExpiry ?? null,
+  typedEmergencyContact: passenger.emergencyContact ?? '',
+  typedDietaryRequirements: passenger.dietaryRequirements ?? '',
 });
 
 /** The passenger as this member may see them. */
@@ -206,7 +241,8 @@ export const passengersOf = (tx: Tx, bookingId: string) =>
 
 /**
  * Prices an unconfirmed booking again from its passengers and the current
- * rules. A confirmed booking keeps the tour price it was confirmed at. Either
+ * rules. A confirmed booking keeps the tour price it was confirmed at, and one booked from a
+ * quotation keeps the price agreed in it. Either
  * way the add-on lines follow the add-ons it holds now. The payment schedule
  * is planned again when the total changes or the booking `moved` to another
  * departure.
@@ -219,16 +255,18 @@ export const reprice = async (
 ) => {
   const people = await passengersOf(tx, booking.id);
 
-  const tourPrice = isOpen(booking)
-    ? await quote(tx, booking.tourId, {
-        departureId: booking.departureId,
-        channelId: booking.channelId,
-        startDate,
-        passengers: people,
-        discount: booking.price.discount,
-        commissionPercent: booking.price.commissionPercent,
-      })
-    : booking.price;
+  // A quotation's price was agreed for the trip: passenger changes don't price it again.
+  const tourPrice =
+    isOpen(booking) && !booking.quotationId
+      ? await quote(tx, booking.tourId, {
+          departureId: booking.departureId,
+          channelId: booking.channelId,
+          startDate,
+          passengers: people,
+          discount: booking.price.discount,
+          commissionPercent: booking.price.commissionPercent,
+        })
+      : booking.price;
 
   const price = await repricedAddons(tx, booking.id, tourPrice);
 

@@ -12,7 +12,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RowButton } from '~/components/Cells.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormGroup, FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { Section } from '~/components/Page.tsx';
@@ -44,7 +45,9 @@ const RemoveRule = ({ rule }: { rule: Rule }) => {
   const { t } = useTranslation('tms');
 
   const remove = useMutation(
-    orpc.prices.remove.mutationOptions(useAfterChange([orpc.prices.key()])),
+    orpc.prices.remove.mutationOptions(
+      useAfterChange([orpc.prices.key(), orpc.tours.publishCheck.key()]),
+    ),
   );
 
   return (
@@ -59,8 +62,12 @@ const RemoveRule = ({ rule }: { rule: Rule }) => {
   );
 };
 
+/** A per-group tour's rule prices the whole group; it is stored as an adult rule. */
+const pricedFor = (tour: Tour, rule: Rule) =>
+  label(tour.pricingMode === 'per_group' ? 'group' : rule.passengerType);
+
 const columnsOf = (
-  currency: string,
+  tour: Tour,
   channels: Map<string, string>,
   edit?: (rule: Rule) => void,
 ): Column<Rule>[] => [
@@ -68,15 +75,15 @@ const columnsOf = (
     header: 'Passenger',
     cell: (row) =>
       edit ? (
-        <RowButton onClick={() => edit(row)}>{label(row.passengerType)}</RowButton>
+        <RowButton onClick={() => edit(row)}>{pricedFor(tour, row)}</RowButton>
       ) : (
-        label(row.passengerType)
+        pricedFor(tour, row)
       ),
   },
-  { header: 'Price', cell: (row) => money(row.amount, currency), align: 'end' },
+  { header: 'Price', cell: (row) => money(row.amount, tour.currency), align: 'end' },
   {
     header: 'Single room',
-    cell: (row) => (row.singleSupplement ? money(row.singleSupplement, currency) : ''),
+    cell: (row) => (row.singleSupplement ? money(row.singleSupplement, tour.currency) : ''),
     align: 'end',
   },
   { header: 'From group of', cell: (row) => row.minPassengers },
@@ -167,18 +174,25 @@ const RuleFields = ({ tour, rule }: { tour: Tour; rule?: Rule }) => {
   const major = (amount: number | undefined) =>
     amount === undefined ? undefined : toAmountInput(amount, tour.currency);
 
+  const perGroup = tour.pricingMode === 'per_group';
+
   return (
     <>
-      <FormSelect
-        icon={IconUsers}
-        label={t('Passenger')}
-        name="passengerType"
-        options={PASSENGER_TYPES}
-        defaultValue={rule?.passengerType ?? 'adult'}
-      />
+      {perGroup ? (
+        <input type="hidden" name="passengerType" value="adult" />
+      ) : (
+        <FormSelect
+          icon={IconUsers}
+          label={t('Passenger')}
+          name="passengerType"
+          options={PASSENGER_TYPES}
+          defaultValue={rule?.passengerType ?? 'adult'}
+        />
+      )}
       <FormInput
         icon={IconCoins}
-        label={t('Price')}
+        label={perGroup ? t('Group price') : t('Price')}
+        hint={perGroup ? t('One price for the whole group, whatever its passengers.') : undefined}
         name="amount"
         type="number"
         step="any"
@@ -215,7 +229,7 @@ const RuleFields = ({ tour, rule }: { tour: Tour; rule?: Rule }) => {
 
 const RuleForm = ({ tour, rule, onDone }: { tour: Tour; rule?: Rule; onDone: () => void }) => {
   const { t } = useTranslation('tms');
-  const after = useAfterChange([orpc.prices.key()], onDone);
+  const after = useAfterChange([orpc.prices.key(), orpc.tours.publishCheck.key()], onDone);
   const create = useMutation(orpc.prices.create.mutationOptions(after));
   const update = useMutation(orpc.prices.update.mutationOptions(after));
   const saving = rule ? update : create;
@@ -255,6 +269,16 @@ export const Prices = ({ tour }: { tour: Tour }) => {
   const channels = useChannelNames();
   const [editing, setEditing] = useState<Rule | 'new' | null>(null);
 
+  if (tour.pricingMode === 'on_request') {
+    return (
+      <Section title={t('Prices')}>
+        <p className="rounded-lg border p-6 text-center text-sm text-muted-foreground">
+          {t('Priced on request: each enquiry gets its own quote, so this tour has no price list.')}
+        </p>
+      </Section>
+    );
+  }
+
   if (editing) {
     return (
       <RuleForm
@@ -280,7 +304,7 @@ export const Prices = ({ tour }: { tour: Tour }) => {
       <DataList
         rows={rules.data ?? []}
         rowKey={(row) => row.id}
-        columns={columnsOf(tour.currency, channels, manage ? setEditing : undefined)}
+        columns={columnsOf(tour, channels, manage ? setEditing : undefined)}
         pending={rules.isPending}
         error={rules.error}
         empty={t('No prices yet')}

@@ -20,6 +20,7 @@ const refused = async (procedure: AnyProcedure, scopes: ApiScope[], plan: Plan) 
     channelId: 'channel',
     portalId: 'portal',
     scopes,
+    server: true,
   };
 
   // A signed-in traveller too, so `/me` routes run past their sign-in check.
@@ -43,6 +44,9 @@ const FULL: Plan = { tier: 'pro', access: 'full', saas: false, bundles: [] };
 const EXPECTED: Record<string, { needs: ApiScope[]; changes: boolean }> = {
   'tours.list': { needs: ['catalog:read'], changes: false },
   'tours.get': { needs: ['catalog:read'], changes: false },
+  'tours.facets': { needs: ['catalog:read'], changes: false },
+  site: { needs: ['catalog:read'], changes: false },
+  website: { needs: ['catalog:read'], changes: false },
   'departures.list': { needs: ['catalog:read'], changes: false },
   'departures.get': { needs: ['catalog:read'], changes: false },
   availability: { needs: ['catalog:read'], changes: false },
@@ -53,6 +57,7 @@ const EXPECTED: Record<string, { needs: ApiScope[]; changes: boolean }> = {
   'holds.confirm': { needs: ['bookings:write', 'bookings:confirm'], changes: true },
   'bookings.create': { needs: ['bookings:write'], changes: true },
   'bookings.get': { needs: ['bookings:read'], changes: false },
+  'bookings.refreshPayments': { needs: ['bookings:read'], changes: false },
   'bookings.update': { needs: ['bookings:write'], changes: true },
   'bookings.confirm': { needs: ['bookings:confirm'], changes: true },
   'bookings.cancel': { needs: ['bookings:write'], changes: true },
@@ -68,6 +73,16 @@ const EXPECTED: Record<string, { needs: ApiScope[]; changes: boolean }> = {
   'me.bookings.list': { needs: [], changes: false },
   'me.bookings.get': { needs: [], changes: false },
   'me.bookings.pay': { needs: [], changes: false },
+  'me.bookings.claim': { needs: [], changes: true },
+  'me.bookings.bankTransfer': { needs: [], changes: false },
+  'me.bookings.refreshPayments': { needs: [], changes: false },
+  'me.bookings.paymentList': { needs: [], changes: false },
+  'me.bookings.receipts': { needs: [], changes: false },
+  'me.bookings.receipt': { needs: [], changes: false },
+  'me.bookings.cancellation': { needs: [], changes: false },
+  'me.bookings.requestCancellation': { needs: [], changes: false },
+  'me.bookings.travellers': { needs: [], changes: false },
+  'me.bookings.updateTraveller': { needs: [], changes: false },
   'me.waitlist.join': { needs: [], changes: true },
   'me.waitlist.list': { needs: [], changes: false },
   'me.waitlist.get': { needs: [], changes: false },

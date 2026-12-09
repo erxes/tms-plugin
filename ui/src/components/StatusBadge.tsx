@@ -5,6 +5,15 @@ type Variant = NonNullable<BadgeProps['variant']>;
 
 const VARIANTS: Record<string, Variant> = {
   draft: 'muted',
+  new: 'info',
+  quoted: 'info',
+  issued: 'info',
+  accepted: 'success',
+  booked: 'success',
+  lost: 'destructive',
+  declined: 'destructive',
+  superseded: 'secondary',
+  not_selected: 'secondary',
   pending: 'muted',
   planned: 'muted',
   open: 'info',
@@ -32,7 +41,6 @@ const VARIANTS: Record<string, Variant> = {
   offered: 'warning',
   converted: 'success',
   removed: 'muted',
-  issued: 'muted',
   connected: 'success',
   disconnected: 'destructive',
 };

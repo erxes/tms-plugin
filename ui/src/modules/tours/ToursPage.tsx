@@ -1,5 +1,6 @@
 import {
   IconCalendar,
+  IconCalendarRepeat,
   IconCategory,
   IconCircleCheck,
   IconCoins,
@@ -7,6 +8,8 @@ import {
   IconLetterCase,
   IconMap2,
   IconMapPin,
+  IconPlaneArrival,
+  IconReceipt2,
 } from '@tabler/icons-react';
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -15,7 +18,8 @@ import { type ListField, ListPage, type ListSpec, useListParams } from '~/compon
 import { pagesOf } from '~/lib/paging.ts';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Tour } from '~/lib/api.ts';
-import { TOUR_STATUSES } from '~/lib/options.ts';
+import { label } from '~/lib/format.ts';
+import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS, TOUR_STATUSES } from '~/lib/options.ts';
 import { TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { useChannel } from '@/channels/useChannel.ts';
@@ -26,6 +30,15 @@ const COLUMNS = [
   column('code', 'Code', IconHash, (row: Tour) => row.code, 120),
   column('destination', 'Destination', IconMapPin, (row: Tour) => row.destination, 180),
   column('days', 'Days', IconCalendar, (row: Tour) => row.durationDays, 90, 'end'),
+  column('scheduling', 'Runs', IconCalendarRepeat, (row: Tour) => label(row.scheduling), 130),
+  column('pricingMode', 'Pricing', IconReceipt2, (row: Tour) => label(row.pricingMode), 130),
+  column(
+    'market',
+    'Market',
+    IconPlaneArrival,
+    (row: Tour) => (row.market ? label(row.market) : ''),
+    120,
+  ),
   column('currency', 'Currency', IconCoins, (row: Tour) => row.currency, 100),
   column('status', 'Status', IconCircleCheck, (row: Tour) => <StatusBadge status={row.status} />),
   memberColumn('createdBy', 'Created by', (row: Tour) => row.createdBy),
@@ -40,6 +53,27 @@ const FIELDS: ListField<FilterPaths['tours']>[] = [
     type: 'select',
     icon: IconCircleCheck,
     options: TOUR_STATUSES,
+  },
+  {
+    path: 'subject.scheduling',
+    label: 'Runs',
+    type: 'select',
+    icon: IconCalendarRepeat,
+    options: TOUR_SCHEDULINGS,
+  },
+  {
+    path: 'subject.pricingMode',
+    label: 'Pricing',
+    type: 'select',
+    icon: IconReceipt2,
+    options: PRICING_MODES,
+  },
+  {
+    path: 'subject.market',
+    label: 'Market',
+    type: 'select',
+    icon: IconPlaneArrival,
+    options: TOUR_MARKETS,
   },
   { path: 'subject.destination', label: 'Destination', type: 'text', icon: IconMapPin },
   { path: 'subject.category', label: 'Category', type: 'text', icon: IconCategory },

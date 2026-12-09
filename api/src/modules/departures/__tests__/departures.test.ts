@@ -25,7 +25,8 @@ describe('tours and departures', () => {
       client.tours.setStatus({ id: tour.id, status: 'published' }),
     ).rejects.toMatchObject({
       code: 'CONFLICT',
-      message: 'To publish, the tour needs a description; a published itinerary; an adult price',
+      message:
+        'To publish, the tour needs a description; a market (inbound, outbound or domestic); a published itinerary; an adult price',
     });
 
     const draft = await client.itineraries.createDraft({ tourId: tour.id });

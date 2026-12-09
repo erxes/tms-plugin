@@ -31,6 +31,9 @@ export const PaymentDue = createSelectSchema(paymentDues)
 
 export type PaymentDue = z.infer<typeof PaymentDue>;
 
+/** A row of a schedule not made yet, as a quote shows it. */
+export const PlannedDue = PaymentDue.pick({ kind: true, dueDate: true, amount: true, label: true });
+
 /** The terms a booking is paid on: its channel's own, else its tour's, else the organisation's. */
 export const termsFor = async (
   tx: Tx,
@@ -196,6 +199,14 @@ const keptOf = (rows: Due[], paid: number, total: number) => {
     return true;
   });
 };
+
+/** The schedule a booking made today would get: what a quote shows before anything is kept. */
+export const plannedToday = async (
+  tx: Tx,
+  sale: { tourId: string; channelId: string | null },
+  plan: { total: number; passengers: number; startDate: string },
+) =>
+  labelled(planDues(await termsFor(tx, sale), { ...plan, bookedOn: dayIn(await timezoneOf(tx)) }));
 
 export const replaceDues = async (tx: Tx, orgId: string, bookingId: string, rows: Due[]) => {
   await tx.delete(paymentDues).where(eq(paymentDues.bookingId, bookingId));

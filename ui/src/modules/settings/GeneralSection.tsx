@@ -1,4 +1,4 @@
-import { Form, Input, localTimeZone, zoneOffset } from 'erxes-ui';
+import { Form, Input, LANGUAGES, localTimeZone, zoneOffset } from 'erxes-ui';
 import { useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -106,6 +106,39 @@ const DefaultCurrencySetting = () => {
   );
 };
 
+const LanguageField = () => {
+  const { t } = useTranslation('tms');
+  const { control } = useFormContext<Values>();
+  const id = useId();
+
+  return (
+    <Form.Field
+      control={control}
+      name="contentLanguage"
+      render={({ field }) => (
+        <Form.Item>
+          <Form.Label htmlFor={id}>{t('Tour language')}</Form.Label>
+          <SearchPicker
+            id={id}
+            name={field.name}
+            options={['mn', 'en']}
+            names={(code) => LANGUAGES.find((language) => language.code === code)?.label ?? code}
+            value={field.value}
+            disabled={field.disabled}
+            onPick={(code) => field.onChange(code === 'en' ? 'en' : 'mn')}
+          />
+          <Form.Description>
+            {t(
+              'New tours are written in it; the other language is a translation. Each tour can change it.',
+            )}
+          </Form.Description>
+          <Form.Message />
+        </Form.Item>
+      )}
+    />
+  );
+};
+
 const LanguagesField = () => {
   const { t } = useTranslation('tms');
   const { control } = useFormContext<Values>();
@@ -147,6 +180,7 @@ export const GeneralSection = () => {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TimeZoneField />
           <DefaultCurrencySetting />
+          <LanguageField />
           <LanguagesField />
         </div>
       </Form.Section>

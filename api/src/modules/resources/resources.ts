@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
-import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
+import { changedFields, publishEvent } from '#/db/outbox.ts';
 import {
   PERSON_RESOURCE_TYPES,
   RESOURCE_MEMBER_INDEX,
@@ -32,6 +32,7 @@ import {
   Tags,
   Text,
 } from '../shared.ts';
+import { say, sayChanged } from '#/sentences.ts';
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 
 const { orgId, ...columns } = getTableColumns(resources);
@@ -167,7 +168,9 @@ const announce = (tx: Tx, member: PluginMember, resource: ResourceRow, changed?:
     entityType: 'resource',
     entityId: resource.id,
     payload: { resourceId: resource.id, type: resource.type, name: resource.name, changed },
-    summary: changed ? changedSummary(changed, resource.name) : `Added ${resource.name}`,
+    summary: changed
+      ? sayChanged(changed, resource.name)
+      : say('resourceAdded', { resource: resource.name }),
     actorUserId: member.userId,
   });
 

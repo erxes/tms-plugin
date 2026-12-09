@@ -1,0 +1,163 @@
+import { useMutation } from '@tanstack/react-query';
+import { Badge, Button, useConfirm } from 'erxes-ui';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { SaveForm } from '~/components/SaveForm.tsx';
+import { useAccess } from '~/lib/access.tsx';
+import type { Tour } from '~/lib/api.ts';
+import { text } from '~/lib/form.ts';
+import { useAfterChange } from '~/lib/mutate.ts';
+import { orpc } from '~/orpc.ts';
+import { Tracked, useBuilder } from './state.tsx';
+import { type Language, LANGUAGE_NAMES, otherLanguage } from '@/tours/languages.ts';
+import type { Translation } from './steps.ts';
+import { WordFields, wordsOf } from './WordFields.tsx';
+
+const OwnWords = ({ tour, editable }: { tour: Tour; editable: boolean }) => {
+  const { t } = useTranslation('tms');
+  const { saved } = useBuilder();
+
+  const update = useMutation(
+    orpc.tours.update.mutationOptions(useAfterChange([orpc.tours.key()], saved)),
+  );
+
+  return (
+    <Tracked>
+      <SaveForm
+        save={(form) => update.mutate({ id: tour.id, ...wordsOf(form) })}
+        error={update.error}
+        pending={update.isPending}
+        readOnly={!editable}
+        submit={t('Save content')}
+      >
+        <WordFields values={tour} />
+      </SaveForm>
+    </Tracked>
+  );
+};
+
+const TranslatedWords = ({
+  tour,
+  language,
+  translation,
+  editable,
+}: {
+  tour: Tour;
+  language: Language;
+  translation?: Translation;
+  editable: boolean;
+}) => {
+  const { t } = useTranslation('tms');
+  const { saved } = useBuilder();
+  const { confirm } = useConfirm();
+  const after = useAfterChange([orpc.tourContent.key(), orpc.tours.key()], saved);
+  const save = useMutation(orpc.tourContent.saveTranslation.mutationOptions(after));
+  const remove = useMutation(orpc.tourContent.removeTranslation.mutationOptions(after));
+
+  const drop = async () => {
+    await confirm({
+      message: t('Remove the {{language}} translation?', { language: t(LANGUAGE_NAMES[language]) }),
+      options: { okLabel: t('Remove'), variants: { ok: 'destructive' } },
+    });
+    remove.mutate({ tourId: tour.id, language });
+  };
+
+  return (
+    <Tracked>
+      <SaveForm
+        save={(form) =>
+          save.mutate({ tourId: tour.id, language, name: text(form, 'name'), ...wordsOf(form) })
+        }
+        error={save.error ?? remove.error}
+        pending={save.isPending}
+        readOnly={!editable}
+        submit={t('Save {{language}} translation', { language: t(LANGUAGE_NAMES[language]) })}
+      >
+        <WordFields
+          values={translation ?? {}}
+          own={tour}
+          ownName={t(LANGUAGE_NAMES[tour.contentLanguage])}
+        />
+        {translation && editable && (
+          <div className="px-2">
+            <Button type="button" variant="ghost" onClick={() => void drop()}>
+              {t('Remove translation')}
+            </Button>
+          </div>
+        )}
+      </SaveForm>
+    </Tracked>
+  );
+};
+
+/** The tour's words in its own language, and its translation, edited one language at a time. */
+export const ContentStep = ({
+  tour,
+  translations,
+}: {
+  tour: Tour;
+  translations: Translation[];
+}) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const { dirty, discard } = useBuilder();
+  const { confirm } = useConfirm();
+  // The tour's own language until the member picks the other.
+  const [picked, setLanguage] = useState<Language | null>(null);
+  const language = picked ?? tour.contentLanguage;
+  const other = otherLanguage(tour.contentLanguage);
+  const translation = translations.find((row) => row.language === other);
+  const editable = can('tms.tour.manage');
+
+  const pick = async (next: Language) => {
+    if (dirty) {
+      await confirm({
+        message: t('Leave without saving?'),
+        options: { okLabel: t('Leave'), variants: { ok: 'destructive' } },
+      });
+      discard();
+    }
+
+    setLanguage(next);
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <fieldset className="flex flex-wrap items-center gap-2">
+        <legend className="sr-only">{t('Content language')}</legend>
+        {[tour.contentLanguage, other].map((each) => (
+          <Button
+            key={each}
+            variant={each === language ? 'secondary' : 'ghost'}
+            aria-pressed={each === language}
+            onClick={() => void pick(each)}
+          >
+            {t(LANGUAGE_NAMES[each])}
+            {each === tour.contentLanguage ? (
+              <Badge variant="muted">{t('Base')}</Badge>
+            ) : (
+              <Badge variant={translation && !translation.missing.length ? 'success' : 'warning'}>
+                {!translation
+                  ? t('Not translated')
+                  : translation.missing.length
+                    ? t('Not translated: {{fields}}', { fields: translation.missing.length })
+                    : t('Translated')}
+              </Badge>
+            )}
+          </Button>
+        ))}
+      </fieldset>
+      {language === tour.contentLanguage ? (
+        <OwnWords key={`own-${tour.updatedAt.valueOf()}`} tour={tour} editable={editable} />
+      ) : (
+        <TranslatedWords
+          key={`${language}-${translation?.updatedAt.valueOf() ?? 'new'}`}
+          tour={tour}
+          language={language}
+          translation={translation}
+          editable={editable}
+        />
+      )}
+    </div>
+  );
+};

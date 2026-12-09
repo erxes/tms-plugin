@@ -263,7 +263,7 @@ describe('public API', () => {
           passengers: [{ firstName: 'Dorj' }],
         })
       ).status,
-    ).toBe(409);
+    ).toBe(404);
   });
 
   it('reads but does not change while the organisation is read-only', async () => {

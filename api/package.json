@@ -5,15 +5,19 @@
   "files": [
     "dist",
     "drizzle",
+    "portal.contract.json",
     "src"
   ],
   "type": "module",
   "imports": {
     "#/*": "./src/*"
   },
-  "exports": "./src/router.ts",
+  "exports": {
+    ".": "./src/router.ts",
+    "./portal.contract.json": "./portal.contract.json"
+  },
   "scripts": {
-    "dev": "node --env-file-if-exists=../.env --import ./src/telemetry.ts --watch-path=src src/main.ts",
+    "dev": "node --env-file-if-exists=../.env --import ./src/telemetry.ts --watch src/dev.ts",
     "build": "vp pack src/main.ts src/telemetry.ts --format esm --sourcemap --no-dts",
     "start": "node --enable-source-maps --import ./dist/telemetry.mjs dist/main.mjs",
     "db:generate": "drizzle-kit generate",
@@ -29,6 +33,7 @@
     "@opentelemetry/instrumentation-pg": "^0.78.0",
     "@opentelemetry/instrumentation-pino": "^0.71.0",
     "@opentelemetry/sdk-node": "^0.301.1",
+    "@orpc/contract": "1.16.2",
     "@orpc/openapi": "1.16.2",
     "@orpc/server": "1.16.2",
     "cors": "^2.8.6",

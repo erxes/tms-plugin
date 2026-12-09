@@ -1,50 +1,58 @@
-import type { PluginMember } from '@erxes/plugin-sdk';
-import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
-import { type AnyColumn, and, eq, getTableColumns, ne, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, ne, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
-import { changedFields, changedSummary, publishEvent } from '#/db/outbox.ts';
+import { changedFields } from '#/db/outbox.ts';
 import {
-  departures,
-  priceRules,
+  CONTENT_LANGUAGES,
+  PRICING_MODES,
   TOUR_CODE_INDEX,
+  TOUR_MARKETS,
   TOUR_PRODUCT_INDEX,
-  TOUR_STATUSES,
+  TOUR_SCHEDULINGS,
   tours,
 } from '#/db/schema/catalog.ts';
 import { callsCore, reads, readsCore } from '#/orpc.ts';
-import { listedOn } from '../distribution/allocation.ts';
 import {
   CancellationPolicy,
   conflict,
   Currency,
   found,
   Id,
-  listQuery,
   Name,
-  Page,
-  pageOf,
   PaymentTerms,
-  searchSql,
   Short,
-  sortedKeyset,
   Tags,
   Text,
 } from '../shared.ts';
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { checkImages } from './images.ts';
 import { withTourCode } from './code.ts';
+import { announce } from './events.ts';
 import {
+  captureProductGallery,
   createProduct,
   productCopy,
   productImages,
   productChanges,
   updateProduct,
 } from './product.ts';
+import { assertCurrencyFree, assertUnpriced, checkGroup } from './guards.ts';
+import { assertStillPublishable } from './publishing.ts';
+import { contentLanguageOf } from '../settings/settings.ts';
+import { assertUntranslated, Places, placesOf } from './words.ts';
+import { keepPublished } from './revisions.ts';
 
-const { orgId: _orgId, productSyncedAt: _syncedAt, ...columns } = getTableColumns(tours);
+// `tourType` is retired: nothing here reads or writes it.
+const {
+  orgId: _orgId,
+  productSyncedAt: _syncedAt,
+  productImageIds: _productImageIds,
+  legacyProductImageIds: _legacyGallery,
+  tourType: _tourType,
+  ...columns
+} = getTableColumns(tours);
 
 export const tourColumns = columns;
 
@@ -54,6 +62,9 @@ export const Tour = createSelectSchema(tours, {
 }).omit({
   orgId: true,
   productSyncedAt: true,
+  productImageIds: true,
+  legacyProductImageIds: true,
+  tourType: true,
 });
 
 export const TourCode = z.string().trim().min(1).max(40);
@@ -63,8 +74,19 @@ const Fields = z.object({
   imageIds: z.array(Id).max(20).optional(),
   name: Name,
   category: Short.optional(),
+  /** Joined from `destinations` when those are given; kept for clients that send only it. */
   destination: Short.optional(),
-  tourType: Short.optional(),
+  destinations: Places.optional(),
+  contentLanguage: z.enum(CONTENT_LANGUAGES).optional(),
+  summary: z.string().trim().max(500).optional(),
+  highlights: Tags.optional(),
+  importantInfo: Text.optional(),
+  terms: Text.optional(),
+  seoTitle: z.string().trim().max(70).optional(),
+  seoDescription: z.string().trim().max(160).optional(),
+  market: z.enum(TOUR_MARKETS).nullable().optional(),
+  scheduling: z.enum(TOUR_SCHEDULINGS).optional(),
+  pricingMode: z.enum(PRICING_MODES).optional(),
   durationDays: z.int().min(1).max(365),
   description: Text.optional(),
   difficulty: Short.optional(),
@@ -106,67 +128,6 @@ export const assertCodeFree = (orgOf: string, code: string, self?: string) =>
 export const loadTour = async (tx: Tx, id: string) =>
   found((await tx.select(tourColumns).from(tours).where(eq(tours.id, id)))[0], 'No such tour');
 
-export const TOUR_FILTER = {
-  'subject.name': { type: 'text', expr: tours.name },
-  'subject.code': { type: 'text', expr: tours.code },
-  'subject.status': { type: 'select', expr: tours.status },
-  'subject.destination': { type: 'text', expr: tours.destination },
-  'subject.category': { type: 'text', expr: tours.category },
-  'subject.durationDays': { type: 'number', expr: tours.durationDays },
-  'subject.currency': { type: 'text', expr: tours.currency },
-  'subject.createdAt': { type: 'date', expr: tours.createdAt },
-  'subject.createdBy': { type: 'member', expr: tours.createdBy },
-} satisfies FilterFields;
-
-export const TOUR_SORTABLE = ['name', 'code', 'days'] as const;
-
-const TOUR_SORTS = {
-  name: tours.name,
-  code: tours.code,
-  days: tours.durationDays,
-} satisfies Record<(typeof TOUR_SORTABLE)[number], AnyColumn>;
-
-const list = reads(PERMISSIONS.view)
-  .route({
-    summary:
-      'List tours, newest first, by name, code or days, searched, filtered, by status and by the channel that sells them',
-  })
-  .input(
-    Page.extend({
-      ...listQuery(TOUR_SORTABLE),
-      status: z.enum(TOUR_STATUSES).optional(),
-      channelId: Id.optional(),
-    }),
-  )
-  .output(z.object({ items: z.array(Tour), nextCursor: z.string().nullable() }))
-  .handler(async ({ input, context: { tx, member } }) => {
-    const page = sortedKeyset(
-      tours,
-      tours.id,
-      TOUR_SORTS,
-      input.sort,
-      { keys: [tours.createdAt], order: 'desc' },
-      input.cursor,
-    );
-
-    const rows = await tx
-      .select(tourColumns)
-      .from(tours)
-      .where(
-        and(
-          searchSql(input.search, tours.name, tours.code),
-          compileFilter(TOUR_FILTER, input.filter, { me: member.userId }),
-          input.status ? eq(tours.status, input.status) : undefined,
-          input.channelId ? listedOn(tx, input.channelId) : undefined,
-          page.after,
-        ),
-      )
-      .orderBy(...page.orderBy)
-      .limit(input.limit + 1);
-
-    return pageOf(rows, input.limit);
-  });
-
 const get = reads(PERMISSIONS.view)
   .route({ summary: 'Get one tour by id' })
   .input(z.object({ id: Id }))
@@ -181,35 +142,6 @@ const images = readsCore(PERMISSIONS.view)
     const tour = await withOrg(member.orgId, (tx) => loadTour(tx, input.id));
 
     return productImages(member.orgId, tour.productId);
-  });
-
-const checkGroup = (minGroupSize: number, maxGroupSize: number | null) => {
-  if (maxGroupSize !== null && minGroupSize > maxGroupSize) {
-    throw conflict(
-      "The smallest group ({{minGroupSize}}) can't be larger than the largest ({{maxGroupSize}})",
-      { minGroupSize, maxGroupSize },
-    );
-  }
-};
-
-export const announce = (
-  tx: Tx,
-  member: PluginMember,
-  type: 'tms.tour.created' | 'tms.tour.updated',
-  tour: TourRow,
-  changed: string[] = [],
-) =>
-  publishEvent(tx, {
-    orgId: member.orgId,
-    type,
-    entityType: 'tour',
-    entityId: tour.id,
-    payload: { tourId: tour.id, code: tour.code, name: tour.name, status: tour.status, changed },
-    summary:
-      type === 'tms.tour.created'
-        ? `Created tour ${tour.name}`
-        : changedSummary(changed, tour.name),
-    actorUserId: member.userId,
   });
 
 const create = callsCore(PERMISSIONS.tourManage)
@@ -235,7 +167,7 @@ const create = callsCore(PERMISSIONS.tourManage)
           name: typed.name,
           code,
           description: typed.description,
-          imageIds,
+          ...(imageIds ? { imageIds } : {}),
           currency: typed.currency,
         });
 
@@ -244,7 +176,10 @@ const create = callsCore(PERMISSIONS.tourManage)
             .insert(tours)
             .values({
               ...typed,
+              ...placesOf(typed),
+              contentLanguage: typed.contentLanguage ?? (await contentLanguageOf(tx)),
               ...productCopy(product),
+              legacyProductImageIds: product.imageIds,
               code,
               orgId: member.orgId,
               createdBy: member.userId,
@@ -263,29 +198,6 @@ const create = callsCore(PERMISSIONS.tourManage)
     );
   });
 
-/**
- * Prices and every departure's revenue and costs count in the tour's currency, so it changes
- * only before the tour has a price or a departure. Adding either locks the tour's row (their
- * foreign key), so checking under `for update` sees every one.
- */
-const assertCurrencyFree = async (tx: Tx, id: string) => {
-  const [priced] = await tx
-    .select({ id: priceRules.id })
-    .from(priceRules)
-    .where(eq(priceRules.tourId, id))
-    .limit(1);
-
-  const [scheduled] = await tx
-    .select({ id: departures.id })
-    .from(departures)
-    .where(eq(departures.tourId, id))
-    .limit(1);
-
-  if (priced || scheduled) {
-    throw conflict('The currency changes only before the tour has prices or departures');
-  }
-};
-
 const update = callsCore(PERMISSIONS.tourManage)
   .route({
     summary:
@@ -297,10 +209,30 @@ const update = callsCore(PERMISSIONS.tourManage)
     const recurrency = (current: TourRow) =>
       fields.currency !== undefined && fields.currency !== current.currency;
 
+    const edited = (tour: TourRow) => ({
+      id,
+      description: fields.description ?? tour.description,
+      durationDays: fields.durationDays ?? tour.durationDays,
+      market: fields.market === undefined ? tour.market : fields.market,
+      pricingMode: fields.pricingMode ?? tour.pricingMode,
+      contentLanguage: fields.contentLanguage ?? tour.contentLanguage,
+    });
+
+    const repricing = (tour: TourRow) =>
+      fields.pricingMode !== undefined && fields.pricingMode !== tour.pricingMode;
+
     const current = await withOrg(member.orgId, async (tx) => {
       const tour = await loadTour(tx, id);
 
       if (recurrency(tour)) await assertCurrencyFree(tx, id);
+
+      if (repricing(tour)) await assertUnpriced(tx, id);
+
+      if (tour.status === 'published') await assertStillPublishable(tx, tour, edited(tour));
+
+      if (fields.contentLanguage && fields.contentLanguage !== tour.contentLanguage) {
+        await assertUntranslated(tx, id, fields.contentLanguage);
+      }
 
       return tour;
     });
@@ -316,6 +248,8 @@ const update = callsCore(PERMISSIONS.tourManage)
       throw conflict('This tour has no linked product for its images');
 
     await checkImages(member.orgId, imageIds ?? []);
+
+    if (imageIds) await captureProductGallery(member.orgId, id);
     const changes = { ...productChanges(current, fields), ...(imageIds && { imageIds }) };
 
     const product =
@@ -324,19 +258,28 @@ const update = callsCore(PERMISSIONS.tourManage)
         : undefined;
 
     return withOrg(member.orgId, async (tx) => {
-      if (recurrency(current)) {
+      if (recurrency(current) || repricing(current)) {
         await tx.select({ id: tours.id }).from(tours).where(eq(tours.id, id)).for('update');
-        await assertCurrencyFree(tx, id);
       }
+
+      if (recurrency(current)) await assertCurrencyFree(tx, id);
+
+      if (repricing(current)) await assertUnpriced(tx, id);
+
+      // A published tour's public content waits for the next publish: keep what the public reads.
+      await keepPublished(tx, member.orgId, id);
 
       const [saved] = await tx
         .update(tours)
-        .set({ ...fields, ...(product && productCopy(product)) })
+        .set({ ...fields, ...placesOf(fields), ...(product && productCopy(product)) })
         .where(eq(tours.id, id))
         .returning(tourColumns)
         .catch(savedTaken(fields.code ?? ''));
 
       const tour = found(saved, 'No such tour');
+
+      // Prices and itineraries may have changed since the check above.
+      if (current.status === 'published') await assertStillPublishable(tx, current, tour);
 
       await announce(
         tx,
@@ -350,4 +293,4 @@ const update = callsCore(PERMISSIONS.tourManage)
     });
   });
 
-export const tourProcedures = { list, get, images, create, update };
+export const tourProcedures = { get, images, create, update };

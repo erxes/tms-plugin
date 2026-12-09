@@ -11,3 +11,6 @@ coverage/
 .DS_Store
 deploy/secrets/
 e2e/test-results/
+.react-router/
+site/build/
+site/e2e/test-results/

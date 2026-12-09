@@ -119,12 +119,8 @@ export const portalsOf = (orgId: string) => {
 
       if (!entry) throw new ORPCError('NOT_FOUND', { status: 404 });
 
-      return {
-        id,
-        name: entry.portal.name,
-        origins: entry.portal.origins,
-        plugins: [...entry.plugins.keys()],
-      };
+      // As core answers it: the whole portal, its plugins and how many accounts it has.
+      return { ...entry.portal, plugins: [...entry.plugins.keys()], accounts: 0 };
     },
     attach: async ({ id, recordId }: { id: string; recordId: string }) => {
       assertUp(portals);

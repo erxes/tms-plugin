@@ -17,6 +17,8 @@ import {
   tellsTravellers,
 } from './notices.ts';
 import { savedRules } from './queue.ts';
+import { contentLanguageOf } from '../settings/settings.ts';
+import { type NoticeWords, noticeWords } from './words.ts';
 import {
   refused,
   type TravellerMessage,
@@ -86,10 +88,10 @@ interface TravellersDue {
   message: TravellerMessage;
 }
 
-const travellersDue = async (tx: Tx, rule: NoticeRule, event: NoticeEvent) => {
+const travellersDue = async (tx: Tx, rule: NoticeRule, event: NoticeEvent, words: NoticeWords) => {
   if (!rule.travellerOn || !tellsTravellers(rule.notice)) return [];
 
-  const message = await travellerMessageOf(tx, rule.notice, event);
+  const message = await travellerMessageOf(tx, rule.notice, event, words);
 
   return message?.recipients.length ? [{ notice: rule.notice, rule, message }] : [];
 };
@@ -97,6 +99,8 @@ const travellersDue = async (tx: Tx, rule: NoticeRule, event: NoticeEvent) => {
 const dueNotices = (orgId: string, event: NoticeEvent, notices: NoticeKey[]) =>
   withOrg(orgId, async (tx) => {
     const rules = await savedRules(tx);
+    // Core keeps no language for a member or a customer: everyone gets the organisation's.
+    const words = noticeWords(await contentLanguageOf(tx));
     const due: Due[] = [];
     const travellers: TravellersDue[] = [];
 
@@ -105,9 +109,9 @@ const dueNotices = (orgId: string, event: NoticeEvent, notices: NoticeKey[]) =>
 
       if (!rule) return;
 
-      travellers.push(...(await travellersDue(tx, rule, event)));
+      travellers.push(...(await travellersDue(tx, rule, event, words)));
 
-      const message = rule.on ? await messageOf(tx, notice, event) : null;
+      const message = rule.on ? await messageOf(tx, notice, event, words) : null;
 
       if (!message) return;
 

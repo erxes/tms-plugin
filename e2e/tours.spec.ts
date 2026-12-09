@@ -42,6 +42,7 @@ test('a member prices a tour, publishes it, duplicates it and archives it', asyn
     code,
     name: `Тэрэлжийн аялал ${code}`,
     durationDays: 1,
+    market: 'domestic',
     currency: 'MNT',
   });
 
@@ -67,8 +68,10 @@ test('a member prices a tour, publishes it, duplicates it and archives it', asyn
 
   // The description is written in place.
   await page.getByRole('button', { name: /^Тайлбар/ }).click();
-  await page.keyboard.type('Тэрэлжийн байгалийн цогцолборт газраар нэг өдөр.');
-  await page.keyboard.press('Enter');
+  const description = page.getByRole('dialog', { name: 'Тайлбар' }).getByRole('textbox');
+
+  await description.fill('Тэрэлжийн байгалийн цогцолборт газраар нэг өдөр.');
+  await description.press('Enter');
   await expect
     .poll(async () => (await tms.tours.get({ id: tour.id })).description)
     .toBe('Тэрэлжийн байгалийн цогцолборт газраар нэг өдөр.');

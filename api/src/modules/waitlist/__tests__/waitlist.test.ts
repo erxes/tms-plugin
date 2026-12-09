@@ -126,7 +126,7 @@ describe('waitlist', () => {
     expect(offers(org)).toMatchObject([
       {
         customerIds: [tuul],
-        title: 'A seat is free on Gobi in three days',
+        title: 'Gobi in three days: 1 суудал сул байна',
         entityType: 'tms.departure',
         entityId: departure.id,
         link: `/me/waitlist/${small.id}`,

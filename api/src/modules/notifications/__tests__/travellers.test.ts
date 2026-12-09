@@ -35,7 +35,7 @@ describe('traveller messages', () => {
     expect(told(org, 'tms.booking.confirmed')).toEqual([
       expect.objectContaining({
         customerIds: [customer.id],
-        title: `Your booking ${booking.number} is confirmed`,
+        title: `Таны ${booking.number} захиалга баталгаажлаа`,
         channels: [],
         entityType: 'tms.booking',
         entityId: booking.id,
@@ -132,8 +132,8 @@ describe('traveller messages', () => {
     expect(
       told(org, 'tms.booking.cancelled').map(({ customerIds, title }) => [customerIds, title]),
     ).toEqual([
-      [[customer.id], `Your booking ${booking.number} is cancelled`],
-      [[second.id], `Your booking ${other.number} is cancelled`],
+      [[customer.id], `Таны ${booking.number} захиалга цуцлагдлаа`],
+      [[second.id], `Таны ${other.number} захиалга цуцлагдлаа`],
     ]);
     expect(sentNotifications(org).map(({ kind }) => kind)).not.toContain('tms.booking.cancelled');
     expect(sentNotifications(org).map(({ kind }) => kind)).toContain('tms.departure.cancelled');

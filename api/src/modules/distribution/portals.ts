@@ -32,7 +32,7 @@ const passPortalError = passCoreError('portals');
 const coded = (error: unknown, code: string) => error instanceof ORPCError && error.code === code;
 
 /** A portal of the organisation in core, with the plugins on it; 404 when core has none. */
-const portalIn = (orgId: string, portalId: string) =>
+export const portalIn = (orgId: string, portalId: string) =>
   core
     .forOrg(orgId)
     .portals.get({ id: portalId })

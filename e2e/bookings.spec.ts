@@ -18,6 +18,8 @@ test('a member books two travellers on an open departure from the bookings page'
   await page.getByRole('textbox', { name: 'Нэр' }).first().fill('Цэцэг');
   await page.getByRole('button', { name: 'Аялагч нэмэх' }).click();
   await page.getByRole('textbox', { name: 'Нэр' }).last().fill('Ариун');
+  // The second traveller is a name on the booking only, not a customer.
+  await page.getByRole('checkbox', { name: 'Зөвхөн нэр бүртгэх' }).last().check();
   await page.getByRole('button', { name: 'Захиалга үүсгэх' }).click();
 
   // The new booking opens in the panel.
@@ -28,6 +30,15 @@ test('a member books two travellers on an open departure from the bookings page'
   ]);
   await expectAccessible(page);
   expect((await tms.departures.get({ id: departure.id })).heldSeats).toBe(2);
+
+  const [booking] = (await tms.bookings.list({ departureId: departure.id })).items;
+  const detail = await tms.bookings.get({ id: booking?.id ?? '' });
+
+  expect(detail.passengers.map((row) => [row.firstName, row.travellerOnly])).toEqual([
+    ['Цэцэг', false],
+    ['Ариун', true],
+  ]);
+  expect(detail.passengers[1]?.customerId).toBeNull();
 });
 
 test('a member adds a traveller to a booking and removes one', async ({ page, tms }) => {
@@ -108,4 +119,47 @@ test('a member cancels a booking with a reason, then reinstates it', async ({ pa
     .poll(async () => (await tms.bookings.get({ id: booking.id })).status)
     .not.toBe('cancelled');
   await expect(page.getByText('Цуцлагдсан', { exact: true })).toHaveCount(0);
+});
+
+test('staff issue a recovery code only after confirming the booking and account', async ({
+  page,
+  tms,
+}) => {
+  const departure = await openDeparture(tms, 4);
+  const title = `Recovery ${unique()}`;
+
+  const channel = await tms.channels.create({
+    name: title,
+    kind: 'website',
+    portal: { kind: 'new', name: title, origins: [] },
+  });
+
+  await tms.listings.save({ channelId: channel.id, tourId: departure.tourId });
+
+  const booking = await tms.bookings.create({
+    departureId: departure.id,
+    channelId: channel.id,
+    contactName: 'Бат',
+    contactEmail: `${unique()}@example.test`,
+    passengers: [{ firstName: 'Бат' }],
+  });
+
+  await page.goto(`/tms/bookings/${booking.id}`);
+  await act(page, 'Цахим хандалтыг сэргээх');
+  await page
+    .getByRole('textbox', { name: 'Баталгаажуулсан бүртгэлийн харилцагчийн ID' })
+    .fill(booking.customerId ?? '');
+  await page
+    .getByRole('textbox', { name: 'Баталгаажуулсан хүсэлтийн дугаар' })
+    .fill('E2E-VERIFIED');
+  await page.getByRole('button', { name: 'Сэргээх код олгох' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /^trk_/ })).toHaveCount(0);
+  await page
+    .getByRole('checkbox', {
+      name: 'Би аялагч, захиалга болон порталын бүртгэлийг баталгаажуулсан.',
+    })
+    .check();
+  await page.getByRole('button', { name: 'Сэргээх код олгох' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /^trk_[\w-]{43}$/ })).toBeVisible();
+  expect((await tms.bookings.get({ id: booking.id })).ownerCustomerId).toBeNull();
 });

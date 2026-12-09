@@ -1,0 +1,5 @@
+ALTER TABLE "tms_bookings" ADD COLUMN "request_fingerprint" text;--> statement-breakpoint
+ALTER TABLE "tms_guest_keys" ADD COLUMN "recovery_customer_id" text;--> statement-breakpoint
+ALTER TABLE "tms_guest_keys" ADD COLUMN "recovery_portal_id" text;--> statement-breakpoint
+ALTER TABLE "tms_guest_keys" ADD COLUMN "recovery_expires_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "tms_guest_keys" ADD CONSTRAINT "tms_guest_keys_recovery_check" CHECK (("tms_guest_keys"."recovery_customer_id" is null and "tms_guest_keys"."recovery_portal_id" is null and "tms_guest_keys"."recovery_expires_at" is null) or ("tms_guest_keys"."recovery_customer_id" is not null and "tms_guest_keys"."recovery_portal_id" is not null and "tms_guest_keys"."recovery_expires_at" is not null and "tms_guest_keys"."booking_id" is not null and "tms_guest_keys"."hold_id" is null));

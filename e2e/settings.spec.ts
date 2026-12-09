@@ -1,4 +1,4 @@
-import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { expect, expectAccessible, expectRefused, test, unique } from './fixtures.ts';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -224,4 +224,68 @@ test('the Bank transfer card saves the account once every field is filled, and a
   await expectAccessible(page);
 
   await tms.settings.setPayments({ ...routing, bankTransfer: before.bankTransfer });
+});
+
+test('the Website page keeps a draft apart from what visitors see, in Mongolian, and refuses an unsafe link', async ({
+  page,
+  tms,
+  errors,
+}) => {
+  const channel = await tms.channels.create({ name: `Сайт ${unique()}` });
+  const headline = `Говь руу хамт ${unique()}`;
+
+  await page.goto(`/tms/settings/site?channel=${channel.id}`);
+
+  // Never published: visitors see the channel's name, and nothing can be published or previewed.
+  await expect(page.getByText('Нийтлэгдээгүй', { exact: true })).toBeVisible();
+  await expect(page.getByText('Энэ сувагт портал алга тул вэбсайт хаяггүй байна.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Урьдчилан харах' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Нийтлэх' })).toBeDisabled();
+
+  // A blank website gives travellers no way to reach the company and no booking policy: it says so.
+  const gaps = page.getByRole('alert').filter({ hasText: 'Аялагчдад дутуу харагдах зүйлс' });
+
+  const noContact = gaps.getByRole('listitem').filter({ hasText: 'Имэйл, утас, хаяг алга' });
+
+  const noPolicy = gaps
+    .getByRole('listitem')
+    .filter({ hasText: 'үйлчилгээний нөхцөлийн хуудас алга' });
+
+  await expect(noContact).toBeVisible();
+  await expect(noPolicy).toBeVisible();
+  await page.getByRole('textbox', { name: 'Имэйл' }).fill('hello@gobi.example.test');
+  await expect(noContact).toHaveCount(0);
+  await page
+    .getByRole('textbox', { name: 'Захиалгын бодлого' })
+    .fill('https://gobi.example.test/booking');
+  await expect(noPolicy).toHaveCount(0);
+
+  await page
+    .getByRole('group', { name: 'Гарчиг', exact: true })
+    .getByRole('textbox', { name: 'Монгол' })
+    .fill(headline);
+  await page.getByRole('textbox', { name: 'Facebook' }).fill('javascript:alert(1)');
+  await page.getByRole('button', { name: 'Ноорог хадгалах' }).click();
+
+  // The API refuses the link, in the member's language; nothing is saved.
+  await expect(page.getByText(/https:\/\/ хаяг оруулна уу/).first()).toBeVisible();
+  expectRefused(errors, 400);
+  expect((await tms.website.get({ channelId: channel.id })).updatedAt).toBeNull();
+
+  await page.getByRole('textbox', { name: 'Facebook' }).fill('https://facebook.example.test/gobi');
+  await page.getByRole('button', { name: 'Ноорог хадгалах' }).click();
+  await expect(
+    page.getByText('Вэбсайтын ноорог хадгалагдлаа. Урьдчилан хараад нийтлээрэй.'),
+  ).toBeVisible();
+
+  const saved = await tms.website.get({ channelId: channel.id });
+
+  expect(saved.draft.headline.mn).toBe(headline);
+  expect(saved.published).toBeNull();
+  await expect(page.getByRole('button', { name: 'Нийтлэх' })).toBeEnabled();
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expectAccessible(page);
+  }
 });

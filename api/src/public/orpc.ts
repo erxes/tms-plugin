@@ -4,8 +4,16 @@ import { withOrg } from '#/db/client.ts';
 import type { ApiScope } from '#/db/schema/catalog.ts';
 import { type Caller, memberOf, type Plan } from './caller.ts';
 
-/** `customer`: the traveller signed in on the website, when it sends their token. */
-const base = os.$context<{ caller: Caller; plan: Plan; customer: CustomerSignIn | null }>();
+/**
+ * `customer`: the traveller signed in on the website, when it sends their token. `guestKey`: the
+ * `X-Booking-Key` header, a guest's key to their hold or booking.
+ */
+const base = os.$context<{
+  caller: Caller;
+  plan: Plan;
+  customer: CustomerSignIn | null;
+  guestKey: string | null;
+}>();
 
 const allowed = (caller: Caller, plan: Plan, scopes: ApiScope[], change: boolean) => {
   const missing = scopes.find((scope) => !caller.scopes.includes(scope));

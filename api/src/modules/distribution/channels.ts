@@ -5,7 +5,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS, core } from '#/core.ts';
 import { type Tx, uniqueViolation, withOrg } from '#/db/client.ts';
-import { changedFields, changedSummary, publishEvent, recordAudit } from '#/db/outbox.ts';
+import { changedFields, publishEvent, recordAudit } from '#/db/outbox.ts';
 import { logger } from '#/logger.ts';
 import { API_SCOPES, BOOKING_CHANNELS, channels } from '#/db/schema/catalog.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
@@ -26,6 +26,7 @@ import {
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { channelColumns, loadChannel } from './allocation.ts';
 import { assertPortalFree, joinPortal, PortalChoice } from './portals.ts';
+import { say, sayChanged } from '#/sentences.ts';
 
 const Channel = createSelectSchema(channels, {
   portalScopes: z.array(z.enum(API_SCOPES)),
@@ -125,10 +126,10 @@ type ChannelFields = Partial<z.infer<typeof Fields>>;
 
 const switchedSummary = (channel: ChannelRow, changed: string[]) => {
   if (changed.length === 1 && changed[0] === 'active') {
-    return `${channel.active ? 'Switched on' : 'Switched off'} ${channel.name}`;
+    return say(channel.active ? 'channelOn' : 'channelOff', { channel: channel.name });
   }
 
-  return changedSummary(changed, channel.name);
+  return sayChanged(changed, channel.name);
 };
 
 const announce = (tx: Tx, member: PluginMember, channel: ChannelRow, changed?: string[]) =>
@@ -138,7 +139,9 @@ const announce = (tx: Tx, member: PluginMember, channel: ChannelRow, changed?: s
     entityType: 'channel',
     entityId: channel.id,
     payload: { channelId: channel.id, name: channel.name, active: channel.active, changed },
-    summary: changed ? switchedSummary(channel, changed) : `Added sales channel ${channel.name}`,
+    summary: changed
+      ? switchedSummary(channel, changed)
+      : say('channelAdded', { channel: channel.name }),
     actorUserId: member.userId,
   });
 

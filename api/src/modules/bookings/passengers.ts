@@ -10,6 +10,7 @@ import { callsCore, writes } from '#/orpc.ts';
 import { filled, linkCustomer, resolveCustomer } from '../customers/link.ts';
 import { assertSeats, lockDeparture } from '../departures/capacity.ts';
 import { assertAllocation } from '../distribution/allocation.ts';
+import { infantsTakeSeatsOf } from '../settings/settings.ts';
 import { conflict, found, Id } from '../shared.ts';
 import { isLive, loadHold, resizeHold } from './holds.ts';
 import {
@@ -22,9 +23,13 @@ import {
   type PassengerRow,
   passengersOf,
   reprice,
+  seatsTakenBy,
   selectPassengers,
+  takesSeat,
+  typedDetails,
   visible,
 } from './model.ts';
+import { say } from '#/sentences.ts';
 
 export const CHANGEABLE = new Set(['pending', 'on_hold', 'confirmed']);
 
@@ -39,7 +44,7 @@ const lockForChange = async (tx: Tx, bookingId: string) => {
   return { booking, departure: await lockDeparture(tx, booking.departureId) };
 };
 
-/** Keeps the seats a booking takes equal to its passengers. */
+/** Keeps the seats a booking takes equal to its passengers who take one (`seats`). */
 const fitSeats = async (
   tx: Tx,
   booking: BookingRow,
@@ -47,8 +52,8 @@ const fitSeats = async (
   seats: number,
 ) => {
   if (booking.status === 'confirmed') {
-    // Its other passengers are counted already: only a new one needs a seat.
-    const current = (await passengersOf(tx, booking.id)).length;
+    // Its passengers are counted already: only a seat more needs one.
+    const current = seatsTakenBy(await passengersOf(tx, booking.id));
 
     if (seats > current) {
       await assertSeats(tx, departure, seats - current);
@@ -86,9 +91,10 @@ const passengerEvent = (
       customerId: passenger.customerId,
       departureId: booking.departureId,
     },
-    summary: added
-      ? `Added ${name} to booking ${booking.number}`
-      : `Removed ${name} from booking ${booking.number}`,
+    summary: say(added ? 'passengerAdded' : 'passengerRemoved', {
+      passenger: name,
+      number: booking.number,
+    }),
     actorUserId: member.userId,
   };
 };
@@ -106,14 +112,17 @@ const add = callsCore(PERMISSIONS.bookingManage)
   .handler(async ({ input: { bookingId, ...fields }, context: { member } }) => {
     assertPersonalAllowed(member, fields);
 
-    const customer = await resolveCustomer(member.orgId, fields);
+    // A traveller-only passenger is never looked up or made in core: their details stay here.
+    const customer = fields.travellerOnly ? null : await resolveCustomer(member.orgId, fields);
 
     return withOrg(member.orgId, async (tx) => {
       const { booking, departure } = await lockForChange(tx, bookingId);
-      const count = (await passengersOf(tx, booking.id)).length;
+      const seat = takesSeat(fields.passengerType, await infantsTakeSeatsOf(tx));
+      const seats = seatsTakenBy(await passengersOf(tx, booking.id));
 
-      await fitSeats(tx, booking, departure, count + 1);
-      await linkCustomer(tx, member.orgId, customer, filled(fields));
+      await fitSeats(tx, booking, departure, seats + (seat ? 1 : 0));
+
+      if (customer) await linkCustomer(tx, member.orgId, customer, filled(fields));
 
       const [saved] = await tx
         .insert(passengers)
@@ -121,8 +130,11 @@ const add = callsCore(PERMISSIONS.bookingManage)
           orgId: member.orgId,
           bookingId: booking.id,
           departureId: booking.departureId,
-          customerId: customer.id,
+          customerId: customer?.id ?? null,
+          travellerOnly: !customer,
+          ...(!customer && typedDetails(fields)),
           passengerType: fields.passengerType,
+          takesSeat: seat,
           roomType: fields.roomType,
           specialRequirements: fields.specialRequirements,
         })
@@ -155,16 +167,10 @@ const assertRoommate = async (tx: Tx, passenger: PassengerRow, roommateId: strin
 const update = writes(PERMISSIONS.bookingManage)
   .route({
     summary:
-      "Change a passenger's type, room, roommate, requirements or travel details; a new type or room type reprices the booking",
+      "Change a passenger's type, room, roommate, requirements or travel details, or the name of a traveller who is not a customer; a new type or room type reprices the booking, and a type that changes whether they take a seat refits the departure",
   })
   .input(
-    PassengerInput.omit({
-      customerId: true,
-      firstName: true,
-      lastName: true,
-      email: true,
-      phone: true,
-    }).extend({
+    PassengerInput.omit({ customerId: true, email: true, phone: true }).extend({
       id: Id,
       /** Another passenger of the same booking to room with; null to clear. */
       shareWithId: Id.nullable().optional(),
@@ -174,15 +180,59 @@ const update = writes(PERMISSIONS.bookingManage)
   .handler(async ({ input, context: { tx, member } }) => {
     assertPersonalAllowed(member, input);
 
-    const { id, passengerType, roomType, shareWithId, specialRequirements, ...travel } = input;
+    const {
+      id,
+      passengerType,
+      roomType,
+      shareWithId,
+      specialRequirements,
+      firstName,
+      lastName,
+      ...travel
+    } = input;
+
     const current = await loadPassenger(tx, id);
     const { booking, departure } = await lockForChange(tx, current.bookingId);
+    const renamed = firstName !== undefined || lastName !== undefined;
+
+    // A customer's name is theirs, in core; a traveller-only passenger's is on the booking.
+    if (renamed && !current.travellerOnly) {
+      throw conflict("Change this passenger's name on their customer, in contacts");
+    }
+
+    // A new type takes a seat or not under today's setting; an unchanged one keeps its own.
+    const seat =
+      passengerType && passengerType !== current.passengerType
+        ? takesSeat(passengerType, await infantsTakeSeatsOf(tx))
+        : current.takesSeat;
+
+    if (seat !== current.takesSeat) {
+      const seats = seatsTakenBy(await passengersOf(tx, booking.id)) + (seat ? 1 : -1);
+
+      if (seats === 0) throw conflict('A booking keeps at least one traveller who takes a seat');
+
+      await fitSeats(tx, booking, departure, seats);
+    }
+
+    if (renamed) {
+      await tx
+        .update(passengers)
+        .set({ typedFirstName: firstName, typedLastName: lastName })
+        .where(eq(passengers.id, id));
+    }
 
     if (shareWithId) await assertRoommate(tx, current, shareWithId);
 
     await tx
       .update(passengers)
-      .set({ passengerType, roomType, shareWithId, specialRequirements, updatedAt: new Date() })
+      .set({
+        passengerType,
+        takesSeat: seat,
+        roomType,
+        shareWithId,
+        specialRequirements,
+        updatedAt: new Date(),
+      })
       .where(eq(passengers.id, id));
 
     const changesTravel = Object.values(travel).some((value) => value !== undefined);
@@ -223,12 +273,15 @@ const remove = writes(PERMISSIONS.bookingManage)
   .handler(async ({ input, context: { tx, member } }) => {
     const current = await loadPassenger(tx, input.id);
     const { booking, departure } = await lockForChange(tx, current.bookingId);
-    const count = (await passengersOf(tx, booking.id)).length;
+    const people = await passengersOf(tx, booking.id);
+    const seats = seatsTakenBy(people) - (current.takesSeat ? 1 : 0);
 
-    if (count <= 1)
+    if (people.length <= 1)
       throw conflict('A booking keeps at least one passenger: cancel the booking instead');
 
-    if (isOpen(booking)) await fitSeats(tx, booking, departure, count - 1);
+    if (seats === 0) throw conflict('A booking keeps at least one traveller who takes a seat');
+
+    if (isOpen(booking)) await fitSeats(tx, booking, departure, seats);
 
     await tx
       .update(passengers)

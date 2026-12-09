@@ -15,13 +15,14 @@ import {
   shownWith,
 } from '#/modules/bookings/payments.ts';
 import { whilePaying } from '#/modules/bookings/claim.ts';
-import { closeInvoice } from '#/modules/bookings/close.ts';
+import { switchTo } from '#/modules/bookings/close.ts';
+import { portalOrigins } from '#/modules/distribution/portals.ts';
 import { invoiceRouting, offeredGateways, PaymentGateways } from '#/modules/settings/payments.ts';
-import { inOrder } from '#/lib/sequence.ts';
 import { conflict, Id } from '#/modules/shared.ts';
-import { ownBooking } from './bookings.ts';
+import { reachBooking } from './access.ts';
+import { type Caller, readerOf } from './caller.ts';
 import { callsCore, fetches, readsCore } from './orpc.ts';
-import { PublicPayment, TravellerDetail } from './shown.ts';
+import { PublicDetail, PublicPayment, TravellerDetail, travellerDetail } from './shown.ts';
 
 const NO_MATCH = 'No booking with that number and email';
 
@@ -35,12 +36,21 @@ const findOne = fetches('bookings:read')
   .route({
     method: 'POST',
     path: '/bookings/find',
-    summary: "A booking by its number and its contact's email, for a traveller to look up",
+    summary:
+      "A booking by its number and its contact's email, for the company's server to look up for a traveller",
     tags: ['Bookings'],
   })
   .input(z.object({ number: BookingNumber, email: z.email().max(254) }))
   .output(TravellerDetail)
-  .handler(async ({ input, context: { tx, member, channelId } }) => {
+  .handler(async ({ input, context: { tx, member, channelId, caller } }) => {
+    // A number and an email are no proof a booking is the caller's: a browser signs in, or opens
+    // the booking with its guest key (docs/browser-booking-access.md).
+    if (!caller.server) {
+      throw new ORPCError('FORBIDDEN', {
+        message: 'Look a booking up from your server, or sign the traveller in',
+      });
+    }
+
     const [row] = await tx
       .select({ id: bookings.id })
       .from(bookings)
@@ -48,7 +58,7 @@ const findOne = fetches('bookings:read')
 
     if (!row) throw new ORPCError('NOT_FOUND', { message: NO_MATCH });
 
-    const detail = await bookingDetail(tx, member, row.id);
+    const detail = await travellerDetail(tx, member, row.id);
 
     if (detail.customerEmail.toLowerCase() !== input.email.toLowerCase()) {
       throw new ORPCError('NOT_FOUND', { message: NO_MATCH });
@@ -62,19 +72,6 @@ export const OnlinePayment = PublicPayment.extend(
 );
 
 export const Part = z.enum(['balance', 'deposit']).default('balance');
-
-/**
- * Cancels the booking's open invoices on other payment accounts, or every open one for `null` (a
- * bank transfer): the traveller pays another way.
- */
-export const switchTo = async (orgId: string, bookingId: string, gatewayId: string | null) => {
-  const open = await pendingOf(orgId, bookingId);
-
-  await inOrder(
-    open.filter(({ invoice }) => invoice.gatewayId !== gatewayId),
-    async ({ invoice }) => closeInvoice(orgId, invoice.id),
-  );
-};
 
 /** What is left of the deposit (capped at what is due), or all that is due. */
 export const partDue = (
@@ -96,7 +93,7 @@ export const payPart = (
   member: PluginMember,
   bookingId: string,
   part: z.infer<typeof Part>,
-  gatewayId?: string,
+  { gatewayId, returnUrl }: PayChoice = {},
 ) =>
   whilePaying(member.orgId, bookingId, async () => {
     const channelId = await withOrg(member.orgId, async (tx) => {
@@ -123,6 +120,7 @@ export const payPart = (
     if (amount >= 1) {
       return invoiceFor(member, booking, tour, amount, {
         ...routing,
+        ...(returnUrl && { returnUrl }),
         dedupeKey: `${await attemptKey(member.orgId, booking, open.length, amount)}:${routing.gatewayId ?? 'default'}`,
       });
     }
@@ -136,8 +134,36 @@ export const payPart = (
     });
   });
 
-/** The payment account the traveller picked (`GET /payments/gateways`). */
-export const GatewayChoice = z.object({ gatewayId: Id.optional() });
+/**
+ * The payment account the traveller picked (`GET /payments/gateways`), and where a card page sends
+ * them back once done: a page on one of the portal's web addresses.
+ */
+export const PayChoice = z.object({
+  gatewayId: Id.optional(),
+  returnUrl: z
+    .url({ protocol: /^https?$/ })
+    .max(1000)
+    .optional(),
+});
+
+type PayChoice = z.infer<typeof PayChoice>;
+
+/** The choice, once its `returnUrl` is on one of the caller's portal's web addresses. */
+export const checkedChoice = async (caller: Caller, choice: PayChoice) => {
+  if (!choice.returnUrl) return choice;
+
+  const origins = await portalOrigins(caller.orgId, caller.portalId);
+
+  if (!origins) throw new ORPCError('SERVICE_UNAVAILABLE', { message: 'Try again shortly' });
+
+  if (!origins.includes(new URL(choice.returnUrl).origin.toLowerCase())) {
+    throw new ORPCError('BAD_REQUEST', {
+      message: "returnUrl must be on one of the portal's web addresses",
+    });
+  }
+
+  return choice;
+};
 
 const pay = callsCore('bookings:write')
   .route({
@@ -147,12 +173,12 @@ const pay = callsCore('bookings:write')
       'Pay what is left, or the deposit, online; open invoices never add up to more than is due',
     tags: ['Payments'],
   })
-  .input(z.object({ id: Id, part: Part, ...GatewayChoice.shape }))
+  .input(z.object({ id: Id, part: Part, ...PayChoice.shape }))
   .output(OnlinePayment)
-  .handler(async ({ input, context: { member, channelId } }) => {
-    await withOrg(member.orgId, (tx) => ownBooking(tx, channelId, input.id));
+  .handler(async ({ input: { id, part, ...choice }, context }) => {
+    await withOrg(context.member.orgId, (tx) => reachBooking(tx, context, id, 'pay'));
 
-    return payPart(member, input.id, input.part, input.gatewayId);
+    return payPart(context.member, id, part, await checkedChoice(context.caller, choice));
   });
 
 const gateways = readsCore('bookings:write')
@@ -166,4 +192,31 @@ const gateways = readsCore('bookings:write')
   .output(PaymentGateways)
   .handler(async ({ context: { member, channelId } }) => offeredGateways(member.orgId, channelId));
 
-export const paymentRoutes = { bookings: { find: findOne, pay }, payments: { gateways } };
+/**
+ * The booking as core's invoices now stand: asks core about each open one, so a payment its event
+ * hasn't reported yet shows. Opening a payment link never marks anything paid; this does only
+ * when core says the invoice is paid.
+ */
+const refresh = readsCore('bookings:read')
+  .route({
+    method: 'POST',
+    path: '/bookings/{id}/payments/refresh',
+    summary:
+      "Ask core how the booking's open invoices stand, then answer the booking with its payments",
+    tags: ['Payments'],
+  })
+  .input(z.object({ id: Id }))
+  .output(PublicDetail)
+  .handler(async ({ input, context }) => {
+    const { member, caller } = context;
+
+    await withOrg(member.orgId, (tx) => reachBooking(tx, context, input.id, 'read'));
+    await pendingOf(member.orgId, input.id);
+
+    return withOrg(member.orgId, (tx) => bookingDetail(tx, readerOf(caller, member), input.id));
+  });
+
+export const paymentRoutes = {
+  bookings: { find: findOne, pay, refreshPayments: refresh },
+  payments: { gateways },
+};

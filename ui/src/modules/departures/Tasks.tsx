@@ -12,7 +12,8 @@ import { Button, MemberLink, PanelFormRow, PanelSection, SelectMember } from 'er
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormInput, FormSelect, SaveForm } from '~/components/Forms.tsx';
+import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
 import { FormDateTime } from '~/components/DateFields.tsx';
 import { Section } from '~/components/Page.tsx';

@@ -1,12 +1,9 @@
-import { DatePicker, toIsoDay } from 'erxes-ui';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isoDay } from '~/lib/format.ts';
+import { type DayPeriod, DayRange } from './DayRange.tsx';
 
-export interface ReportRange {
-  from: string;
-  to: string;
-}
+export type ReportRange = DayPeriod;
 
 export const ReportPeriod = ({
   fromDays,
@@ -22,23 +19,7 @@ export const ReportPeriod = ({
 
   return (
     <>
-      <div className="w-64">
-        <DatePicker
-          mode="range"
-          aria-label={t('Report period')}
-          placeholder={t('Pick dates')}
-          clearLabel={t('Clear')}
-          value={range}
-          onChange={(picked) => {
-            if (picked instanceof Date || Array.isArray(picked)) return;
-
-            setRange({
-              from: picked?.from ? toIsoDay(picked.from) : '',
-              to: picked?.to ? toIsoDay(picked.to) : '',
-            });
-          }}
-        />
-      </div>
+      <DayRange value={range} onChange={setRange} />
       {range.from && range.to ? (
         children(range)
       ) : (

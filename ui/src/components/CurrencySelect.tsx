@@ -8,10 +8,12 @@ const NAMES = Object.fromEntries(CURRENCY_CODES.map((code) => [code, code]));
 export const CurrencySelect = ({
   defaultValue,
   required,
+  hint,
   onChange,
 }: {
   defaultValue?: string | null;
   required?: boolean;
+  hint?: string;
   onChange?: (code: string) => void;
 }) => {
   const { t } = useTranslation('tms');
@@ -20,6 +22,7 @@ export const CurrencySelect = ({
     <FormSelect
       icon={IconCoins}
       label={t('Currency')}
+      hint={hint}
       name="currency"
       options={CURRENCY_CODES}
       names={NAMES}

@@ -30,4 +30,15 @@ if [[ -n "$problems" ]]; then
   exit 1
 fi
 
+# Privilege drift: only the owner (the migrating role here) and erxes_core_reader on the views.
+owner=$(psql "$url" -qXAt -c 'select current_user')
+extra=$(psql "$url" -qXAt -v ON_ERROR_STOP=1 -v owner="$owner" -f tools/check-grants.sql)
+
+if [[ -n "$extra" ]]; then
+  echo "$extra"
+  echo 'Grant guard failed (tools/check-grants.sql).'
+  exit 1
+fi
+
 echo 'Every table with org_id has forced row level security and only the tenant policy, every other table is listed, every name starts with tms_.'
+echo 'Only the owner holds rights on TMS objects, and erxes_core_reader reads the views.'

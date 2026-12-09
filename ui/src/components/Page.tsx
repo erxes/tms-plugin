@@ -41,9 +41,9 @@ export const Section = ({
   children: ReactNode;
 }) => (
   <section className="flex flex-col gap-3">
-    <header className="flex items-center justify-between gap-2">
+    <header className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-sm font-semibold">{title}</h2>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
     {children}
   </section>

@@ -135,7 +135,7 @@ export const SalesSection = () => {
     <FormPage id="sales">
       <Form.Section
         title={t('Sales and deposits')}
-        description={t('When sales close and what is paid up front.')}
+        description={t('When sales close, what is paid up front and who takes a seat.')}
       >
         <div className="flex flex-col gap-4">
           <SalesCloseField />
@@ -146,6 +146,13 @@ export const SalesSection = () => {
             label={t('Deposit before confirming')}
             description={t(
               "Staff can't confirm a booking until its deposit is paid. Bookings from sales channels aren't affected.",
+            )}
+          />
+          <SwitchField
+            name="infantsTakeSeats"
+            label={t('Infants require seats')}
+            description={t(
+              'On: an infant takes a departure seat. Off: infants travel on a lap, still listed, checked in and priced by their fare. Changing it keeps the seats of passengers already booked.',
             )}
           />
         </div>

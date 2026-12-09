@@ -7,6 +7,7 @@ import { type Action, AccessFailed, AccessGuard, useAccess, type WayOut } from '
 import {
   BOOKING,
   CHANNEL,
+  ENQUIRY,
   DEPARTURE,
   LIST_PATHS,
   RESOURCE,
@@ -45,10 +46,17 @@ const recordPage = (contentType: RecordType, name: string, action: Action) => {
 const ROUTES: { path: string; name: string; action: Action; Component: ComponentType }[] = [
   recordPage(BOOKING, 'Bookings', 'tms.booking.view'),
   recordPage(DEPARTURE, 'Departures', 'tms.tour.view'),
+  {
+    path: 'tours/:id/builder',
+    name: 'Tours',
+    action: 'tms.tour.view',
+    Component: page(() => import('@/tours/builder/TourBuilder.tsx'), 'TourBuilder'),
+  },
   recordPage(TOUR, 'Tours', 'tms.tour.view'),
   recordPage(SUPPLIER, 'Suppliers', 'tms.tour.view'),
   recordPage(RESOURCE, 'Resources', 'tms.tour.view'),
   recordPage(CHANNEL, 'Channels', 'tms.tour.view'),
+  recordPage(ENQUIRY, 'Enquiries', 'tms.enquiry.view'),
   {
     path: 'overview',
     name: 'Overview',
@@ -72,6 +80,12 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     name: 'Departure calendar',
     action: 'tms.tour.view',
     Component: page(() => import('@/departures/DepartureCalendar.tsx'), 'DepartureCalendar'),
+  },
+  {
+    path: 'enquiries',
+    name: 'Enquiries',
+    action: 'tms.enquiry.view',
+    Component: page(() => import('@/enquiries/EnquiriesPage.tsx'), 'EnquiriesPage'),
   },
   {
     path: 'bookings',

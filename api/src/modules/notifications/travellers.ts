@@ -11,15 +11,14 @@ import { logger } from '#/logger.ts';
 import { portalOfChannel } from '#/modules/distribution/portals.ts';
 import {
   ahead,
-  amount,
   bookingFacts,
-  day,
   departureFacts,
   leftToPay,
   type NoticeEvent,
   owes,
 } from './messages.ts';
 import type { NoticeKey, NoticeRule } from './notices.ts';
+import type { NoticeWords, Words } from './words.ts';
 
 /** A traveller, and the channel they booked on: its portal shows the notification. */
 interface Recipient {
@@ -49,7 +48,8 @@ const TRAVELLING = ['pending', 'on_hold', 'confirmed'] as const;
 
 type Departure = NonNullable<Awaited<ReturnType<typeof departureFacts>>>;
 
-const trip = (departure: Departure) => `${departure.tour} · ${day(departure.startDate)}`;
+const trip = (departure: Departure, words: NoticeWords) =>
+  `${departure.tour} · ${words.day(departure.startDate)}`;
 
 const travellersOn = async (
   tx: Tx,
@@ -69,20 +69,19 @@ const travellersOn = async (
       )
   ).flatMap(({ customerId, channelId }) => (customerId ? [{ customerId, channelId }] : []));
 
-const BOOKING_TITLES: Partial<Record<NoticeKey, (number: string, departure: Departure) => string>> =
-  {
-    'tms.booking.confirmed': (number) => `Your booking ${number} is confirmed`,
-    'tms.booking.cancelled': (number) => `Your booking ${number} is cancelled`,
-    'tms.booking.paid': (number) => `Booking ${number} is paid in full`,
-    'tms.booking.moved': (number, departure) =>
-      `Your booking ${number} moved to ${day(departure.startDate)}`,
-    'tms.booking.balance_due': (number) => `Balance due for booking ${number}`,
-  };
+const BOOKING_TITLES: Partial<Record<NoticeKey, Words>> = {
+  'tms.booking.confirmed': 'yourBookingConfirmed',
+  'tms.booking.cancelled': 'yourBookingCancelled',
+  'tms.booking.paid': 'yourBookingPaid',
+  'tms.booking.moved': 'yourBookingMoved',
+  'tms.booking.balance_due': 'yourBalanceDue',
+};
 
 const bookingMessage = async (
   tx: Tx,
   notice: NoticeKey,
   event: NoticeEvent,
+  words: NoticeWords,
 ): Promise<TravellerMessage | null> => {
   const title = BOOKING_TITLES[notice];
   const booking = await bookingFacts(tx, event.entityId);
@@ -91,7 +90,7 @@ const bookingMessage = async (
 
   const balance =
     notice === 'tms.booking.balance_due'
-      ? owes(booking) && (await leftToPay(tx, booking, event.payload))
+      ? owes(booking) && (await leftToPay(tx, booking, event.payload, words))
       : undefined;
 
   if (balance === false || balance === null) return null;
@@ -99,12 +98,17 @@ const bookingMessage = async (
   const received = Paid.parse(event.payload).paid ?? booking.total;
 
   const paid =
-    notice === 'tms.booking.paid' ? [`${amount(received, booking.currency)} received`] : [];
+    notice === 'tms.booking.paid'
+      ? [words.say('received', { amount: words.amount(received, booking.currency) })]
+      : [];
 
   return {
     recipients: [{ customerId: booking.customerId, channelId: booking.channelId }],
-    title: title(booking.number, booking.departure),
-    body: [...paid, ...(balance ? [balance] : []), trip(booking.departure)].join(' · '),
+    title: words.say(title, {
+      number: booking.number,
+      date: words.day(booking.departure.startDate),
+    }),
+    body: [...paid, ...(balance ? [balance] : []), trip(booking.departure, words)].join(' · '),
     entityType: `${PLUGIN}.booking`,
     entityId: booking.id,
     dedupeKey: `${notice}:${event.key}`,
@@ -115,6 +119,7 @@ const rescheduledMessage = async (
   tx: Tx,
   notice: NoticeKey,
   event: NoticeEvent,
+  words: NoticeWords,
 ): Promise<TravellerMessage | null> => {
   const departure = await departureFacts(tx, event.entityId);
 
@@ -122,8 +127,11 @@ const rescheduledMessage = async (
 
   return {
     recipients: await travellersOn(tx, departure.id),
-    title: `${departure.tour} now starts ${day(departure.startDate)}`,
-    body: trip(departure),
+    title: words.say('tourRescheduled', {
+      tour: departure.tour,
+      date: words.day(departure.startDate),
+    }),
+    body: trip(departure, words),
     entityType: `${PLUGIN}.departure`,
     entityId: departure.id,
     dedupeKey: `${notice}:${event.key}`,
@@ -134,6 +142,7 @@ const startingSoonMessage = async (
   tx: Tx,
   notice: NoticeKey,
   event: NoticeEvent,
+  words: NoticeWords,
 ): Promise<TravellerMessage | null> => {
   const departure = await departureFacts(tx, event.entityId);
 
@@ -141,8 +150,8 @@ const startingSoonMessage = async (
 
   return {
     recipients: await travellersOn(tx, departure.id, ['confirmed']),
-    title: `Your trip starts ${day(departure.startDate)}`,
-    body: trip(departure),
+    title: words.say('yourTripStarts', { date: words.day(departure.startDate) }),
+    body: trip(departure, words),
     entityType: `${PLUGIN}.departure`,
     entityId: departure.id,
     dedupeKey: `${notice}:${event.key}`,
@@ -161,6 +170,7 @@ const offeredMessage = async (
   tx: Tx,
   notice: NoticeKey,
   event: NoticeEvent,
+  words: NoticeWords,
 ): Promise<TravellerMessage | null> => {
   const departure = await departureFacts(tx, event.entityId);
   const offer = Offered.parse(event.payload);
@@ -174,8 +184,13 @@ const offeredMessage = async (
 
   return {
     recipients: [{ customerId: entry.customerId, channelId: offer.channelId }],
-    title: `${offer.seats === 1 ? 'A seat is' : `${offer.seats} seats are`} free on ${departure.tour}`,
-    body: `${trip(departure)} · Confirm before ${offer.expiresAt.slice(0, 16).replace('T', ' ')} UTC`,
+    title: words.say(offer.seats === 1 ? 'seatFree' : 'seatsFree', {
+      seats: offer.seats,
+      tour: departure.tour,
+    }),
+    body: `${trip(departure, words)} · ${words.say('confirmBefore', {
+      time: `${offer.expiresAt.slice(0, 16).replace('T', ' ')} UTC`,
+    })}`,
     entityType: `${PLUGIN}.departure`,
     entityId: departure.id,
     dedupeKey: `${notice}:${event.key}`,
@@ -184,14 +199,21 @@ const offeredMessage = async (
   };
 };
 
-export const travellerMessageOf = (tx: Tx, notice: NoticeKey, event: NoticeEvent) => {
-  if (notice === 'tms.waitlist.offered') return offeredMessage(tx, notice, event);
+/** The travellers' notification for this notice, in the organisation's words, or null. */
+export const travellerMessageOf = (
+  tx: Tx,
+  notice: NoticeKey,
+  event: NoticeEvent,
+  words: NoticeWords,
+) => {
+  if (notice === 'tms.waitlist.offered') return offeredMessage(tx, notice, event, words);
 
-  if (notice === 'tms.departure.rescheduled') return rescheduledMessage(tx, notice, event);
+  if (notice === 'tms.departure.rescheduled') return rescheduledMessage(tx, notice, event, words);
 
-  if (notice === 'tms.departure.starting_soon') return startingSoonMessage(tx, notice, event);
+  if (notice === 'tms.departure.starting_soon')
+    return startingSoonMessage(tx, notice, event, words);
 
-  return bookingMessage(tx, notice, event);
+  return bookingMessage(tx, notice, event, words);
 };
 
 interface Audience {

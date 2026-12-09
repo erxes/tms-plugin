@@ -9,7 +9,8 @@ import {
 import type { TDataValue, TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormTextarea, SaveForm } from '~/components/Forms.tsx';
+import { FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import { FormDate, FormDateTime, FormTime } from '~/components/DateFields.tsx';
 import { TourPicker } from '~/components/RecordPickers.tsx';
 import type { Departure, Tour } from '~/lib/api.ts';

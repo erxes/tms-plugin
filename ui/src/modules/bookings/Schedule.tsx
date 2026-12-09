@@ -20,7 +20,7 @@ import { day, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 
-type Due = BookingDetail['schedule'][number] & { next: boolean };
+type Due = BookingDetail['schedule'][number] & { next: boolean; installment: number };
 
 interface Row {
   key: string;
@@ -47,12 +47,23 @@ const DueBadge = ({ status }: { status: Due['status'] }) => {
 
 const NextLabel = () => useTranslation('tms').t('Next');
 
+/** The row's name in the member's language, from its kind: the API's `label` is English. */
+const DueName = ({ row }: { row: Due }) => {
+  const { t } = useTranslation('tms');
+
+  if (row.kind === 'deposit') return t('Deposit');
+
+  if (row.kind === 'balance') return t('Balance');
+
+  return t('Installment {{number}}', { number: row.installment });
+};
+
 const columnsOf = (currency: string): Column<Due>[] => [
   {
     header: 'Payment',
     cell: (row) => (
       <span className={row.next ? 'font-semibold' : undefined}>
-        {row.label}
+        <DueName row={row} />
         {row.next && (
           <Badge variant="info" className="ml-2">
             <NextLabel />
@@ -218,7 +229,13 @@ export const Schedule = ({ booking }: { booking: BookingDetail }) => {
   const { can } = useAccess();
   const [editing, setEditing] = useState(false);
   const next = booking.schedule.find((row) => row.status !== 'paid');
-  const rows = booking.schedule.map((row) => ({ ...row, next: row === next }));
+
+  const rows = booking.schedule.map((row, index) => ({
+    ...row,
+    next: row === next,
+    installment: booking.schedule.slice(0, index + 1).filter((each) => each.kind === 'installment')
+      .length,
+  }));
 
   if (editing) return <ScheduleEditor booking={booking} onClose={() => setEditing(false)} />;
 

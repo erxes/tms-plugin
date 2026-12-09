@@ -127,6 +127,7 @@ export const EditDay = ({ label, icon, scope, value, onSave }: Row<string | null
   );
 };
 
+/** One of `options`; a `value` of null shows as empty until one is picked. */
 export const EditChoice = <T extends string>({
   label,
   icon,
@@ -134,14 +135,15 @@ export const EditChoice = <T extends string>({
   value,
   onSave,
   options,
-}: Row<T> & { options: readonly T[] }) => {
+}: Omit<Row<T>, 'value'> & { value: T | null; options: readonly T[] }) => {
   const { t } = useTranslation('tms');
+  const empty = useEmpty();
   const [open, setOpen] = useState(false);
 
   return (
     <PanelField label={t(label)} icon={icon}>
       <PopoverScoped scope={scope} open={open} onOpenChange={setOpen}>
-        <PanelFieldTrigger>{labelOf(value)}</PanelFieldTrigger>
+        <PanelFieldTrigger>{value === null ? empty : labelOf(value)}</PanelFieldTrigger>
         <RecordTableInlineCell.Content>
           <Command>
             <Command.List>

@@ -15,7 +15,8 @@ and renders `./tms` (the `Tms` export) under `/tms/*`.
 - Data goes through `src/orpc.ts`: `useQuery(orpc.tours.list.queryOptions(...))`,
   `useMutation(orpc.tours.create.mutationOptions(...))`. Types come from
   `api/src/router.ts`; after a mutation, invalidate `orpc.<group>.key()`.
-- Text uses `t(key, 'English default')` from `react-i18next`.
+- Text uses `t(key, 'English default')` from `react-i18next`, with the Mongolian in
+  `src/i18n/mn.json`; `pnpm check:i18n` fails on a key without one.
 - Development: `pnpm dev:ui` serves `http://localhost:3099/remoteEntry.js`;
   web loads it from the manifest's `UI_ENTRY_URL` or from its own
   `PUBLIC_PLUGINS=tms_ui@http://localhost:3099/remoteEntry.js`.

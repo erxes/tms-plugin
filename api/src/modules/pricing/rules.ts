@@ -4,11 +4,13 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { PriceSnapshot, ROOM_PREFERENCES } from '#/db/schema/bookings.ts';
-import { departures, PASSENGER_TYPES, priceRules } from '#/db/schema/catalog.ts';
+import { departures, PASSENGER_TYPES } from '#/db/schema/catalog.ts';
+import { priceRules } from '#/db/schema/pricing.ts';
 import { reads, writes } from '#/orpc.ts';
 import { loadChannel } from '../distribution/allocation.ts';
 import { conflict, Day, found, Id, Money, Percent, Short } from '../shared.ts';
-import { loadTour } from '../tours/tours.ts';
+import { assertKept, metNeeds } from '../tours/publishing.ts';
+import { loadTour, type TourRow } from '../tours/tours.ts';
 import { quote } from './quote.ts';
 
 const { orgId, ...columns } = getTableColumns(priceRules);
@@ -48,6 +50,41 @@ const checkDeparture = async (tx: Tx, tourId: string, departureId: string | null
     .where(eq(departures.id, departureId));
 
   if (departure?.tourId !== tourId) throw conflict('That departure is not of this tour');
+};
+
+/**
+ * A rule must fit the tour's pricing mode: a tour priced on request has no price list, and a
+ * per-group tour's rule prices the whole group, so it is stored as an adult rule.
+ */
+const checkMode = (tour: TourRow, passengerType: string | undefined) => {
+  if (tour.pricingMode === 'on_request') {
+    throw conflict('This tour is priced on request: it has no price list');
+  }
+
+  if (
+    tour.pricingMode === 'per_group' &&
+    passengerType !== undefined &&
+    passengerType !== 'adult'
+  ) {
+    throw conflict(
+      'A per-group tour has one price for the whole group, not one per passenger type',
+    );
+  }
+};
+
+/**
+ * Changes a published tour's prices, refusing the change when the tour would lose the price it
+ * sells at. Writes run first, in the same transaction, so the check sees the prices after them.
+ */
+const keepingPrice = async <T>(tx: Tx, tour: TourRow, write: () => Promise<T>) => {
+  if (tour.status !== 'published') return write();
+
+  const had = await metNeeds(tx, tour);
+  const result = await write();
+
+  await assertKept(tx, had, tour);
+
+  return result;
 };
 
 const checkPeriod = (rule: { validFrom?: string | null; validUntil?: string | null }) => {
@@ -96,7 +133,7 @@ const create = writes(PERMISSIONS.priceManage)
   .input(Fields.extend({ tourId: Id }))
   .output(PriceRule)
   .handler(async ({ input, context: { tx, member } }) => {
-    await loadTour(tx, input.tourId);
+    checkMode(await loadTour(tx, input.tourId), input.passengerType);
     await checkDeparture(tx, input.tourId, input.departureId);
     checkPeriod(input);
 
@@ -120,16 +157,17 @@ const update = writes(PERMISSIONS.priceManage)
       'No such price',
     );
 
+    const tour = await loadTour(tx, current.tourId);
+
+    checkMode(tour, fields.passengerType);
     await checkDeparture(tx, current.tourId, fields.departureId);
     checkPeriod({ ...current, ...fields });
 
     if (fields.channelId) await loadChannel(tx, fields.channelId);
 
-    const [rule] = await tx
-      .update(priceRules)
-      .set(fields)
-      .where(eq(priceRules.id, id))
-      .returning(columns);
+    const [rule] = await keepingPrice(tx, tour, () =>
+      tx.update(priceRules).set(fields).where(eq(priceRules.id, id)).returning(columns),
+    );
 
     return found(rule, 'No such price');
   });
@@ -138,17 +176,18 @@ const remove = writes(PERMISSIONS.priceManage)
   .route({ summary: 'Delete a price rule' })
   .input(z.object({ id: Id }))
   .output(z.object({ id: z.string() }))
-  .handler(async ({ input, context: { tx } }) =>
-    found(
-      (
-        await tx
-          .delete(priceRules)
-          .where(eq(priceRules.id, input.id))
-          .returning({ id: priceRules.id })
-      )[0],
+  .handler(async ({ input, context: { tx } }) => {
+    const current = found(
+      (await tx.select(columns).from(priceRules).where(eq(priceRules.id, input.id)))[0],
       'No such price',
-    ),
-  );
+    );
+
+    const [removed] = await keepingPrice(tx, await loadTour(tx, current.tourId), () =>
+      tx.delete(priceRules).where(eq(priceRules.id, input.id)).returning({ id: priceRules.id }),
+    );
+
+    return found(removed, 'No such price');
+  });
 
 /** What a group would pay on a departure now. Nothing is kept. */
 const quoteProcedure = reads(PERMISSIONS.view)

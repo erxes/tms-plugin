@@ -37,16 +37,6 @@ export const changedFields = (before: Record<string, unknown>, fields: Record<st
     (key) => fields[key] !== undefined && !isDeepStrictEqual(fields[key], before[key]),
   );
 
-export const changedSummary = (changed: string[], what: string) => {
-  const words = changed.map((key) => key.replaceAll(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase());
-
-  const last = words.pop();
-
-  if (!last) return `Changed ${what}`;
-
-  return `Changed ${words.length ? `${words.join(', ')} and ${last}` : last} of ${what}`;
-};
-
 const subjectOf = (event: EventBase) => {
   if (event.customerId) return { type: 'customer', id: event.customerId };
 
@@ -87,6 +77,8 @@ export interface AuditEntry {
   targetId: string;
   targetLabel?: string;
   changes?: Record<string, unknown>;
+  /** Facts about the change that aren't a field's before and after: who, through which portal. */
+  metadata?: Record<string, unknown>;
 }
 
 /** Core's audit log (hash-chained), for changes people must be able to account for. */
@@ -100,7 +92,8 @@ export const recordAudit = async (tx: Tx, entry: AuditEntry) => {
       p_target_type => ${entry.targetType},
       p_target_id => ${entry.targetId},
       p_target_label => ${entry.targetLabel ?? null},
-      p_changes => ${entry.changes ? JSON.stringify(entry.changes) : null}::jsonb
+      p_changes => ${entry.changes ? JSON.stringify(entry.changes) : null}::jsonb,
+      p_metadata => ${entry.metadata ? JSON.stringify(entry.metadata) : null}::jsonb
     )
   `);
 };

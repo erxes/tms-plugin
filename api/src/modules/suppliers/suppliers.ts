@@ -6,7 +6,7 @@ import { PERMISSIONS } from '#/core.ts';
 import { uniqueViolation, withOrg } from '#/db/client.ts';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import type { Tx } from '#/db/client.ts';
-import { changedFields, changedSummary, publishEvent, recordAudit } from '#/db/outbox.ts';
+import { changedFields, publishEvent, recordAudit } from '#/db/outbox.ts';
 import {
   SUPPLIER_COMPANY_INDEX,
   SUPPLIER_STATUSES,
@@ -32,6 +32,7 @@ import {
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { type CompanyChoice, companyCopy, resolveCompany } from './company.ts';
 import { Service, serviceColumns, serviceProcedures, shownService } from './services.ts';
+import { say, sayChanged } from '#/sentences.ts';
 
 const { orgId, syncedAt, ...columns } = getTableColumns(suppliers);
 
@@ -86,10 +87,10 @@ const CONTRACT = PERMISSIONS.supplierContract;
 const shown = (member: PluginMember) => (supplier: SupplierRow) =>
   member.can(CONTRACT) ? supplier : { ...supplier, contractReference: '', paymentTerms: '' };
 
-const STATUS_WORDS = {
-  pending: 'Sent back for approval:',
-  approved: 'Approved',
-  inactive: 'Deactivated',
+const STATUS_SENTENCES = {
+  pending: 'supplierPending',
+  approved: 'supplierApproved',
+  inactive: 'supplierDeactivated',
 } as const;
 
 const announce = (
@@ -225,7 +226,13 @@ const create = callsCore(PERMISSIONS.supplierManage)
 
         const saved = found(supplier, 'The supplier was not saved');
 
-        await announce(tx, member, saved, 'tms.supplier.created', `Added supplier ${saved.name}`);
+        await announce(
+          tx,
+          member,
+          saved,
+          'tms.supplier.created',
+          say('supplierAdded', { supplier: saved.name }),
+        );
         await storeNew(tx, member, 'supplier', saved.id, values);
 
         return shown(member)(saved);
@@ -260,13 +267,7 @@ const update = writes(PERMISSIONS.supplierManage)
     const changed = changedFields(before, fields);
 
     if (changed.length) {
-      await announce(
-        tx,
-        member,
-        saved,
-        'tms.supplier.updated',
-        changedSummary(changed, saved.name),
-      );
+      await announce(tx, member, saved, 'tms.supplier.updated', sayChanged(changed, saved.name));
     }
 
     return shown(member)(saved);
@@ -298,7 +299,7 @@ const setStatus = writes(PERMISSIONS.supplierApprove)
       member,
       saved,
       'tms.supplier.status_changed',
-      `${STATUS_WORDS[saved.status]} ${saved.name}`,
+      say(STATUS_SENTENCES[saved.status], { supplier: saved.name }),
     );
 
     return shown(member)(saved);

@@ -30,6 +30,13 @@ export const itemsOf = (value: string) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
+/** A one-per-line field as its lines, blank lines dropped. */
+export const lines = (form: FormData, name: string) =>
+  text(form, name)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
 /** A comma-separated field as its items. */
 export const list = (form: FormData, name: string) => itemsOf(text(form, name));
 
