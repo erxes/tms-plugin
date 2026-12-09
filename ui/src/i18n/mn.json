@@ -1643,5 +1643,8 @@
   "The refund may still be processing. Check Core and verify the final result with the provider before returning money.": "Буцаалт боловсруулагдаж байж магадгүй. Мөнгө буцаахаас өмнө Core дахь бүртгэлийг шалгаж, эцсийн үр дүнг үйлчилгээ үзүүлэгчээс баталгаажуулна уу.",
   "If the provider confirms this exact amount was returned and Core has no completed refund for it, ask finance to record it as an external refund on this Core invoice. Use the reference below followed by the provider confirmation reference, then check the refund status again.": "Үйлчилгээ үзүүлэгч энэ дүнг яг хэвээр нь буцаасныг баталгаажуулсан боловч Core-д дууссан буцаалт байхгүй бол санхүүгийн ажилтнаар энэ нэхэмжлэхэд системээс гадуур хийсэн буцаалт гэж бүртгүүлнэ үү. Доорх лавлагааны араас үйлчилгээ үзүүлэгчийн баталгааны дугаарыг бичээд буцаалтын төлөвийг дахин шалгана уу.",
   "Invoice": "Нэхэмжлэх",
-  "Refund reconciliation reference": "Буцаалт тулгах лавлагаа"
+  "Refund reconciliation reference": "Буцаалт тулгах лавлагаа",
+  "Receive tour enquiries": "Аяллын лавлагаа хүлээн авах",
+  "scope-enquiries-hint": "Огноо эсвэл үнийг хүсэлтээр тохирдог, сайтад нийтэлсэн аяллын лавлагааг хүлээн авна.",
+  "Website enquiry": "Вэбсайтаас ирсэн лавлагаа"
 }

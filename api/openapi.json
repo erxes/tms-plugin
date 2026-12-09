@@ -28442,7 +28442,8 @@
                                 "catalog:read",
                                 "bookings:read",
                                 "bookings:write",
-                                "bookings:confirm"
+                                "bookings:confirm",
+                                "enquiries:write"
                               ],
                               "type": "string"
                             }
@@ -28636,7 +28637,8 @@
                           "catalog:read",
                           "bookings:read",
                           "bookings:write",
-                          "bookings:confirm"
+                          "bookings:confirm",
+                          "enquiries:write"
                         ],
                         "type": "string"
                       }
@@ -28767,13 +28769,14 @@
                   },
                   "portalScopes": {
                     "type": "array",
-                    "maxItems": 4,
+                    "maxItems": 5,
                     "items": {
                       "enum": [
                         "catalog:read",
                         "bookings:read",
                         "bookings:write",
-                        "bookings:confirm"
+                        "bookings:confirm",
+                        "enquiries:write"
                       ],
                       "type": "string"
                     }
@@ -29030,7 +29033,8 @@
                           "catalog:read",
                           "bookings:read",
                           "bookings:write",
-                          "bookings:confirm"
+                          "bookings:confirm",
+                          "enquiries:write"
                         ],
                         "type": "string"
                       }
@@ -29160,13 +29164,14 @@
                   },
                   "portalScopes": {
                     "type": "array",
-                    "maxItems": 4,
+                    "maxItems": 5,
                     "items": {
                       "enum": [
                         "catalog:read",
                         "bookings:read",
                         "bookings:write",
-                        "bookings:confirm"
+                        "bookings:confirm",
+                        "enquiries:write"
                       ],
                       "type": "string"
                     }
@@ -29285,7 +29290,8 @@
                           "catalog:read",
                           "bookings:read",
                           "bookings:write",
-                          "bookings:confirm"
+                          "bookings:confirm",
+                          "enquiries:write"
                         ],
                         "type": "string"
                       }
@@ -29563,7 +29569,8 @@
                           "catalog:read",
                           "bookings:read",
                           "bookings:write",
-                          "bookings:confirm"
+                          "bookings:confirm",
+                          "enquiries:write"
                         ],
                         "type": "string"
                       }
@@ -35897,6 +35904,26 @@
                           "contactName": {
                             "type": "string"
                           },
+                          "contactEmail": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "contactPhone": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "market": {
                             "enum": [
                               "inbound",
@@ -36011,6 +36038,16 @@
                               }
                             ]
                           },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "assignedTo": {
                             "anyOf": [
                               {
@@ -36050,6 +36087,8 @@
                           "customerId",
                           "companyId",
                           "contactName",
+                          "contactEmail",
+                          "contactPhone",
                           "market",
                           "destinations",
                           "travelFrom",
@@ -36067,6 +36106,7 @@
                           "budgetCurrency",
                           "specialRequests",
                           "tourId",
+                          "channelId",
                           "assignedTo",
                           "status",
                           "lostReason",
@@ -36166,6 +36206,26 @@
                     },
                     "contactName": {
                       "type": "string"
+                    },
+                    "contactEmail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "contactPhone": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "market": {
                       "enum": [
@@ -36281,6 +36341,16 @@
                         }
                       ]
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "assignedTo": {
                       "anyOf": [
                         {
@@ -36310,6 +36380,26 @@
                     },
                     "createdBy": {
                       "type": "string"
+                    },
+                    "channelName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tourName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -36320,6 +36410,8 @@
                     "customerId",
                     "companyId",
                     "contactName",
+                    "contactEmail",
+                    "contactPhone",
                     "market",
                     "destinations",
                     "travelFrom",
@@ -36337,11 +36429,14 @@
                     "budgetCurrency",
                     "specialRequests",
                     "tourId",
+                    "channelId",
                     "assignedTo",
                     "status",
                     "lostReason",
                     "notes",
-                    "createdBy"
+                    "createdBy",
+                    "channelName",
+                    "tourName"
                   ]
                 }
               }
@@ -36616,6 +36711,26 @@
                     "contactName": {
                       "type": "string"
                     },
+                    "contactEmail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "contactPhone": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "market": {
                       "enum": [
                         "inbound",
@@ -36730,6 +36845,16 @@
                         }
                       ]
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "assignedTo": {
                       "anyOf": [
                         {
@@ -36769,6 +36894,8 @@
                     "customerId",
                     "companyId",
                     "contactName",
+                    "contactEmail",
+                    "contactPhone",
                     "market",
                     "destinations",
                     "travelFrom",
@@ -36786,6 +36913,7 @@
                     "budgetCurrency",
                     "specialRequests",
                     "tourId",
+                    "channelId",
                     "assignedTo",
                     "status",
                     "lostReason",
@@ -37011,6 +37139,26 @@
                     "contactName": {
                       "type": "string"
                     },
+                    "contactEmail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "contactPhone": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "market": {
                       "enum": [
                         "inbound",
@@ -37125,6 +37273,16 @@
                         }
                       ]
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "assignedTo": {
                       "anyOf": [
                         {
@@ -37164,6 +37322,8 @@
                     "customerId",
                     "companyId",
                     "contactName",
+                    "contactEmail",
+                    "contactPhone",
                     "market",
                     "destinations",
                     "travelFrom",
@@ -37181,6 +37341,7 @@
                     "budgetCurrency",
                     "specialRequests",
                     "tourId",
+                    "channelId",
                     "assignedTo",
                     "status",
                     "lostReason",
@@ -37276,6 +37437,26 @@
                     "contactName": {
                       "type": "string"
                     },
+                    "contactEmail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "contactPhone": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "market": {
                       "enum": [
                         "inbound",
@@ -37390,6 +37571,16 @@
                         }
                       ]
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "assignedTo": {
                       "anyOf": [
                         {
@@ -37429,6 +37620,8 @@
                     "customerId",
                     "companyId",
                     "contactName",
+                    "contactEmail",
+                    "contactPhone",
                     "market",
                     "destinations",
                     "travelFrom",
@@ -37446,6 +37639,7 @@
                     "budgetCurrency",
                     "specialRequests",
                     "tourId",
+                    "channelId",
                     "assignedTo",
                     "status",
                     "lostReason",

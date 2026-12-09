@@ -70,6 +70,9 @@
                     "booksOnline": {
                       "type": "boolean"
                     },
+                    "takesEnquiries": {
+                      "type": "boolean"
+                    },
                     "infantsTakeSeats": {
                       "type": "boolean"
                     },
@@ -99,6 +102,7 @@
                     "today",
                     "contentLanguage",
                     "booksOnline",
+                    "takesEnquiries",
                     "infantsTakeSeats",
                     "travellerDetails",
                     "holdMinutes"
@@ -1478,6 +1482,9 @@
                           "dayNumber"
                         ]
                       }
+                    },
+                    "enquiryEligible": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -1520,7 +1527,8 @@
                     "itineraryCoverUrl",
                     "dayPictures",
                     "itinerary",
-                    "addons"
+                    "addons",
+                    "enquiryEligible"
                   ]
                 }
               }
@@ -2339,6 +2347,92 @@
                     "quotedAt",
                     "currency",
                     "schedule"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/v1/enquiries": {
+      "post": {
+        "operationId": "enquiries.create",
+        "summary": "Send an enquiry for a published on-request tour listed on this website portal",
+        "tags": [
+          "Enquiries"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tourId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "pattern": "^\\+?[0-9() .-]+$"
+                  },
+                  "travelDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "travellers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "message": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "default": ""
+                  }
+                },
+                "required": [
+                  "tourId",
+                  "requestId",
+                  "name",
+                  "travellers"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "received"
                   ]
                 }
               }

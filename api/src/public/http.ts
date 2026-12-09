@@ -22,7 +22,7 @@ const failed = (error: unknown) => {
 const portalRest = new OpenAPIHandler(publicRouter, { interceptors: [onError(failed)] });
 
 /** A server's limits a minute; a publishable key's caller gets a quarter of each. */
-export const LIMITS = { calls: 600, changes: 120, lookups: 60 };
+export const LIMITS = { calls: 600, changes: 120, lookups: 60, enquiries: 6 };
 
 type Prefix = '/portal/v1' | '/public/v1' | '/customer';
 
@@ -79,6 +79,7 @@ const limits = {
   calls: perVisitor(LIMITS.calls),
   changes: perVisitor(LIMITS.changes, (req) => lookups.has(req)),
   lookups: perVisitor(LIMITS.lookups),
+  enquiries: perVisitor(LIMITS.enquiries),
   travellerCalls: perTraveller(LIMITS.calls),
   travellerChanges: perTraveller(LIMITS.changes),
 };
@@ -188,6 +189,7 @@ export const portalApi = (planOf: PlanOf, prefix: '/portal/v1' | '/public/v1') =
   if (prefix === '/portal/v1') router.use(cors({ origin: true, maxAge: 600 }));
   router.use(portalCall);
   router.use(limits.calls);
+  router.post('/enquiries', limits.enquiries);
   router.post('/bookings/find', limits.lookups, (req, _res, next) => {
     lookups.add(req);
     next();

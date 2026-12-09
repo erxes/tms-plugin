@@ -131,6 +131,22 @@
       }
     }
   },
+  "enquiries": {
+    "create": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "POST",
+          "path": "/enquiries",
+          "summary": "Send an enquiry for a published on-request tour listed on this website portal",
+          "tags": [
+            "Enquiries"
+          ]
+        }
+      }
+    }
+  },
   "holds": {
     "create": {
       "~orpc": {

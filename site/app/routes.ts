@@ -13,6 +13,7 @@ export default [
     index('routes/home.tsx'),
     route('tours', 'routes/tours.tsx'),
     route('tours/:id', 'routes/tour.tsx'),
+    route('tours/:id/enquiry', 'routes/tourEnquiry.tsx'),
     route('book/:departureId', 'routes/book.tsx'),
     route('bookings/:number', 'routes/booking.tsx'),
     route('destinations', 'routes/destinations.tsx'),

@@ -129,6 +129,7 @@ export const API_SCOPES = [
   'bookings:read',
   'bookings:write',
   'bookings:confirm',
+  'enquiries:write',
 ] as const satisfies NonNullable<Inputs['channels']['update']['portalScopes']>[number][];
 
 /** Narrows a form's string to one of `options`, or the first one. */

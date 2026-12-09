@@ -42,6 +42,10 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
     // Booked here only when the site takes bookings and the tour has prices to book at.
     bookPath:
       settings?.booksOnline && tour.pricingMode !== 'on_request' ? `/${language}/book/` : null,
+    enquiryPath:
+      !visit.site.preview && settings?.takesEnquiries && tour.enquiryEligible
+        ? `/${language}/tours/${encodeURIComponent(id)}/enquiry`
+        : null,
   };
 };
 
@@ -82,7 +86,7 @@ export default function Tour({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  const { tour, departures, bookPath } = loaderData;
+  const { tour, departures, bookPath, enquiryPath } = loaderData;
 
   return (
     <article className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -128,6 +132,7 @@ export default function Tour({ loaderData }: Route.ComponentProps) {
               scheduling={tour.scheduling}
               deposit={tour.deposit}
               bookPath={bookPath}
+              enquiryPath={enquiryPath}
             />
           </div>
         </aside>

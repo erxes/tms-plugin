@@ -9,6 +9,7 @@ import { meRouter } from './customer.ts';
 import { paymentRoutes } from './payments.ts';
 import { siteRoutes } from './site.ts';
 import { websiteRoutes } from './website.ts';
+import { publicEnquiries } from './enquiries.ts';
 
 /** The portal API; `/public/v1` is its address before 2026-11-23, kept while sites move. */
 export const PORTAL_PREFIX = '/portal/v1';
@@ -18,6 +19,7 @@ export const publicRouter = {
   website: websiteRoutes.website,
   tours: { ...tourRoutes.tours, facets: siteRoutes.facets },
   ...catalogRoutes,
+  enquiries: publicEnquiries,
   holds: bookingRoutes.holds,
   bookings: {
     ...bookingRoutes.bookings,

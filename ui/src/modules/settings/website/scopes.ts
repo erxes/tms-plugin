@@ -27,6 +27,14 @@ export const SCOPES: { scope: Scope; name: string; hint: [string, string] }[] = 
     name: 'Confirm bookings',
     hint: ['scope-bookings-confirm-hint', 'Confirm a booking without staff checking it first.'],
   },
+  {
+    scope: 'enquiries:write',
+    name: 'Receive tour enquiries',
+    hint: [
+      'scope-enquiries-hint',
+      'Accept enquiries for listed tours with dates or prices on request.',
+    ],
+  },
 ];
 
 /** The scopes with `scope` turned on or off, in their usual order. */
