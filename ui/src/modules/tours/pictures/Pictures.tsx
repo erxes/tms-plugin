@@ -24,7 +24,6 @@ export interface Picture {
   captionMn: string;
   captionEn: string;
   decorative: boolean;
-  updatedAt: Date;
 }
 
 type Words = Pick<Picture, 'altMn' | 'altEn' | 'captionMn' | 'captionEn' | 'decorative'>;
@@ -86,6 +85,7 @@ const LanguageWords = ({
       </legend>
       <Label htmlFor={`${id}-alt`}>{t('Alt text')}</Label>
       <Input
+        key={`alt-${picture[alt]}`}
         id={`${id}-alt`}
         maxLength={250}
         defaultValue={picture[alt]}
@@ -94,6 +94,7 @@ const LanguageWords = ({
       />
       <Label htmlFor={`${id}-caption`}>{t('Caption')}</Label>
       <Input
+        key={`caption-${picture[caption]}`}
         id={`${id}-caption`}
         maxLength={500}
         defaultValue={picture[caption]}
@@ -231,6 +232,7 @@ const PictureCard = ({
       <fieldset disabled={!editable} className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <Checkbox
+            key={String(picture.decorative)}
             id={`${id}-decorative`}
             defaultChecked={picture.decorative}
             onCheckedChange={(checked) => save({ decorative: checked })}
@@ -276,7 +278,7 @@ export const PictureList = ({
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={label}>
       {pictures.map((picture) => (
         <PictureCard
-          key={`${picture.id}-${picture.updatedAt.valueOf()}`}
+          key={picture.id}
           picture={picture}
           index={movable.indexOf(picture)}
           count={movable.length}

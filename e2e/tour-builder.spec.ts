@@ -95,9 +95,30 @@ const pictures = async (page: Page, tms: Client, tour: Tour) => {
   // Alt text in both languages, each card's Mongolian first; publishing needs the Mongolian.
   const cards = page.getByRole('list', { name: 'Зургууд' }).getByRole('listitem');
 
-  await expect(cards.first()).toContainText('Орлуулах текст хэрэгтэй');
-  await cards.nth(0).getByRole('textbox', { name: 'Орлуулах текст' }).first().fill('Говийн манхан');
-  await cards.nth(0).getByRole('textbox', { name: 'Орлуулах текст' }).nth(1).fill('Gobi dunes');
+  const coverWords = cards.first().getByRole('textbox', { name: 'Орлуулах текст' });
+  const allowSave = Promise.withResolvers<void>();
+
+  // Let the first blur save finish after the member has started editing the other language.
+  await page.route(
+    '**/api/rpc/media/update',
+    async (route) => {
+      await allowSave.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+
+  try {
+    await expect(cards.first()).toContainText('Орлуулах текст хэрэгтэй');
+    await coverWords.first().fill('Говийн манхан');
+    await coverWords.nth(1).fill('Gobi dunes');
+  } finally {
+    allowSave.resolve();
+  }
+
+  await expect(cards.first()).toContainText('Англи дутуу');
+  await expect(coverWords.nth(1)).toBeFocused();
+  await expect(coverWords.nth(1)).toHaveValue('Gobi dunes');
   await cards.nth(1).getByRole('textbox', { name: 'Орлуулах текст' }).first().fill('Хавцал');
   await cards
     .nth(2)
