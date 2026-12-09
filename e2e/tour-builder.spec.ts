@@ -194,6 +194,9 @@ const publish = async (page: Page, tms: Client, tour: Tour) => {
   const preview = page.getByRole('article', { name: 'Харилцагчид харагдах байдал' });
 
   await expect(preview).toContainText('Ноорог: нийтэлбэл харагдах байдал');
+  await expect(page.getByRole('region', { name: 'Вэб захиалгын бэлэн байдал' })).toContainText(
+    'ойролцоогоор 20 секунд',
+  );
   await expect(preview.getByRole('heading', { name: tour.name })).toBeVisible();
   await expect(preview.getByText('Хонгор элс').first()).toBeVisible();
   await expect(preview.getByRole('img', { name: 'Хонгор элсэн манхан' })).toBeVisible();
@@ -234,9 +237,12 @@ const editPublished = async (page: Page, tms: Client, tour: Tour) => {
   await expect(page.getByText('Нийтлээгүй өөрчлөлттэй')).toBeHidden();
   await expect(preview).toContainText('Өмнөх 1-р хувилбар.');
   await expect(preview).not.toContainText('Шинэчилсэн товч тайлбар.');
+  await expect(preview.getByRole('heading', { name: 'Үнэ', exact: true })).toHaveCount(0);
+  await expect(preview.getByRole('heading', { name: 'Бүх сувгийн хуваарь' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Нийтэлсэн (2-р хувилбар)' }).click();
   await expect(preview).toContainText('Нийтэлсэн 2-р хувилбар.');
   await expect(preview).toContainText('Шинэчилсэн товч тайлбар.');
+  await expect(preview.getByRole('heading', { name: 'Үнэ', exact: true })).toBeVisible();
   expect(await tms.itineraries.list({ tourId: tour.id })).toHaveLength(1);
 };
 

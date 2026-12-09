@@ -42,7 +42,7 @@ const DepartureState = ({
   if (!fixedPrice)
     return <p>{t('Price on request. Customers arrange the booking with the company.')}</p>;
 
-  if (dates.isPending) return <output>{t('Checking website departure availability…')}</output>;
+  if (dates.isPending) return <p>{t('Checking website departure availability…')}</p>;
 
   if (!dates.data) return <ErrorText error={dates.error} />;
 
@@ -137,6 +137,11 @@ export const WebsiteReadiness = ({ tour }: { tour: Tour }) => {
       )}
       {channels.isSuccess && listings.isSuccess && (
         <>
+          <p className="text-muted-foreground">
+            {t(
+              'The public catalogue can take about 20 seconds to reflect changes. Checkout checks live availability.',
+            )}
+          </p>
           <h4 className="font-medium">{t('Channel listing')}</h4>
           {channel ? (
             <>
@@ -146,7 +151,9 @@ export const WebsiteReadiness = ({ tour }: { tour: Tour }) => {
                 {t('Open channel listings')}
               </Link>
               <h4 className="font-medium">{t('Departure availability')}</h4>
-              <DepartureState tour={tour} channel={channel} listed={listed} />
+              <div aria-live="polite">
+                <DepartureState tour={tour} channel={channel} listed={listed} />
+              </div>
             </>
           ) : (
             <>

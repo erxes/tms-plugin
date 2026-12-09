@@ -46,6 +46,7 @@ test('publishing, listing and opening a departure are separate website steps', a
   try {
     await staff.goto(builder);
     await expect(readiness).toContainText('Publish the tour before dates can be booked');
+    await expect(readiness).toContainText('The public catalogue can take about 20 seconds');
     expect((await page.goto(url))?.status()).toBe(404);
 
     await staff.getByRole('button', { name: 'Publish', exact: true }).click();

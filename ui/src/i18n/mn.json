@@ -1392,6 +1392,7 @@
   "Latest published version {{version}} · {{at}}": "Хамгийн сүүлд нийтэлсэн {{version}}-р хувилбар · {{at}}",
   "Tour publication": "Аяллын нийтлэлт",
   "Website booking readiness": "Вэб захиалгын бэлэн байдал",
+  "The public catalogue can take about 20 seconds to reflect changes. Checkout checks live availability.": "Вэбсайтын аяллын жагсаалтад өөрчлөлт харагдах хүртэл ойролцоогоор 20 секунд шаардагдаж болно. Захиалга хийх үед тухайн үеийн захиалах боломжийг дахин шалгана.",
   "Checking website channels…": "Вэбсайтын сувгуудыг шалгаж байна…",
   "Channel listing": "Сувгийн жагсаалт",
   "Choose or set up a website channel before listing this tour.": "Аяллыг жагсаалтад нэмэхийн өмнө вэбсайтын сувгийг сонгох эсвэл тохируулна уу.",
