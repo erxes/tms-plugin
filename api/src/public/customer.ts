@@ -143,7 +143,7 @@ const claim = base
     method: 'POST',
     path: '/me/bookings/claim',
     summary:
-      'Add a guest booking to the signed-in traveller’s, with its key in X-Booking-Key; the key then stops working',
+      'Add a booking to the signed-in traveller’s account with its guest key or office recovery code in X-Booking-Key',
     tags: ['Bookings'],
   })
   .output(TravellerDetail)

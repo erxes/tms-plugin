@@ -270,7 +270,7 @@ export const createBooking = async (
 const create = callsCore(PERMISSIONS.bookingManage)
   .route({
     summary:
-      'Book a departure for passengers: links core customers, prices it, holds seats unless `hold` is false; idempotent by key',
+      'Book a departure for passengers, holding seats unless `hold` is false; a matching retry returns the existing booking',
   })
   .input(CreateInput.extend({ values: NewValues.default({}) }))
   .output(Booking)

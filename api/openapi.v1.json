@@ -2665,7 +2665,7 @@
     "/portal/v1/capacity-holds/{id}/confirm": {
       "post": {
         "operationId": "holds.confirm",
-        "summary": "Turn held seats into a confirmed booking for the passengers given",
+        "summary": "Confirm held seats; a matching retry returns the existing booking",
         "tags": [
           "Capacity holds"
         ],
@@ -3260,7 +3260,7 @@
     "/portal/v1/bookings": {
       "post": {
         "operationId": "bookings.create",
-        "summary": "Book a departure for a group; the same idempotencyKey returns the first booking",
+        "summary": "Book a departure for a group; a matching retry returns the existing booking",
         "tags": [
           "Bookings"
         ],
@@ -8818,7 +8818,7 @@
     "/portal/v1/me/bookings/claim": {
       "post": {
         "operationId": "me.bookings.claim",
-        "summary": "Add a guest booking to the signed-in traveller’s, with its key in X-Booking-Key; the key then stops working",
+        "summary": "Add a booking to the signed-in traveller’s account with its guest key or office recovery code in X-Booking-Key",
         "tags": [
           "Bookings"
         ],

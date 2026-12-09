@@ -14827,7 +14827,7 @@
     "/bookings/create": {
       "post": {
         "operationId": "bookings.create",
-        "summary": "Book a departure for passengers: links core customers, prices it, holds seats unless `hold` is false; idempotent by key",
+        "summary": "Book a departure for passengers, holding seats unless `hold` is false; a matching retry returns the existing booking",
         "requestBody": {
           "required": true,
           "content": {

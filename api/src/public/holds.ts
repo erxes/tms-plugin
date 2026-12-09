@@ -103,7 +103,7 @@ const confirmHold = callsCore('bookings:write', 'bookings:confirm')
   .route({
     method: 'POST',
     path: '/capacity-holds/{id}/confirm',
-    summary: 'Turn held seats into a confirmed booking for the passengers given',
+    summary: 'Confirm held seats; a matching retry returns the existing booking',
     tags: ['Capacity holds'],
   })
   .input(Order.extend({ id: Id }))

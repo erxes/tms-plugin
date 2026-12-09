@@ -22,7 +22,7 @@ const createOne = callsCore('bookings:write')
   .route({
     method: 'POST',
     path: '/bookings',
-    summary: 'Book a departure for a group; the same idempotencyKey returns the first booking',
+    summary: 'Book a departure for a group; a matching retry returns the existing booking',
     tags: ['Bookings'],
   })
   .input(

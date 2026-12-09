@@ -181,7 +181,7 @@
         "route": {
           "method": "POST",
           "path": "/capacity-holds/{id}/confirm",
-          "summary": "Turn held seats into a confirmed booking for the passengers given",
+          "summary": "Confirm held seats; a matching retry returns the existing booking",
           "tags": [
             "Capacity holds"
           ]
@@ -197,7 +197,7 @@
         "route": {
           "method": "POST",
           "path": "/bookings",
-          "summary": "Book a departure for a group; the same idempotencyKey returns the first booking",
+          "summary": "Book a departure for a group; a matching retry returns the existing booking",
           "tags": [
             "Bookings"
           ]
@@ -412,7 +412,7 @@
           "route": {
             "method": "POST",
             "path": "/me/bookings/claim",
-            "summary": "Add a guest booking to the signed-in traveller’s, with its key in X-Booking-Key; the key then stops working",
+            "summary": "Add a booking to the signed-in traveller’s account with its guest key or office recovery code in X-Booking-Key",
             "tags": [
               "Bookings"
             ]
