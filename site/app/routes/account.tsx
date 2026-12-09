@@ -128,6 +128,11 @@ const RecoveryForm = () => {
       </summary>
       <fetcher.Form method="post" className="mt-3 flex max-w-md flex-col gap-3">
         <input type="hidden" name="intent" value="recover" />
+        <p className="text-sm text-muted">
+          {t(
+            'Use the one-time code from the travel company’s office within 30 minutes. You must be signed in to the account the office verified.',
+          )}
+        </p>
         <label className="flex flex-col gap-2">
           {t('Booking recovery code')}
           <input

@@ -23,7 +23,7 @@ const PRIVATE = { 'Cache-Control': 'private, no-store' };
 export const loader = async ({ context, params, request }: Route.LoaderArgs) => {
   const visit = context.get(siteContext);
   const language = languageOf(visit.site, params.lang);
-  const base = { site: visit.site, language, number: params.number };
+  const base = { site: visit.site, language };
   const returned = new URL(request.url).searchParams.has('returned');
 
   try {
@@ -77,12 +77,11 @@ export const meta = ({ loaderData, location }: Route.MetaArgs) =>
   pageMeta(loaderData, location.pathname, { heading: 'Your booking', noindex: true });
 
 /**
- * The booking isn't in this browser, or its key stopped. Nothing here finds it by number or
- * email: the company can, and a traveller who signs in later can add it to their account.
+ * This browser has no working guest key. The guidance is the same for every booking number.
  */
 const Lost = ({ loaderData }: { loaderData: Route.ComponentProps['loaderData'] }) => {
   const { t } = useTranslation();
-  const { site, language, number } = loaderData;
+  const { site, language } = loaderData;
 
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-5 px-4 py-20 text-center sm:px-6">
@@ -93,20 +92,30 @@ const Lost = ({ loaderData }: { loaderData: Route.ComponentProps['loaderData'] }
         {t('This booking can’t open in this browser')}
       </h1>
       <p className="text-muted">
+        {t(
+          'Guest access stays in the browser where you booked. A new device, cleared browser data or revoked access can stop the booking from opening here.',
+        )}
+      </p>
+      <p className="text-muted">
         {hasContact(site)
           ? t(
-              'Bookings open only in the browser they were made in. Your booking is safe: contact the company with its reference ({{number}}) and they will help.',
-              { number },
+              'To recover a booking, ask the travel company’s office to verify you and issue a recovery code. Have your booking reference ready.',
             )
           : t(
-              'Bookings open only in the browser they were made in. Your booking is safe: the company finds it by its reference, {{number}}.',
-              { number },
+              'If you already have a way to reach the travel company, ask its office to verify you and issue a recovery code. This website lists no contact details.',
             )}
       </p>
-      {!hasContact(site) && <CompanyContact />}
+      <p className="text-muted">
+        {t(
+          'Sign in to the account the office verified and enter the code under My bookings. The code works only with that account.',
+        )}
+      </p>
       <div className="flex flex-wrap justify-center gap-3">
+        <ButtonLink to={`/${language}/account`} variant="primary">
+          {t('My bookings')}
+        </ButtonLink>
         {hasContact(site) && (
-          <ButtonLink to={`/${language}/contact`} variant="primary">
+          <ButtonLink to={`/${language}/contact`} variant="outline">
             {t('Contact')}
           </ButtonLink>
         )}

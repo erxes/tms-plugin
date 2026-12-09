@@ -66,6 +66,25 @@ CRM customer, which core matches by email.
   of the portal they signed in to. The booking becomes theirs and the key stops. A booking someone
   else owns answers 409. Core's customer records don't change.
 
+## Office recovery
+
+Staff with `tms.booking.manage` can see guest access on the booking panel and revoke it after
+confirmation. Opening **Recover online booking access** leaves the original key active. After
+revocation, that browser can no longer use its guest key. Staff verify the traveller and the
+original booking through their office procedure, select the verified customer with Core's
+`contacts.view` permission, and confirm the customer has an account on the booking's portal.
+Record the internal verification case reference without personal information.
+
+Share the code privately. The traveller signs in to the verified account on the same website and
+enters it under **My bookings → Recover a booking with an office code**. The code is single-use,
+expires in 30 minutes, and is bound to that booking, customer and portal. Reissuing for the same
+verified account stops the previous code. To correct an unused code for a different account, revoke
+the previous code and verify the traveller again. Existing online ownership stays with its owner.
+
+Core audits revocation, code issuance and recovery against the booking. A rejected redemption of a
+well-formed office code is audited against the signed-in caller's channel, with no booking reference
+or code. Recovery preserves travellers, money and the CRM customer.
+
 ## Compatibility
 
 - **Company servers (secret key):** no change. They can still pass the traveller's token to book
@@ -81,4 +100,3 @@ CRM customer, which core matches by email.
   guest key. Before upgrading, count its channel bookings that have portal travellers
   (read-only, with the owner's approval). If there are any, the office will need to hand those
   travellers a way back in.
-- No change in the staff app.

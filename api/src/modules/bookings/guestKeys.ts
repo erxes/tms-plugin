@@ -6,11 +6,11 @@ import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { type GUEST_KEY_ENDS, guestKeys } from '#/db/schema/guestKeys.ts';
-import { departures } from '#/db/schema/catalog.ts';
+import { channels, departures } from '#/db/schema/catalog.ts';
 import { logger } from '#/logger.ts';
 import { recordAudit } from '#/db/outbox.ts';
-import { writes } from '#/orpc.ts';
-import { Id } from '../shared.ts';
+import { reads, writes } from '#/orpc.ts';
+import { found, Id } from '../shared.ts';
 import { lockBooking } from './model.ts';
 
 // A guest's key to the hold they placed and the booking it becomes: 32 random bytes, never
@@ -217,4 +217,62 @@ const revokeGuestKey = writes(PERMISSIONS.bookingManage)
     return { revoked };
   });
 
-export const guestKeyProcedures = { revokeGuestKey };
+const guestAccess = reads(PERMISSIONS.bookingManage)
+  .route({ summary: 'Check staff guest access and recovery status without returning any key' })
+  .input(z.object({ id: Id }))
+  .output(
+    z.object({
+      state: z.enum([
+        'none',
+        'active',
+        'expired',
+        'revoked',
+        'recovery',
+        'recovery_expired',
+        'owned',
+      ]),
+      portalId: Id.nullable(),
+    }),
+  )
+  .handler(async ({ input, context: { tx } }) => {
+    const [row] = await tx
+      .select({
+        ownerCustomerId: bookings.ownerCustomerId,
+        portalId: channels.portalId,
+        guestLive: sql<boolean>`${departures.endDate} + ${KEY_DAYS_AFTER_TRIP}::int >= current_date`,
+        keyId: guestKeys.id,
+        recoveryCustomerId: guestKeys.recoveryCustomerId,
+        recoveryLive: sql<boolean>`${guestKeys.recoveryExpiresAt} > now()`,
+        hasRevokedGuest: sql<boolean>`exists (
+          select 1 from ${guestKeys} as old
+          where old.booking_id = ${bookings.id} and old.revoked_at is not null
+            and old.recovery_customer_id is null
+        )`,
+      })
+      .from(bookings)
+      .innerJoin(departures, eq(departures.id, bookings.departureId))
+      .leftJoin(channels, and(eq(channels.id, bookings.channelId), eq(channels.active, true)))
+      .leftJoin(guestKeys, and(eq(guestKeys.bookingId, bookings.id), isNull(guestKeys.revokedAt)))
+      .where(eq(bookings.id, input.id));
+
+    const {
+      portalId,
+      ownerCustomerId,
+      keyId,
+      guestLive,
+      recoveryCustomerId,
+      recoveryLive,
+      hasRevokedGuest,
+    } = found(row, 'No such booking');
+
+    if (ownerCustomerId) return { portalId, state: 'owned' };
+
+    if (!keyId) return { portalId, state: hasRevokedGuest ? 'revoked' : 'none' };
+
+    if (recoveryCustomerId)
+      return { portalId, state: recoveryLive ? 'recovery' : 'recovery_expired' };
+
+    return { portalId, state: guestLive ? 'active' : 'expired' };
+  });
+
+export const guestKeyProcedures = { guestAccess, revokeGuestKey };

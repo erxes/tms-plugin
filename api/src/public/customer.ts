@@ -14,7 +14,7 @@ import { Id, Text } from '#/modules/shared.ts';
 import { entriesWhere, WaitlistEntry } from '#/modules/waitlist/model.ts';
 import { joinWaitlist, leaveWaitlist } from '#/modules/waitlist/waitlist.ts';
 import { ownBy } from './access.ts';
-import { bookingOfKey, revokeKeys } from '#/modules/bookings/guestKeys.ts';
+import { bookingOfKey, RecoveryCode, revokeKeys } from '#/modules/bookings/guestKeys.ts';
 import { offeredOne } from './catalog.ts';
 import { LanguageQuery } from './localize.ts';
 import { keyed } from './order.ts';
@@ -134,6 +134,9 @@ const pay = base
     return payPart(context.member, id, part, await checkedChoice(context.caller, choice));
   });
 
+const unavailableKey = () =>
+  new ORPCError('NOT_FOUND', { message: 'No booking opens with that key' });
+
 /**
  * A guest booking becomes the signed-in traveller's: they hold its guest key, and it was booked on
  * the channel they signed in to. The key stops working; the booking now shows under `/me`.
@@ -152,12 +155,13 @@ const claim = base
       throw new ORPCError('FORBIDDEN', { message: 'Read-only: this plugin left the plan' });
     }
 
-    return withOrg(context.customer.orgId, async (tx) => {
-      const ofKey = await bookingOfKey(tx, context.guestKey, context.customer);
+    const { customer, channelId, guestKey, caller } = context;
+    const isRecovery = RecoveryCode.safeParse(guestKey).success;
 
-      if (ofKey?.channelId !== context.channelId) {
-        throw new ORPCError('NOT_FOUND', { message: 'No booking opens with that key' });
-      }
+    return withOrg(customer.orgId, async (tx) => {
+      const ofKey = await bookingOfKey(tx, guestKey, customer);
+
+      if (ofKey?.channelId !== channelId) throw unavailableKey();
 
       const [booking] = await tx
         .select({ number: bookings.number, ownerCustomerId: bookings.ownerCustomerId })
@@ -165,34 +169,50 @@ const claim = base
         .where(eq(bookings.id, ofKey.bookingId))
         .for('update');
 
-      if (booking?.ownerCustomerId && booking.ownerCustomerId !== context.customer.customerId) {
+      if (booking?.ownerCustomerId && booking.ownerCustomerId !== customer.customerId) {
+        if (isRecovery) throw unavailableKey();
+
         throw new ORPCError('CONFLICT', { message: 'This booking is already in another account' });
       }
 
-      if (!(await bookingOfKey(tx, context.guestKey, context.customer))) {
-        throw new ORPCError('NOT_FOUND', { message: 'No booking opens with that key' });
-      }
+      if (!(await bookingOfKey(tx, guestKey, customer))) throw unavailableKey();
 
-      const { customerId } = context.customer;
+      const { customerId } = customer;
 
       // A claim racing this one waited on the lock above and finds the booking already owned:
       // only the claim that made it the traveller's is audited.
       if (await ownBy(tx, ofKey.bookingId, customerId)) {
         await recordAudit(tx, {
-          orgId: context.customer.orgId,
+          orgId: customer.orgId,
           userId: null,
           action: ofKey.recovery ? 'tms.booking.recovered' : 'tms.booking.claimed',
           targetType: 'booking',
           targetId: ofKey.bookingId,
           targetLabel: booking?.number,
           changes: { ownerCustomerId: [null, customerId] },
-          metadata: { customerId, portalId: context.caller.portalId, channelId: context.channelId },
+          metadata: { customerId, portalId: caller.portalId, channelId },
         });
       }
 
       await revokeKeys(tx, { bookingId: ofKey.bookingId }, 'claimed');
 
       return travellerDetail(tx, context.member, ofKey.bookingId);
+    }).catch(async (error: unknown) => {
+      if (isRecovery && error instanceof ORPCError && error.code === 'NOT_FOUND') {
+        // Audit the signed-in caller on their own channel, without identifying any booking or code.
+        await withOrg(customer.orgId, (tx) =>
+          recordAudit(tx, {
+            orgId: customer.orgId,
+            userId: null,
+            action: 'tms.booking.recovery_rejected',
+            targetType: 'channel',
+            targetId: channelId,
+            metadata: { customerId: customer.customerId, portalId: caller.portalId },
+          }),
+        );
+      }
+
+      throw error;
     });
   });
 
