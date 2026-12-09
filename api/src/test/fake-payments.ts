@@ -4,6 +4,7 @@ import type {
   Invoice,
   InvoiceLineInput,
   PaymentGateway,
+  Refund,
   TaxBuyer,
 } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
@@ -101,39 +102,75 @@ export const whileInvoicing = (orgId: string, meanwhile: () => Promise<unknown>)
   onNextInvoice.set(orgId, meanwhile);
 };
 
-/** Refunds what is paid and not yet refunded, or `amount` of it; fully refunded, it says so. */
-const refundIn =
-  (invoices: Invoice[]) =>
-  async ({ id, amount, reason }: { id: string; amount?: number; reason: string }) => {
-    const invoice = invoices.find((row) => row.id === id);
+const refunds = new Map<string, Refund[]>();
+const refundKeys = new Map<string, Refund>();
+const onRefund = new Map<string, () => Promise<'failed' | 'lost-response' | undefined>>();
 
-    if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
+export const whileRefunding = (
+  orgId: string,
+  run: () => Promise<'failed' | 'lost-response' | undefined>,
+) => {
+  onRefund.set(orgId, run);
+};
 
-    const left = (invoice.paidAmount ?? 0) - invoice.refundedAmount;
-    const refunded = amount ?? left;
+const refundIn = async (
+  orgId: string,
+  {
+    id,
+    amount,
+    reason,
+    manual,
+    dedupeKey,
+  }: { id: string; amount?: number; reason: string; manual?: boolean; dedupeKey?: string },
+) => {
+  const invoice = coreInvoices(orgId).find((row) => row.id === id);
 
-    if (refunded < 1 || refunded > left) throw new ORPCError('BAD_REQUEST', { status: 400 });
+  if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
 
+  const key = `${id}:${dedupeKey}`;
+  const same = dedupeKey ? refundKeys.get(key) : undefined;
+
+  if (same) return { refund: same, invoice: structuredClone(invoice) };
+
+  const left = (invoice.paidAmount ?? 0) - invoice.refundedAmount;
+  const refunded = amount ?? left;
+
+  if (refunded < 1 || refunded > left) throw new ORPCError('NOT_REFUNDABLE', { status: 409 });
+
+  const pending = onRefund.get(orgId);
+
+  onRefund.delete(orgId);
+
+  const result = await pending?.();
+  const succeeded = result !== 'failed';
+
+  const refund = {
+    id: randomUUID(),
+    invoiceId: id,
+    amount: refunded,
+    reason,
+    method: manual ? ('manual' as const) : ('gateway' as const),
+    status: succeeded ? ('succeeded' as const) : ('failed' as const),
+    error: succeeded ? null : 'Gateway outcome unknown',
+    requestedByType: 'plugin' as const,
+    requestedBy: 'tms',
+    createdAt: now(),
+  };
+
+  if (succeeded) {
     invoice.refundedAmount += refunded;
 
     if (invoice.refundedAmount === invoice.paidAmount) invoice.status = 'refunded';
+  }
 
-    return {
-      refund: {
-        id: randomUUID(),
-        invoiceId: id,
-        amount: refunded,
-        reason,
-        method: 'gateway' as const,
-        status: 'succeeded' as const,
-        error: null,
-        requestedByType: 'plugin' as const,
-        requestedBy: null,
-        createdAt: now(),
-      },
-      invoice: structuredClone(invoice),
-    };
-  };
+  refunds.set(id, [...(refunds.get(id) ?? []), refund]);
+
+  if (dedupeKey) refundKeys.set(key, refund);
+
+  if (result === 'lost-response') throw new Error('Core response interrupted after commit');
+
+  return { refund, invoice: structuredClone(invoice) };
+};
 
 /** A payment taken outside a gateway: core keeps it as an invoice paid at once. */
 const recordPaymentIn =
@@ -189,6 +226,25 @@ const recordPaymentIn =
 
     return structuredClone(invoice);
   };
+
+const getInvoiceIn =
+  (invoices: Invoice[]) =>
+  async ({ id }: { id: string }) => {
+    const invoice = invoices.find((row) => row.id === id);
+
+    if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
+
+    const amount =
+      invoice.status === 'paid' ? (invoice.paidAmount ?? 0) - invoice.refundedAmount : 0;
+
+    return structuredClone({ ...invoice, refundable: { ...invoice.refundable, amount } });
+  };
+
+const listRefundsIn =
+  (invoices: Invoice[]) =>
+  async ({ id }: { id: string }) => ({
+    data: invoices.some((row) => row.id === id) ? structuredClone(refunds.get(id) ?? []) : [],
+  });
 
 export const paymentsOf = (orgId: string) => {
   const invoices = coreInvoices(orgId);
@@ -251,7 +307,7 @@ export const paymentsOf = (orgId: string) => {
         paidAt: null,
         createdAt: now(),
         gatewayKind: 'test',
-        refundable: { amount: 0, gateway: 'none' },
+        refundable: { amount: 0, gateway: 'partial' },
       };
 
       invoices.push(invoice);
@@ -268,14 +324,9 @@ export const paymentsOf = (orgId: string) => {
       return structuredClone(invoice);
     },
     recordPayment: recordPaymentIn(orgId, invoices),
-    getInvoice: async ({ id }: { id: string }) => {
-      const invoice = invoices.find((row) => row.id === id);
-
-      if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
-
-      return structuredClone(invoice);
-    },
-    refund: refundIn(invoices),
+    getInvoice: getInvoiceIn(invoices),
+    refunds: listRefundsIn(invoices),
+    refund: (input: Parameters<typeof refundIn>[1]) => refundIn(orgId, input),
     cancelInvoice: async ({ id }: { id: string }) => {
       const invoice = invoices.find((row) => row.id === id);
 

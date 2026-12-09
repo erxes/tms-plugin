@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent, recordAudit } from '#/db/outbox.ts';
+import { requireNoActiveRefund } from './refundAttempts.ts';
 import { bookings, holds, passengers } from '#/db/schema/bookings.ts';
 import { cancellationRequests } from '#/db/schema/requests.ts';
 import { dayIn, daysBetween } from '#/lib/days.ts';
@@ -123,6 +124,16 @@ export const cancelBookings = async (
 ) => {
   if (!rows.length) return;
 
+  const ids = rows.map((row) => row.id);
+
+  await tx
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(inArray(bookings.id, ids))
+    .orderBy(bookings.id)
+    .for('update');
+  await requireNoActiveRefund(tx, ids);
+
   const holdIds = rows.flatMap((booking) => (booking.holdId ? [booking.holdId] : []));
 
   if (holdIds.length) {
@@ -140,17 +151,8 @@ export const cancelBookings = async (
       cancelReason: reason,
       refundPercent: share,
     })
-    .where(
-      inArray(
-        bookings.id,
-        rows.map((booking) => booking.id),
-      ),
-    );
-  await queueClosingAll(
-    tx,
-    member.orgId,
-    rows.map((booking) => booking.id),
-  );
+    .where(inArray(bookings.id, ids));
+  await queueClosingAll(tx, member.orgId, ids);
   // A traveller's waiting request is answered by the cancellation, however it came.
   await tx
     .update(cancellationRequests)

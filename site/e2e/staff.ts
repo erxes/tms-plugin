@@ -37,10 +37,11 @@ export const openDate = async (
   staff: Awaited<ReturnType<typeof office>>,
   tourId: string,
   capacity: number,
+  daysAhead = 200 + Math.floor(Math.random() * 300),
 ) => {
   const made = await staff.tms.departures.create({
     tourId,
-    startDate: dayIn(200 + Math.floor(Math.random() * 300)),
+    startDate: dayIn(daysAhead),
     capacity,
   });
 

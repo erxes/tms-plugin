@@ -328,6 +328,7 @@ export const payments = table(
   },
   (t) => [
     uniqueIndex('tms_payments_org_invoice_key').on(t.orgId, t.invoiceId),
+    unique('tms_payments_org_booking_id_key').on(t.orgId, t.bookingId, t.id),
     check(
       'tms_payments_amounts_check',
       sql`${t.amount} > 0 and ${t.paidAmount} >= 0 and ${t.refundedAmount} >= 0`,

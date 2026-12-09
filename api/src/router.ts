@@ -16,6 +16,7 @@ import { cancellationRequestProcedures } from '#/modules/bookings/cancellationRe
 import { reinstateProcedures } from '#/modules/bookings/reinstate.ts';
 import { scheduleProcedures } from '#/modules/bookings/scheduleEdit.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
+import { refundProcedures } from '#/modules/bookings/refundPayment.ts';
 import { recordPayment } from '#/modules/bookings/record.ts';
 import { receiptProcedures } from '#/modules/bookings/receipts.ts';
 import { costProcedures } from '#/modules/costing/costs.ts';
@@ -102,7 +103,12 @@ export const router = {
   bookingAddons: bookingAddonProcedures,
   cancellationRequests: cancellationRequestProcedures,
   customers: travelProcedures,
-  payments: { ...paymentProcedures, gateways: bookingGateways, record: recordPayment },
+  payments: {
+    ...paymentProcedures,
+    ...refundProcedures,
+    gateways: bookingGateways,
+    record: recordPayment,
+  },
   receipts: receiptProcedures,
   operations: operationProcedures,
   rooming: roomingProcedures,

@@ -24,11 +24,11 @@ const shareOf = (booking: BookingRow, startDate: string) => {
   );
 };
 
+export const refundAuthorized = (booking: BookingRow, startDate: string) =>
+  Math.round((booking.paidAmount * shareOf(booking, startDate)) / 100);
+
 export const refundDue = (booking: BookingRow, startDate: string) =>
-  Math.max(
-    Math.round((booking.paidAmount * shareOf(booking, startDate)) / 100) - booking.refundedAmount,
-    0,
-  );
+  Math.max(refundAuthorized(booking, startDate) - booking.refundedAmount, 0);
 
 /**
  * What cancelling the booking today would refund, by its policy: the share, and that share of
