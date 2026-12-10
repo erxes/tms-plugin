@@ -7,6 +7,7 @@ import { publishEvent, recordAudit } from '#/db/outbox.ts';
 import { departures, tours } from '#/db/schema/catalog.ts';
 import { COST_CATEGORIES, costs, supplierServices, suppliers } from '#/db/schema/operations.ts';
 import { reads, writes } from '#/orpc.ts';
+import { lockDeparture } from '../departures/capacity.ts';
 import { loadDeparture } from '../departures/departures.ts';
 import {
   assertMay,
@@ -121,7 +122,7 @@ const addPlanned = writes(...MANAGE)
   )
   .output(Cost)
   .handler(async ({ input, context: { tx, member } }) => {
-    const departure = await loadDeparture(tx, input.departureId);
+    const departure = await lockDeparture(tx, input.departureId);
 
     if (departure.status === 'cancelled') throw conflict('The departure is cancelled');
 

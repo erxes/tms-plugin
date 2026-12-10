@@ -10,7 +10,13 @@ import { bookings, type PriceSnapshot } from '#/db/schema/bookings.ts';
 import { callsCore } from '#/orpc.ts';
 import { AddonChoice, choicesOf, saveChoices } from '../addons/choices.ts';
 import { withAddons } from '../addons/model.ts';
-import { assertOnSale, type DepartureRow, lockDeparture } from '../departures/capacity.ts';
+import {
+  acceptsAgreedBooking,
+  assertOnSale,
+  assertSeats,
+  type DepartureRow,
+  lockDeparture,
+} from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { quote } from '../pricing/quote.ts';
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
@@ -221,7 +227,16 @@ export const createBooking = async (
 
   if (seats === 0) throw conflict('A booking needs at least one traveller who takes a seat');
 
-  const holdId = await holdFor(tx, member, departure, input, seats);
+  const privateBooking = acceptsAgreedBooking(departure, agreed?.quotationId ?? null);
+
+  if (privateBooking) {
+    if (input.hold || input.holdId || input.channelId)
+      throw conflict('A departure planned from a quotation stays closed to sales');
+
+    await assertSeats(tx, departure, seats);
+  }
+
+  const holdId = privateBooking ? null : await holdFor(tx, member, departure, input, seats);
 
   const { price, chosen } = await priceFor(tx, { tourId: tour.id, departure }, input, {
     commissionPercent: input.commissionPercent ?? sale?.commissionPercent ?? 0,

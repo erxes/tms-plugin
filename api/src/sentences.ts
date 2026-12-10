@@ -35,6 +35,10 @@ const SENTENCES = {
     'Booked quotation {{quotation}} as {{number}}',
     'Үнийн санал {{quotation}}-г {{number}} захиалга болгосон',
   ],
+  quotationDeparturePlanned: [
+    'Reviewed quotation {{quotation}} and prepared departure {{departure}}',
+    'Үнийн санал {{quotation}}-г хянаж, {{departure}} хуваарийг бэлтгэлээ',
+  ],
   tourCreated: ['Created tour {{tour}}', 'Аялал {{tour}} үүсгэсэн'],
   tourPublished: [
     'Published version {{version}} of {{tour}}',

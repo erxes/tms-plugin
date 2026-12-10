@@ -61,3 +61,19 @@ The website serves historical photos through the booking's normal guest or signe
 Keep the referenced files available in Core storage. Bookings without a pinned itinerary keep
 their existing records and show no purchased programme. Day translations from the upstream
 Translations tab must be set on a draft before publishing to take effect on that version.
+
+## Accepted FIT quotations
+
+Apply migration 0038 before starting the updated API. It adds the departure review timestamp.
+The booking's existing tenant-scoped quotation link identifies the accepted revision.
+
+From an accepted quotation, choose **Review departure plan**, check the dates, travellers,
+services, and amounts, then confirm. Staff need to view tours, enquiries and bookings, issue
+quotations, manage bookings, and manage departures. Cost visibility follows View costs.
+Confirmation prepares a private trip with sales closed and keeps the booking pending until
+staff confirm it. Quoted costs enter the departure in their original currencies and rates.
+Actual costs are recorded separately.
+
+For an existing FIT booking, staff can review its linked private departure. The handoff keeps
+the original booking and itinerary. A departure already in use by other bookings, with a live
+hold for someone else, or with its own costs requires manual review before the handoff.

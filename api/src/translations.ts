@@ -219,6 +219,7 @@ const MN: Record<string, string> = {
   'Quotation declined': 'Үнийн саналаас татгалзсан',
   'Quotation expired': 'Үнийн саналын хугацаа дууссан',
   'Quotation booked': 'Үнийн саналаар захиалга үүссэн',
+  'FIT departure plan reviewed': 'Хувийн аяллын хуваарийн төлөвлөгөө хянагдсан',
   'Quotation revised': 'Үнийн санал засварлагдсан',
   'Quotation not selected': 'Үнийн санал сонгогдоогүй',
   'Enquiry number': 'Хүсэлтийн дугаар',

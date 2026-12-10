@@ -1,0 +1,1 @@
+ALTER TABLE "tms_departures" ADD COLUMN "fit_plan_reviewed_at" timestamp with time zone;

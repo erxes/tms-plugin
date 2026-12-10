@@ -69,6 +69,7 @@ const EVENTS = [
   ['tms.quotation.superseded', 'Quotation revised', 'IconFileText', GREY],
   ['tms.quotation.not_selected', 'Quotation not selected', 'IconFileText', GREY],
   ['tms.quotation.booked', 'Quotation booked', 'IconTicket', GREEN],
+  ['tms.quotation.departure_planned', 'FIT departure plan reviewed', 'IconTicket', GREEN],
 ] as const;
 
 export type EventType = (typeof EVENTS)[number][0];
@@ -256,6 +257,12 @@ const EVENT_FIELDS = {
   'tms.quotation.superseded': QUOTATION_FIELDS,
   'tms.quotation.not_selected': QUOTATION_FIELDS,
   'tms.quotation.booked': [...QUOTATION_FIELDS, BOOKING, NUMBER, TOUR, DEPARTURE],
+  'tms.quotation.departure_planned': [
+    ENQUIRY,
+    field('quotationId', 'Quotation'),
+    BOOKING,
+    DEPARTURE,
+  ],
 } satisfies Record<EventType, DataField[]>;
 
 export type PayloadOf<Type extends EventType> = Record<

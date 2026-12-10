@@ -61,6 +61,9 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
   const confirmed = departure.confirmedSeats;
 
   const blocking = [
+    departure.fitPlanReviewedAt && confirmed === 0
+      ? note('Confirm the FIT booking before marking this departure ready.')
+      : null,
     open > 0
       ? note(
           open === 1

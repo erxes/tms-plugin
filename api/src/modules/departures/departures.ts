@@ -263,6 +263,13 @@ const update = writes(PERMISSIONS.departureManage)
       throw conflict("A {{status}} departure can't be changed", { status: departure.status });
     }
 
+    if (
+      departure.fitPlanReviewedAt &&
+      itineraryId !== undefined &&
+      itineraryId !== departure.itineraryId
+    )
+      throw conflict("Keep the accepted quotation's itinerary on this departure");
+
     const startDate = fields.startDate ?? departure.startDate;
 
     // A new start keeps the departure's length unless a new end comes with it.

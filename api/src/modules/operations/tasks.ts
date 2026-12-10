@@ -112,6 +112,43 @@ const create = writes(PERMISSIONS.operationManage)
     return task;
   });
 
+export const ensureChecklist = async (
+  tx: Tx,
+  member: PluginMember,
+  departureId: string,
+  requiredTitles: string[],
+) => {
+  const existing = await tx
+    .select(columns)
+    .from(tasks)
+    .where(
+      and(
+        eq(tasks.departureId, departureId),
+        eq(tasks.required, true),
+        inArray(tasks.title, requiredTitles),
+      ),
+    );
+
+  const missing = requiredTitles.filter((title) => !existing.some((task) => task.title === title));
+
+  if (!missing.length) return existing;
+
+  const added = await tx
+    .insert(tasks)
+    .values(
+      missing.map((title) => ({
+        orgId: member.orgId,
+        departureId,
+        title,
+        required: true,
+        createdBy: member.userId,
+      })),
+    )
+    .returning(columns);
+
+  return [...existing, ...added];
+};
+
 const addChecklist = writes(PERMISSIONS.operationManage)
   .route({
     summary:
@@ -125,37 +162,7 @@ const addChecklist = writes(PERMISSIONS.operationManage)
 
     const { readinessChecklist } = await settingsOf(tx, member.orgId);
 
-    const existing = await tx
-      .select(columns)
-      .from(tasks)
-      .where(
-        and(
-          eq(tasks.departureId, input.departureId),
-          eq(tasks.required, true),
-          inArray(tasks.title, readinessChecklist),
-        ),
-      );
-
-    const missing = readinessChecklist.filter(
-      (title) => !existing.some((task) => task.title === title),
-    );
-
-    if (!missing.length) return existing;
-
-    const added = await tx
-      .insert(tasks)
-      .values(
-        missing.map((title) => ({
-          orgId: member.orgId,
-          departureId: input.departureId,
-          title,
-          required: true,
-          createdBy: member.userId,
-        })),
-      )
-      .returning(columns);
-
-    return [...existing, ...added];
+    return ensureChecklist(tx, member, input.departureId, readinessChecklist);
   });
 
 const update = writes(PERMISSIONS.operationManage)

@@ -10,7 +10,13 @@ import { cancellationRequests } from '#/db/schema/requests.ts';
 import { dayIn, daysBetween } from '#/lib/days.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { writes } from '#/orpc.ts';
-import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity.ts';
+import {
+  acceptsAgreedBooking,
+  assertOnSale,
+  assertSeats,
+  lockDeparture,
+  lockBookingMove,
+} from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { conflict, found, Id } from '../shared.ts';
@@ -65,8 +71,11 @@ export const confirmBooking = async (
 
   if (!fromChannel) await assertStaffCanConfirm(tx, member, booking, people);
 
-  // Without live held seats this is a new sale, so the departure must still be selling.
-  if (!live) assertOnSale(departure);
+  const privateBooking =
+    !fromChannel && !booking.channelId && acceptsAgreedBooking(departure, booking.quotationId);
+
+  // Without live held seats or an agreed private trip, this is a new sale.
+  if (!live && !privateBooking) assertOnSale(departure);
 
   const seats = seatsTakenBy(people);
 
@@ -252,17 +261,7 @@ const changeDeparture = writes(PERMISSIONS.bookingManage)
 
     if (booking.departureId === input.departureId) return booking;
 
-    // Lock both in id order, so two moves the other way round can't deadlock.
-    const [first, second] = [booking.departureId, input.departureId].toSorted();
-    const locked = [await lockDeparture(tx, first ?? ''), await lockDeparture(tx, second ?? '')];
-
-    const target = found(
-      locked.find((row) => row.id === input.departureId),
-      'No such departure',
-    );
-
-    if (target.tourId !== booking.tourId)
-      throw conflict('Move a booking only to a departure of the same tour');
+    const target = await lockBookingMove(tx, booking, input.departureId);
 
     assertOnSale(target);
 

@@ -65,13 +65,15 @@ describe('booking an accepted quotation', () => {
     const [itinerary] = await client.itineraries.list({ tourId: trip.id });
 
     expect(departure).toMatchObject({
-      status: 'open',
+      status: 'closed',
       startDate,
       capacity: 3,
       bookingCutoff: null,
     });
+    expect(departure.fitPlanReviewedAt).toBeInstanceOf(Date);
     expect(trip).toMatchObject({
       kind: 'private',
+      status: 'draft',
       scheduling: 'on_request',
       pricingMode: 'on_request',
       market: 'inbound',

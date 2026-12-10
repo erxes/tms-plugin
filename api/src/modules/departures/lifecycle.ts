@@ -101,6 +101,9 @@ const moveTo = (
 
 /** On sale: the tour must be published. */
 const open = moveTo(PERMISSIONS.departureManage, 'open', async (tx, _member, departure) => {
+  if (departure.fitPlanReviewedAt)
+    throw conflict('A departure planned from a quotation stays closed to sales');
+
   const tour = await loadTour(tx, departure.tourId);
 
   if (tour.status !== 'published') throw conflict('Publish the tour before opening its departures');

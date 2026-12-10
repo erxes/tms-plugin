@@ -429,13 +429,16 @@ were not in the earlier designs:
   quotations expired.
 - Costs and margin show to members who prepare quotations or see costs; others see the price.
 - Booking an accepted quotation makes a private trip (a tour row with `kind` private: runs and
-  priced on request, published, its itinerary the quotation's days), a private departure on the
-  chosen date with the quoted travellers' seats and no cutoff, and a pending booking at
+  priced on request, with the quotation's days frozen as its itinerary), a private departure on the
+  chosen date with the quoted travellers' seats, sales closed and no cutoff, and a pending booking at
   the agreed price in the quotation's currency. Its one price line carries `labelKey`
   `agreed_price` and the version's `reference` (`E-10 · #1 · v2`): the UI words it in the
   member's language, and `label` keeps an English text for readers of the snapshot. All of it is one transaction. The booking keeps
   the quotation (`quotation_id`, one booking per quotation), and a repeat returns it. Passenger
-  changes never reprice it.
+  changes never reprice it. Staff review the schedule and party before confirming the plan. The
+  existing booking points to the quote revision and its departure records when it was reviewed.
+  Quoted amounts and rates become planned cost lines, and required checklist tasks identify the
+  remaining work. Staff confirm the booking and sign off readiness separately.
 - A private trip exists because departures and bookings need a tour (its currency, policy and
   itinerary). It is not a product: the tours list, overview counts, channel listings, the public
   API and the link job leave it out, so it gets no core product and is never sold. Copying it

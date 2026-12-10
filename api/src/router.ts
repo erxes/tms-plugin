@@ -57,6 +57,7 @@ import { enquiryChanges } from '#/modules/enquiries/enquiries.ts';
 import type { ENQUIRY_FILTER, ENQUIRY_SORTABLE } from '#/modules/enquiries/model.ts';
 import { enquiryReads } from '#/modules/enquiries/model.ts';
 import { quotationConvert } from '#/modules/quotations/convert.ts';
+import { quotationPlanProcedures } from '#/modules/quotations/plan.ts';
 import { quotationDrafts } from '#/modules/quotations/drafts.ts';
 import { quotationLifecycle } from '#/modules/quotations/lifecycle.ts';
 import { quotationLineProcedures } from '#/modules/quotations/lines.ts';
@@ -130,6 +131,7 @@ export const router = {
     ...quotationLineProcedures,
     ...quotationLifecycle,
     ...quotationConvert,
+    ...quotationPlanProcedures,
   },
   mto: mtoProcedures,
 };

@@ -15,6 +15,10 @@ const { orgId, ...columns } = getTableColumns(departures);
 
 export type DepartureRow = Omit<typeof departures.$inferSelect, 'orgId'>;
 
+/** Only the booking for this accepted private trip can use its closed departure. */
+export const acceptsAgreedBooking = (departure: DepartureRow, quotationId: string | null) =>
+  departure.status === 'closed' && quotationId !== null && departure.fitPlanReviewedAt !== null;
+
 const releaseLapsed = async (tx: Tx, departureId: string) => {
   const lapsed = await tx
     .update(holds)
@@ -208,4 +212,30 @@ export const assertSeats = async (
       { code: 'SOLD_OUT', available: Math.max(available, 0), requested: seats },
     );
   }
+};
+
+/** Lock the pair consistently and keep a reviewed FIT booking on its original private departure. */
+export const lockBookingMove = async (
+  tx: Tx,
+  booking: { departureId: string; tourId: string; quotationId: string | null },
+  targetId: string,
+) => {
+  const [first, second] = [booking.departureId, targetId].toSorted();
+  const locked = [await lockDeparture(tx, first ?? ''), await lockDeparture(tx, second ?? '')];
+
+  if (
+    booking.quotationId &&
+    locked.some((row) => row.id === booking.departureId && row.fitPlanReviewedAt)
+  )
+    throw conflict('Reschedule the private departure to change the dates of this quoted booking');
+
+  const target = found(
+    locked.find((row) => row.id === targetId),
+    'No such departure',
+  );
+
+  if (target.tourId !== booking.tourId)
+    throw conflict('Move a booking only to a departure of the same tour');
+
+  return target;
 };

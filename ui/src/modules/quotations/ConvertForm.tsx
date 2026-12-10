@@ -1,18 +1,20 @@
 import { IconCalendar, IconUser, IconUserCheck } from '@tabler/icons-react';
-import { useMutation } from '@tanstack/react-query';
-import { PanelSection, useOpenRecord } from 'erxes-ui';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Button, PanelSection, Spinner, useOpenRecord } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormDate } from '~/components/DateFields.tsx';
 import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
+import { ErrorText } from '~/components/Page.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
-import type { Enquiry, Quotation } from '~/lib/api.ts';
+import type { Enquiry, Outputs, Quotation } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
-import { label, money } from '~/lib/format.ts';
+import { label } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { BOOKING } from '~/lib/records.ts';
+import { BOOKING, DEPARTURE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-import { quotationName } from './QuotationPreview.tsx';
+import { PlanReview } from './PlanReview.tsx';
+import { QuotationPreview } from './QuotationPreview.tsx';
 
 interface Seat {
   /** The traveller's place in the list, which names its fields: `0`, `1`… */
@@ -100,69 +102,203 @@ const CustomerTravels = ({
   );
 };
 
-/**
- * Books the accepted quotation: the date it starts and who travels. The customer books; they
- * travel only if the member says so, in the row picked. The other travellers are passengers of
- * the booking, not customers, and their names can come later. TMS makes the private trip, its
- * departure and the booking at the agreed price, once.
- */
-export const ConvertForm = ({
-  quotation,
-  enquiry,
-  onDone,
-}: {
+type Plan = Outputs['quotations']['previewDeparturePlan'];
+
+interface Props {
   quotation: Quotation;
   enquiry: Enquiry;
   onDone: () => void;
-}) => {
-  const { t } = useTranslation('tms');
+}
+
+interface Party {
+  startDate: string;
+  customerSlot: number | null;
+  travellers: ReturnType<typeof travellersOf>;
+}
+
+const usePlanned = (onDone: () => void) => {
   const { open } = useOpenRecord();
+
+  return useAfterChange(
+    [
+      orpc.quotations.key(),
+      orpc.enquiries.key(),
+      orpc.bookings.key(),
+      orpc.departures.key(),
+      orpc.operations.key(),
+    ],
+    (booking: { departureId: string }) => {
+      onDone();
+      open({ contentType: DEPARTURE, contentId: booking.departureId });
+    },
+  );
+};
+
+const partyNames = (types: Seat[], party: Party, customer: string) =>
+  types.map(({ slot }) => {
+    const person = party.travellers[slot];
+
+    const name =
+      party.customerSlot === slot
+        ? customer
+        : [person?.firstName, person?.lastName].filter(Boolean).join(' ');
+
+    return { id: String(slot), name };
+  });
+
+const NewPlan = ({ quotation, enquiry, onDone }: Props) => {
+  const { t } = useTranslation('tms');
   const types = typesOf(quotation);
   const [customerSlot, setCustomerSlot] = useState<number | null>(null);
+  const [party, review] = useState<Party | null>(null);
 
-  const convert = useMutation(
-    orpc.quotations.convert.mutationOptions(
-      useAfterChange(
-        [orpc.quotations.key(), orpc.enquiries.key(), orpc.bookings.key()],
-        (booking: { id: string }) => {
-          onDone();
-          open({ contentType: BOOKING, contentId: booking.id });
-        },
-      ),
-    ),
+  const plan = useQuery({
+    ...orpc.quotations.previewDeparturePlan.queryOptions({
+      input: { quotationId: quotation.id, startDate: party?.startDate },
+    }),
+    enabled: party !== null,
+  });
+
+  const convert = useMutation(orpc.quotations.convert.mutationOptions(usePlanned(onDone)));
+
+  const submit = () => {
+    if (party && plan.data?.state === 'new' && plan.data.reviewToken) {
+      convert.mutate({ quotationId: quotation.id, ...party, reviewToken: plan.data.reviewToken });
+    }
+  };
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <div hidden={party !== null}>
+        <PanelSection title={t('Departure details')}>
+          <SaveForm
+            save={(form) =>
+              review({
+                startDate: text(form, 'startDate'),
+                customerSlot,
+                travellers: travellersOf(form, types.length),
+              })
+            }
+            error={null}
+            pending={false}
+            submit={t('Review plan')}
+            onCancel={onDone}
+          >
+            <FormDate
+              label={t('Starts')}
+              icon={IconCalendar}
+              name="startDate"
+              required
+              defaultValue={enquiry.travelFrom ?? ''}
+            />
+            <CustomerTravels seats={types} onPick={setCustomerSlot} />
+            <Travellers seats={types} customer={enquiry.contactName} customerSlot={customerSlot} />
+          </SaveForm>
+        </PanelSection>
+      </div>
+      {party && (
+        <>
+          {plan.isPending && <Spinner />}
+          <ErrorText error={plan.error ?? convert.error} />
+          {plan.data && (
+            <PlanReview
+              plan={plan.data}
+              quotation={quotation}
+              enquiry={enquiry}
+              names={partyNames(types, party, enquiry.contactName)}
+            />
+          )}
+          <QuotationPreview quotation={quotation} enquiry={enquiry} />
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={convert.isPending} onClick={() => review(null)}>
+              {t('Edit departure details')}
+            </Button>
+            <Button
+              disabled={convert.isPending || plan.isFetching || !plan.data?.reviewToken}
+              onClick={submit}
+            >
+              {t('Confirm departure plan')}
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+const ExistingPlan = ({ plan, quotation, enquiry, onDone }: Props & { plan: Plan }) => {
+  const { t } = useTranslation('tms');
+  const { open } = useOpenRecord();
+
+  const confirm = useMutation(
+    orpc.quotations.confirmExistingDeparturePlan.mutationOptions(usePlanned(onDone)),
+  );
+
+  const { departureId, startDate, endDate, bookingId } = plan;
+
+  const submit = () => {
+    if (departureId && startDate && endDate)
+      confirm.mutate({ quotationId: quotation.id, departureId, startDate, endDate });
+  };
+
+  return (
+    <>
+      <PlanReview plan={plan} quotation={quotation} enquiry={enquiry} names={plan.travellerNames} />
+      <QuotationPreview quotation={quotation} enquiry={enquiry} />
+      <ErrorText error={confirm.error} />
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" disabled={confirm.isPending} onClick={onDone}>
+          {t('Back to quotation')}
+        </Button>
+        {bookingId && (
+          <Button
+            variant="outline"
+            onClick={() => open({ contentType: BOOKING, contentId: bookingId })}
+          >
+            {t('Open booking')}
+          </Button>
+        )}
+        {departureId && (
+          <Button
+            variant="outline"
+            onClick={() => open({ contentType: DEPARTURE, contentId: departureId })}
+          >
+            {t('Open departure')}
+          </Button>
+        )}
+        {plan.state === 'existing' && (
+          <Button disabled={confirm.isPending} onClick={submit}>
+            {t('Confirm departure plan')}
+          </Button>
+        )}
+      </div>
+    </>
+  );
+};
+
+/** Review the saved terms and operational gaps before creating or adopting a private departure. */
+export const ConvertForm = (props: Props) => {
+  const { t } = useTranslation('tms');
+  const { quotation, onDone } = props;
+
+  const plan = useQuery(
+    orpc.quotations.previewDeparturePlan.queryOptions({
+      input: { quotationId: quotation.id },
+    }),
   );
 
   return (
-    <PanelSection
-      title={t('Book {{name}} for {{total}}', {
-        name: quotationName(quotation),
-        total: money(quotation.sellingTotal, quotation.currency),
-      })}
-    >
-      <SaveForm
-        save={(form) =>
-          convert.mutate({
-            quotationId: quotation.id,
-            startDate: text(form, 'startDate'),
-            customerSlot,
-            travellers: travellersOf(form, types.length),
-          })
-        }
-        error={convert.error}
-        pending={convert.isPending}
-        submit={t('Create booking')}
-        onCancel={onDone}
-      >
-        <FormDate
-          label={t('Starts')}
-          icon={IconCalendar}
-          name="startDate"
-          required
-          defaultValue={enquiry.travelFrom ?? ''}
-        />
-        <CustomerTravels seats={types} onPick={setCustomerSlot} />
-        <Travellers seats={types} customer={enquiry.contactName} customerSlot={customerSlot} />
-      </SaveForm>
-    </PanelSection>
+    <div className="flex min-w-0 flex-col gap-4">
+      <h2 className="text-lg font-semibold">{t('Review departure plan')}</h2>
+      {plan.isPending && <Spinner />}
+      <ErrorText error={plan.error} />
+      {plan.data?.state === 'new' && <NewPlan {...props} />}
+      {plan.data && plan.data.state !== 'new' && <ExistingPlan {...props} plan={plan.data} />}
+      {!plan.data && (
+        <Button variant="outline" onClick={onDone}>
+          {t('Back to quotation')}
+        </Button>
+      )}
+    </div>
   );
 };

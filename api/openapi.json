@@ -7793,6 +7793,18 @@
                               }
                             ]
                           },
+                          "fitPlanReviewedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "x-native-type": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "code": {
                             "type": "string"
                           },
@@ -7935,6 +7947,7 @@
                           "updatedAt",
                           "tourId",
                           "itineraryId",
+                          "fitPlanReviewedAt",
                           "code",
                           "startDate",
                           "endDate",
@@ -8041,6 +8054,18 @@
                       "anyOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fitPlanReviewedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
                         },
                         {
                           "type": "null"
@@ -8172,6 +8197,7 @@
                     "updatedAt",
                     "tourId",
                     "itineraryId",
+                    "fitPlanReviewedAt",
                     "code",
                     "startDate",
                     "endDate",
@@ -8431,6 +8457,18 @@
                         }
                       ]
                     },
+                    "fitPlanReviewedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "code": {
                       "type": "string"
                     },
@@ -8556,6 +8594,7 @@
                     "updatedAt",
                     "tourId",
                     "itineraryId",
+                    "fitPlanReviewedAt",
                     "code",
                     "startDate",
                     "endDate",
@@ -8706,6 +8745,18 @@
                         }
                       ]
                     },
+                    "fitPlanReviewedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "code": {
                       "type": "string"
                     },
@@ -8831,6 +8882,7 @@
                     "updatedAt",
                     "tourId",
                     "itineraryId",
+                    "fitPlanReviewedAt",
                     "code",
                     "startDate",
                     "endDate",
@@ -8924,6 +8976,18 @@
                         }
                       ]
                     },
+                    "fitPlanReviewedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "code": {
                       "type": "string"
                     },
@@ -9049,6 +9113,7 @@
                     "updatedAt",
                     "tourId",
                     "itineraryId",
+                    "fitPlanReviewedAt",
                     "code",
                     "startDate",
                     "endDate",
@@ -9136,6 +9201,18 @@
                         }
                       ]
                     },
+                    "fitPlanReviewedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "code": {
                       "type": "string"
                     },
@@ -9261,6 +9338,7 @@
                     "updatedAt",
                     "tourId",
                     "itineraryId",
+                    "fitPlanReviewedAt",
                     "code",
                     "startDate",
                     "endDate",
@@ -9348,6 +9426,18 @@
                         }
                       ]
                     },
+                    "fitPlanReviewedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "code": {
                       "type": "string"
                     },
@@ -9473,6 +9563,7 @@
                     "updatedAt",
                     "tourId",
                     "itineraryId",
+                    "fitPlanReviewedAt",
                     "code",
                     "startDate",
                     "endDate",
@@ -9560,6 +9651,18 @@
                         }
                       ]
                     },
+                    "fitPlanReviewedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "code": {
                       "type": "string"
                     },
@@ -9685,6 +9788,7 @@
                     "updatedAt",
                     "tourId",
                     "itineraryId",
+                    "fitPlanReviewedAt",
                     "code",
                     "startDate",
                     "endDate",
@@ -9772,6 +9876,18 @@
                         }
                       ]
                     },
+                    "fitPlanReviewedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "code": {
                       "type": "string"
                     },
@@ -9897,6 +10013,7 @@
                     "updatedAt",
                     "tourId",
                     "itineraryId",
+                    "fitPlanReviewedAt",
                     "code",
                     "startDate",
                     "endDate",
@@ -9984,6 +10101,18 @@
                       "anyOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fitPlanReviewedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
                         },
                         {
                           "type": "null"
@@ -10121,6 +10250,7 @@
                     "updatedAt",
                     "tourId",
                     "itineraryId",
+                    "fitPlanReviewedAt",
                     "code",
                     "startDate",
                     "endDate",
@@ -10265,6 +10395,18 @@
                           }
                         ]
                       },
+                      "fitPlanReviewedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "code": {
                         "type": "string"
                       },
@@ -10390,6 +10532,7 @@
                       "updatedAt",
                       "tourId",
                       "itineraryId",
+                      "fitPlanReviewedAt",
                       "code",
                       "startDate",
                       "endDate",
@@ -10485,6 +10628,18 @@
                         "anyOf": [
                           {
                             "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fitPlanReviewedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
                           },
                           {
                             "type": "null"
@@ -10622,6 +10777,7 @@
                       "updatedAt",
                       "tourId",
                       "itineraryId",
+                      "fitPlanReviewedAt",
                       "code",
                       "startDate",
                       "endDate",
@@ -21468,6 +21624,18 @@
                             }
                           ]
                         },
+                        "fitPlanReviewedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "x-native-type": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "code": {
                           "type": "string"
                         },
@@ -21593,6 +21761,7 @@
                         "updatedAt",
                         "tourId",
                         "itineraryId",
+                        "fitPlanReviewedAt",
                         "code",
                         "startDate",
                         "endDate",
@@ -21781,6 +21950,18 @@
                             }
                           ]
                         },
+                        "fitPlanReviewedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "x-native-type": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "code": {
                           "type": "string"
                         },
@@ -21906,6 +22087,7 @@
                         "updatedAt",
                         "tourId",
                         "itineraryId",
+                        "fitPlanReviewedAt",
                         "code",
                         "startDate",
                         "endDate",
@@ -22089,6 +22271,18 @@
                             }
                           ]
                         },
+                        "fitPlanReviewedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "x-native-type": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "code": {
                           "type": "string"
                         },
@@ -22214,6 +22408,7 @@
                         "updatedAt",
                         "tourId",
                         "itineraryId",
+                        "fitPlanReviewedAt",
                         "code",
                         "startDate",
                         "endDate",
@@ -22590,6 +22785,18 @@
                             }
                           ]
                         },
+                        "fitPlanReviewedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "x-native-type": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "code": {
                           "type": "string"
                         },
@@ -22715,6 +22922,7 @@
                         "updatedAt",
                         "tourId",
                         "itineraryId",
+                        "fitPlanReviewedAt",
                         "code",
                         "startDate",
                         "endDate",
@@ -43879,7 +44087,7 @@
     "/quotations/convert": {
       "post": {
         "operationId": "quotations.convert",
-        "summary": "Book an accepted quotation: a private tour from its programme, a departure on the chosen date and a booking at the agreed price, once",
+        "summary": "Confirm a reviewed FIT plan once: private itinerary, departure closed to sales, quoted costs and one booking at the agreed price",
         "requestBody": {
           "required": true,
           "content": {
@@ -43895,6 +44103,10 @@
                   "startDate": {
                     "type": "string",
                     "format": "date"
+                  },
+                  "reviewToken": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
                   },
                   "customerSlot": {
                     "anyOf": [
@@ -43932,6 +44144,733 @@
                   "quotationId",
                   "startDate",
                   "travellers"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "tourId": {
+                      "type": "string"
+                    },
+                    "departureId": {
+                      "type": "string"
+                    },
+                    "itineraryId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "customerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ownerCustomerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "customerDeletedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "channel": {
+                      "enum": [
+                        "direct",
+                        "agent",
+                        "website",
+                        "api"
+                      ],
+                      "type": "string"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "agentName": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "pending",
+                        "on_hold",
+                        "confirmed",
+                        "in_progress",
+                        "completed",
+                        "cancelled",
+                        "no_show"
+                      ],
+                      "type": "string"
+                    },
+                    "holdId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "price": {
+                      "type": "object",
+                      "properties": {
+                        "pricingMode": {
+                          "enum": [
+                            "per_person",
+                            "per_group",
+                            "on_request"
+                          ],
+                          "type": "string"
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "labelKey": {
+                                "enum": [
+                                  "agreed_price"
+                                ],
+                                "type": "string"
+                              },
+                              "reference": {
+                                "type": "string"
+                              },
+                              "passengerType": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "unitPrice": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "amount": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "ruleId": {
+                                "type": "string"
+                              },
+                              "addonId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "passengerType",
+                              "quantity",
+                              "unitPrice",
+                              "amount",
+                              "ruleId"
+                            ]
+                          }
+                        },
+                        "subtotal": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "discount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "commissionPercent": {
+                          "type": "number"
+                        },
+                        "commission": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "quotedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "lines",
+                        "subtotal",
+                        "discount",
+                        "total",
+                        "commissionPercent",
+                        "commission",
+                        "quotedAt"
+                      ]
+                    },
+                    "totalAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paidAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundedAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "cancellationPolicy": {},
+                    "externalReference": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "confirmedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cancelledAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cancelReason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "refundPercent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "quotationId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "number",
+                    "tourId",
+                    "departureId",
+                    "itineraryId",
+                    "customerId",
+                    "ownerCustomerId",
+                    "customerDeletedAt",
+                    "channel",
+                    "channelId",
+                    "agentName",
+                    "status",
+                    "holdId",
+                    "currency",
+                    "price",
+                    "totalAmount",
+                    "paidAmount",
+                    "refundedAmount",
+                    "externalReference",
+                    "notes",
+                    "confirmedAt",
+                    "cancelledAt",
+                    "cancelReason",
+                    "refundPercent",
+                    "quotationId",
+                    "createdBy"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.quotation.issue"
+        ]
+      }
+    },
+    "/quotations/previewDeparturePlan": {
+      "post": {
+        "operationId": "quotations.previewDeparturePlan",
+        "summary": "Review the accepted FIT quotation, dates, supplier needs and readiness without writing",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "quotationId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "startDate": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "quotationId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reference": {
+                      "type": "string"
+                    },
+                    "reviewToken": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "new",
+                        "existing",
+                        "reviewed",
+                        "blocked"
+                      ],
+                      "type": "string"
+                    },
+                    "problem": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "startDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endDate": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "departureId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "departureCode": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bookingId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bookedTravellers": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bookedSeats": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "quotedSeats": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "travellerNames": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    },
+                    "plannedCost": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "plannedMargin": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "requirements": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "supplierId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "supplierName": {
+                            "type": "string"
+                          },
+                          "dayNumber": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "approved": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "supplierId",
+                          "supplierName",
+                          "dayNumber",
+                          "description",
+                          "approved"
+                        ]
+                      }
+                    },
+                    "blocking": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "reason": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "reason",
+                          "params"
+                        ]
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "reason": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "reason",
+                          "params"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "reference",
+                    "reviewToken",
+                    "state",
+                    "problem",
+                    "startDate",
+                    "endDate",
+                    "departureId",
+                    "departureCode",
+                    "bookingId",
+                    "bookedTravellers",
+                    "bookedSeats",
+                    "quotedSeats",
+                    "travellerNames",
+                    "plannedCost",
+                    "plannedMargin",
+                    "requirements",
+                    "blocking",
+                    "warnings"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.enquiry.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/quotations/confirmExistingDeparturePlan": {
+      "post": {
+        "operationId": "quotations.confirmExistingDeparturePlan",
+        "summary": "Confirm the reviewed plan for the existing private departure without creating another booking",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "quotationId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "departureId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "startDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "endDate": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "quotationId",
+                  "departureId",
+                  "startDate",
+                  "endDate"
                 ]
               }
             }

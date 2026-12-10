@@ -9,6 +9,26 @@ const startOption = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'Хувилбар эхлүүлэх' }).click();
 };
 
+const reviewInMongolian = async (
+  page: Page,
+  bookingId: () => Promise<string | null | undefined>,
+) => {
+  await page.getByRole('button', { name: 'Аяллын хуваарийн төлөвлөгөөг хянах' }).click();
+  // Whether the customer travels is asked: they take the first row; the second is a name only.
+  const travels = page.getByRole('combobox', { name: 'Захиалгын харилцагч өөрөө аялах уу?' });
+
+  await expect(travels).toContainText('Үгүй');
+  await travels.click();
+  await page.getByRole('option', { name: /^Тийм, 1-р аялагчаар/ }).click();
+  await page.getByRole('textbox', { name: 'Нэр' }).last().fill('Бат');
+  await page.getByRole('button', { name: 'Төлөвлөгөөг хянах', exact: true }).click();
+  await expect(page.getByText('Аяллын хуваарийн төлөвлөгөө', { exact: true })).toBeVisible();
+  await expect(page.getByText('Тохиролцсон үнэ', { exact: true })).toBeVisible();
+  expect(await bookingId()).toBeNull();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Хуваарийн төлөвлөгөөг батлах' }).click();
+};
+
 const dayFromNow = (days: number) =>
   new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -77,16 +97,10 @@ test('a member takes an enquiry, quotes it, issues and accepts the quote, and bo
   await expect
     .poll(async () => (await tms.quotations.list({ enquiryId: enquiry.id }))[0]?.status)
     .toBe('accepted');
-  await page.getByRole('button', { name: 'Захиалга болгох' }).click();
-  // Whether the customer travels is asked: they take the first row; the second is a name only.
-  const travels = page.getByRole('combobox', { name: 'Захиалгын харилцагч өөрөө аялах уу?' });
-
-  await expect(travels).toContainText('Үгүй');
-  await travels.click();
-  await page.getByRole('option', { name: /^Тийм, 1-р аялагчаар/ }).click();
-  await page.getByRole('textbox', { name: 'Нэр' }).last().fill('Бат');
-  await page.getByRole('button', { name: 'Захиалга үүсгэх' }).click();
-
+  await reviewInMongolian(
+    page,
+    async () => (await tms.quotations.list({ enquiryId: enquiry.id }))[0]?.bookingId,
+  );
   await expect
     .poll(async () => (await tms.quotations.list({ enquiryId: enquiry.id }))[0]?.bookingId)
     .toEqual(expect.any(String));
@@ -106,6 +120,8 @@ test('a member takes an enquiry, quotes it, issues and accepts the quote, and bo
   ]);
   expect(booking.passengers[0]?.customerId).toBe(enquiry.customerId);
   expect(booking.passengers[1]?.customerId).toBeNull();
+  expect((await tms.departures.get({ id: booking.departureId })).status).toBe('closed');
+  expect((await tms.operations.readiness({ id: booking.departureId })).ready).toBe(false);
   await expect
     .poll(async () => (await tms.enquiries.get({ id: enquiry.id })).status)
     .toBe('booked');
@@ -207,4 +223,77 @@ test('an enquiry is marked lost with a reason, and reopened', async ({ page, tms
     .poll(async () => (await tms.enquiries.get({ id: enquiry.id })).status)
     .toBe('in_progress');
   await expectAccessible(page);
+});
+
+test('the accepted FIT plan can be reviewed and confirmed on a narrow English screen', async ({
+  page,
+  tms,
+}, info) => {
+  const start = dayFromNow(45);
+
+  const enquiry = await tms.enquiries.create({
+    contactName: 'Mobile test traveller',
+    contactEmail: `fit-${unique()}@example.test`,
+    market: 'inbound',
+    destinations: ['Khövsgöl'],
+    travelFrom: start,
+    adults: 1,
+    guideNeeded: true,
+    guideLanguages: ['en'],
+  });
+
+  const draft = await tms.quotations.create({ enquiryId: enquiry.id, currency: 'MNT' });
+
+  await tms.quotations.update({
+    id: draft.id,
+    validUntil: dayFromNow(20),
+    days: [{ dayNumber: 1, title: 'Arrival in Khatgal' }],
+    included: ['English-speaking guide'],
+  });
+  await tms.quotations.saveLines({
+    id: draft.id,
+    lines: [
+      {
+        kind: 'additional',
+        description: 'Local transfers',
+        quantity: '1',
+        currency: 'USD',
+        exchangeRate: '3400',
+        unitCost: 5000,
+      },
+    ],
+  });
+  await tms.quotations.issue({ id: draft.id });
+  await tms.quotations.accept({ id: draft.id });
+
+  await page.addInitScript(() => localStorage.setItem('erxes:ui:language', JSON.stringify('en')));
+  await page.setViewportSize({ width: 390, height: 844 });
+  const enquiryUrl = `/tms/enquiries/${enquiry.id}?tab=quotations`;
+
+  await page.goto(enquiryUrl);
+  await page.getByRole('button', { name: 'Review departure plan' }).click();
+  await page.getByRole('button', { name: 'Review plan', exact: true }).click();
+  await expect(page.getByText('Departure plan summary', { exact: true })).toBeVisible();
+  await expect(page.getByText('Agreed price', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('article').getByText('English-speaking guide', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Confirm to create one private departure', { exact: false }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const confirm = page.getByRole('button', { name: 'Confirm departure plan', exact: true });
+
+  await confirm.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('fit-plan-mobile.png') });
+  expect((await tms.quotations.get({ id: draft.id })).bookingId).toBeNull();
+  await confirm.click();
+  await expect
+    .poll(async () => (await tms.quotations.get({ id: draft.id })).bookingId)
+    .not.toBeNull();
+  await page.goto(enquiryUrl);
+  await page.getByRole('button', { name: 'Review departure plan' }).click();
+  await expect(page.getByText('Departure plan confirmed', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open departure', exact: true })).toBeVisible();
+  await expect(confirm).toHaveCount(0);
 });

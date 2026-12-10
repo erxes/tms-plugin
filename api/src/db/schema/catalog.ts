@@ -286,6 +286,8 @@ export const departures = table(
     ...base(),
     tourId: text().notNull(),
     itineraryId: text(),
+    /** The booking on this private departure links to the accepted quotation used for planning. */
+    fitPlanReviewedAt: timestamp({ withTimezone: true }),
     code: text().notNull(),
     startDate: date({ mode: 'string' }).notNull(),
     endDate: date({ mode: 'string' }).notNull(),
