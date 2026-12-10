@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button } from 'erxes-ui';
 import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { RecordLink } from '~/components/Panel.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
@@ -8,10 +9,11 @@ import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure, Inputs } from '~/lib/api.ts';
 import { pagesOf } from '~/lib/paging.ts';
-import { DEPARTURE } from '~/lib/records.ts';
+import { DEPARTURE, detailPath } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { AddCommitment, type CommitmentAction, EditCommitment } from './CommitmentEditor.tsx';
 import type { Commitment } from './CommitmentFields.tsx';
+import { CommitmentFollowUps } from './CommitmentFollowUps.tsx';
 import { CommitmentFacts, CommitmentHistory } from './CommitmentHistory.tsx';
 
 const ACTIONS: Record<CommitmentAction, string> = {
@@ -117,6 +119,7 @@ const CommitmentCard = ({
       )}
       <CommitmentFacts terms={row} />
       <Exceptions row={row} />
+      <CommitmentFollowUps row={row} manage={manage} />
       {editor && departure ? (
         <EditCommitment
           departure={departure}
@@ -158,7 +161,7 @@ const CommitmentList = ({
   departure,
   manage,
 }: {
-  filter: Pick<Inputs['supplierCommitments']['list'], 'departureId' | 'supplierId'>;
+  filter: Pick<Inputs['supplierCommitments']['list'], 'departureId' | 'supplierId' | 'id'>;
   departure?: Departure;
   manage: boolean;
 }) => {
@@ -201,6 +204,8 @@ export const DepartureCommitments = ({ departure }: { departure: Departure }) =>
   const { t } = useTranslation('tms');
   const { can, readOnly } = useAccess();
   const [adding, setAdding] = useState(false);
+  const [params] = useSearchParams();
+  const selected = params.get('commitment') ?? undefined;
   const manage = can('tms.operation.manage') && !readOnly;
   const canAdd = manage && !['cancelled', 'completed'].includes(departure.status);
 
@@ -216,10 +221,18 @@ export const DepartureCommitments = ({ departure }: { departure: Departure }) =>
         )
       }
     >
+      {selected && (
+        <Link
+          className="text-sm underline"
+          to={`${detailPath(DEPARTURE)(departure.id)}?tab=readiness`}
+        >
+          {t('Show all supplier commitments')}
+        </Link>
+      )}
       {adding && canAdd && <AddCommitment departure={departure} close={() => setAdding(false)} />}
       <CommitmentList
         departure={departure}
-        filter={{ departureId: departure.id }}
+        filter={{ departureId: departure.id, id: selected }}
         manage={manage}
       />
     </Section>

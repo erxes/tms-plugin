@@ -17,6 +17,7 @@ import { lockDepartureResources } from '../resources/resource-lock.ts';
 import { readinessOf } from '../operations/readiness-data.ts';
 import { dropProperties } from '../properties/properties.ts';
 import { conflict, Id } from '../shared.ts';
+import { closeDepartureFollowUps } from '../suppliers/follow-up-tasks.ts';
 import { loadTour } from '../tours/tours.ts';
 import { type DepartureRow, lockDeparture, seatsOf } from './capacity.ts';
 import { Departure, loadDeparture } from './departures.ts';
@@ -179,6 +180,7 @@ const complete = moveTo(PERMISSIONS.operationManage, 'complete', async (tx, memb
     .set({ status: 'completed' })
     .where(and(eq(bookings.departureId, departure.id), eq(bookings.status, 'in_progress')));
   await setStatus(tx, departure.id, 'completed');
+  await closeDepartureFollowUps(tx, departure.id);
   await announce(tx, member, departure, 'tms.departure.completed', placeOf(departure));
 }).route({ summary: 'Complete an in-progress departure and its in-progress bookings' });
 
@@ -214,6 +216,7 @@ export const cancelDeparture = async (tx: Tx, member: PluginMember, id: string, 
     .set({ freedAt: new Date() })
     .where(and(eq(assignments.departureId, departure.id), isNull(assignments.freedAt)));
   await setStatus(tx, departure.id, 'cancelled', { cancelReason: reason });
+  await closeDepartureFollowUps(tx, departure.id);
   await announce(
     tx,
     member,

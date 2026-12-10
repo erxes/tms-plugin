@@ -22,7 +22,7 @@ export type Confirmation = Pick<
   'status' | 'quantity' | 'confirmedQuantity' | 'required' | 'startDate' | 'endDate' | 'confirmBy'
 >;
 
-const requiresConfirmation = (row: Confirmation) =>
+export const requiresConfirmation = (row: Confirmation) =>
   row.status !== 'confirmed' || !row.quantity || (row.confirmedQuantity ?? 0) < row.quantity;
 
 const outstanding = (row: Confirmation) => requiresConfirmation(row) && row.status !== 'cancelled';
@@ -31,6 +31,11 @@ export const requestOverdue = (row: Confirmation, today: string) =>
   Boolean(row.confirmBy && row.confirmBy < today && outstanding(row) && row.status !== 'rejected');
 
 const notice = (reason: string, count: number) => ({ reason, params: { count } });
+
+export const needsSupplierWork = (
+  row: Confirmation,
+  departure: { startDate: string; endDate: string },
+) => requiresConfirmation(row) || !withinDeparture(row, departure);
 
 export const supplierReadiness = (
   rows: Confirmation[],
@@ -58,9 +63,7 @@ export const supplierReadiness = (
     };
   }
 
-  const unresolved = rows.filter(
-    (row) => requiresConfirmation(row) || !withinDeparture(row, departure),
-  );
+  const unresolved = rows.filter((row) => needsSupplierWork(row, departure));
 
   const blocking = unresolved.filter((row) => row.required).length;
 

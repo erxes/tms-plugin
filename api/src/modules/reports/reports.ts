@@ -4,7 +4,8 @@ import { displayTourName } from '../tours/private-content.ts';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { channels, departures, tours } from '#/db/schema/catalog.ts';
-import { costs, tasks } from '#/db/schema/operations.ts';
+import { costs } from '#/db/schema/operations.ts';
+import { tasks } from '#/db/schema/tasks.ts';
 import { bookings, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { reads } from '#/orpc.ts';
 import { costValuation } from '../costing/valuation.ts';
@@ -235,7 +236,10 @@ const overview = reads(PERMISSIONS.view)
     const [open] = await tx
       .select({
         incidents: sql<number>`count(*) filter (where ${tasks.kind} = 'incident')`.mapWith(Number),
-        overdue: sql<number>`count(*) filter (where ${tasks.dueAt} < now())`.mapWith(Number),
+        overdue:
+          sql<number>`count(*) filter (where ${tasks.supplierCommitmentId} is null and ${tasks.dueAt} < now())`.mapWith(
+            Number,
+          ),
       })
       .from(tasks)
       .innerJoin(departures, eq(departures.id, tasks.departureId))

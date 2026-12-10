@@ -77,3 +77,18 @@ Actual costs are recorded separately.
 For an existing FIT booking, staff can review its linked private departure. The handoff keeps
 the original booking and itinerary. A departure already in use by other bookings, with a live
 hold for someone else, or with its own costs requires manual review before the handoff.
+
+## Supplier follow-ups
+
+Migration 0041 adds the supplier commitment link, reason, date and concurrency fields to
+departure tasks. It preserves existing tasks and commitments and keeps the existing task
+RLS and grants. Apply it with the TMS migrator before starting the new API. The staff UI
+uses the additive member API fields. The public website and portal contracts are unchanged.
+The first hourly reminder pass reconciles active historical commitments.
+
+For a local development upgrade, verify the database identity and ledger, back up the
+database and restore-check the backup first. Apply only the pending TMS migration and confirm
+the ledger advances from 41 to 42. Restart TMS API and Staff UI with the matching build.
+Check the Operations Dashboard and task links in a test organisation. Leave the additive
+columns in place if rolling back the code. Avoid editing linked follow-up tasks from the
+older task UI until the newer code is restored.

@@ -22,6 +22,8 @@ import { orpc } from '~/orpc.ts';
 import { DashboardDeparture } from './DashboardDeparture.tsx';
 import { DashboardFilters, useDashboardFilters } from './DashboardFilters.tsx';
 
+import { AssignedFollowUps, FollowUpCounts } from './FollowUpCounts.tsx';
+
 type Dashboard = Outputs['operations']['dashboard'];
 
 const Summary = ({ data }: { data: Dashboard['summary'] }) => {
@@ -79,6 +81,7 @@ const DashboardSummary = ({ data }: { data: Dashboard }) => {
         })}
       </p>
       <Summary data={data.summary} />
+      <FollowUpCounts counts={data.summary.supplierFollowUps} />
       <p className="text-sm text-muted-foreground">
         {t('Ready means no current blockers or warnings. Sign-off is shown separately.')}
       </p>
@@ -174,6 +177,7 @@ export const OperationsDashboard = () => {
         )}
         {data && (
           <>
+            <AssignedFollowUps items={data.assignedSupplierFollowUps} />
             <DashboardSummary data={data} />
             <Section title={t('Matching departures: {{count}}', { count: data.summary.total })}>
               {data.items.length ? (

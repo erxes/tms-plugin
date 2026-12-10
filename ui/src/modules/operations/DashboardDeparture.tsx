@@ -7,6 +7,8 @@ import { day, label, scheduledTime } from '~/lib/format.ts';
 import { sayOf } from '~/lib/mutate.ts';
 import { DEPARTURE, RESOURCE, detailPath } from '~/lib/records.ts';
 
+import { FollowUpCounts } from './FollowUpCounts.tsx';
+
 type Row = Outputs['operations']['dashboard']['items'][number];
 
 type Resource = Row['vehicles'][number];
@@ -164,6 +166,9 @@ export const DashboardDeparture = ({ departure }: { departure: Row }) => {
         </div>
         <AssignedResources departure={departure} />
       </div>
+      {Object.values(departure.supplierFollowUps).some((count) => count > 0) && (
+        <FollowUpCounts counts={departure.supplierFollowUps} />
+      )}
       <ReadinessDetails departure={departure} />
       <nav aria-label={t('Departure workflows')} className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
         <Link className={LINK} to={`${path}?tab=readiness`}>

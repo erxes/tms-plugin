@@ -1,7 +1,8 @@
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { supplierCommitments } from '#/db/schema/commitments.ts';
-import { assignments, resources, tasks } from '#/db/schema/operations.ts';
+import { assignments, resources } from '#/db/schema/operations.ts';
+import { tasks } from '#/db/schema/tasks.ts';
 import { dayIn } from '#/lib/days.ts';
 import type { DepartureRow } from '../departures/capacity.ts';
 import { loadDeparture } from '../departures/departures.ts';
@@ -24,7 +25,7 @@ const checklistCounts = (tx: Tx, ids: string[], asOf: Date) =>
         Number,
       ),
       overdue:
-        sql<number>`count(*) filter (where ${tasks.status} <> 'completed' and ${tasks.dueAt} < ${asOf.toISOString()})`.mapWith(
+        sql<number>`count(*) filter (where ${tasks.supplierCommitmentId} is null and ${tasks.status} <> 'completed' and ${tasks.dueAt} < ${asOf.toISOString()})`.mapWith(
           Number,
         ),
     })

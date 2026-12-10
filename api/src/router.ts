@@ -42,7 +42,8 @@ import { resourceProcedures } from '#/modules/resources/resources.ts';
 import { bookingGateways, paymentSettingsProcedures } from '#/modules/settings/payments.ts';
 import { settingsProcedures } from '#/modules/settings/settings.ts';
 import type { SUPPLIER_FILTER, SUPPLIER_SORTABLE } from '#/modules/suppliers/suppliers.ts';
-import { commitmentProcedures } from '#/modules/suppliers/commitments.ts';
+import { commitmentReads } from '#/modules/suppliers/commitment-reads.ts';
+import { commitmentWrites } from '#/modules/suppliers/commitments.ts';
 import { supplierProcedures } from '#/modules/suppliers/suppliers.ts';
 import { tourContentProcedures } from '#/modules/tours/content.ts';
 import { itineraryProcedures } from '#/modules/tours/itineraries.ts';
@@ -120,7 +121,7 @@ export const router = {
   resourceUnavailability: availabilityProcedures,
   assignments: assignmentProcedures,
   suppliers: supplierProcedures,
-  supplierCommitments: commitmentProcedures,
+  supplierCommitments: { ...commitmentWrites, ...commitmentReads },
   costs: costProcedures,
   reports: reportProcedures,
   channels: channelProcedures,

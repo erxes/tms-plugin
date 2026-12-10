@@ -7,6 +7,11 @@ import { departures, tours, DEPARTURE_STATUSES } from '#/db/schema/catalog.ts';
 import { addDays, dateTimeIn, dayIn, daysBetween } from '#/lib/days.ts';
 import { readsSnapshot } from '#/orpc.ts';
 import { confirmedPassengerCounts } from '../departures/capacity.ts';
+import {
+  AssignedFollowUp,
+  assignedFollowUps,
+  dashboardFollowUps,
+} from '../suppliers/follow-up-tasks.ts';
 import { Departure } from '../departures/departures.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { Day, Id, Notice, pageOf, refuse } from '../shared.ts';
@@ -19,6 +24,16 @@ const Risk = z.enum(RISK);
 const Status = z.enum(DEPARTURE_STATUSES);
 const Resource = z.object({ id: Id, name: z.string() });
 const Suppliers = z.object({ outstanding: z.int(), partial: z.int(), overdue: z.int() });
+
+const SupplierFollowUps = z.object({
+  scheduled: z.int(),
+  dueSoon: z.int(),
+  overdue: z.int(),
+  reconfirmation: z.int(),
+  resolved: z.int(),
+});
+
+const NO_FOLLOW_UPS = { scheduled: 0, dueSoon: 0, overdue: 0, reconfirmation: 0, resolved: 0 };
 
 const Row = Departure.pick({
   id: true,
@@ -38,6 +53,7 @@ const Row = Departure.pick({
   warnings: z.array(Notice),
   overdueTasks: z.int(),
   suppliers: Suppliers,
+  supplierFollowUps: SupplierFollowUps,
   vehicles: z.array(Resource),
   guides: z.array(Resource),
   drivers: z.array(Resource),
@@ -67,6 +83,7 @@ const Summary = z.object({
   blocked: z.int(),
   overdueTasks: z.int(),
   supplierConfirmations: z.int(),
+  supplierFollowUps: SupplierFollowUps,
   resourceConflicts: z.int(),
 });
 
@@ -147,7 +164,7 @@ const rowOf = ({
   supplier,
   conflicts,
   advisories,
-}: Result): z.infer<typeof Row> => {
+}: Result): Omit<z.infer<typeof Row>, 'supplierFollowUps'> => {
   const { minParticipants, fitPlanReviewedAt, confirmedSeats, ...summaryFields } = departure;
   const byType = Map.groupBy(assigned, ({ type }) => type);
   const { outstanding, partial, overdue } = supplier;
@@ -185,6 +202,7 @@ const summarize = (
     blocked: 0,
     overdueTasks: 0,
     supplierConfirmations: 0,
+    supplierFollowUps: { ...NO_FOLLOW_UPS },
     resourceConflicts: 0,
   };
 
@@ -204,6 +222,11 @@ const summarize = (
     if (row.risk === 'blocked') summary.blocked++;
     summary.overdueTasks += row.overdueTasks;
     summary.supplierConfirmations += row.suppliers.outstanding;
+    summary.supplierFollowUps.scheduled += row.supplierFollowUps.scheduled;
+    summary.supplierFollowUps.dueSoon += row.supplierFollowUps.dueSoon;
+    summary.supplierFollowUps.overdue += row.supplierFollowUps.overdue;
+    summary.supplierFollowUps.reconfirmation += row.supplierFollowUps.reconfirmation;
+    summary.supplierFollowUps.resolved += row.supplierFollowUps.resolved;
     summary.resourceConflicts += row.conflicts.length;
   }
 
@@ -240,9 +263,22 @@ const dashboardRows = async (
     };
   });
 
-  return (await readinessFor(tx, withPassengers, timezone, asOf))
+  const rows = (await readinessFor(tx, withPassengers, timezone, asOf))
     .map(rowOf)
     .filter((row) => !input.risk || row.risk === input.risk);
+
+  if (!rows.length) return [];
+
+  const followUps = await dashboardFollowUps(
+    tx,
+    rows.map(({ id }) => id),
+    { timezone, today: dayIn(timezone, asOf) },
+  );
+
+  return rows.map((row) => ({
+    ...row,
+    supplierFollowUps: followUps.get(row.id) ?? NO_FOLLOW_UPS,
+  }));
 };
 
 export const dashboard = readsSnapshot(PERMISSIONS.view)
@@ -257,11 +293,12 @@ export const dashboard = readsSnapshot(PERMISSIONS.view)
       from: Day,
       to: Day,
       summary: Summary,
+      assignedSupplierFollowUps: z.array(AssignedFollowUp),
       items: z.array(Row),
       nextCursor: Id.nullable(),
     }),
   )
-  .handler(async ({ input, context: { tx } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
     const refreshedAt = new Date();
     const timezone = await timezoneOf(tx);
     const today = dayIn(timezone, refreshedAt);
@@ -280,6 +317,7 @@ export const dashboard = readsSnapshot(PERMISSIONS.view)
       checkedLocal: dateTimeIn(refreshedAt, timezone),
       ...dates,
       summary: summarize(rows, today, dates),
+      assignedSupplierFollowUps: await assignedFollowUps(tx, member.userId, today),
       ...pageOf(rows.slice(after), input.limit),
     };
   });

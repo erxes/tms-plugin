@@ -288,6 +288,13 @@
       "when": 1796867991219,
       "tag": "0040_resource_unavailability",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796872902386,
+      "tag": "0041_supplier_follow_ups",
+      "breakpoints": true
     }
   ]
 }

@@ -30,6 +30,7 @@ import {
   refreshSupplier,
   supplierOfCompany,
 } from '#/modules/suppliers/sync.ts';
+import { refreshSupplierFollowUps } from '#/modules/suppliers/follow-up-job.ts';
 import { refreshTour } from '#/modules/tours/sync.ts';
 
 const PaymentPayload = z.object({
@@ -134,7 +135,8 @@ const JOBS: Record<string, (orgId: string, payload: Record<string, unknown>) => 
   [LINK_JOB]: linkAll,
   [CLOSE_INVOICES_JOB]: closeInvoices,
   [NOTIFY_JOB]: sendNotices,
-  [REMIND_JOB]: sendReminders,
+  [REMIND_JOB]: async (orgId) =>
+    (await sendReminders(orgId)) + (await refreshSupplierFollowUps(orgId)),
   [CANCEL_OVERDUE_JOB]: cancelOverdue,
   [WAITLIST_JOB]: offerWaitlists,
   [MTO_PUSH_JOB]: pushMto,

@@ -20,7 +20,7 @@ import {
   RequirementFields,
 } from './CommitmentFields.tsx';
 
-const keys = [orpc.supplierCommitments.key(), orpc.operations.key()];
+const keys = [orpc.supplierCommitments.key(), orpc.operations.key(), orpc.tasks.key()];
 
 type Change = Inputs['supplierCommitments']['update']['change'];
 

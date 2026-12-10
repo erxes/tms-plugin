@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, inArray, isNull, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -6,16 +6,20 @@ import type { PluginMember } from '@erxes/plugin-sdk';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { departures } from '#/db/schema/catalog.ts';
-import { TASK_KINDS, TASK_STATUSES, tasks } from '#/db/schema/operations.ts';
+import { TASK_KINDS, TASK_STATUSES, tasks } from '#/db/schema/tasks.ts';
 import { reads, writes } from '#/orpc.ts';
 import { lockDeparture } from '../departures/capacity.ts';
 import { settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id, Name, Text } from '../shared.ts';
 import { say } from '#/sentences.ts';
 
-const { orgId, ...columns } = getTableColumns(tasks);
+const { orgId, followUpBasis, followUpVersion, ...columns } = getTableColumns(tasks);
 
-const Task = createSelectSchema(tasks).omit({ orgId: true });
+const Task = createSelectSchema(tasks).omit({
+  orgId: true,
+  followUpBasis: true,
+  followUpVersion: true,
+});
 
 const Fields = z.object({
   title: Name,
@@ -77,7 +81,10 @@ const list = reads(PERMISSIONS.view)
   .output(z.array(Task))
   .handler(async ({ input, context: { tx, member } }) =>
     tx
-      .select(columns)
+      .select({
+        ...columns,
+        notes: sql<string>`case when ${tasks.supplierCommitmentId} is null then ${tasks.notes} else '' end`,
+      })
       .from(tasks)
       .where(
         and(
@@ -174,6 +181,10 @@ const update = writes(PERMISSIONS.operationManage)
   .output(Task)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
     const current = await loadTask(tx, id);
+
+    if (current.supplierCommitmentId)
+      throw conflict('Manage this follow-up on its supplier commitment.');
+
     const completing = fields.status === 'completed' && current.status !== 'completed';
 
     const [task] = await tx
@@ -235,7 +246,12 @@ const remove = writes(PERMISSIONS.operationManage)
   .output(z.object({ id: z.string() }))
   .handler(async ({ input, context: { tx } }) =>
     found(
-      (await tx.delete(tasks).where(eq(tasks.id, input.id)).returning({ id: tasks.id }))[0],
+      (
+        await tx
+          .delete(tasks)
+          .where(and(eq(tasks.id, input.id), isNull(tasks.supplierCommitmentId)))
+          .returning({ id: tasks.id })
+      )[0],
       'No such task',
     ),
   );

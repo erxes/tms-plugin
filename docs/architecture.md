@@ -470,6 +470,29 @@ Before any historical cleanup, review legacy titles and descriptions, manual cod
 exports and Core activity for the affected organisation. Apply any approved remediation through
 the owning system. Keep booking references and audit history in place.
 
+### Supplier follow-ups
+
+The request, reconfirmation, partial quantity and required-service readiness rules determine
+confirmation follow-ups. Their due date is the confirmation deadline where set, otherwise the
+next organisation-local day, capped by the service or departure start. Requested, confirmed and
+reconfirmation-required services with a cancellation deadline get a separate task. Follow-ups
+become due soon two local calendar days before their date and overdue the day after it. Staff
+can record a note, set a next date, assign an active team member and resolve the follow-up.
+Resolution leaves the original supplier deadline and readiness checks in place.
+
+Normal commitment changes and Core's hourly TMS reminder pass keep one departure task per
+commitment and follow-up kind. A material change opens a fresh follow-up on the same task.
+Cancelled or completed departures close their tasks, and cancelled commitments stop both
+kinds. Task changes record the actor, state change, assignee and due date in Core's audit log.
+The latest staff note stays on the task and is excluded from dashboards, role-restricted
+reads and audit payloads.
+
+Operations shows counts for the selected departures and links the signed-in staff member
+to their five nearest assigned follow-ups across departures. The departure task list links
+directly to the commitment. These reminders are in-app. Core's general notification endpoint
+can also send email according to recipient settings, so supplier follow-ups use the task list
+and Operations alerts without calling that endpoint.
+
 ## Sales channels
 
 A channel (`tms_channels`) is an agent, website or API partner that sells

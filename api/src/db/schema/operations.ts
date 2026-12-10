@@ -39,9 +39,6 @@ export const SERVICE_UNITS = [
   'per_unit',
 ] as const;
 
-export const TASK_KINDS = ['preparation', 'during', 'post', 'incident'] as const;
-export const TASK_STATUSES = ['pending', 'in_progress', 'blocked', 'completed'] as const;
-
 export const COST_CATEGORIES = [
   'accommodation',
   'transport',
@@ -178,36 +175,6 @@ export const supplierServices = table(
       name: 'tms_supplier_services_supplier_fk',
       columns: [t.orgId, t.supplierId],
       foreignColumns: [suppliers.orgId, suppliers.id],
-    }).onDelete('cascade'),
-  ],
-);
-
-/**
- * Operational work for a departure: the readiness checklist (`required`),
- * work during the tour and incidents.
- */
-export const tasks = table(
-  'tasks',
-  {
-    ...base(),
-    departureId: text().notNull(),
-    title: text().notNull(),
-    kind: text({ enum: TASK_KINDS }).notNull().default('preparation'),
-    required: boolean().notNull().default(false),
-    assigneeUserId: text(),
-    dueAt: timestamp({ withTimezone: true }),
-    status: text({ enum: TASK_STATUSES }).notNull().default('pending'),
-    completedAt: timestamp({ withTimezone: true }),
-    notes: text().notNull().default(''),
-    createdBy: text().notNull(),
-  },
-  (t) => [
-    index('tms_tasks_org_departure_idx').on(t.orgId, t.departureId, t.status),
-    index('tms_tasks_org_assignee_idx').on(t.orgId, t.assigneeUserId, t.status),
-    foreignKey({
-      name: 'tms_tasks_departure_fk',
-      columns: [t.orgId, t.departureId],
-      foreignColumns: [departures.orgId, departures.id],
     }).onDelete('cascade'),
   ],
 );

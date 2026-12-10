@@ -3,7 +3,8 @@ import { expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { departures } from '#/db/schema/catalog.ts';
-import { costs, tasks } from '#/db/schema/operations.ts';
+import { costs } from '#/db/schema/operations.ts';
+import { tasks } from '#/db/schema/tasks.ts';
 import { ALL, auditOf, type Client, clientAs, daysFromNow, newOrg } from '#/test/helpers.ts';
 import { enquiryFor, pricedDraft } from '#/test/sales.ts';
 
