@@ -1,22 +1,23 @@
 import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
-import { type AnyColumn, and, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { TOUR_KINDS, TOUR_STATUSES, tours } from '#/db/schema/catalog.ts';
 import { reads } from '#/orpc.ts';
 import { listedOn } from '../distribution/allocation.ts';
 import { Id, listQuery, Page, pageOf, searchSql, sortedKeyset } from '../shared.ts';
+import { displayTourName, tourListIdentity } from './private-content.ts';
 import { Tour, tourColumns } from './tours.ts';
 
 export const TOUR_FILTER = {
-  'subject.name': { type: 'text', expr: tours.name },
+  'subject.name': { type: 'text', expr: displayTourName },
   'subject.code': { type: 'text', expr: tours.code },
   'subject.status': { type: 'select', expr: tours.status },
   'subject.market': { type: 'select', expr: tours.market },
   'subject.scheduling': { type: 'select', expr: tours.scheduling },
   'subject.pricingMode': { type: 'select', expr: tours.pricingMode },
-  'subject.destination': { type: 'text', expr: tours.destination },
-  'subject.category': { type: 'text', expr: tours.category },
+  'subject.destination': { type: 'text', expr: tourListIdentity.destination },
+  'subject.category': { type: 'text', expr: tourListIdentity.category },
   'subject.durationDays': { type: 'number', expr: tours.durationDays },
   'subject.currency': { type: 'text', expr: tours.currency },
   'subject.createdAt': { type: 'date', expr: tours.createdAt },
@@ -26,10 +27,10 @@ export const TOUR_FILTER = {
 export const TOUR_SORTABLE = ['name', 'code', 'days'] as const;
 
 const TOUR_SORTS = {
-  name: tours.name,
+  name: displayTourName,
   code: tours.code,
   days: tours.durationDays,
-} satisfies Record<(typeof TOUR_SORTABLE)[number], AnyColumn>;
+};
 
 const list = reads(PERMISSIONS.view)
   .route({
@@ -57,11 +58,11 @@ const list = reads(PERMISSIONS.view)
     );
 
     const rows = await tx
-      .select(tourColumns)
+      .select({ ...tourColumns, ...tourListIdentity })
       .from(tours)
       .where(
         and(
-          searchSql(input.search, tours.name, tours.code),
+          searchSql(input.search, displayTourName, tours.code),
           compileFilter(TOUR_FILTER, input.filter, { me: member.userId }),
           input.status ? eq(tours.status, input.status) : undefined,
           eq(tours.kind, input.kind),

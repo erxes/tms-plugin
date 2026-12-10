@@ -2,6 +2,7 @@ import { and, asc, count, eq, getTableColumns, max, sql } from 'drizzle-orm';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
+import { assertFitContent } from './private-content.ts';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { tours } from '#/db/schema/catalog.ts';
@@ -71,7 +72,11 @@ const list = reads(PERMISSIONS.view)
   })
   .input(z.object({ tourId: Id }))
   .output(z.array(Media))
-  .handler(async ({ input, context: { tx } }) => mediaOf(tx, input.tourId));
+  .handler(async ({ input, context: { tx, member } }) => {
+    await assertFitContent(tx, member, input.tourId);
+
+    return mediaOf(tx, input.tourId);
+  });
 
 /** Where the next picture goes, and whether the tour has a cover yet. */
 export const placeFor = async (tx: Tx, tourId: string) => {

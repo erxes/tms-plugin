@@ -8,13 +8,16 @@ import type { PayloadOf } from '#/timelines.ts';
 import type { DEPARTURE_STATUSES } from '#/db/schema/catalog.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { bookings, holds } from '#/db/schema/bookings.ts';
+import { supplierCommitments } from '#/db/schema/commitments.ts';
 import { assignments } from '#/db/schema/operations.ts';
 import { writes } from '#/orpc.ts';
 import { cancelBookings, Reason } from '../bookings/lifecycle.ts';
 import { bookingColumns } from '../bookings/model.ts';
-import { readinessOf } from '../operations/readiness.ts';
+import { lockDepartureResources } from '../resources/resource-lock.ts';
+import { readinessOf } from '../operations/readiness-data.ts';
 import { dropProperties } from '../properties/properties.ts';
 import { conflict, Id } from '../shared.ts';
+import { closeDepartureFollowUps } from '../suppliers/follow-up-tasks.ts';
 import { loadTour } from '../tours/tours.ts';
 import { type DepartureRow, lockDeparture, seatsOf } from './capacity.ts';
 import { Departure, loadDeparture } from './departures.ts';
@@ -101,6 +104,9 @@ const moveTo = (
 
 /** On sale: the tour must be published. */
 const open = moveTo(PERMISSIONS.departureManage, 'open', async (tx, _member, departure) => {
+  if (departure.fitPlanReviewedAt)
+    throw conflict('A departure planned from a quotation stays closed to sales');
+
   const tour = await loadTour(tx, departure.tourId);
 
   if (tour.status !== 'published') throw conflict('Publish the tour before opening its departures');
@@ -131,6 +137,8 @@ const close = writes(PERMISSIONS.departureManage)
  */
 const start = moveTo(PERMISSIONS.operationManage, 'start', async (tx, member, departure) => {
   if (!departure.readyAt) throw conflict('Mark the departure ready before it starts');
+
+  await lockDepartureResources(tx, departure.id);
 
   const { blocking } = await readinessOf(tx, departure.id);
 
@@ -172,6 +180,7 @@ const complete = moveTo(PERMISSIONS.operationManage, 'complete', async (tx, memb
     .set({ status: 'completed' })
     .where(and(eq(bookings.departureId, departure.id), eq(bookings.status, 'in_progress')));
   await setStatus(tx, departure.id, 'completed');
+  await closeDepartureFollowUps(tx, departure.id);
   await announce(tx, member, departure, 'tms.departure.completed', placeOf(departure));
 }).route({ summary: 'Complete an in-progress departure and its in-progress bookings' });
 
@@ -207,6 +216,7 @@ export const cancelDeparture = async (tx: Tx, member: PluginMember, id: string, 
     .set({ freedAt: new Date() })
     .where(and(eq(assignments.departureId, departure.id), isNull(assignments.freedAt)));
   await setStatus(tx, departure.id, 'cancelled', { cancelReason: reason });
+  await closeDepartureFollowUps(tx, departure.id);
   await announce(
     tx,
     member,
@@ -273,6 +283,14 @@ const remove = writes(PERMISSIONS.departureManage)
         'Only a draft departure without bookings can be deleted; cancel this one instead',
       );
     }
+
+    const [commitment] = await tx
+      .select({ id: supplierCommitments.id })
+      .from(supplierCommitments)
+      .where(eq(supplierCommitments.departureId, departure.id))
+      .limit(1);
+
+    if (commitment) throw conflict('Cancel the departure to keep its supplier commitment history.');
 
     await tx.delete(departures).where(eq(departures.id, departure.id));
     await dropProperties(tx, 'departure', [departure.id]);

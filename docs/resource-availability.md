@@ -1,0 +1,11 @@
+# Resource unavailability
+
+Open a guide, driver, vehicle or other resource and select **Unavailability**. Record the kind, start and end in the organisation time zone, and an optional operations note. Keep medical and other sensitive information outside scheduling notes. Staff with resource management permission can view the note. The weekly schedule shows the kind, status and time only.
+
+Use **Unavailable** for a blackout with no conflicting assignments. If the resource already has a booking for that time, record **Pending resolution** and inspect the linked departures. Release or replace the affected assignments from their departure panels, then activate the period. Neither creating a period nor activating it changes existing assignments. A pending conflict blocks readiness and departure start even after an earlier sign-off. Use **Advisory** for information that should not reserve time. Cancel or resolve a period to release it while preserving its record. The resource's Activity and Core's audit log record changes and actors.
+
+Blackouts and timed assignments use half-open intervals. An assignment may start when a blackout ends. PostgreSQL excludes overlapping active or pending blackouts for the same resource and guards both assignment and blackout writes using the shared resource row. Advisory records may overlap. The calendar keeps a weekly grid on desktop and shows the same entries by day in a list on mobile.
+
+## Local integration
+
+Migration `0040_resource_unavailability` adds a tenant-scoped table, an exclusion constraint and two resource window triggers. Existing assignments and departures need no backfill. On a verified local development database at TMS ledger 40, take a fresh PostgreSQL 18 backup and rehearse the upgrade on a restore. Pause the TMS API and Staff UI, apply migration 0040 using the configured TMS role, then verify TMS ledger 41, the unchanged Core ledger, existing data, and RLS. Fast-forward to the reviewed local commit, build and restart the TMS API and Staff UI, and check all five health endpoints. Exercise writes on an isolated copy. If reverting the application, resolve pending availability conflicts before using an older readiness screen.

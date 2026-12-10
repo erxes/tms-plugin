@@ -1,3 +1,4 @@
+import { EditRefunds } from '~/components/EditRefunds.tsx';
 import {
   IconAlignLeft,
   IconCalendar,
@@ -21,14 +22,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { PanelSection } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import {
-  Editable,
-  EditChoice,
-  EditList,
-  EditNumber,
-  EditRefunds,
-  EditText,
-} from '~/components/EditFields.tsx';
+import { Editable, EditChoice, EditList, EditNumber, EditText } from '~/components/EditFields.tsx';
 import { Field, MemberRow } from '~/components/Panel.tsx';
 import { EditTerms } from '~/components/PaymentTerms.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';

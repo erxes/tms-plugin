@@ -15,6 +15,10 @@ const { orgId, ...columns } = getTableColumns(departures);
 
 export type DepartureRow = Omit<typeof departures.$inferSelect, 'orgId'>;
 
+/** Only the booking for this accepted private trip can use its closed departure. */
+export const acceptsAgreedBooking = (departure: DepartureRow, quotationId: string | null) =>
+  departure.status === 'closed' && quotationId !== null && departure.fitPlanReviewedAt !== null;
+
 const releaseLapsed = async (tx: Tx, departureId: string) => {
   const lapsed = await tx
     .update(holds)
@@ -100,6 +104,31 @@ export interface Seats {
   held: number;
 }
 
+/** Count all confirmed travellers and the subset that occupies seats. */
+export const confirmedPassengerCounts = (
+  tx: Tx,
+  departureIds: string[],
+  except: Except = {},
+  channelId?: string,
+) =>
+  tx
+    .select({
+      departureId: bookings.departureId,
+      passengers: count(passengers.id),
+      seats: sql<number>`count(*) filter (where ${passengers.takesSeat})`.mapWith(Number),
+    })
+    .from(passengers)
+    .innerJoin(bookings, eq(bookings.id, passengers.bookingId))
+    .where(
+      and(
+        inArray(bookings.departureId, departureIds),
+        inArray(bookings.status, [...SEAT_TAKING]),
+        except.bookingId ? ne(bookings.id, except.bookingId) : undefined,
+        channelId ? eq(bookings.channelId, channelId) : undefined,
+      ),
+    )
+    .groupBy(bookings.departureId);
+
 /** Confirmed seat-taking passengers and live holds per departure: all of them, or one sales channel's. */
 export const seatCounts = async (
   tx: Tx,
@@ -111,20 +140,7 @@ export const seatCounts = async (
 
   if (!departureIds.length) return counts;
 
-  const confirmed = await tx
-    .select({ departureId: bookings.departureId, seats: count(passengers.id) })
-    .from(passengers)
-    .innerJoin(bookings, eq(bookings.id, passengers.bookingId))
-    .where(
-      and(
-        inArray(bookings.departureId, departureIds),
-        inArray(bookings.status, [...SEAT_TAKING]),
-        eq(passengers.takesSeat, true),
-        except.bookingId ? ne(bookings.id, except.bookingId) : undefined,
-        channelId ? eq(bookings.channelId, channelId) : undefined,
-      ),
-    )
-    .groupBy(bookings.departureId);
+  const confirmed = await confirmedPassengerCounts(tx, departureIds, except, channelId);
 
   const held = await tx
     .select({ departureId: holds.departureId, seats: sum(holds.seats).mapWith(Number) })
@@ -208,4 +224,30 @@ export const assertSeats = async (
       { code: 'SOLD_OUT', available: Math.max(available, 0), requested: seats },
     );
   }
+};
+
+/** Lock the pair consistently and keep a reviewed FIT booking on its original private departure. */
+export const lockBookingMove = async (
+  tx: Tx,
+  booking: { departureId: string; tourId: string; quotationId: string | null },
+  targetId: string,
+) => {
+  const [first, second] = [booking.departureId, targetId].toSorted();
+  const locked = [await lockDeparture(tx, first ?? ''), await lockDeparture(tx, second ?? '')];
+
+  if (
+    booking.quotationId &&
+    locked.some((row) => row.id === booking.departureId && row.fitPlanReviewedAt)
+  )
+    throw conflict('Reschedule the private departure to change the dates of this quoted booking');
+
+  const target = found(
+    locked.find((row) => row.id === targetId),
+    'No such departure',
+  );
+
+  if (target.tourId !== booking.tourId)
+    throw conflict('Move a booking only to a departure of the same tour');
+
+  return target;
 };

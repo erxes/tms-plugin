@@ -19,11 +19,102 @@ describe('vehicles and rescheduling', () => {
     await client.assignments.assign({ departureId: departure.id, resourceId: first.id });
     await expect(client.operations.markReady({ id: departure.id })).rejects.toMatchObject({
       code: 'CONFLICT',
-      message: 'Not ready: Vehicles seat 2 for 3 passengers',
+      message:
+        'Not ready: Vehicle capacity drops to 2 during an assignment. Required capacity is 3.',
     });
     await client.assignments.assign({ departureId: departure.id, resourceId: second.id });
     await expect(client.operations.markReady({ id: departure.id })).resolves.toMatchObject({
       ready: true,
+    });
+  });
+
+  it.each(['09:00', '10:00'])(
+    'blocks sign-off when a second van starting at %s does not cover a short shift',
+    async (secondStart) => {
+      const client = clientAs(newOrg());
+      const { departure } = await openDeparture(client, 10);
+
+      const booking = await client.bookings.create({
+        departureId: departure.id,
+        passengers: people(3),
+      });
+
+      const first = await client.resources.create({ type: 'vehicle', name: 'Van A', capacity: 2 });
+      const second = await client.resources.create({ type: 'vehicle', name: 'Van B', capacity: 2 });
+      const time = (clock: string) => new Date(`${departure.startDate}T${clock}:00+08:00`);
+
+      await client.settings.update({ timezone: 'Asia/Ulaanbaatar' });
+      await client.bookings.confirm({ id: booking.id });
+      await client.assignments.assign({
+        departureId: departure.id,
+        resourceId: first.id,
+        startsAt: time('08:00'),
+        endsAt: time('10:00'),
+      });
+      await client.assignments.assign({
+        departureId: departure.id,
+        resourceId: second.id,
+        startsAt: time(secondStart),
+        endsAt: time('12:00'),
+      });
+
+      await expect(client.operations.readiness({ id: departure.id })).resolves.toMatchObject({
+        ready: false,
+        blocking: [{ params: { seats: 2, confirmed: 3 } }],
+      });
+      await expect(client.operations.markReady({ id: departure.id })).rejects.toMatchObject({
+        code: 'CONFLICT',
+      });
+    },
+  );
+
+  it('warns about unassigned time and rechecks seat coverage when a signed-off departure starts', async () => {
+    const client = clientAs(newOrg());
+    const { departure } = await openDeparture(client, 10);
+
+    const booking = await client.bookings.create({
+      departureId: departure.id,
+      passengers: people(3),
+    });
+
+    const van = await client.resources.create({ type: 'vehicle', name: 'Van', capacity: 3 });
+
+    const later = await client.resources.create({
+      type: 'vehicle',
+      name: 'Later van',
+      capacity: 3,
+    });
+
+    const at = (clock: string) => new Date(`${departure.startDate}T${clock}:00Z`);
+
+    await client.bookings.confirm({ id: booking.id });
+    await client.assignments.assign({
+      departureId: departure.id,
+      resourceId: van.id,
+      startsAt: at('08:00'),
+      endsAt: at('10:00'),
+    });
+    await client.assignments.assign({
+      departureId: departure.id,
+      resourceId: later.id,
+      startsAt: at('10:00'),
+      endsAt: at('12:00'),
+    });
+
+    const ready = await client.operations.markReady({ id: departure.id });
+
+    expect(ready.ready).toBe(true);
+    expect(ready.warnings.map(({ reason }) => reason)).toContain(
+      'Part of the departure has no vehicle assigned. Check whether transport is needed.',
+    );
+    await client.resources.update({ id: later.id, capacity: 2 });
+    await expect(client.departures.start({ id: departure.id })).rejects.toMatchObject({
+      code: 'CONFLICT',
+      message:
+        'Not ready: Vehicle capacity drops to 2 during an assignment. Required capacity is 3.',
+    });
+    await expect(client.departures.get({ id: departure.id })).resolves.toMatchObject({
+      status: 'open',
     });
   });
 

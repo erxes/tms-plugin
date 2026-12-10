@@ -23,6 +23,9 @@ export const hourIn = (zone: string, instant: Date = new Date()) => zoned(instan
 export const dayIn = (zone: string, instant: Date = new Date()) =>
   zoned(instant, zone).toPlainDate().toString();
 
+export const dateTimeIn = (instant: Date, zone: string) =>
+  zoned(instant, zone).toPlainDateTime().toString({ smallestUnit: 'minute' });
+
 export const addDays = (day: string, days: number) =>
   Temporal.PlainDate.from(day).add({ days }).toString();
 

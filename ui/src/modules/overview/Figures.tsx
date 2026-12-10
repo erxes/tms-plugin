@@ -263,7 +263,16 @@ const Money = ({ rows }: { rows: NonNullable<Overview['money']> }) => {
             </span>
             <Row name={t('Revenue')} value={money(row.revenue, row.currency)} />
             <Row name={t('Cost')} value={money(row.cost, row.currency)} />
-            <Row name={t('Margin')} value={`${percent(row.margin, row.revenue)}%`} />
+            <Row name={t('Forecast margin')} value={`${percent(row.margin, row.revenue)}%`} />
+            <Row name={t('Planned margin')} value={money(row.plannedMargin, row.currency)} />
+            {row.actualMargin !== null && (
+              <Row name={t('Actual margin')} value={money(row.actualMargin, row.currency)} />
+            )}
+            {row.fxReviewCosts > 0 && (
+              <p className="text-sm text-destructive-text">
+                {t('Some totals use legacy exchange rates that need review.')}
+              </p>
+            )}
           </div>
         ))
       ) : (

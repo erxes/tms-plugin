@@ -2,12 +2,14 @@
 
 The API uses the journal dates in its own migration ledger. Preserve each installation's ledger, including its original hashes. Use the API migrator and deploy the API, staff UI and website as a matched set.
 
-| Starting database               | Migrations applied by this release    | Resulting ledger rows |
-| ------------------------------- | ------------------------------------- | --------------------- |
-| Empty plugin schema             | 0000 through 0034                     | 35                    |
-| Upstream itinerary images (#83) | 0030 through 0034                     | 35                    |
-| Upstream translations (#84)     | 0031 through 0034                     | 35                    |
-| RC2.8 integration at its 0033   | Upstream 0030, then 0031 through 0034 | 45                    |
+| Starting database             | Pending migrations | TMS ledger rows |
+| ----------------------------- | ------------------ | --------------- |
+| Empty plugin schema           | 0000 through 0042  | 43              |
+| Upstream itinerary images     | 0030 through 0042  | 43              |
+| Upstream translations         | 0031 through 0042  | 43              |
+| Upstream through 0035         | 0036 through 0042  | 43              |
+| Development through 0042      | None               | 43              |
+| RC2.8 integration at its 0033 | 0030 through 0042  | 53              |
 
 The last journal date in RC2.8 precedes upstream 0030. Migration 0031 supplies the missing schema on either history. The new 0033 booking migration has a later journal date and a different hash from RC2.8 migration 0033. Upstream image fields, organisation languages and translation rows survive. Historical tour revisions, itinerary versions, bookings and their references keep their IDs. A legacy installation can retain its retired API-key table.
 
@@ -50,3 +52,54 @@ PayPal and WeChat Pay can accept refund requests before settlement. Use the prov
 ## Rollback
 
 Returning to older code can change gallery visibility, how draft translations are saved and how booking retries are checked. Keep gallery and itinerary edits, checkout and office recovery paused during a code rollback. Older code cannot redeem recovery codes. Unused codes still expire at their original deadline. Retain the additive columns and all existing owners, bookings and payments. During a code rollback, pause TMS booking refunds and preserve the refund attempt table. Older code does not enforce the cancellation limit or honor an active attempt. A database restore requires a separate decision that accounts for every write since the backup.
+
+## Daily itinerary details and purchased photos
+
+Migration 0037 adds optional guidance fields to itinerary days and a publication snapshot for
+day translations. It changes no existing rows or grants. Apply it before starting the updated
+API. Deploy the API, staff UI and website together.
+
+The website serves historical photos through the booking's normal guest or signed-in access.
+Keep the referenced files available in Core storage. Bookings without a pinned itinerary keep
+their existing records and show no purchased programme. Day translations from the upstream
+Translations tab must be set on a draft before publishing to take effect on that version.
+
+## Accepted FIT quotations
+
+Apply migration 0038 before starting the updated API. It adds the departure review timestamp.
+The booking's existing tenant-scoped quotation link identifies the accepted revision.
+
+From an accepted quotation, choose **Review departure plan**, check the dates, travellers,
+services, and amounts, then confirm. Staff need to view tours, enquiries and bookings, issue
+quotations, manage bookings, and manage departures. Cost visibility follows View costs.
+Confirmation prepares a private trip with sales closed and keeps the booking pending until
+staff confirm it. Quoted costs enter the departure in their original currencies and rates.
+Actual costs are recorded separately.
+
+For an existing FIT booking, staff can review its linked private departure. The handoff keeps
+the original booking and itinerary. A departure already in use by other bookings, with a live
+hold for someone else, or with its own costs requires manual review before the handoff.
+
+## Supplier follow-ups
+
+Migration 0041 adds the supplier commitment link, reason, date and concurrency fields to
+departure tasks. It preserves existing tasks and commitments and keeps the existing task
+RLS and grants. Apply it with the TMS migrator before starting the new API. The staff UI
+uses the additive member API fields. The public website and portal contracts are unchanged.
+The first hourly reminder pass reconciles active historical commitments.
+
+For a local development upgrade, verify the database identity and ledger, back up the
+database and restore-check the backup first. Apply only the pending TMS migration and confirm
+the ledger advances from 41 to 42. Restart TMS API and Staff UI with the matching build.
+Check the Operations Dashboard and task links in a test organisation. Leave the additive
+columns in place if rolling back the code. Avoid editing linked follow-up tasks from the
+older task UI until the newer code is restored.
+
+## Supplier payables
+
+Migration 0042 adds supplier payables and immutable payment records with forced tenant RLS.
+Existing booking, supplier, commitment and cost rows need no backfill. The member contract
+adds finance procedures and report fields. Apply 0042 to the intended development database
+only after verifying its identity, migration ledger and a restorable backup. Run the TMS
+migrator and verify the next ledger entry, then start the matching API and Staff UI. Older
+application builds can run with the additive tables in place. Keep payable records for audit.

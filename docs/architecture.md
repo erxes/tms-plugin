@@ -429,13 +429,16 @@ were not in the earlier designs:
   quotations expired.
 - Costs and margin show to members who prepare quotations or see costs; others see the price.
 - Booking an accepted quotation makes a private trip (a tour row with `kind` private: runs and
-  priced on request, published, its itinerary the quotation's days), a private departure on the
-  chosen date with the quoted travellers' seats and no cutoff, and a pending booking at
+  priced on request, with the quotation's days frozen as its itinerary), a private departure on the
+  chosen date with the quoted travellers' seats, sales closed and no cutoff, and a pending booking at
   the agreed price in the quotation's currency. Its one price line carries `labelKey`
   `agreed_price` and the version's `reference` (`E-10 · #1 · v2`): the UI words it in the
   member's language, and `label` keeps an English text for readers of the snapshot. All of it is one transaction. The booking keeps
   the quotation (`quotation_id`, one booking per quotation), and a repeat returns it. Passenger
-  changes never reprice it.
+  changes never reprice it. Staff review the schedule and party before confirming the plan. The
+  existing booking points to the quote revision and its departure records when it was reviewed.
+  Quoted amounts and rates become planned cost lines, and required checklist tasks identify the
+  remaining work. Staff confirm the booking and sign off readiness separately.
 - A private trip exists because departures and bookings need a tour (its currency, policy and
   itinerary). It is not a product: the tours list, overview counts, channel listings, the public
   API and the link job leave it out, so it gets no core product and is never sold. Copying it
@@ -447,6 +450,77 @@ were not in the earlier designs:
   passenger's name changes in contacts.
 - Activity summaries of enquiries, quotations and the booking they make use the translated
   sentences described above.
+
+### Private FIT identities
+
+Generated private tours use a stable `FIT-…` reference derived from the tour ID. Their departure
+codes use the enquiry number, quote option and version, and start date. Searches, staff lists,
+operations summaries and profitability exports use the neutral title, including for older tours.
+Private itinerary and quote-derived tour content require booking or enquiry access. The customer
+and traveller identities remain in the existing protected records.
+
+The read policy covers all private tours, including ambiguous imported titles. It does not rewrite
+titles, quotes, booked itineraries, invoices or audit entries. Core's private tour and departure
+activity is limited to the organisation owner because older entries can embed the original name.
+The same access check covers Core's record-linked assistant work. Ordinary catalogue record
+activity remains accessible with tour view. Core's cross-record member feed omits record types
+that use per-record checks, including tours and departures.
+
+Before any historical cleanup, review legacy titles and descriptions, manual codes, archived
+exports and Core activity for the affected organisation. Apply any approved remediation through
+the owning system. Keep booking references and audit history in place.
+
+### Supplier follow-ups
+
+The request, reconfirmation, partial quantity and required-service readiness rules determine
+confirmation follow-ups. Their due date is the confirmation deadline where set, otherwise the
+next organisation-local day, capped by the service or departure start. Requested, confirmed and
+reconfirmation-required services with a cancellation deadline get a separate task. Follow-ups
+become due soon two local calendar days before their date and overdue the day after it. Staff
+can record a note, set a next date, assign an active team member and resolve the follow-up.
+Resolution leaves the original supplier deadline and readiness checks in place.
+
+Normal commitment changes and Core's hourly TMS reminder pass keep one departure task per
+commitment and follow-up kind. A material change opens a fresh follow-up on the same task.
+Cancelled or completed departures close their tasks, and cancelled commitments stop both
+kinds. Task changes record the actor, state change, assignee and due date in Core's audit log.
+The latest staff note stays on the task and is excluded from dashboards, role-restricted
+reads and audit payloads.
+
+Operations shows counts for the selected departures and links the signed-in staff member
+to their five nearest assigned follow-ups across departures. The departure task list links
+directly to the commitment. These reminders are in-app. Core's general notification endpoint
+can also send email according to recipient settings, so supplier follow-ups use the task list
+and Operations alerts without calling that endpoint.
+
+### Supplier payables
+
+A fully confirmed commitment with a positive agreed amount can have one active payable.
+Finance drafts it with a due date, invoice reference and optional private supporting file.
+The payable keeps the source commitment version, original amount and currency, and its rate
+to the tour currency. Approval requires the source version reviewed in the draft. Cancel a
+stale unpaid draft and create a new one after reviewing the current terms.
+
+Cost viewers with supplier contract access can read payables. Cost managers can draft and
+dispute them. Cost approvers approve, release disputes and cancel unpaid obligations. Staff
+with payment-record permission can record bank or cash payments already made. Each payment
+keeps its own rate and receipt reference. Payable and payment changes go to the Core audit log.
+A dispute pauses payment recording and retains the outstanding balance.
+
+A payable balance is the agreed original amount less recorded payments in that currency.
+The departure report converts this balance at the saved payable rate. It rounds once to the
+tour currency's minor unit. Individual payments use their own saved rates for their converted
+display. This valuation leaves the planned and actual FX on operational cost lines in place.
+
+Confirmed booking value, issued invoice value, gross cash received, refunds and net cash
+received use separate fields. The CSV's existing Paid column is the net amount. Issued value includes pending, paid and refunded invoices
+and excludes expired, failed and cancelled invoices. Profitability subtracts commission and
+operational costs. Supplier obligations and settlements are displayed separately. The period
+profitability report omits cancelled departures. The departure's own finance view includes
+their outstanding balances.
+
+This batch tracks a single obligation per commitment. Split invoicing, corrections of posted
+supplier payments and accounting reconciliation require a separate workflow.
 
 ## Sales channels
 
@@ -530,9 +604,11 @@ the fields changed, never their values.
 ## Operations
 
 Confirmed is not ready. A departure is marked ready by operations once every
-required checklist task is done and its vehicles together seat the confirmed
-passengers (a departure with no vehicle, such as a trek, needs none); warnings
-(no guide, under the minimum group) show but don't block. Starting needs the
+required checklist task is done and the vehicles assigned at the same time seat
+the confirmed passengers throughout each assigned window. If vehicles cover
+only part of the departure, staff get a warning to check whether the remaining
+time needs transport. A departure with no vehicle, such as a trek, can still
+be signed off. Missing guides and small groups also show warnings. Starting needs the
 sign-off and checks the blockers again, so a task or passenger added since
 stops it; it cancels bookings still unconfirmed and moves confirmed ones to in
 progress.
@@ -570,11 +646,35 @@ the saved list or, before one, from the preferences.
 
 ## Costing
 
-Cost lines are planned per departure, from an approved supplier's service or
-by hand. Actuals are recorded once the departure has started, then approved,
-after which the line is final. A departure's cost is each line's actual where
-recorded and its plan otherwise; margin is revenue less commission and cost.
-Reports are operational. The ledger belongs to accounting.
+Cost lines are planned per departure from an approved supplier's service or
+by hand. For a foreign cost, enter units of the tour currency per one unit of
+the cost currency, with up to eight decimal places. The API checks both
+currencies when supplied. Same-currency costs use a rate of 1.
+
+After the departure starts, recording an actual fixes the plan and stores
+the actual rate separately. Staff can update the actual until approval makes
+the line final. The `exchangeRate` output remains the planned basis.
+`recordActual` accepts its own rate in the existing `exchangeRate` input and
+returns it as `actualExchangeRate`.
+
+Postgres multiplies the stored quantity, minor-unit cost and rate using
+decimal arithmetic. The first rounding is to the nearest tour-currency minor
+unit on each line, with half a unit rounding up. Reports and CSV add those
+same line amounts. Planned margin uses planned costs. Actual margin and cost
+variance are shown once all cost lines have an actual amount. Forecast margin
+uses each line's actual where recorded and its plan otherwise. The existing
+`margin` API field and CSV `Margin` column represent that forecast. All margins
+use revenue less commission and the corresponding cost. Variance is actual
+less planned cost. Reports are operational. The ledger belongs to accounting.
+
+Migration `0036_departure_cost_fx` leaves existing rates and amounts in place.
+Legacy foreign costs and same-currency costs with a non-parity stored rate
+carry a review warning. An old actual still displays at its stored shared
+rate until someone records a supported actual rate, and its plan remains
+fixed. Staff can confirm or correct a foreign rate on a line still in
+planning. Old approved lines stay final. Upgrade the API and staff UI
+together. Pause costing writes if rolling code back to an API that stores
+both rates in one field.
 
 A supplier's contract, payment terms and service rates show and change only
 with `tms.supplier.contract`; a resource's day rate only with

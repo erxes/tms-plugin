@@ -39,9 +39,6 @@ export const SERVICE_UNITS = [
   'per_unit',
 ] as const;
 
-export const TASK_KINDS = ['preparation', 'during', 'post', 'incident'] as const;
-export const TASK_STATUSES = ['pending', 'in_progress', 'blocked', 'completed'] as const;
-
 export const COST_CATEGORIES = [
   'accommodation',
   'transport',
@@ -183,39 +180,9 @@ export const supplierServices = table(
 );
 
 /**
- * Operational work for a departure: the readiness checklist (`required`),
- * work during the tour and incidents.
- */
-export const tasks = table(
-  'tasks',
-  {
-    ...base(),
-    departureId: text().notNull(),
-    title: text().notNull(),
-    kind: text({ enum: TASK_KINDS }).notNull().default('preparation'),
-    required: boolean().notNull().default(false),
-    assigneeUserId: text(),
-    dueAt: timestamp({ withTimezone: true }),
-    status: text({ enum: TASK_STATUSES }).notNull().default('pending'),
-    completedAt: timestamp({ withTimezone: true }),
-    notes: text().notNull().default(''),
-    createdBy: text().notNull(),
-  },
-  (t) => [
-    index('tms_tasks_org_departure_idx').on(t.orgId, t.departureId, t.status),
-    index('tms_tasks_org_assignee_idx').on(t.orgId, t.assigneeUserId, t.status),
-    foreignKey({
-      name: 'tms_tasks_departure_fk',
-      columns: [t.orgId, t.departureId],
-      foreignColumns: [departures.orgId, departures.id],
-    }).onDelete('cascade'),
-  ],
-);
-
-/**
  * A cost line of a departure: planned first, its actual recorded once the
- * tour runs. Totals are in the tour's currency through `exchange_rate`,
- * kept as it was when entered.
+ * tour runs. The planned and actual rates each convert a unit of the line's
+ * currency into the tour's currency.
  */
 export const costs = table(
   'costs',
@@ -229,6 +196,8 @@ export const costs = table(
     resourceId: text(),
     currency: text().notNull(),
     exchangeRate: rate().notNull().default(1),
+    plannedRateVerified: boolean().notNull().default(false),
+    actualExchangeRate: rate(),
     plannedQuantity: quantity().notNull(),
     plannedUnitCost: money().notNull(),
     actualQuantity: quantity(),

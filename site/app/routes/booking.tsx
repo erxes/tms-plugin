@@ -3,6 +3,7 @@ import { ORPCError } from '@orpc/client';
 import { useTranslation } from 'react-i18next';
 import { data, Link, redirect } from 'react-router';
 import { bookingPage, payAction } from '../checkout/booking.server.ts';
+import { BookingProgramme } from '../checkout/BookingProgramme.tsx';
 import { Confirmation } from '../checkout/Confirmation.tsx';
 import { PayOptions } from '../checkout/PayOptions.tsx';
 import { Steps } from '../checkout/Steps.tsx';
@@ -150,7 +151,7 @@ export default function Booking({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  const { booking, ways, language } = loaderData;
+  const { booking, ways, language, programme } = loaderData;
   const due = booking.toPay > 0 && booking.status !== 'cancelled';
 
   return (
@@ -158,6 +159,12 @@ export default function Booking({ loaderData }: Route.ComponentProps) {
       <Steps current={due ? 6 : 5} />
       <h1 className="sr-only">{t('Your booking')}</h1>
       <Confirmation booking={booking} />
+      <BookingProgramme
+        programme={programme}
+        access="guest"
+        number={booking.number}
+        language={language}
+      />
       {due ? (
         <section
           aria-labelledby="pay-heading"

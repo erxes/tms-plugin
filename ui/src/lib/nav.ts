@@ -63,6 +63,12 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
   {
     name: 'Operations',
     links: [
+      {
+        name: 'Departure operations',
+        path: 'operations',
+        icon: IconLayoutDashboard,
+        action: 'tms.tour.view',
+      },
       { name: 'Resources', path: 'resources', icon: IconUsersGroup, action: 'tms.tour.view' },
       { name: 'Suppliers', path: 'suppliers', icon: IconBuildingStore, action: 'tms.tour.view' },
     ],

@@ -27,25 +27,54 @@ const COLUMNS: Column<Row>[] = [
   { header: 'Starts', cell: (row) => day(row.startDate) },
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
   { header: 'Passengers', cell: (row) => `${row.passengers} / ${row.capacity}`, align: 'end' },
-  { header: 'Revenue', cell: (row) => money(row.revenue, row.currency), align: 'end' },
+  {
+    header: 'Confirmed booking value',
+    cell: (row) => money(row.revenue, row.currency),
+    align: 'end',
+  },
   { header: 'Commission', cell: (row) => money(row.commission, row.currency), align: 'end' },
-  { header: 'Paid', cell: (row) => money(row.paid, row.currency), align: 'end' },
+  {
+    header: 'Issued invoice value',
+    cell: (row) => money(row.invoiced, row.currency),
+    align: 'end',
+  },
+  { header: 'Net cash received', cell: (row) => money(row.paid, row.currency), align: 'end' },
+  {
+    header: 'Outstanding supplier payables',
+    cell: (row) =>
+      row.outstandingPayables === null ? '' : money(row.outstandingPayables, row.currency),
+    align: 'end',
+  },
   { header: 'Planned cost', cell: (row) => money(row.plannedCost, row.currency), align: 'end' },
   {
-    header: 'Actual cost',
+    header: 'Actual so far',
     cell: (row) => (row.actualCost === null ? '' : money(row.actualCost, row.currency)),
     align: 'end',
   },
   {
     header: 'Costs not recorded',
     cell: (row) =>
-      unrecorded(row) ? (
-        <span className="font-medium text-destructive">{row.unrecordedCosts}</span>
+      row.unrecordedCosts ? (
+        <span className={unrecorded(row) ? 'font-medium text-destructive-text' : undefined}>
+          {row.unrecordedCosts}
+        </span>
       ) : (
         ''
       ),
   },
-  { header: 'Margin', cell: (row) => money(row.margin, row.currency), align: 'end' },
+  { header: 'Planned margin', cell: (row) => money(row.plannedMargin, row.currency), align: 'end' },
+  {
+    header: 'Actual margin',
+    cell: (row) => (row.actualMargin === null ? '' : money(row.actualMargin, row.currency)),
+    align: 'end',
+  },
+  { header: 'Forecast margin', cell: (row) => money(row.margin, row.currency), align: 'end' },
+  {
+    header: 'Cost variance',
+    cell: (row) => (row.costVariance === null ? '' : money(row.costVariance, row.currency)),
+    align: 'end',
+  },
+  { header: 'FX review lines', cell: (row) => row.fxReviewCosts || '', align: 'end' },
 ];
 
 const HEADER = [
@@ -63,6 +92,14 @@ const HEADER = [
   'Actual cost',
   'Costs not recorded',
   'Margin',
+  'Planned margin',
+  'Actual margin',
+  'Cost variance',
+  'FX review lines',
+  'Issued invoice value',
+  'Cash received',
+  'Cash refunds',
+  'Outstanding supplier payables',
 ];
 
 const exported = (row: Row) => {
@@ -83,6 +120,14 @@ const exported = (row: Row) => {
     row.actualCost === null ? null : amount(row.actualCost),
     row.unrecordedCosts,
     amount(row.margin),
+    amount(row.plannedMargin),
+    row.actualMargin === null ? null : amount(row.actualMargin),
+    row.costVariance === null ? null : amount(row.costVariance),
+    row.fxReviewCosts,
+    amount(row.invoiced),
+    amount(row.cashReceived),
+    amount(row.cashRefunded),
+    row.outstandingPayables === null ? null : amount(row.outstandingPayables),
   ];
 };
 
@@ -103,7 +148,7 @@ const Totals = ({ rows }: { rows: Row[] }) => {
             key={currency}
             icon={IconCoins}
             tone={total((row) => row.margin) < 0 ? 'danger' : 'success'}
-            label={t('Margin ({{currency}})', { currency })}
+            label={t('Forecast margin ({{currency}})', { currency })}
             value={sum((row) => row.margin)}
             hint={t('Revenue {{revenue}}, cost {{cost}}', {
               revenue: sum((row) => row.revenue),
@@ -115,6 +160,10 @@ const Totals = ({ rows }: { rows: Row[] }) => {
     </div>
   );
 };
+
+export const ProfitabilityCsv = ({ name, rows }: { name: string; rows: Row[] }) => (
+  <ExportCsv name={`profit-${name}`} header={HEADER} rows={rows.map(exported)} />
+);
 
 export const Profitability = ({
   rows,
@@ -133,10 +182,18 @@ export const Profitability = ({
   return (
     <Section
       title={t('Profit per departure')}
-      actions={<ExportCsv name={`profit-${name}`} header={HEADER} rows={rows.map(exported)} />}
+      actions={<ProfitabilityCsv rows={rows} name={name} />}
     >
       <ErrorText error={error} />
       <Totals rows={rows} />
+      <p className="text-sm text-muted-foreground">
+        {t('Margins use departure cost lines. Supplier payable balances are reported separately.')}
+      </p>
+      {rows.some((row) => row.fxReviewCosts > 0) && (
+        <p className="text-sm text-destructive-text">
+          {t('Some totals use legacy exchange rates that need review.')}
+        </p>
+      )}
       {late > 0 && (
         <p className="text-sm text-destructive">
           {t('{{count}} completed departures still have planned costs without an actual amount.', {

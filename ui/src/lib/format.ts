@@ -20,6 +20,8 @@ export const day = (value: string) => formatter(language()).date(value);
 
 export const dateTime = (value: Date | string) => formatter(language()).dateTime(value);
 
+export const scheduledTime = (local: string) => `${day(local.slice(0, 10))} ${local.slice(11, 16)}`;
+
 /** `in_progress` → `In progress`, in the UI's language. */
 export const label = (value: string) => {
   if (value === 'api') return 'API';

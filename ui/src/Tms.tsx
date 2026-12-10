@@ -94,10 +94,22 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     Component: page(() => import('@/bookings/BookingsPage.tsx'), 'BookingsPage'),
   },
   {
+    path: 'operations',
+    name: 'Departure operations',
+    action: 'tms.tour.view',
+    Component: page(() => import('@/operations/OperationsDashboard.tsx'), 'OperationsDashboard'),
+  },
+  {
     path: 'resources',
     name: 'Resources',
     action: 'tms.tour.view',
     Component: page(() => import('@/resources/ResourcesPage.tsx'), 'ResourcesPage'),
+  },
+  {
+    path: 'resources/schedule',
+    name: 'Weekly schedule',
+    action: 'tms.tour.view',
+    Component: page(() => import('@/resources/ResourceSchedule.tsx'), 'ResourceSchedule'),
   },
   {
     path: 'suppliers',

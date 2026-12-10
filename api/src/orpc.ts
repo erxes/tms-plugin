@@ -20,12 +20,16 @@ export const allowed = (member: PluginMember, action: Permission, change: boolea
   }
 };
 
-const inOrg = (actions: Actions, change: boolean) =>
+const inOrg = (actions: Actions, change: boolean, snapshot = false) =>
   checksPermission(
     base.middleware(({ context: { member }, next }) => {
       for (const action of actions) allowed(member, action, change);
 
-      return withOrg(member.orgId, async (tx) => next({ context: { tx } }));
+      return withOrg(
+        member.orgId,
+        async (tx) => next({ context: { tx } }),
+        snapshot ? { isolationLevel: 'repeatable read', accessMode: 'read only' } : undefined,
+      );
     }),
     [actions[0]],
     { reads: !change },
@@ -33,6 +37,9 @@ const inOrg = (actions: Actions, change: boolean) =>
 
 /** A read: the member holds every action; `context.tx` is their organisation's transaction. */
 export const reads = (...actions: Actions) => base.use(inOrg(actions, false));
+
+/** A read whose queries must all see a single database snapshot. */
+export const readsSnapshot = (...actions: Actions) => base.use(inOrg(actions, false, true));
 
 /** A change: like `reads`, and refused while the organisation is read-only. */
 export const writes = (...actions: Actions) => base.use(inOrg(actions, true));

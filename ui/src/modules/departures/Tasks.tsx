@@ -10,6 +10,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, MemberLink, PanelFormRow, PanelSection, SelectMember } from 'erxes-ui';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormInput, FormSelect } from '~/components/Forms.tsx';
@@ -21,9 +22,10 @@ import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
 import { checked, optionalInstant, text } from '~/lib/form.ts';
-import { dateTime, label } from '~/lib/format.ts';
+import { day, dateTime, label } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { oneOf, TASK_KINDS } from '~/lib/options.ts';
+import { DEPARTURE, detailPath } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
 type Task = Outputs['tasks']['list'][number];
@@ -111,6 +113,8 @@ const isOverdue = (task: Task) =>
 const Due = ({ task }: { task: Task }) => {
   const { t } = useTranslation('tms');
 
+  if (task.followUpDay) return day(task.followUpDay);
+
   if (!task.dueAt) return null;
 
   return isOverdue(task) ? (
@@ -122,13 +126,33 @@ const Due = ({ task }: { task: Task }) => {
   );
 };
 
-const columnsFor = (manage: boolean): Column<Task>[] => [
-  { header: 'Task', cell: (row) => (row.required ? `${row.title} *` : row.title) },
+const columnsFor = (
+  manage: boolean,
+  translate: ReturnType<typeof useTranslation<'tms'>>['t'],
+): Column<Task>[] => [
+  {
+    header: 'Task',
+    cell: (row) =>
+      row.supplierCommitmentId ? (
+        <Link
+          className="break-words underline"
+          to={`${detailPath(DEPARTURE)(row.departureId)}?tab=readiness&commitment=${encodeURIComponent(row.supplierCommitmentId)}`}
+        >
+          {row.followUpKind === 'confirmation'
+            ? translate('Supplier confirmation follow-up')
+            : translate('Supplier cancellation deadline')}
+        </Link>
+      ) : row.required ? (
+        `${row.title} *`
+      ) : (
+        row.title
+      ),
+  },
   { header: 'Kind', cell: (row) => label(row.kind) },
   {
     header: 'Assignee',
     cell: (row) =>
-      manage ? (
+      manage && !row.supplierCommitmentId ? (
         <Assignee task={row} />
       ) : (
         row.assigneeUserId && <MemberLink memberId={row.assigneeUserId} members={memberQueries} />
@@ -136,7 +160,14 @@ const columnsFor = (manage: boolean): Column<Task>[] => [
   },
   { header: 'Due', cell: (row) => <Due task={row} /> },
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
-  ...(manage ? [{ header: 'Actions', cell: (row: Task) => <TaskButtons task={row} /> }] : []),
+  ...(manage
+    ? [
+        {
+          header: 'Actions',
+          cell: (row: Task) => (row.supplierCommitmentId ? null : <TaskButtons task={row} />),
+        },
+      ]
+    : []),
 ];
 
 const NewTask = ({ departure, onDone }: { departure: Departure; onDone: () => void }) => {
@@ -228,7 +259,7 @@ export const Tasks = ({ departure }: { departure: Departure }) => {
       <DataList
         rows={tasks.data ?? []}
         rowKey={(row) => row.id}
-        columns={columnsFor(manage)}
+        columns={columnsFor(manage, t)}
         pending={tasks.isPending}
         error={tasks.error}
         empty={t('No tasks yet')}

@@ -81,6 +81,14 @@ const Actions = ({
 
   const issuer = can('tms.quotation.issue');
   const status = quotation.status;
+
+  const plan =
+    issuer &&
+    can('tms.departure.manage') &&
+    can('tms.booking.manage') &&
+    can('tms.booking.view') &&
+    can('tms.tour.view');
+
   const pending = issue.isPending || accept.isPending || revise.isPending;
 
   return (
@@ -109,8 +117,8 @@ const Actions = ({
           {t('Revise')}
         </Button>
       )}
-      {status === 'accepted' && !quotation.bookingId && issuer && can('tms.booking.manage') && (
-        <Button onClick={() => onForm('book')}>{t('Book')}</Button>
+      {status === 'accepted' && plan && (
+        <Button onClick={() => onForm('book')}>{t('Review departure plan')}</Button>
       )}
       {quotation.bookingId && (
         <Button

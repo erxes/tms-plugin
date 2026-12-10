@@ -63,6 +63,7 @@ const EXPECTED: Record<string, { needs: ApiScope[]; changes: boolean }> = {
   'holds.release': { needs: ['bookings:write'], changes: true },
   'holds.confirm': { needs: ['bookings:write', 'bookings:confirm'], changes: true },
   'bookings.create': { needs: ['bookings:write'], changes: true },
+  'bookings.itinerary': { needs: ['bookings:read'], changes: false },
   'bookings.get': { needs: ['bookings:read'], changes: false },
   'bookings.refreshPayments': { needs: ['bookings:read'], changes: false },
   'bookings.update': { needs: ['bookings:write'], changes: true },

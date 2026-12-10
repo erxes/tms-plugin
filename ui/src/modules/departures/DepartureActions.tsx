@@ -69,7 +69,16 @@ const CancelForm = ({ departure, onDone }: { departure: Departure; onDone: () =>
 
   const cancel = useMutation(
     orpc.departures.cancel.mutationOptions(
-      useAfterChange([orpc.departures.key(), orpc.bookings.key()], onDone),
+      useAfterChange(
+        [
+          orpc.departures.key(),
+          orpc.bookings.key(),
+          orpc.assignments.key(),
+          orpc.operations.key(),
+          orpc.resourceUnavailability.conflicts.key(),
+        ],
+        onDone,
+      ),
     ),
   );
 
@@ -126,7 +135,7 @@ const useSteps = (departure: Departure): MenuItem[] => {
       label: t('Open for sale'),
       icon: IconLockOpen,
       primary: true,
-      shown: status === 'draft',
+      shown: status === 'draft' && !departure.fitPlanReviewedAt,
       run: () => open.mutate(input),
     },
     {
@@ -138,7 +147,7 @@ const useSteps = (departure: Departure): MenuItem[] => {
     {
       label: t('Reopen sales'),
       icon: IconLockOpen,
-      shown: status === 'closed',
+      shown: status === 'closed' && !departure.fitPlanReviewedAt,
       run: () => open.mutate(input),
     },
     {

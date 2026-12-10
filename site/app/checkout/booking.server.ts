@@ -13,7 +13,7 @@ import { type PayAnswer, payWith } from './pay.server.ts';
 // shows how to get help, never a lookup by number and email.
 
 /** The booking this browser keeps by its number, with its key. */
-const keptBooking = (visit: SiteRequest, request: Request, number: string) =>
+export const keptBooking = (visit: SiteRequest, request: Request, number: string) =>
   jarOf(request, visit.vault).bookings.find((kept) => kept.number === number) ?? null;
 
 /**
@@ -47,12 +47,13 @@ export const bookingPage = async (
 
   if (!kept || !booking) return null;
 
-  const [tour, ways] = await Promise.all([
+  const [tour, ways, programme] = await Promise.all([
     visit.tms.tours.get({ id: booking.tourId, language }).catch(() => null),
     booking.toPay > 0 ? waysToPay(visit, kept.key) : { gateways: [], bankTransfer: false },
+    visit.guest(kept.key).bookings.itinerary({ id: kept.id, language }),
   ]);
 
-  return { booking: bookingView(booking, tour, language), ways };
+  return { booking: bookingView(booking, tour, language), ways, programme };
 };
 
 /**

@@ -6,6 +6,7 @@ import { useAccess } from '~/lib/access.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
 import { sayOf, useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { DepartureCommitments } from '@/suppliers/Commitments.tsx';
 import { Tasks } from './Tasks.tsx';
 
 type Note = Outputs['operations']['readiness']['blocking'][number];
@@ -15,7 +16,7 @@ const Notes = ({ items, tone }: { items: Note[]; tone: 'blocking' | 'warning' })
     <ul
       className={
         tone === 'blocking'
-          ? 'list-disc pl-5 text-sm text-destructive'
+          ? 'list-disc pl-5 text-sm text-destructive-text'
           : 'list-disc pl-5 text-sm text-muted-foreground'
       }
     >
@@ -70,10 +71,16 @@ export const Readiness = ({ departure }: { departure: Departure }) => {
         }
       >
         <ErrorText error={readiness.error ?? mark.error} />
+        {ready && Boolean(data?.blocking.length) && (
+          <p className="text-sm text-destructive-text">
+            {t('This departure was signed off earlier. Resolve the blockers before starting.')}
+          </p>
+        )}
         {data && <Notes items={data.blocking} tone="blocking" />}
         {data && <Notes items={data.warnings} tone="warning" />}
         {data?.ready && !ready && <p className="text-sm">{t('Nothing blocks this departure.')}</p>}
       </Section>
+      <DepartureCommitments departure={departure} />
       <Tasks departure={departure} />
     </div>
   );

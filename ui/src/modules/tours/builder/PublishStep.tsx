@@ -1,17 +1,19 @@
 import { memberQueries } from '@erxes/core-contract/client';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, MemberLink } from 'erxes-ui';
-import { useState } from 'react';
+import { Button, MemberLink, useConfirm } from 'erxes-ui';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import type { Tour } from '~/lib/api.ts';
+import type { Outputs, Tour } from '~/lib/api.ts';
 import { dateTime } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { type Language, LANGUAGE_NAMES, otherLanguage } from '@/tours/languages.ts';
 import { PublishChecklist, useTourStatus } from '@/tours/PublishChecklist.tsx';
+import { useBuilder } from './state.tsx';
+import { useTourWrites } from './writes.ts';
 import { TourPreview } from './TourPreview.tsx';
 import { WebsiteReadiness } from './WebsiteReadiness.tsx';
 import { CHANGE_NAMES, type Facts } from './steps.ts';
@@ -76,14 +78,18 @@ const History = ({ tour, onView }: { tour: Tour; onView: (version: number) => vo
 };
 
 /** What the public reads, what staff changed since, and publishing those changes. */
-const Revisions = ({ facts, onView }: { facts: Facts; onView: (version: number) => void }) => {
+const Revisions = ({
+  facts,
+  onView,
+  publication,
+}: {
+  facts: Facts;
+  onView: (version: number) => void;
+  publication: { disabled: boolean; confirm: () => void };
+}) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const { tour, state } = facts;
-
-  const publish = useMutation(
-    orpc.tours.publishChanges.mutationOptions(useAfterChange([orpc.tours.key()])),
-  );
 
   if (!state.published) return null;
 
@@ -111,15 +117,121 @@ const Revisions = ({ facts, onView }: { facts: Facts; onView: (version: number) 
       )}
       {tour.status === 'published' && can('tms.tour.publish') && changed.length > 0 && (
         <Button
-          disabled={publish.isPending || !facts.checks.every((check) => check.met)}
-          onClick={() => publish.mutate({ id: tour.id })}
+          disabled={publication.disabled || !facts.checks.every((check) => check.met)}
+          onClick={publication.confirm}
         >
           {t('Publish changes')}
         </Button>
       )}
-      <ErrorText error={publish.error} />
       <History tour={tour} onView={onView} />
     </section>
+  );
+};
+
+/** Bind confirmation to the exact draft preview the member is reading. */
+const useReviewedPublication = (tour: Tour, preview: Outputs['tours']['preview'] | undefined) => {
+  const { t } = useTranslation('tms');
+  const { confirm } = useConfirm();
+  const { dirty } = useBuilder();
+  const writes = useTourWrites();
+  const confirming = useRef(false);
+  const after = useAfterChange([orpc.tours.key()]);
+  const publish = useMutation(orpc.tours.publishChanges.mutationOptions(after));
+  const first = useMutation(orpc.tours.setStatus.mutationOptions(after));
+  const review = preview?.review;
+  const disabled = dirty || writes || !review;
+
+  const submit = async () => {
+    if (disabled || !review || confirming.current) return;
+
+    confirming.current = true;
+
+    try {
+      const accepted = await confirm({
+        message: t('Publish tour version {{version}}?', { version: review.version }),
+        options: {
+          description: t(
+            'Publish the saved preview of {{tour}}. The website will show this version wherever the tour is listed.',
+            {
+              tour: preview.words.name,
+            },
+          ),
+          okLabel: t('Confirm publication'),
+        },
+      }).then(
+        () => true,
+        () => false,
+      );
+
+      if (!accepted) return;
+
+      const input = { id: tour.id, reviewToken: review.token };
+
+      if (tour.status === 'published') publish.mutate(input);
+      else first.mutate({ ...input, status: 'published' });
+    } finally {
+      confirming.current = false;
+    }
+  };
+
+  return {
+    disabled,
+    confirm: () => void submit(),
+    error: publish.error ?? first.error,
+    done: publish.isSuccess || first.isSuccess,
+  };
+};
+
+const PublishActions = ({
+  facts,
+  publication,
+  version,
+  setVersion,
+}: {
+  facts: Facts;
+  publication: ReturnType<typeof useReviewedPublication>;
+  version: number;
+  setVersion: (version: number) => void;
+}) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const { dirty } = useBuilder();
+  const { tour } = facts;
+  const status = useTourStatus(tour);
+
+  return (
+    <aside className="flex flex-col gap-3 lg:w-80 lg:shrink-0" aria-label={t('Publishing')}>
+      <div className="flex items-center gap-2 text-sm">
+        {t('Tour publication')}: <StatusBadge status={tour.status} />
+      </div>
+      {dirty && (
+        <output className="text-sm text-warning-text">
+          {t('Save your changes or cancel them before publishing.')}
+        </output>
+      )}
+      {version > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t('Return to Draft to review and publish saved changes.')}
+        </p>
+      )}
+      <ErrorText error={publication.error} />
+      {publication.done && (
+        <output className="text-sm text-success-text">{t('Tour version published.')}</output>
+      )}
+      <PublishChecklist tour={tour} publication={publication} />
+      {tour.kind === 'product' && <WebsiteReadiness tour={tour} />}
+      <Revisions facts={facts} onView={setVersion} publication={publication} />
+      {tour.status === 'published' && can('tms.tour.publish') && (
+        <Button variant="outline" disabled={status.pending} onClick={() => status.to('draft')}>
+          {t('Unpublish')}
+        </Button>
+      )}
+      {tour.kind === 'private' && (
+        <p className="text-sm text-muted-foreground">
+          {t('Private trip: one booking’s, never listed. Copy it to sell it.')}
+        </p>
+      )}
+    </aside>
   );
 };
 
@@ -130,13 +242,23 @@ const Revisions = ({ facts, onView }: { facts: Facts; onView: (version: number) 
  */
 export const PublishStep = ({ facts }: { facts: Facts }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
   const { tour } = facts;
-  const status = useTourStatus(tour);
   // The tour's own language and staff's draft until the member picks otherwise; 0 is the draft.
   const [picked, setLanguage] = useState<Language | null>(null);
   const [version, setVersion] = useState(0);
   const language = picked ?? tour.contentLanguage;
+
+  const preview = useQuery(
+    orpc.tours.preview.queryOptions({
+      input: { id: tour.id, language, version: version || undefined },
+    }),
+  );
+
+  const publication = useReviewedPublication(
+    tour,
+    preview.isFetching || preview.error ? undefined : preview.data,
+  );
+
   const current = tour.status === 'published' ? facts.state.published?.version : undefined;
 
   const versions = [
@@ -174,31 +296,14 @@ export const PublishStep = ({ facts }: { facts: Facts }) => {
             onPick={setLanguage}
           />
         </div>
-        <TourPreview
-          tour={tour}
-          language={language}
-          version={version || undefined}
-          current={current}
-        />
+        <TourPreview tour={tour} read={preview} version={version || undefined} current={current} />
       </div>
-      <aside className="flex flex-col gap-3 lg:w-80 lg:shrink-0" aria-label={t('Publishing')}>
-        <div className="flex items-center gap-2 text-sm">
-          {t('Tour publication')}: <StatusBadge status={tour.status} />
-        </div>
-        <PublishChecklist tour={tour} />
-        {tour.kind === 'product' && <WebsiteReadiness tour={tour} />}
-        <Revisions facts={facts} onView={setVersion} />
-        {tour.status === 'published' && can('tms.tour.publish') && (
-          <Button variant="outline" disabled={status.pending} onClick={() => status.to('draft')}>
-            {t('Unpublish')}
-          </Button>
-        )}
-        {tour.kind === 'private' && (
-          <p className="text-sm text-muted-foreground">
-            {t('Private trip: one booking’s, never listed. Copy it to sell it.')}
-          </p>
-        )}
-      </aside>
+      <PublishActions
+        facts={facts}
+        publication={publication}
+        version={version}
+        setVersion={setVersion}
+      />
     </div>
   );
 };

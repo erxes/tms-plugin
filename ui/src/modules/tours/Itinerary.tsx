@@ -1,12 +1,9 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { IconNotes } from '@tabler/icons-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormTextarea } from '~/components/Forms.tsx';
-import { ImageField, ImageForm } from './ImageField.tsx';
-import { LeaveGuard } from '~/components/LeaveGuard.tsx';
-import { DayPictures } from './pictures/DayPictures.tsx';
+import { ImageForm } from './ImageField.tsx';
+import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
 import { useUploads } from './pictures/upload.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -16,9 +13,10 @@ import { text } from '~/lib/form.ts';
 import { dateTime } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { type Entry, entriesOf, moveEntry, newEntry, translatedEntryOf } from './entries.ts';
-import { DayGroups } from './DayList.tsx';
-import { DayEntries } from './ItineraryDays.tsx';
+import { galleryOf, itineraryOf, useDayPlan } from './dayPlan.ts';
+import { DayList, VersionFields } from './ItineraryDayList.tsx';
+import { VersionActions } from './ItineraryPublication.tsx';
+import { useTourWrites } from './builder/writes.ts';
 import { otherLanguage } from './languages.ts';
 
 type Version = Outputs['itineraries']['get'];
@@ -30,238 +28,190 @@ interface Watch {
   onDiscard?: () => void;
 }
 
-/** A version's entries as the member arranges them: added, removed or moved within a day. */
-const useEntries = (version: Version, tour: Tour, edited: () => void) => {
-  const [entries, setEntries] = useState(() => entriesOf(version.days, tour.durationDays));
+const useSaveDays = (id: string, onSaved: (version: Version) => void) => {
+  const client = useQueryClient();
+  const writes = useTourWrites();
+  const { release } = useUploads();
 
-  const change = (next: Entry[]) => {
-    setEntries(next);
-    edited();
-  };
-
-  return {
-    entries,
-    numbers: Array.from(
-      { length: Math.max(tour.durationDays, ...entries.map((entry) => entry.dayNumber)) },
-      (_, i) => i + 1,
-    ),
-    add: (dayNumber: number) => change([...entries, newEntry(dayNumber)]),
-    remove: (key: string) => change(entries.filter((entry) => entry.key !== key)),
-    // The saved order is the order shown.
-    move: (key: string, by: -1 | 1) => change(moveEntry(entries, key, by)),
-  };
-};
-
-/** Each day of a version: its entries, then its pictures. */
-const DayList = ({
-  version,
-  tour,
-  editable,
-  entries,
-  numbers,
-  changes,
-  onSaved,
-}: {
-  version: Version;
-  tour: Tour;
-  editable: boolean;
-  entries: Entry[];
-  numbers: number[];
-  changes: {
-    add: (day: number) => void;
-    remove: (key: string) => void;
-    move: (key: string, by: -1 | 1) => void;
-  };
-  onSaved?: () => void;
-}) => {
-  const pictures = useQuery(
-    orpc.dayMedia.list.queryOptions({ input: { itineraryId: version.id } }),
+  const after = useAfterChange<Outputs['itineraries']['saveDays']>(
+    [orpc.itineraries.key(), orpc.dayMedia.key(), orpc.tours.key()],
+    (done) => {
+      for (const fileId of done.released) release(fileId);
+      client.setQueryData(orpc.itineraries.get.queryOptions({ input: { id } }).queryKey, done);
+      onSaved(done);
+    },
   );
 
-  return (
-    <DayGroups numbers={numbers} entries={entries}>
-      {(dayNumber, open, toggle) => (
-        <DayEntries
-          key={dayNumber}
-          open={open}
-          onOpenChange={toggle}
-          dayNumber={dayNumber}
-          entries={entries.filter((entry) => entry.dayNumber === dayNumber)}
-          disabled={!editable}
-          translate={otherLanguage(tour.contentLanguage)}
-          onAdd={() => changes.add(dayNumber)}
-          onRemove={changes.remove}
-          onMove={changes.move}
-        >
-          <DayPictures
-            itineraryId={version.id}
-            dayNumber={dayNumber}
-            pictures={(pictures.data ?? []).filter((picture) => picture.dayNumber === dayNumber)}
-            base={tour.contentLanguage}
-            editable={editable}
-            onSaved={onSaved}
-          />
-        </DayEntries>
-      )}
-    </DayGroups>
+  const save = useMutation(
+    orpc.itineraries.saveDays.mutationOptions({
+      ...after,
+      onError: (error) => {
+        after.onError(error);
+        // A timeout can occur after commit. Refetch without changing the local inputs.
+        void client.invalidateQueries({ queryKey: orpc.itineraries.get.key() });
+      },
+    }),
   );
+
+  return { save, writes };
 };
 
-const VersionFields = ({ version, editable }: { version: Version; editable: boolean }) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <>
-      <ImageField
-        name="coverImageId"
-        label={t('Itinerary cover')}
-        initial={version.coverImageId ? [version.coverImageId] : []}
-        limit={1}
-        disabled={!editable}
-      />
-      <FormTextarea
-        icon={IconNotes}
-        label={t('Version notes')}
-        name="notes"
-        rows={2}
-        defaultValue={version.notes}
-        disabled={!editable}
-      />
-    </>
-  );
-};
-
-/** Every day of one version, each with its entries; a draft saves, a published version only shows. */
+/** Keep the form's starting point until an explicit save or discard replaces it. */
 const VersionDays = ({
   version,
+  base,
   tour,
-  onCancel,
-  onEdit,
-  onSaved,
-  onDiscard,
+  onReset,
+  stale,
+  setDirty,
+  ...watch
 }: {
   version: Version;
+  base: Version;
   tour: Tour;
-  onCancel: () => void;
+  onReset: (saved?: Version) => void;
+  stale: boolean;
+  setDirty: (dirty: boolean) => void;
 } & Watch) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const editable = version.status === 'draft' && can('tms.tour.manage');
-  const [dirty, setDirty] = useState(false);
-  const { release } = useUploads();
 
-  // A day left out takes its pictures with it: files nothing shows any more go from core too.
-  const after = useAfterChange([orpc.itineraries.key()], (done: { released: string[] }) => {
-    for (const fileId of done.released) release(fileId);
+  const { save, writes } = useSaveDays(version.id, (saved) => {
     setDirty(false);
-    onSaved?.();
+    watch.onSaved?.();
+    onReset(saved);
   });
-
-  const save = useMutation(orpc.itineraries.saveDays.mutationOptions(after));
 
   const edited = () => {
     setDirty(true);
-    onEdit?.();
+    watch.onEdit?.();
   };
 
-  const { entries, numbers, add, remove, move } = useEntries(version, tour, edited);
+  const plan = useDayPlan(base, tour.durationDays, edited);
 
   return (
     <div className="contents" onInput={edited} onChange={edited}>
-      {/* On its own the editor guards its changes; inside the builder the builder does. */}
-      {!onEdit && <LeaveGuard dirty={dirty} />}
       <ImageForm
         save={(form) =>
           save.mutate({
             id: version.id,
+            daysToken: base.daysToken,
             notes: text(form, 'notes'),
             coverImageId: text(form, 'coverImageId') || null,
-            days: entries
-              .toSorted((a, b) => a.dayNumber - b.dayNumber)
-              .map((entry) => translatedEntryOf(form, entry, otherLanguage(tour.contentLanguage))),
+            days: itineraryOf(form, plan, otherLanguage(tour.contentLanguage)),
+            gallery: { pictures: galleryOf(plan), reviewToken: base.reviewToken },
           })
         }
         onCancel={() => {
+          if (writes) return;
+
           setDirty(false);
-          onDiscard?.();
-          onCancel();
+          watch.onDiscard?.();
+          onReset();
         }}
         error={save.error}
         pending={save.isPending}
-        disableSave={!editable}
+        disableSave={!editable || stale || writes}
         submit={t('Save days')}
       >
-        <VersionFields version={version} editable={editable} />
-        <DayList
-          version={version}
-          tour={tour}
-          editable={editable}
-          entries={entries}
-          numbers={numbers}
-          changes={{ add, remove, move }}
-          onSaved={onSaved}
-        />
+        <VersionFields version={base} editable={editable} onEdit={edited} />
+        <DayList tour={tour} editable={editable} plan={plan} />
       </ImageForm>
     </div>
   );
 };
 
-const VersionActions = ({ version }: { version: Version }) => {
-  const { t } = useTranslation('tms');
-  const after = useAfterChange([orpc.itineraries.key(), orpc.tours.key()]);
-  const publish = useMutation(orpc.itineraries.publish.mutationOptions(after));
+type VersionEditorProps = {
+  tour: Tour;
+  dirty: boolean;
+  setDirty: (dirty: boolean) => void;
+} & Watch;
 
-  const { release } = useUploads();
-
-  // Files no picture shows any more once the draft is gone are deleted in core too.
-  const remove = useMutation(
-    orpc.itineraries.removeDraft.mutationOptions(
-      useAfterChange(
-        [orpc.itineraries.list.key(), orpc.tours.key()],
-        (done: { released: string[] }) => {
-          for (const fileId of done.released) release(fileId);
-        },
-      ),
-    ),
-  );
-
-  if (version.status !== 'draft') return null;
-
-  return (
-    <>
-      <Button
-        variant="outline"
-        disabled={remove.isPending}
-        onClick={() => remove.mutate({ id: version.id })}
-      >
-        {t('Delete draft')}
-      </Button>
-      <Button disabled={publish.isPending} onClick={() => publish.mutate({ id: version.id })}>
-        {t('Publish version')}
-      </Button>
-    </>
-  );
-};
-
-const VersionView = ({ id, tour, ...watch }: { id: string; tour: Tour } & Watch) => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
+const VersionView = ({ id, ...props }: VersionEditorProps & { id: string }) => {
   const version = useQuery(orpc.itineraries.get.queryOptions({ input: { id } }));
-  // Cancel starts the days over, dropping entries added or removed since the last save.
-  const [round, setRound] = useState(0);
 
   if (!version.data) return <ErrorText error={version.error} />;
 
   return (
+    <SavedVersion
+      version={version.data}
+      busy={version.isFetching}
+      error={version.error}
+      {...props}
+    />
+  );
+};
+
+const SavedVersion = ({
+  version,
+  busy,
+  error,
+  tour,
+  dirty,
+  setDirty,
+  ...watch
+}: VersionEditorProps & { version: Version; busy: boolean; error: Error | null }) => {
+  const { t } = useTranslation('tms');
+  const confirmDiscard = useConfirmDiscard();
+  const writes = useTourWrites();
+  const [editor, setEditor] = useState({ base: version, round: 0 });
+
+  const stale =
+    editor.base.reviewToken !== version.reviewToken || (dirty && version.status !== 'draft');
+
+  const reset = (saved = version) => {
+    setEditor(({ round }) => ({ base: saved, round: round + 1 }));
+  };
+
+  const reload = async () => {
+    if (writes || (dirty && !(await confirmDiscard()))) return;
+
+    setDirty(false);
+    watch.onDiscard?.();
+    reset();
+  };
+
+  return (
     <Section
-      title={t('Version {{version}}', { version: version.data.version })}
-      actions={can('tms.tour.manage') && <VersionActions version={version.data} />}
+      title={t('Version {{version}}', { version: version.version })}
+      actions={
+        <VersionActions
+          version={version}
+          blocked={dirty || stale || busy || !!error}
+          onPublished={reset}
+        />
+      }
     >
+      {dirty && (
+        <output className="text-sm text-warning-text">
+          {t('Save your changes or cancel them before publishing.')}
+        </output>
+      )}
+      {stale && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-warning-text">
+            {t('Saved days or photos have changed. Keep a copy of your edits before reloading.')}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy || writes}
+            onClick={() => void reload()}
+          >
+            {t('Reload saved days')}
+          </Button>
+        </div>
+      )}
+      <ErrorText error={error} />
       <VersionDays
-        key={`${version.data.id}-${version.data.updatedAt.valueOf()}-${round}`}
-        version={version.data}
+        key={editor.round}
+        version={version}
+        base={editor.base}
         tour={tour}
-        onCancel={() => setRound(round + 1)}
+        stale={stale}
+        setDirty={setDirty}
+        onReset={reset}
         {...watch}
       />
     </Section>
@@ -274,6 +224,9 @@ export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
   const { can } = useAccess();
   const versions = useQuery(orpc.itineraries.list.queryOptions({ input: { tourId: tour.id } }));
   const [picked, setPicked] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const confirmDiscard = useConfirmDiscard();
+  const writes = useTourWrites();
 
   const draft = useMutation(
     orpc.itineraries.createDraft.mutationOptions(
@@ -282,16 +235,39 @@ export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
   );
 
   const rows = versions.data ?? [];
-  const shown = rows.find((row) => row.id === picked)?.id ?? rows[0]?.id;
+
+  const shown =
+    dirty && picked ? picked : (rows.find((row) => row.id === picked)?.id ?? rows[0]?.id);
+
+  const edit = () => {
+    if (shown) setPicked(shown);
+
+    watch.onEdit?.();
+  };
+
+  const pick = async (id: string) => {
+    if (id === shown || writes) return;
+
+    if (dirty) {
+      if (!(await confirmDiscard())) return;
+
+      setDirty(false);
+      watch.onDiscard?.();
+    }
+
+    setPicked(id);
+  };
 
   return (
     <div className="flex flex-col gap-4">
+      {!watch.onEdit && <LeaveGuard dirty={dirty || writes} />}
       <div className="flex flex-wrap items-center gap-2">
         {rows.map((row) => (
           <Button
             key={row.id}
             variant={row.id === shown ? 'secondary' : 'ghost'}
-            onClick={() => setPicked(row.id)}
+            disabled={writes}
+            onClick={() => void pick(row.id)}
           >
             {t('Version {{version}}', { version: row.version })}
             <StatusBadge status={row.status} />
@@ -307,7 +283,7 @@ export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
         {can('tms.tour.manage') && !rows.some((row) => row.status === 'draft') && (
           <Button
             variant="outline"
-            disabled={draft.isPending}
+            disabled={dirty || writes}
             onClick={() => draft.mutate({ tourId: tour.id })}
           >
             {t('New version')}
@@ -316,7 +292,15 @@ export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
         <ErrorText error={versions.error ?? draft.error} />
       </div>
       {shown ? (
-        <VersionView id={shown} tour={tour} {...watch} />
+        <VersionView
+          key={shown}
+          id={shown}
+          tour={tour}
+          dirty={dirty}
+          setDirty={setDirty}
+          {...watch}
+          onEdit={edit}
+        />
       ) : (
         <p className="text-xs text-muted-foreground">{t('No itinerary yet')}</p>
       )}

@@ -101,6 +101,11 @@ captioned photographs, each with its day number, alt text and caption. Saving a 
 alone keeps the previous public URLs. Publish the tour changes to switch the catalogue
 and image route to the approved itinerary. Existing bookings keep their itinerary IDs.
 
+Day details include the meeting point and local time, preparation, safety and accessibility, and
+optional activities. Private notes and supplier IDs are omitted. Each itinerary published after
+migration 0037 keeps its own language and saved day translations. New translations take effect
+when the new itinerary and corresponding tour revision are published.
+
 Both tour routes take an optional `language`, such as `zh`. When the organisation offers that
 language (Settings › General › Translation languages), the tour's and each day's translated text
 replaces the original field by field. A field left untranslated, a language not offered, or no
@@ -244,7 +249,19 @@ claimed), and the ones the office made for them (by phone, or from an accepted q
 booking that only has their email doesn't show until they claim it. Another channel's booking, or another
 traveller's, answers 404. Answers hide the same office-only fields as the website API, and
 passengers' documents and birth dates. One booking also gives `endDate` and its `itinerary`: the
-days of the version it was sold with.
+days of the version it was sold with. Its `dayPictures` list contains file IDs, day numbers,
+alt text and captions in display order. `itineraryFallback` and `itineraryLanguage`
+describe when and in which language fallback content appears. Older bookings without a recorded
+itinerary ID return an empty programme.
+
+For a channel booking, `GET /bookings/{id}/itinerary` returns the same programme under
+`bookings:read` and the booking's usual proof requirements. Retrieve photos through:
+
+- `GET /bookings/{id}/itinerary-images/{fileId}` with the same channel and booking proof.
+- `GET /me/bookings/{number}/itinerary-images/{fileId}` with the traveller's signed-in proof.
+
+The file must belong to the purchased revision. Responses stream the image as
+`private, no-store`. Requests for an inaccessible booking or file return 404.
 
 | Route                                            | Purpose                                                                              |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------ |

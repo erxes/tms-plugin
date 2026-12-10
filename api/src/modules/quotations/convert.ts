@@ -1,26 +1,23 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent, recordAudit } from '#/db/outbox.ts';
-import { bookings, type PriceSnapshot } from '#/db/schema/bookings.ts';
-import { departures, itineraries, itineraryDays, tours } from '#/db/schema/catalog.ts';
-import { addDays } from '#/lib/days.ts';
+import { ContentToken } from '../tours/review.ts';
+import { planReviewToken } from './plan.ts';
+import { privateDeparture, tailorMade } from './private-trip.ts';
+import type { PriceSnapshot } from '#/db/schema/bookings.ts';
 import { callsCore } from '#/orpc.ts';
 import { CreateInput, createBooking } from '../bookings/create.ts';
 import type { BookingPeople } from '../bookings/people.ts';
 import { resolveCustomer } from '../customers/link.ts';
-import { Booking, bookingColumns, PassengerInput, takesSeat } from '../bookings/model.ts';
-import { nextCode } from '../departures/code.ts';
+import { Booking, PassengerInput, takesSeat } from '../bookings/model.ts';
 import { moveEnquiry } from '../enquiries/enquiries.ts';
 import { enquiryName, type EnquiryRow, loadEnquiry } from '../enquiries/model.ts';
 import { infantsTakeSeatsOf } from '../settings/settings.ts';
-import { conflict, Day, found, Id } from '../shared.ts';
+import { conflict, Day, Id } from '../shared.ts';
 import { resolveCompany } from '../suppliers/company.ts';
-import { savedTaken, tourColumns } from '../tours/tours.ts';
-import { announce } from '../tours/events.ts';
-import { loadQuotation, quotationRef, type QuotationRow } from './model.ts';
+import { assertAccepted, finishPlan, PLAN_PERMISSIONS } from './handoff.ts';
+import { bookingForQuote, loadQuotation, quotationRef, type QuotationRow } from './model.ts';
 import { say } from '#/sentences.ts';
 
 /** A traveller's name, if known yet: it can be added on the booking later. */
@@ -32,9 +29,6 @@ const typesOf = (quotation: QuotationRow) => [
   ...Array.from({ length: quotation.children }, () => 'child' as const),
   ...Array.from({ length: quotation.infants }, () => 'infant' as const),
 ];
-
-const bookingFor = async (tx: Tx, quotationId: string) =>
-  (await tx.select(bookingColumns).from(bookings).where(eq(bookings.quotationId, quotationId)))[0];
 
 /** The quotation as the audit log names it: the enquiry, then the version. */
 const label = (enquiry: EnquiryRow, quotation: QuotationRow) =>
@@ -63,127 +57,13 @@ const agreedPrice = (enquiry: EnquiryRow, quotation: QuotationRow): PriceSnapsho
   quotedAt: (quotation.issuedAt ?? quotation.decidedAt ?? new Date()).toISOString(),
 });
 
-/**
- * The trip's own record: a private trip (no catalogue product, never listed, no core product)
- * that runs and is priced on request, with the quotation's programme as its published itinerary.
- * Departures and bookings need a tour; this keeps unrelated trips from sharing one.
- */
-const tailorMade = async (
-  tx: Tx,
-  member: PluginMember,
-  enquiry: EnquiryRow,
-  quotation: QuotationRow,
-) => {
-  const durationDays = Math.max(...quotation.days.map((day) => day.dayNumber));
-  const code = `E${enquiry.number}-${quotation.option}V${quotation.version}`;
-
-  const [saved] = await tx
-    .insert(tours)
-    .values({
-      orgId: member.orgId,
-      code,
-      name: [quotation.label, enquiryName(enquiry)].filter(Boolean).join(' · ').slice(0, 200),
-      destination: enquiry.destinations.join(', ').slice(0, 200),
-      market: enquiry.market,
-      kind: 'private',
-      scheduling: 'on_request',
-      pricingMode: 'on_request',
-      durationDays,
-      description: quotation.customerNotes || `Tailor-made for ${enquiryName(enquiry)}`,
-      included: quotation.included,
-      excluded: quotation.excluded,
-      currency: quotation.currency,
-      status: 'published',
-      createdBy: member.userId,
-    })
-    .returning(tourColumns)
-    .catch(savedTaken(code));
-
-  const tour = found(saved, 'The tour was not saved');
-
-  await announce(tx, member, 'tms.tour.created', tour);
-
-  const [itinerary] = await tx
-    .insert(itineraries)
-    .values({
-      orgId: member.orgId,
-      tourId: tour.id,
-      version: 1,
-      notes: quotationRef(enquiry, quotation),
-    })
-    .returning({ id: itineraries.id });
-
-  const itineraryId = found(itinerary, 'The itinerary was not saved').id;
-
-  // Days go in while it is a draft; publishing then freezes them, as the itinerary editor does.
-  await tx.insert(itineraryDays).values(
-    quotation.days.map((day, position) => ({
-      ...day,
-      position,
-      orgId: member.orgId,
-      itineraryId,
-    })),
-  );
-  await tx
-    .update(itineraries)
-    .set({ status: 'published', publishedAt: new Date() })
-    .where(eq(itineraries.id, itineraryId));
-
-  return { tour, itineraryId, durationDays };
-};
-
-/** A departure only this booking travels on: its seats are the quoted travellers, with no cutoff. */
-const privateDeparture = async (
-  tx: Tx,
-  member: PluginMember,
-  trip: Awaited<ReturnType<typeof tailorMade>>,
-  startDate: string,
-  seats: number,
-) => {
-  const [saved] = await tx
-    .insert(departures)
-    .values({
-      orgId: member.orgId,
-      tourId: trip.tour.id,
-      itineraryId: trip.itineraryId,
-      code: await nextCode(tx, `${trip.tour.code}-${startDate.replaceAll('-', '')}`),
-      startDate,
-      endDate: addDays(startDate, trip.durationDays - 1),
-      capacity: seats,
-      minParticipants: 1,
-      status: 'open',
-      notes: 'Private departure for a tailor-made booking',
-      createdBy: member.userId,
-    })
-    .returning({ id: departures.id, code: departures.code, startDate: departures.startDate });
-
-  const departure = found(saved, 'The departure was not saved');
-
-  await publishEvent(tx, {
-    orgId: member.orgId,
-    type: 'tms.departure.created',
-    entityType: 'departure',
-    entityId: departure.id,
-    payload: {
-      departureId: departure.id,
-      tourId: trip.tour.id,
-      startDate,
-      capacity: seats,
-    },
-    summary: say('departureScheduled', { tour: trip.tour.name, date: startDate }),
-    actorUserId: member.userId,
-  });
-
-  return departure;
-};
-
 interface Booked {
   quotationId: string;
   enquiry: EnquiryRow;
   passengers: z.infer<typeof CreateInput>['passengers'];
   people: BookingPeople;
   agency: { primaryName: string } | null;
-  input: { startDate: string };
+  input: { startDate: string; reviewToken?: string };
 }
 
 /** Says on the enquiry's timeline and in the audit log which booking the quotation became. */
@@ -232,13 +112,25 @@ const recordBooked = async (
 const book = async (tx: Tx, member: PluginMember, booked: Booked) => {
   const { enquiry, passengers, people, agency } = booked;
   const locked = await loadQuotation(tx, booked.quotationId, true);
-  const again = await bookingFor(tx, locked.id);
+  const again = await bookingForQuote(tx, locked.id);
 
   if (again) return again;
 
-  if (locked.status !== 'accepted') throw conflict('Only an accepted quotation is booked');
+  assertAccepted(locked);
 
-  const trip = await tailorMade(tx, member, enquiry, locked);
+  // The review names the current customer, accepted version, dates and seat policy.
+  const currentEnquiry = await loadEnquiry(tx, locked.enquiryId, true);
+
+  if (
+    currentEnquiry.customerId !== enquiry.customerId ||
+    currentEnquiry.companyId !== enquiry.companyId ||
+    (booked.input.reviewToken &&
+      booked.input.reviewToken !==
+        (await planReviewToken(tx, locked, currentEnquiry, booked.input.startDate)))
+  )
+    throw conflict('The departure plan changed. Review it again before confirming');
+
+  const trip = await tailorMade(tx, member, currentEnquiry, locked);
 
   const infantsTakeSeats = await infantsTakeSeatsOf(tx);
 
@@ -266,13 +158,14 @@ const book = async (tx: Tx, member: PluginMember, booked: Booked) => {
     { quotationId: locked.id, price: agreedPrice(enquiry, locked) },
   );
 
+  await finishPlan(tx, member, locked, currentEnquiry, booking, departure);
   await recordBooked(tx, member, enquiry, locked, {
     bookingId: booking.id,
     number: booking.number,
     tourId: trip.tour.id,
     departureId: departure.id,
   });
-  await moveEnquiry(tx, member, await loadEnquiry(tx, enquiry.id, true), 'booked');
+  await moveEnquiry(tx, member, currentEnquiry, 'booked');
 
   return booking;
 };
@@ -282,15 +175,16 @@ const book = async (tx: Tx, member: PluginMember, booked: Booked) => {
  * chosen date and a booking at the agreed price, all in one transaction. A repeat returns the
  * booking it made, so a retried request never books twice.
  */
-const convert = callsCore(PERMISSIONS.quotationIssue, PERMISSIONS.bookingManage)
+const convert = callsCore(...PLAN_PERMISSIONS)
   .route({
     summary:
-      'Book an accepted quotation: a private tour from its programme, a departure on the chosen date and a booking at the agreed price, once',
+      'Confirm a reviewed FIT plan once: private itinerary, departure closed to sales, quoted costs and one booking at the agreed price',
   })
   .input(
     z.object({
       quotationId: Id,
       startDate: Day,
+      reviewToken: ContentToken.optional(),
       /**
        * The traveller row the customer who buys takes, if they travel (0 is the first); null
        * when they don't. Their choice never changes the quoted travellers.
@@ -308,13 +202,13 @@ const convert = callsCore(PERMISSIONS.quotationIssue, PERMISSIONS.bookingManage)
       return {
         quotation: row,
         enquiry: await loadEnquiry(tx, row.enquiryId),
-        booked: await bookingFor(tx, row.id),
+        booked: await bookingForQuote(tx, row.id),
       };
     });
 
     if (booked) return booked;
 
-    if (quotation.status !== 'accepted') throw conflict('Only an accepted quotation is booked');
+    assertAccepted(quotation);
 
     const types = typesOf(quotation);
 

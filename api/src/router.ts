@@ -31,16 +31,20 @@ import { departureLifecycle } from '#/modules/departures/lifecycle.ts';
 import { mtoProcedures } from '#/modules/mto/mto.ts';
 import { operationProcedures } from '#/modules/operations/readiness.ts';
 import { taskProcedures } from '#/modules/operations/tasks.ts';
+import { payableProcedures } from '#/modules/payables/payables.ts';
 import { priceProcedures } from '#/modules/pricing/rules.ts';
 import { propertyProcedures } from '#/modules/properties/properties.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
 import { roomingProcedures } from '#/modules/rooming/rooming.ts';
+import { availabilityProcedures } from '#/modules/resources/availability.ts';
 import { assignmentProcedures } from '#/modules/resources/assignments.ts';
 import type { RESOURCE_FILTER, RESOURCE_SORTABLE } from '#/modules/resources/resources.ts';
 import { resourceProcedures } from '#/modules/resources/resources.ts';
 import { bookingGateways, paymentSettingsProcedures } from '#/modules/settings/payments.ts';
 import { settingsProcedures } from '#/modules/settings/settings.ts';
 import type { SUPPLIER_FILTER, SUPPLIER_SORTABLE } from '#/modules/suppliers/suppliers.ts';
+import { commitmentReads } from '#/modules/suppliers/commitment-reads.ts';
+import { commitmentWrites } from '#/modules/suppliers/commitments.ts';
 import { supplierProcedures } from '#/modules/suppliers/suppliers.ts';
 import { tourContentProcedures } from '#/modules/tours/content.ts';
 import { itineraryProcedures } from '#/modules/tours/itineraries.ts';
@@ -57,6 +61,7 @@ import { enquiryChanges } from '#/modules/enquiries/enquiries.ts';
 import type { ENQUIRY_FILTER, ENQUIRY_SORTABLE } from '#/modules/enquiries/model.ts';
 import { enquiryReads } from '#/modules/enquiries/model.ts';
 import { quotationConvert } from '#/modules/quotations/convert.ts';
+import { quotationPlanProcedures } from '#/modules/quotations/plan.ts';
 import { quotationDrafts } from '#/modules/quotations/drafts.ts';
 import { quotationLifecycle } from '#/modules/quotations/lifecycle.ts';
 import { quotationLineProcedures } from '#/modules/quotations/lines.ts';
@@ -114,9 +119,12 @@ export const router = {
   rooming: roomingProcedures,
   tasks: taskProcedures,
   resources: resourceProcedures,
+  resourceUnavailability: availabilityProcedures,
   assignments: assignmentProcedures,
   suppliers: supplierProcedures,
+  supplierCommitments: { ...commitmentWrites, ...commitmentReads },
   costs: costProcedures,
+  supplierPayables: payableProcedures,
   reports: reportProcedures,
   channels: channelProcedures,
   website: websiteProcedures,
@@ -130,6 +138,7 @@ export const router = {
     ...quotationLineProcedures,
     ...quotationLifecycle,
     ...quotationConvert,
+    ...quotationPlanProcedures,
   },
   mto: mtoProcedures,
 };

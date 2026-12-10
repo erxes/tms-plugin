@@ -28,9 +28,13 @@ export const uniqueViolation = (error: unknown) => {
  * shows and accepts only that organisation's rows, so queries carry no org
  * filter, and every query that touches a table goes through here.
  */
-export const withOrg = <T>(orgId: string, fn: (tx: Tx) => Promise<T>) =>
+export const withOrg = <T>(
+  orgId: string,
+  fn: (tx: Tx) => Promise<T>,
+  options?: Parameters<typeof db.transaction>[1],
+) =>
   db.transaction(async (tx) => {
     await tx.execute(sql`select set_config('app.org_id', ${orgId}, true)`);
 
     return fn(tx);
-  });
+  }, options);

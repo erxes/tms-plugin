@@ -1,7 +1,6 @@
 import { memberQueries } from '@erxes/core-contract/client';
 import { type Icon, IconUserCircle } from '@tabler/icons-react';
 import {
-  Button,
   Combobox,
   Command,
   DatePicker,
@@ -20,14 +19,6 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { itemsOf } from '~/lib/form.ts';
 import { day, label as labelOf, money } from '~/lib/format.ts';
-import {
-  RefundRules,
-  type RefundTier,
-  refundProblem,
-  refundSummary,
-  rowsOf,
-  tiersOf,
-} from './RefundRules.tsx';
 
 interface Row<T> {
   label: string;
@@ -208,88 +199,3 @@ export const EditMoney = ({
     onSave={(next) => onSave(fromAmountInput(String(next), currency))}
   />
 );
-
-const RefundEditor = ({
-  value,
-  onSave,
-  onClose,
-}: {
-  value: RefundTier[];
-  onSave: (next: RefundTier[]) => void;
-  onClose: () => void;
-}) => {
-  const { t } = useTranslation('tms');
-  const [rows, setRows] = useState(() => rowsOf(value));
-  const problem = refundProblem(rows, t);
-
-  return (
-    <div className="flex w-96 max-w-full flex-col gap-3 p-3">
-      <div className="flex flex-col gap-1">
-        <h4 className="text-sm font-medium">{t('Refund rules for this tour')}</h4>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'These replace the rules in Settings for this tour. Without any, it uses the Settings rules.',
-          )}
-        </p>
-      </div>
-      <RefundRules
-        rows={rows}
-        whenEmpty={t('No rules here, so the Settings rules apply.')}
-        onChange={setRows}
-      />
-      {problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
-      <div className="flex items-center justify-end gap-2">
-        {value.length > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            className="mr-auto"
-            onClick={() => {
-              onSave([]);
-              onClose();
-            }}
-          >
-            {t('Use Settings rules')}
-          </Button>
-        )}
-        <Button type="button" variant="ghost" onClick={onClose}>
-          {t('Cancel')}
-        </Button>
-        <Button
-          type="button"
-          disabled={Boolean(problem)}
-          onClick={() => {
-            onSave(tiersOf(rows));
-            onClose();
-          }}
-        >
-          {t('Save')}
-        </Button>
-      </div>
-    </div>
-  );
-};
-
-export const EditRefunds = ({ label, icon, scope, value, onSave }: Row<RefundTier[]>) => {
-  const { t } = useTranslation('tms');
-  const [open, setOpen] = useState(false);
-
-  return (
-    <PanelField
-      label={t(label)}
-      icon={icon}
-      placeholder={value.length ? undefined : t('Same as Settings')}
-    >
-      <PopoverScoped scope={scope} open={open} onOpenChange={setOpen}>
-        <PanelFieldTrigger>{refundSummary(value, t)}</PanelFieldTrigger>
-        <RecordTableInlineCell.Content className="w-auto">
-          {open && <RefundEditor value={value} onSave={onSave} onClose={() => setOpen(false)} />}
-        </RecordTableInlineCell.Content>
-      </PopoverScoped>
-    </PanelField>
-  );
-};

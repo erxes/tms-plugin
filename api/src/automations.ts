@@ -8,7 +8,8 @@ import { bookings, holds, passengers } from '#/db/schema/bookings.ts';
 import { channels, departures, tours } from '#/db/schema/catalog.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { listings } from '#/db/schema/distribution.ts';
-import { assignments, costs, resources, suppliers, tasks } from '#/db/schema/operations.ts';
+import { assignments, costs, resources, suppliers } from '#/db/schema/operations.ts';
+import { tasks } from '#/db/schema/tasks.ts';
 import { enquiries, quotations } from '#/db/schema/sales.ts';
 import { waitlist } from '#/db/schema/waitlist.ts';
 

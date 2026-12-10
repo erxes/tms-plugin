@@ -12,7 +12,7 @@ import { type ComponentProps, createContext, useContext, useId, useRef, useState
 import { useTranslation } from 'react-i18next';
 import { CardForm, SaveForm } from '~/components/SaveForm.tsx';
 import { ErrorText } from '~/components/Page.tsx';
-import { uploadImage } from './imageUpload.ts';
+import { uploadFile } from '~/lib/uploadFile.ts';
 
 /** All pickers in one form must finish uploading before it can be saved. */
 const FormId = createContext('');
@@ -58,6 +58,7 @@ interface ImageFieldProps {
   disabled?: boolean;
   thumbnail?: boolean;
   hideLabel?: boolean;
+  onEdit?: () => void;
 }
 
 const TILE = 'relative overflow-hidden rounded-lg border bg-muted';
@@ -217,7 +218,7 @@ const useImageUpload = (
       if (limit > 1 && ids.length + files.length > limit)
         throw new Error(t('Choose up to {{count}} images', { count: limit }));
 
-      const results = await Promise.allSettled(files.map(uploadImage));
+      const results = await Promise.allSettled(files.map(uploadFile));
 
       const added = results.flatMap((result) =>
         result.status === 'fulfilled' ? [result.value] : [],
@@ -244,10 +245,16 @@ export const ImageField = ({
   disabled = false,
   thumbnail,
   hideLabel,
+  onEdit,
 }: ImageFieldProps) => {
   const { t } = useTranslation('tms');
   const [ids, setIds] = useState(initial);
-  const upload = useImageUpload(ids, limit, setIds);
+
+  const upload = useImageUpload(ids, limit, (update) => {
+    setIds(update);
+    onEdit?.();
+  });
+
   const cover = limit === 1;
 
   return (
@@ -288,7 +295,10 @@ export const ImageField = ({
             disabled={disabled}
             thumbnail={thumbnail}
             onMain={() => setIds([id, ...ids.filter((item) => item !== id)])}
-            onRemove={() => setIds(ids.filter((item) => item !== id))}
+            onRemove={() => {
+              setIds(ids.filter((item) => item !== id));
+              onEdit?.();
+            }}
           />
         ))}
         {!disabled && (cover ? !ids.length : ids.length < limit) && (

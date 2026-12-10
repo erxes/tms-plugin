@@ -12,6 +12,7 @@ import { found, Id } from '../shared.ts';
 import { EditedDay } from '../tours/daySchema.ts';
 import { averageOf, marginPercent } from './money.ts';
 import { infantsTakeSeatsOf } from '../settings/settings.ts';
+import { bookingColumns } from '../bookings/model.ts';
 
 const { orgId: _orgId, ...columns } = getTableColumns(quotations);
 
@@ -39,7 +40,17 @@ const QuotationLine = createSelectSchema(quotationLines)
 export const Quotation = createSelectSchema(quotations)
   .omit({ orgId: true, days: true, costTotal: true })
   .extend({
-    days: z.array(EditedDay.omit({ translations: true, imageIds: true })),
+    days: z.array(
+      EditedDay.omit({
+        translations: true,
+        imageIds: true,
+        meetingPoint: true,
+        meetingTime: true,
+        preparation: true,
+        safety: true,
+        optionalActivities: true,
+      }),
+    ),
     lines: z.array(QuotationLine),
     costTotal: z.int().nullable(),
     marginPercent: z.string().nullable(),
@@ -94,10 +105,8 @@ export const linesOf = (tx: Tx, quotationId: string) =>
     .where(eq(quotationLines.quotationId, quotationId))
     .orderBy(asc(quotationLines.position));
 
-const bookingOf = async (tx: Tx, quotationId: string) =>
-  (
-    await tx.select({ id: bookings.id }).from(bookings).where(eq(bookings.quotationId, quotationId))
-  )[0]?.id ?? null;
+export const bookingForQuote = async (tx: Tx, quotationId: string) =>
+  (await tx.select(bookingColumns).from(bookings).where(eq(bookings.quotationId, quotationId)))[0];
 
 /** A quotation version in no language, as summaries and price lines name it: `E-10 · #1 · v2`. */
 export const quotationRef = (
@@ -133,7 +142,7 @@ export const quotationView = async (tx: Tx, member: PluginMember, row: Quotation
     // Infants take a seat while the organisation's setting says so (docs/architecture.md).
     seats: row.adults + row.children + ((await infantsTakeSeatsOf(tx)) ? row.infants : 0),
     averagePerTraveller: averageOf(row.sellingTotal, travellers),
-    bookingId: await bookingOf(tx, row.id),
+    bookingId: (await bookingForQuote(tx, row.id))?.id ?? null,
   };
 };
 

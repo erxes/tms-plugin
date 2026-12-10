@@ -1,12 +1,13 @@
 import { IconCalendar, IconCheck, IconClock, IconMapPin, IconX } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { Badge, Skeleton } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { PreviewGuidance } from './PreviewGuidance.tsx';
 import { ErrorText } from '~/components/Page.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
 import { day, isoDay, label, money } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
-import { type Language, LANGUAGE_NAMES } from '@/tours/languages.ts';
+import { LANGUAGE_NAMES } from '@/tours/languages.ts';
 
 type Preview = Outputs['tours']['preview'];
 
@@ -59,13 +60,19 @@ const Gallery = ({ pictures, large = true }: { pictures: Shown[]; large?: boolea
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {rest.map((picture) => (
             <li key={picture.fileId}>
-              <img
-                src={picture.url}
-                alt={picture.decorative ? '' : picture.alt}
-                title={picture.caption}
-                className="aspect-square w-full rounded-md object-cover"
-                loading="lazy"
-              />
+              <figure className="min-w-0">
+                <img
+                  src={picture.url}
+                  alt={picture.decorative ? '' : picture.alt}
+                  className="aspect-square w-full rounded-md object-cover"
+                  loading="lazy"
+                />
+                {picture.caption && (
+                  <figcaption className="mt-1 text-xs break-words whitespace-pre-line">
+                    {picture.caption}
+                  </figcaption>
+                )}
+              </figure>
             </li>
           ))}
         </ul>
@@ -90,19 +97,30 @@ const Days = ({ preview }: { preview: Preview }) => {
   return (
     <ol className="flex flex-col gap-3">
       {days.map((entry, index) => (
-        <li key={entry.id} className="flex flex-col gap-1 text-sm">
+        <li key={entry.id} className="flex min-w-0 flex-col gap-1 text-sm break-words">
           <span className="font-medium">
             {t('Day {{n}}', { n: entry.dayNumber })} · {entry.title}
           </span>
-          {entry.description && <span>{entry.description}</span>}
+          {entry.description && <p className="whitespace-pre-wrap">{entry.description}</p>}
+          <PreviewGuidance day={entry} />
           <span className="text-xs text-muted-foreground">
             {[
-              entry.startTime && `${entry.startTime}${entry.endTime ? `–${entry.endTime}` : ''}`,
+              [entry.startTime, entry.endTime].filter(Boolean).join('–'),
               entry.location,
               entry.activities.join(', '),
               entry.accommodation,
               entry.transport,
-              entry.meals.join(', '),
+              entry.meals
+                .map((meal) =>
+                  meal === 'breakfast'
+                    ? t('Breakfast')
+                    : meal === 'lunch'
+                      ? t('Lunch')
+                      : meal === 'dinner'
+                        ? t('Dinner')
+                        : meal,
+                )
+                .join(', '),
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -199,21 +217,17 @@ const PreviewHeading = ({ preview, duration }: { preview: Preview; duration?: nu
 /** The tour as a customer would read it, in one language, built from what is saved. */
 export const TourPreview = ({
   tour,
-  language,
+  read,
   version,
   current,
 }: {
   tour: Tour;
-  language: Language;
+  read: UseQueryResult<Preview>;
   /** A published version; left out, staff's draft as it is now. */
   version?: number;
   current?: number;
 }) => {
   const { t } = useTranslation('tms');
-
-  const read = useQuery(
-    orpc.tours.preview.queryOptions({ input: { id: tour.id, language, version } }),
-  );
 
   if (read.isPending) return <Skeleton className="h-64" />;
 
@@ -222,6 +236,11 @@ export const TourPreview = ({
   const preview = read.data;
   const { words, fallback } = preview;
   const historical = version !== undefined && version !== current;
+
+  const dayFallback =
+    fallback.includes('itinerary') && preview.itineraryLanguage !== preview.contentLanguage;
+
+  const fields = fallback.length - (dayFallback ? 1 : 0);
 
   return (
     <article
@@ -238,11 +257,18 @@ export const TourPreview = ({
                 { version },
               )}
       </p>
-      {fallback.length > 0 && (
+      {fields > 0 && (
         <p role="note" className="text-xs text-warning-text">
           {t('Untranslated fields show in {{language}}: {{fields}}.', {
-            fields: fallback.length,
+            fields,
             language: t(LANGUAGE_NAMES[preview.contentLanguage]),
+          })}
+        </p>
+      )}
+      {dayFallback && (
+        <p role="note" className="text-xs text-warning-text">
+          {t('Some day information is shown in {{language}}.', {
+            language: t(LANGUAGE_NAMES[preview.itineraryLanguage]),
           })}
         </p>
       )}

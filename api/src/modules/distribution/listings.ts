@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
+import { displayTourName } from '../tours/private-content.ts';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
@@ -78,7 +79,7 @@ const list = reads(PERMISSIONS.view)
   .output(z.array(Listed))
   .handler(async ({ input, context: { tx } }) =>
     tx
-      .select({ ...listingColumns, tourName: tours.name, departureCode: departures.code })
+      .select({ ...listingColumns, tourName: displayTourName, departureCode: departures.code })
       .from(listings)
       .innerJoin(tours, eq(tours.id, listings.tourId))
       .leftJoin(departures, eq(departures.id, listings.departureId))
@@ -88,14 +89,14 @@ const list = reads(PERMISSIONS.view)
           input.tourId ? eq(listings.tourId, input.tourId) : undefined,
         ),
       )
-      .orderBy(asc(tours.name), asc(departures.startDate), asc(listings.id)),
+      .orderBy(asc(displayTourName), asc(departures.startDate), asc(listings.id)),
   );
 
 type ListingRow = z.infer<typeof Listing>;
 
 const announce = async (tx: Tx, member: PluginMember, listing: ListingRow, published: boolean) => {
   const [target] = await tx
-    .select({ tourName: tours.name, departureCode: departures.code })
+    .select({ tourName: displayTourName, departureCode: departures.code })
     .from(tours)
     .leftJoin(departures, eq(departures.id, listing.departureId ?? ''))
     .where(eq(tours.id, listing.tourId));

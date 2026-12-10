@@ -193,10 +193,12 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
   spec,
   query,
   bulk,
+  actions,
 }: {
   spec: ListSpec<T, P, S>;
   query: UseInfiniteQueryResult<InfiniteData<Paged<T>>>;
   bulk?: Bulk<T>;
+  actions?: ReactNode;
 }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
@@ -215,7 +217,16 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
     <Page
       icon={spec.icon}
       crumbs={[{ label: t(spec.title) }]}
-      actions={add}
+      actions={
+        actions ? (
+          <>
+            {actions}
+            {add}
+          </>
+        ) : (
+          add
+        )
+      }
       bar={
         <ViewBar recordType={spec.recordType} allLabel={t(spec.allLabel)}>
           <ListFilter

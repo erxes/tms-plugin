@@ -1,3 +1,5 @@
+import { bookedProgramme, BookedProgramme } from './bookedProgramme.ts';
+import { LanguageQuery } from './localize.ts';
 import { z } from 'zod';
 import { withOrg } from '#/db/client.ts';
 import {
@@ -82,6 +84,21 @@ const getOne = fetches('bookings:read')
     return bookingDetail(context.tx, readerOf(context.caller, context.member), input.id);
   });
 
+const itinerary = fetches('bookings:read')
+  .route({
+    method: 'GET',
+    path: '/bookings/{id}/itinerary',
+    summary: 'The itinerary and photo references of the version bought with this booking',
+    tags: ['Bookings'],
+  })
+  .input(z.object({ id: Id }).extend(LanguageQuery.shape))
+  .output(BookedProgramme)
+  .handler(async ({ input, context }) => {
+    await reachBooking(context.tx, context, input.id, 'read');
+
+    return bookedProgramme(context.tx, input.id, input.language);
+  });
+
 const patchOne = callsCore('bookings:write')
   .route({
     method: 'PATCH',
@@ -152,6 +169,7 @@ const cancelOne = changes('bookings:write')
 export const bookingRoutes = {
   holds: holdRoutes,
   bookings: {
+    itinerary,
     create: createOne,
     get: getOne,
     update: patchOne,

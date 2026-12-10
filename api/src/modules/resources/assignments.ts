@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, gt, isNull, lt, ne } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, gt, lt, ne } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -6,26 +6,28 @@ import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { assignments, resources } from '#/db/schema/operations.ts';
-import { daysBetween, endOfDay, shiftDays, startOfDay } from '#/lib/days.ts';
+import { daysBetween, endOfDay, shiftDays } from '#/lib/days.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { reads, writes } from '#/orpc.ts';
 import { lockDeparture } from '../departures/capacity.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { conflict, found, Id, Short, Text } from '../shared.ts';
 import { say } from '#/sentences.ts';
+import {
+  activeAssignmentsIn,
+  assignmentWindow,
+  type AssignmentWindow,
+  localWindow,
+} from './assignment-window.ts';
+import { lockResource } from './resource-lock.ts';
+import { firstUnavailability } from './availability-conflicts.ts';
+import { candidates, departureSummary, week } from './schedule.ts';
 
 const { orgId, ...columns } = getTableColumns(assignments);
-const { orgId: _resourceOrg, ...resourceColumns } = getTableColumns(resources);
 
 const Assignment = createSelectSchema(assignments)
   .omit({ orgId: true })
   .extend({ resourceName: z.string(), resourceType: z.string(), departureCode: z.string() });
-
-const lockResource = async (tx: Tx, id: string) =>
-  found(
-    (await tx.select(resourceColumns).from(resources).where(eq(resources.id, id)).for('update'))[0],
-    'No such resource',
-  );
 
 const joined = (tx: Tx) =>
   tx
@@ -39,20 +41,30 @@ const joined = (tx: Tx) =>
     .innerJoin(resources, eq(resources.id, assignments.resourceId))
     .innerJoin(departures, eq(departures.id, assignments.departureId));
 
-interface Slot {
+interface Slot extends AssignmentWindow {
   resourceId: string;
-  startsAt: Date;
-  endsAt: Date;
   exceptDepartureId?: string;
 }
 
 const assertFree = async (tx: Tx, resourceName: string, slot: Slot) => {
+  const unavailable = await firstUnavailability(tx, slot.resourceId, slot);
+
+  if (unavailable) {
+    throw conflict(
+      '{{resource}} has unavailability at that time',
+      { resource: resourceName },
+      {
+        code: 'RESOURCE_UNAVAILABLE',
+        resourceId: slot.resourceId,
+        unavailabilityId: unavailable.id,
+      },
+    );
+  }
+
   const [clash] = await joined(tx).where(
     and(
       eq(assignments.resourceId, slot.resourceId),
-      lt(assignments.startsAt, slot.endsAt),
-      gt(assignments.endsAt, slot.startsAt),
-      isNull(assignments.freedAt),
+      activeAssignmentsIn(slot),
       slot.exceptDepartureId ? ne(assignments.departureId, slot.exceptDepartureId) : undefined,
     ),
   );
@@ -135,9 +147,11 @@ const list = reads(PERMISSIONS.view)
       to: z.coerce.date().optional(),
     }),
   )
-  .output(z.array(Assignment))
-  .handler(async ({ input, context: { tx } }) =>
-    joined(tx)
+  .output(z.array(Assignment.extend({ startsLocal: z.string(), endsLocal: z.string() })))
+  .handler(async ({ input, context: { tx } }) => {
+    const timezone = await timezoneOf(tx);
+
+    const rows = await joined(tx)
       .where(
         and(
           input.departureId ? eq(assignments.departureId, input.departureId) : undefined,
@@ -147,8 +161,10 @@ const list = reads(PERMISSIONS.view)
         ),
       )
       .orderBy(asc(assignments.startsAt))
-      .limit(1000),
-  );
+      .limit(1000);
+
+    return rows.map((row) => ({ ...row, ...localWindow(row, timezone) }));
+  });
 
 const assign = writes(PERMISSIONS.resourceManage)
   .route({
@@ -175,11 +191,7 @@ const assign = writes(PERMISSIONS.resourceManage)
 
     const resource = await lockResource(tx, input.resourceId);
     const zone = await timezoneOf(tx);
-    const startsAt = input.startsAt ?? startOfDay(departure.startDate, zone);
-    const endsAt = input.endsAt ?? endOfDay(departure.endDate, zone);
-
-    // Checked once the departure's dates fill in a missing end.
-    if (startsAt >= endsAt) throw conflict('An assignment ends after it starts');
+    const { startsAt, endsAt } = assignmentWindow(departure, zone, input);
 
     if (resource.status !== 'active') {
       throw conflict('{{resource}} is {{status}}', {
@@ -235,4 +247,4 @@ const release = writes(PERMISSIONS.resourceManage)
     ),
   );
 
-export const assignmentProcedures = { list, assign, release };
+export const assignmentProcedures = { list, assign, release, candidates, departureSummary, week };

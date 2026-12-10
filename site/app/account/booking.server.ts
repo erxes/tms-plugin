@@ -32,7 +32,12 @@ export const myBooking = async (visit: SiteRequest, number: string, language: La
         ...bookingView(booking, tour, language),
         dates: datesOf(booking.startDate, booking.endDate, language),
       },
-      days: booking.itinerary,
+      programme: {
+        itinerary: booking.itinerary,
+        dayPictures: booking.dayPictures,
+        itineraryLanguage: booking.itineraryLanguage,
+        itineraryFallback: booking.itineraryFallback,
+      },
       ways,
       ...(await bookingParts(visit, number, booking.currency, language)),
     };

@@ -1397,6 +1397,28 @@
                           "transport": {
                             "type": "string"
                           },
+                          "meetingPoint": {
+                            "type": "string"
+                          },
+                          "meetingTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparation": {
+                            "type": "string"
+                          },
+                          "safety": {
+                            "type": "string"
+                          },
+                          "optionalActivities": {
+                            "type": "string"
+                          },
                           "images": {
                             "type": "array",
                             "items": {
@@ -1417,6 +1439,11 @@
                           "meals",
                           "accommodation",
                           "transport",
+                          "meetingPoint",
+                          "meetingTime",
+                          "preparation",
+                          "safety",
+                          "optionalActivities",
                           "images"
                         ]
                       }
@@ -3343,6 +3370,215 @@
                     "refundPercent",
                     "schedule",
                     "accessKey"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/v1/bookings/{id}/itinerary": {
+      "get": {
+        "operationId": "bookings.itinerary",
+        "summary": "The itinerary and photo references of the version bought with this booking",
+        "tags": [
+          "Bookings"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "mn",
+                "en"
+              ],
+              "type": "string",
+              "description": "The language to read the tour's words in; left out, the tour's own"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "itinerary": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "location": {
+                            "type": "string"
+                          },
+                          "startTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "endTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "activities": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "meals": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "accommodation": {
+                            "type": "string"
+                          },
+                          "transport": {
+                            "type": "string"
+                          },
+                          "meetingPoint": {
+                            "type": "string"
+                          },
+                          "meetingTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparation": {
+                            "type": "string"
+                          },
+                          "safety": {
+                            "type": "string"
+                          },
+                          "optionalActivities": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "dayNumber",
+                          "position",
+                          "title",
+                          "description",
+                          "location",
+                          "startTime",
+                          "endTime",
+                          "activities",
+                          "meals",
+                          "accommodation",
+                          "transport",
+                          "meetingPoint",
+                          "meetingTime",
+                          "preparation",
+                          "safety",
+                          "optionalActivities"
+                        ]
+                      }
+                    },
+                    "dayPictures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fileId": {
+                            "type": "string"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "alt": {
+                            "type": "string"
+                          },
+                          "caption": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fileId",
+                          "dayNumber",
+                          "alt",
+                          "caption"
+                        ]
+                      }
+                    },
+                    "itineraryFallback": {
+                      "type": "boolean"
+                    },
+                    "itineraryLanguage": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "mn",
+                            "en"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "itinerary",
+                    "dayPictures",
+                    "itineraryFallback",
+                    "itineraryLanguage"
                   ]
                 }
               }
@@ -6040,40 +6276,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "endDate": {
-                      "type": "string"
-                    },
-                    "passengers": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "firstName": {
-                            "type": "string"
-                          },
-                          "lastName": {
-                            "type": "string"
-                          },
-                          "passengerType": {
-                            "enum": [
-                              "adult",
-                              "child",
-                              "infant"
-                            ],
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "firstName",
-                          "lastName",
-                          "passengerType"
-                        ]
-                      }
-                    },
                     "itinerary": {
                       "type": "array",
                       "items": {
@@ -6138,6 +6340,28 @@
                           },
                           "transport": {
                             "type": "string"
+                          },
+                          "meetingPoint": {
+                            "type": "string"
+                          },
+                          "meetingTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparation": {
+                            "type": "string"
+                          },
+                          "safety": {
+                            "type": "string"
+                          },
+                          "optionalActivities": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -6152,7 +6376,91 @@
                           "activities",
                           "meals",
                           "accommodation",
-                          "transport"
+                          "transport",
+                          "meetingPoint",
+                          "meetingTime",
+                          "preparation",
+                          "safety",
+                          "optionalActivities"
+                        ]
+                      }
+                    },
+                    "dayPictures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fileId": {
+                            "type": "string"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "alt": {
+                            "type": "string"
+                          },
+                          "caption": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fileId",
+                          "dayNumber",
+                          "alt",
+                          "caption"
+                        ]
+                      }
+                    },
+                    "itineraryFallback": {
+                      "type": "boolean"
+                    },
+                    "itineraryLanguage": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "mn",
+                            "en"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endDate": {
+                      "type": "string"
+                    },
+                    "passengers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "passengerType": {
+                            "enum": [
+                              "adult",
+                              "child",
+                              "infant"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "firstName",
+                          "lastName",
+                          "passengerType"
                         ]
                       }
                     },
@@ -6389,9 +6697,12 @@
                     "toPay",
                     "overdue",
                     "refundDue",
+                    "itinerary",
+                    "dayPictures",
+                    "itineraryFallback",
+                    "itineraryLanguage",
                     "endDate",
                     "passengers",
-                    "itinerary",
                     "addons",
                     "payments",
                     "schedule",
@@ -8270,40 +8581,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "endDate": {
-                      "type": "string"
-                    },
-                    "passengers": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "firstName": {
-                            "type": "string"
-                          },
-                          "lastName": {
-                            "type": "string"
-                          },
-                          "passengerType": {
-                            "enum": [
-                              "adult",
-                              "child",
-                              "infant"
-                            ],
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "firstName",
-                          "lastName",
-                          "passengerType"
-                        ]
-                      }
-                    },
                     "itinerary": {
                       "type": "array",
                       "items": {
@@ -8368,6 +8645,28 @@
                           },
                           "transport": {
                             "type": "string"
+                          },
+                          "meetingPoint": {
+                            "type": "string"
+                          },
+                          "meetingTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparation": {
+                            "type": "string"
+                          },
+                          "safety": {
+                            "type": "string"
+                          },
+                          "optionalActivities": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -8382,7 +8681,91 @@
                           "activities",
                           "meals",
                           "accommodation",
-                          "transport"
+                          "transport",
+                          "meetingPoint",
+                          "meetingTime",
+                          "preparation",
+                          "safety",
+                          "optionalActivities"
+                        ]
+                      }
+                    },
+                    "dayPictures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fileId": {
+                            "type": "string"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "alt": {
+                            "type": "string"
+                          },
+                          "caption": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fileId",
+                          "dayNumber",
+                          "alt",
+                          "caption"
+                        ]
+                      }
+                    },
+                    "itineraryFallback": {
+                      "type": "boolean"
+                    },
+                    "itineraryLanguage": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "mn",
+                            "en"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endDate": {
+                      "type": "string"
+                    },
+                    "passengers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "passengerType": {
+                            "enum": [
+                              "adult",
+                              "child",
+                              "infant"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "firstName",
+                          "lastName",
+                          "passengerType"
                         ]
                       }
                     },
@@ -8619,9 +9002,12 @@
                     "toPay",
                     "overdue",
                     "refundDue",
+                    "itinerary",
+                    "dayPictures",
+                    "itineraryFallback",
+                    "itineraryLanguage",
                     "endDate",
                     "passengers",
-                    "itinerary",
                     "addons",
                     "payments",
                     "schedule",
@@ -9198,40 +9584,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "endDate": {
-                      "type": "string"
-                    },
-                    "passengers": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "firstName": {
-                            "type": "string"
-                          },
-                          "lastName": {
-                            "type": "string"
-                          },
-                          "passengerType": {
-                            "enum": [
-                              "adult",
-                              "child",
-                              "infant"
-                            ],
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "firstName",
-                          "lastName",
-                          "passengerType"
-                        ]
-                      }
-                    },
                     "itinerary": {
                       "type": "array",
                       "items": {
@@ -9296,6 +9648,28 @@
                           },
                           "transport": {
                             "type": "string"
+                          },
+                          "meetingPoint": {
+                            "type": "string"
+                          },
+                          "meetingTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparation": {
+                            "type": "string"
+                          },
+                          "safety": {
+                            "type": "string"
+                          },
+                          "optionalActivities": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -9310,7 +9684,91 @@
                           "activities",
                           "meals",
                           "accommodation",
-                          "transport"
+                          "transport",
+                          "meetingPoint",
+                          "meetingTime",
+                          "preparation",
+                          "safety",
+                          "optionalActivities"
+                        ]
+                      }
+                    },
+                    "dayPictures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fileId": {
+                            "type": "string"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "alt": {
+                            "type": "string"
+                          },
+                          "caption": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fileId",
+                          "dayNumber",
+                          "alt",
+                          "caption"
+                        ]
+                      }
+                    },
+                    "itineraryFallback": {
+                      "type": "boolean"
+                    },
+                    "itineraryLanguage": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "mn",
+                            "en"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endDate": {
+                      "type": "string"
+                    },
+                    "passengers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "passengerType": {
+                            "enum": [
+                              "adult",
+                              "child",
+                              "infant"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "firstName",
+                          "lastName",
+                          "passengerType"
                         ]
                       }
                     },
@@ -9547,9 +10005,12 @@
                     "toPay",
                     "overdue",
                     "refundDue",
+                    "itinerary",
+                    "dayPictures",
+                    "itineraryFallback",
+                    "itineraryLanguage",
                     "endDate",
                     "passengers",
-                    "itinerary",
                     "addons",
                     "payments",
                     "schedule",
@@ -9990,40 +10451,6 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "endDate": {
-                      "type": "string"
-                    },
-                    "passengers": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "firstName": {
-                            "type": "string"
-                          },
-                          "lastName": {
-                            "type": "string"
-                          },
-                          "passengerType": {
-                            "enum": [
-                              "adult",
-                              "child",
-                              "infant"
-                            ],
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "firstName",
-                          "lastName",
-                          "passengerType"
-                        ]
-                      }
-                    },
                     "itinerary": {
                       "type": "array",
                       "items": {
@@ -10088,6 +10515,28 @@
                           },
                           "transport": {
                             "type": "string"
+                          },
+                          "meetingPoint": {
+                            "type": "string"
+                          },
+                          "meetingTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparation": {
+                            "type": "string"
+                          },
+                          "safety": {
+                            "type": "string"
+                          },
+                          "optionalActivities": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -10102,7 +10551,91 @@
                           "activities",
                           "meals",
                           "accommodation",
-                          "transport"
+                          "transport",
+                          "meetingPoint",
+                          "meetingTime",
+                          "preparation",
+                          "safety",
+                          "optionalActivities"
+                        ]
+                      }
+                    },
+                    "dayPictures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fileId": {
+                            "type": "string"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "alt": {
+                            "type": "string"
+                          },
+                          "caption": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fileId",
+                          "dayNumber",
+                          "alt",
+                          "caption"
+                        ]
+                      }
+                    },
+                    "itineraryFallback": {
+                      "type": "boolean"
+                    },
+                    "itineraryLanguage": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "mn",
+                            "en"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endDate": {
+                      "type": "string"
+                    },
+                    "passengers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "passengerType": {
+                            "enum": [
+                              "adult",
+                              "child",
+                              "infant"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "firstName",
+                          "lastName",
+                          "passengerType"
                         ]
                       }
                     },
@@ -10339,9 +10872,12 @@
                     "toPay",
                     "overdue",
                     "refundDue",
+                    "itinerary",
+                    "dayPictures",
+                    "itineraryFallback",
+                    "itineraryLanguage",
                     "endDate",
                     "passengers",
-                    "itinerary",
                     "addons",
                     "payments",
                     "schedule",

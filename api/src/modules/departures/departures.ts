@@ -6,6 +6,7 @@ import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { changedFields, publishEvent } from '#/db/outbox.ts';
 import { DEPARTURE_STATUSES, departures } from '#/db/schema/catalog.ts';
+import { approvedItinerary } from '../tours/approvedItinerary.ts';
 import { publishedItinerary } from '../tours/itineraries.ts';
 
 export const itineraryFor = async (tx: Tx, tourId: string, itineraryId?: string | null) =>
@@ -36,6 +37,7 @@ import { DEPARTURE_FILTER, DEPARTURE_SORTABLE, DEPARTURE_SORTS, tourName } from 
 import { calendar } from './calendar.ts';
 import { nextCode } from './code.ts';
 import { cutoffFor, movedCutoff } from './cutoff.ts';
+import { fitTitle } from '../tours/private-content.ts';
 import { say, sayChanged } from '#/sentences.ts';
 
 const { orgId, ...columns } = getTableColumns(departures);
@@ -216,7 +218,7 @@ const create = callsCore(PERMISSIONS.departureManage)
           bookingCutoff: await cutoffFor(tx, member.orgId, input),
           endDate,
           orgId: member.orgId,
-          itineraryId: (await publishedItinerary(tx, tour.id, input.itineraryId))?.id ?? null,
+          itineraryId: await approvedItinerary(tx, tour.id, input.itineraryId),
           code:
             input.code ??
             (await nextCode(tx, `${tour.code}-${input.startDate.replaceAll('-', '')}`)),
@@ -237,7 +239,10 @@ const create = callsCore(PERMISSIONS.departureManage)
           startDate: departure.startDate,
           capacity: departure.capacity,
         },
-        summary: say('departureScheduled', { tour: tour.name, date: departure.startDate }),
+        summary: say('departureScheduled', {
+          tour: tour.kind === 'private' ? fitTitle(tour.id) : tour.name,
+          date: departure.startDate,
+        }),
         actorUserId: member.userId,
       });
 
@@ -261,6 +266,13 @@ const update = writes(PERMISSIONS.departureManage)
     if (['in_progress', 'completed', 'cancelled'].includes(departure.status)) {
       throw conflict("A {{status}} departure can't be changed", { status: departure.status });
     }
+
+    if (
+      departure.fitPlanReviewedAt &&
+      itineraryId !== undefined &&
+      itineraryId !== departure.itineraryId
+    )
+      throw conflict("Keep the accepted quotation's itinerary on this departure");
 
     const startDate = fields.startDate ?? departure.startDate;
 
@@ -289,8 +301,7 @@ const update = writes(PERMISSIONS.departureManage)
         ...(itineraryId === undefined
           ? {}
           : {
-              itineraryId:
-                (await publishedItinerary(tx, departure.tourId, itineraryId))?.id ?? null,
+              itineraryId: await approvedItinerary(tx, departure.tourId, itineraryId),
             }),
       })
       .where(eq(departures.id, id));

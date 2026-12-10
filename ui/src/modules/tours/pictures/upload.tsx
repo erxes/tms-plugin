@@ -1,32 +1,51 @@
 import type { IconPhotoPlus } from '@tabler/icons-react';
-import { Button, useUpload } from 'erxes-ui';
+import { useMutation } from '@tanstack/react-query';
+import { Button, useUpload, toast } from 'erxes-ui';
 import { useRef } from 'react';
-
-/** The file id in the address core's upload gives back: `/core/v1/files/<id>/download`. */
-const fileIdOf = (address: string) => /\/files\/([^/?#]+)\/download/.exec(address)?.[1];
+import { useTranslation } from 'react-i18next';
+import { uploadFile } from '~/lib/uploadFile.ts';
 
 /** A core file's address for a signed-in member: core checks who asks, then sends it. */
 export const fileUrl = (fileId: string) => `/core/v1/files/${encodeURIComponent(fileId)}/download`;
 
 /** Files picked in the browser, sent to core's file storage, each resolved to its core id. */
 export const useUploads = () => {
-  const { upload, remove, isLoading } = useUpload();
+  const { remove } = useUpload();
+  const { t } = useTranslation('tms');
 
-  const send = (files: FileList | null, done: (fileId: string) => void) =>
-    upload({
+  const upload = useMutation({
+    mutationKey: ['tms', 'uploadImages'],
+    mutationFn: async ({
       files,
-      afterUpload: ({ response }) => {
-        const id = fileIdOf(response);
+      done,
+    }: {
+      files: File[];
+      done: (fileId: string, file: File) => void;
+    }) => {
+      const results = await Promise.allSettled(files.map(uploadFile));
 
-        if (id) done(id);
-      },
-    });
+      for (const [index, result] of results.entries()) {
+        const file = files[index];
+
+        if (result.status === 'fulfilled' && file) done(result.value, file);
+        else
+          toast({
+            variant: 'destructive',
+            title: t('Could not upload {{names}}', { names: files[index]?.name ?? '' }),
+          });
+      }
+    },
+  });
+
+  const send = (files: FileList | null, done: (fileId: string, file: File) => void) => {
+    if (files?.length) upload.mutate({ files: Array.from(files), done });
+  };
 
   /** Deletes a file in core once nothing in TMS shows it any more. */
   const release = (fileId: string) =>
     void remove({ fileName: fileUrl(fileId), afterRemove: () => undefined });
 
-  return { send, release, sending: isLoading };
+  return { send, release, sending: upload.isPending };
 };
 
 /** A hidden file input with a button that opens it, for one picture or many. */

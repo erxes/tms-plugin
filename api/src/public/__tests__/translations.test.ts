@@ -22,8 +22,8 @@ describe('tours in a language', () => {
     await client.tours.publishChanges({ id: tour.id });
     await client.settings.update({ languages: ['zh', 'de'] });
 
-    const translated = await client.translations.list({ tourId: tour.id, language: 'zh' });
-    const days = (await client.itineraries.get({ id: translated.itineraryId ?? '' })).days;
+    const version = await client.itineraries.createDraft({ tourId: tour.id });
+    const { days } = await client.itineraries.get({ id: version.id });
 
     await client.translations.save({
       tourId: tour.id,
@@ -32,6 +32,16 @@ describe('tours in a language', () => {
         { objectType: 'tour', objectId: tour.id, name: '戈壁三日游' },
         { objectType: 'itinerary_day', objectId: days[0]?.id ?? '', title: '第一天' },
       ],
+    });
+
+    await client.itineraries.publish({ id: version.id });
+    await client.tours.publishChanges({ id: tour.id });
+
+    // Legacy admin writes still work, but published itinerary text belongs to its version.
+    await client.translations.save({
+      tourId: tour.id,
+      language: 'zh',
+      items: [{ objectType: 'itinerary_day', objectId: days[0]?.id ?? '', title: '新的一天' }],
     });
 
     const listed = z

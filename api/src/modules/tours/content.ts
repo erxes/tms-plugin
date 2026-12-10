@@ -2,16 +2,13 @@ import type { PluginMember } from '@erxes/plugin-sdk';
 import { and, eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
+import { assertFitContent } from './private-content.ts';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import {
-  CONTENT_LANGUAGES,
-  type DayTranslations as StoredTranslations,
-  type DayWords as StoredWords,
-} from '#/db/schema/catalog.ts';
+import { CONTENT_LANGUAGES } from '#/db/schema/catalog.ts';
 import { tourMedia, tourTranslations } from '#/db/schema/content.ts';
 import { reads, writes } from '#/orpc.ts';
-import { conflict, Id, Name, say, Short, Tags, Text } from '../shared.ts';
+import { conflict, Id, Name, say, Tags, Text } from '../shared.ts';
 import { announce } from './events.ts';
 import { loadTour, type TourRow } from './tours.ts';
 import { LANGUAGE_NAMES } from './words.ts';
@@ -119,90 +116,6 @@ export const localized = (
 /** What a reader may get in the tour's own language: a translatable field, or the day-by-day plan. */
 export const FALLBACK_FIELDS = [...TRANSLATABLE, 'itinerary'] as const;
 
-/** A day's words a translation may give, in the order editors show them. */
-export const DAY_WORDS = [
-  'title',
-  'description',
-  'location',
-  'activities',
-  'accommodation',
-  'transport',
-] as const;
-
-/** A day's words in one language; each has the limit of the day's own field. */
-export const DayWords = z.object({
-  title: z.string().trim().max(200).optional(),
-  description: Text.optional(),
-  location: Short.optional(),
-  activities: Tags.optional(),
-  accommodation: Short.optional(),
-  transport: Short.optional(),
-}) satisfies z.ZodType<StoredWords>;
-
-/** A day's translations by language; the tour's own language never has one. */
-export const DayTranslations = z.object({
-  mn: DayWords.optional(),
-  en: DayWords.optional(),
-}) satisfies z.ZodType<StoredTranslations>;
-
-/**
- * Translations as stored: only the words given. An empty text or list is left out, so readers get
- * the tour's own field rather than a blank, and a language with no words is left out too.
- */
-export const keptTranslations = (translations: StoredTranslations): StoredTranslations =>
-  Object.fromEntries(
-    CONTENT_LANGUAGES.flatMap((language) => {
-      const words = Object.fromEntries(
-        DAY_WORDS.flatMap((field) => {
-          const value = translations[language]?.[field];
-
-          return given(value) ? [[field, value]] : [];
-        }),
-      );
-
-      return Object.keys(words).length ? [[language, words]] : [];
-    }),
-  );
-
-/** A day as readers may get it: its own words and its translations. */
-type LocalizableDay = Required<StoredWords> & { translations: StoredTranslations };
-
-/**
- * Days in `language`, without their translations: each word translated where the day has it, else
- * the tour's own. `fellBack` says a reader meets some of the tour's own words; a field the tour
- * leaves empty needs no translation.
- */
-export const localizedDays = <Day extends LocalizableDay>(
-  days: readonly Day[],
-  contentLanguage: Language,
-  language: Language = contentLanguage,
-) => {
-  let fellBack = false;
-
-  const word = <T extends string | string[]>(own: T, translated: T | undefined): T => {
-    if (language !== contentLanguage && given(own) && !given(translated)) fellBack = true;
-
-    return language === contentLanguage ? own : pick(own, translated);
-  };
-
-  const shown = days.map((day) => {
-    const { translations, ...rest } = day;
-    const words = translations[language];
-
-    return {
-      ...rest,
-      title: word(day.title, words?.title),
-      description: word(day.description, words?.description),
-      location: word(day.location, words?.location),
-      activities: word(day.activities, words?.activities),
-      accommodation: word(day.accommodation, words?.accommodation),
-      transport: word(day.transport, words?.transport),
-    };
-  });
-
-  return { days: shown, fellBack };
-};
-
 /** A tour's words as readers get them, in one language. */
 export const LocalWords = z.object({
   name: z.string(),
@@ -254,9 +167,14 @@ const list = reads(PERMISSIONS.view)
   })
   .input(z.object({ tourId: Id }))
   .output(z.array(Translation.extend({ missing: z.array(z.enum(TRANSLATABLE)) })))
-  .handler(async ({ input, context: { tx } }) =>
-    (await translationsOf(tx, input.tourId)).map((row) => ({ ...row, missing: missingOf(row) })),
-  );
+  .handler(async ({ input, context: { tx, member } }) => {
+    await assertFitContent(tx, member, input.tourId);
+
+    return (await translationsOf(tx, input.tourId)).map((row) => ({
+      ...row,
+      missing: missingOf(row),
+    }));
+  });
 
 export const assertTranslatable = (tour: Pick<TourRow, 'contentLanguage'>, language: Language) => {
   if (language === tour.contentLanguage) {

@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { FormTime } from '~/components/DateFields.tsx';
 import { FormGroup, FormInput, FormTextarea, useErrors } from '~/components/Forms.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
-import { ImageField } from './ImageField.tsx';
+import { DailyGuidance } from './DailyGuidance.tsx';
 import { TranslatedFields } from './DayTranslation.tsx';
 import { type Day, type Entry, NO_SUPPLIER } from './entries.ts';
 import type { Language } from './languages.ts';
@@ -52,15 +52,13 @@ const DayExtras = ({ day, name }: { day?: Day; name: (field: string) => string }
   );
 };
 
-const EntryFields = ({
-  entry,
-  disabled,
-  translate,
-}: {
+interface EntryFieldsProps {
   entry: Entry;
   disabled: boolean;
   translate?: Language;
-}) => {
+}
+
+const EntryFields = ({ entry, disabled, translate }: EntryFieldsProps) => {
   const { t } = useTranslation('tms');
   const { key, day } = entry;
   const name = (field: string) => `${field}-${key}`;
@@ -74,6 +72,7 @@ const EntryFields = ({
         required
         defaultValue={day?.title}
       />
+      {translate && <DailyGuidance name={name} values={day} />}
       <FormTextarea
         icon={IconNotes}
         label={t('Description')}
@@ -114,20 +113,11 @@ const EntryFields = ({
       <DayExtras day={day} name={name} />
       <FormTextarea
         icon={IconNotes}
-        label={t('Notes')}
+        label={translate ? t('Private staff notes') : t('Notes')}
         name={name('notes')}
         rows={2}
         defaultValue={day?.notes}
       />
-      {translate && (
-        <ImageField
-          name={name('imageIds')}
-          label={t('Day images')}
-          initial={day?.imageIds}
-          limit={5}
-          disabled={disabled}
-        />
-      )}
       {translate && <TranslatedFields entry={entry} language={translate} />}
     </fieldset>
   );
@@ -209,6 +199,18 @@ const useInvalid = (entries: Entry[]) => {
   return entries.some((entry) => names.some((name) => name.endsWith(`-${entry.key}`)));
 };
 
+type DayEntriesProps = {
+  dayNumber: number;
+  entries: Entry[];
+  disabled: boolean;
+  /** The tour's other language, when the entries take words in it too. */
+  translate?: Language;
+  /** What else the day shows under its entries: its pictures. */
+  children?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+} & Changes;
+
 /** One day's entries in order, each movable and removable, with "Add entry" under them. */
 export const DayEntries = ({
   dayNumber,
@@ -220,17 +222,7 @@ export const DayEntries = ({
   open,
   onOpenChange,
   ...changes
-}: {
-  dayNumber: number;
-  entries: Entry[];
-  disabled: boolean;
-  /** The tour's other language, when the entries take words in it too. */
-  translate?: Language;
-  /** What else the day shows under its entries: its pictures. */
-  children?: ReactNode;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-} & Changes) => {
+}: DayEntriesProps) => {
   const { t } = useTranslation('tms');
 
   const invalid = useInvalid(entries);

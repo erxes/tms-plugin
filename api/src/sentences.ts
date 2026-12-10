@@ -35,6 +35,10 @@ const SENTENCES = {
     'Booked quotation {{quotation}} as {{number}}',
     'Үнийн санал {{quotation}}-г {{number}} захиалга болгосон',
   ],
+  quotationDeparturePlanned: [
+    'Reviewed quotation {{quotation}} and prepared departure {{departure}}',
+    'Үнийн санал {{quotation}}-г хянаж, {{departure}} хуваарийг бэлтгэлээ',
+  ],
   tourCreated: ['Created tour {{tour}}', 'Аялал {{tour}} үүсгэсэн'],
   tourPublished: [
     'Published version {{version}} of {{tour}}',
@@ -89,6 +93,14 @@ const SENTENCES = {
     '{{departure}} хуваарийн суудал: {{from}}-с {{to}} болсон',
   ],
   costRecorded: ['Recorded the actual cost of {{cost}}', '{{cost}}-ийн бодит зардлыг бүртгэсэн'],
+  resourceUnavailabilityAdded: [
+    'Recorded unavailability for {{resource}}',
+    '{{resource}}-ийн завгүй хугацааг бүртгэлээ',
+  ],
+  resourceUnavailabilityChanged: [
+    'Changed unavailability for {{resource}}',
+    '{{resource}}-ийн завгүй хугацааг өөрчиллөө',
+  ],
   resourceAssigned: [
     '{{resource}} assigned to {{departure}}',
     '{{resource}}-г {{departure}} хуваарьт томилсон',

@@ -16,6 +16,7 @@ export default [
     route('tours/:id/enquiry', 'routes/tourEnquiry.tsx'),
     route('book/:departureId', 'routes/book.tsx'),
     route('bookings/:number', 'routes/booking.tsx'),
+    route('private/itinerary-images/:access/:number/:id', 'routes/bookingImage.ts'),
     route('destinations', 'routes/destinations.tsx'),
     route('contact', 'routes/contact.tsx'),
     route('sign-in', 'routes/signIn.tsx'),

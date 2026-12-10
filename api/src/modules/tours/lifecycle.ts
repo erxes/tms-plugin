@@ -26,9 +26,11 @@ import {
   tourColumns,
   type TourRow,
 } from './tours.ts';
+import { assertFitContent } from './private-content.ts';
 import { announce } from './events.ts';
 import { copyContent } from './content.ts';
-import { publishRevision } from './revisions.ts';
+import { latestRevision, publishRevision } from './revisions.ts';
+import { ContentToken, reviewedTourChanged, tourReviewToken } from './review.ts';
 
 const copyLatestItinerary = async (tx: Tx, member: PluginMember, from: string, to: string) => {
   const [latest] = await tx
@@ -89,7 +91,13 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
       updatedAt: _updatedAt,
       productId,
       ...source
-    } = await withOrg(member.orgId, (tx) => loadTour(tx, input.id));
+    } = await withOrg(member.orgId, async (tx) => {
+      const tour = await loadTour(tx, input.id);
+
+      await assertFitContent(tx, member, tour.id);
+
+      return tour;
+    });
 
     return withTourCode(
       member.orgId,
@@ -100,7 +108,7 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
         const product = await createProduct(member.orgId, {
           name: input.name,
           code,
-          description: source.description,
+          description: source.kind === 'private' ? '' : source.description,
           imageIds: await productImages(member.orgId, productId),
           currency: source.currency,
         });
@@ -110,6 +118,7 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
             .insert(tours)
             .values({
               ...source,
+              description: source.kind === 'private' ? '' : source.description,
               ...productCopy(product),
               legacyProductImageIds: product.imageIds,
               code,
@@ -136,11 +145,18 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
     );
   });
 
-const tourToSet = (member: PluginMember, id: string, status: TourRow['status']) =>
+const tourToSet = (
+  member: PluginMember,
+  id: string,
+  status: TourRow['status'],
+  reviewToken?: string,
+) =>
   withOrg(member.orgId, async (tx) => {
     const tour = await loadTour(tx, id);
 
-    if (status === 'published') await assertPublishable(tx, tour);
+    await assertFitContent(tx, member, tour.id);
+
+    if (status === 'published' && !reviewToken) await assertPublishable(tx, tour);
 
     if (status === 'archived' && tour.status !== 'archived') await assertArchivable(tx, tour.id);
 
@@ -154,17 +170,44 @@ const setStatus = callsCore(PERMISSIONS.tourPublish)
     summary:
       "Set a tour's status, archiving or restoring its core product; publishing needs what tours.publishCheck lists, archiving needs its departures finished or cancelled",
   })
-  .input(z.object({ id: Id, status: z.enum(TOUR_STATUSES) }))
+  .input(z.object({ id: Id, status: z.enum(TOUR_STATUSES), reviewToken: ContentToken.optional() }))
   .output(Tour)
   .handler(async ({ input, context: { member } }) => {
-    const tour = await tourToSet(member, input.id, input.status);
+    const tour = await tourToSet(member, input.id, input.status, input.reviewToken);
     const archive = input.status === 'archived';
+
+    if (input.status === 'published' && input.reviewToken && tour.status === 'archived')
+      throw reviewedTourChanged();
 
     if (tour.productId && archive !== (tour.status === 'archived')) {
       await setProductArchived(member.orgId, tour.productId, archive);
     }
 
     return withOrg(member.orgId, async (tx) => {
+      await tx.select({ id: tours.id }).from(tours).where(eq(tours.id, tour.id)).for('update');
+
+      const current = await loadTour(tx, tour.id);
+
+      if (current.status === input.status) {
+        if (input.status === 'published' && input.reviewToken) {
+          const last = await latestRevision(tx, tour.id);
+
+          if (
+            !last ||
+            input.reviewToken !== tourReviewToken(last.version, last.content, last.itineraryId)
+          )
+            throw reviewedTourChanged();
+        }
+
+        return current;
+      }
+
+      if (input.status === 'published') {
+        if (input.reviewToken && current.status === 'archived') throw reviewedTourChanged();
+
+        await assertPublishable(tx, current);
+      }
+
       const [saved] = await tx
         .update(tours)
         .set({ status: input.status })
@@ -173,8 +216,8 @@ const setStatus = callsCore(PERMISSIONS.tourPublish)
 
       // Publishing makes the tour's content as it is now the public's: a new revision. Earlier
       // revisions stay; unpublishing and archiving keep them for reference.
-      if (input.status === 'published' && tour.status !== 'published') {
-        await publishRevision(tx, member, tour.id);
+      if (input.status === 'published') {
+        await publishRevision(tx, member, tour.id, input.reviewToken);
       }
 
       return found(saved, 'No such tour');

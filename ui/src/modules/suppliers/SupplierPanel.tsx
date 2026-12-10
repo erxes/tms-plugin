@@ -27,6 +27,7 @@ import type { Inputs, Supplier } from '~/lib/api.ts';
 import { SUPPLIER } from '~/lib/records.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { SupplierCommitments } from './Commitments.tsx';
 import { Services } from './SupplierForms.tsx';
 
 const useSupplier = (id: string) => useQuery(orpc.suppliers.get.queryOptions({ input: { id } }));
@@ -146,6 +147,7 @@ export const SupplierServices = ({ contentId }: TRecordSlotProps) => (
     {(supplier) => (
       <TabBody>
         <Services supplier={supplier} />
+        <SupplierCommitments supplierId={supplier.id} />
       </TabBody>
     )}
   </Loaded>

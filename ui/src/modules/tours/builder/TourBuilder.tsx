@@ -8,12 +8,12 @@ import {
   IconMap2,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Badge, Button, buttonVariants, cn, oneOf, Spinner, useConfirm } from 'erxes-ui';
+import { Badge, Button, buttonVariants, cn, oneOf, Spinner } from 'erxes-ui';
 import { useQueryState } from 'nuqs';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { LeaveGuard } from '~/components/LeaveGuard.tsx';
+import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
 import { ErrorText, Page } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -26,6 +26,7 @@ import { MediaStep } from './MediaStep.tsx';
 import { PlacesStep } from './PlacesStep.tsx';
 import { PricingStep } from './PricingStep.tsx';
 import { PublishStep } from './PublishStep.tsx';
+import { useTourWrites } from './writes.ts';
 import { BuilderState, useBuilder } from './state.tsx';
 import {
   type Facts,
@@ -150,6 +151,10 @@ const SaveState = () => {
   const { t } = useTranslation('tms');
   const { dirty, savedAt } = useBuilder();
 
+  const writes = useTourWrites();
+
+  if (writes) return <output className="text-xs text-muted-foreground">{t('Saving…')}</output>;
+
   if (dirty) return <Badge variant="warning">{t('Unsaved changes')}</Badge>;
 
   return savedAt ? (
@@ -169,10 +174,15 @@ const StepFooter = ({ step, onPick }: { step: Step; onPick: (step: Step) => void
   return (
     <nav
       aria-label={t('Previous and next step')}
-      className="flex justify-between gap-2 border-t pt-4"
+      className="flex flex-wrap justify-between gap-2 border-t pt-4"
     >
       {previous ? (
-        <Button type="button" variant="outline" onClick={() => onPick(previous)}>
+        <Button
+          type="button"
+          variant="outline"
+          className="max-w-full whitespace-normal text-start"
+          onClick={() => onPick(previous)}
+        >
           <IconArrowLeft />
           {t('Back')}: {t(STEP_NAMES[previous])}
         </Button>
@@ -180,7 +190,11 @@ const StepFooter = ({ step, onPick }: { step: Step; onPick: (step: Step) => void
         <span />
       )}
       {next && (
-        <Button type="button" onClick={() => onPick(next)}>
+        <Button
+          type="button"
+          className="ml-auto max-w-full whitespace-normal text-start"
+          onClick={() => onPick(next)}
+        >
           {t('Next')}: {t(STEP_NAMES[next])}
           <IconArrowRight />
         </Button>
@@ -237,23 +251,17 @@ const Builder = ({ facts }: { facts: Facts }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const { dirty, discard } = useBuilder();
-  const { confirm } = useConfirm();
+  const confirmDiscard = useConfirmDiscard();
   const [picked, setPicked] = useQueryState('step');
   const step = oneOf(STEPS, picked) ?? 'basics';
+  const writes = useTourWrites();
 
   const pick = async (next: Step) => {
-    if (next === step) return;
+    if (next === step || writes) return;
 
     if (dirty) {
-      await confirm({
-        message: t('Leave without saving?'),
-        options: {
-          description: t('Your changes on this step will be lost.'),
-          okLabel: t('Leave'),
-          cancelLabel: t('stay-here', 'Stay'),
-          variants: { ok: 'destructive' },
-        },
-      });
+      if (!(await confirmDiscard())) return;
+
       discard();
     }
 
@@ -279,7 +287,7 @@ const Builder = ({ facts }: { facts: Facts }) => {
         <StepBody key={step} step={step} facts={facts} />
         <StepFooter step={step} onPick={(next) => void pick(next)} />
       </main>
-      <LeaveGuard dirty={dirty} />
+      <LeaveGuard dirty={dirty || writes} />
     </div>
   );
 };

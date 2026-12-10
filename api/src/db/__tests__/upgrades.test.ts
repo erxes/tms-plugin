@@ -26,11 +26,21 @@ const oldEnquiry = `
   insert into tms_enquiries(id, org_id, number, customer_id, market, created_by)
   values ('enquiry', 'org', 1, 'customer', 'inbound', 'member');`;
 
+const oldCosts = `
+  insert into tms_departures(id, org_id, tour_id, itinerary_id, code, start_date, end_date, capacity, created_by)
+  values ('departure', 'org', 'tour', 'version', 'D1', '2030-01-01', '2030-01-01', 8, 'member');
+  insert into tms_costs(id, org_id, departure_id, category, currency, planned_quantity, planned_unit_cost, created_by)
+  values ('planned', 'org', 'departure', 'other', 'USD', 1, 100, 'member');
+  insert into tms_costs(id, org_id, departure_id, category, currency, planned_quantity, planned_unit_cost, created_by,
+    exchange_rate, actual_quantity, actual_unit_cost, status)
+  values ('approved', 'org', 'departure', 'other', 'JPY', 2, 5000, 'member', 23.45, 3, 6000, 'approved');`;
+
 it.each([
   '0029_itinerary_images',
   '0030_tour_translations',
   '0033_booking_retry_recovery',
   '0034_refund_attempts',
+  '0035_website_enquiries',
 ])('keeps existing content and migration hashes when upgrading %s', async (tag) => {
   const old = await throwawayDatabase();
   const fresh = await throwawayDatabase();
@@ -52,6 +62,8 @@ it.each([
 
     if (tag === '0034_refund_attempts') await run(old.adminUrl, oldEnquiry);
 
+    if (tag === '0035_website_enquiries') await run(old.adminUrl, oldCosts);
+
     const before = await rowsOf(old.adminUrl);
     await migrate(old.url);
     await migrate(fresh.url);
@@ -62,6 +74,26 @@ it.each([
     const after = await rowsOf(old.adminUrl);
 
     for (const [table, rows] of Object.entries(before)) expect(after[table]).toMatchObject(rows);
+
+    const expectedCosts =
+      tag === '0035_website_enquiries'
+        ? [
+            {
+              id: 'approved',
+              exchange_rate: 23.45,
+              planned_rate_verified: false,
+              actual_exchange_rate: null,
+            },
+            {
+              id: 'planned',
+              exchange_rate: 1,
+              planned_rate_verified: false,
+              actual_exchange_rate: null,
+            },
+          ]
+        : [];
+
+    expect(after.tms_costs).toMatchObject(expectedCosts);
     await migrate(old.url);
     expect(await recorded(old.adminUrl)).toEqual(history);
     expect(await rowsOf(old.adminUrl)).toEqual(after);

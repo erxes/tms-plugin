@@ -115,6 +115,7 @@ describe('itinerary day pictures', () => {
     });
 
     expect(saved.released).toEqual([dropped.id]);
+    expect(saved.pictures.map(({ fileId }) => fileId)).toEqual([kept.id]);
 
     await expect(client.dayMedia.list({ itineraryId: draft.id })).resolves.toMatchObject([
       { dayNumber: 1, fileId: kept.id },

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { LANGUAGES } from '../languages.ts';
 import type { Photo } from '../ui/gallery.tsx';
 import { Picture } from '../ui/picture.tsx';
+import { DailyGuidance } from './DailyGuidance.tsx';
 import { AccordionItem } from '../ui/accordion.tsx';
 
 export interface Day {
@@ -18,6 +19,11 @@ export interface Day {
   meals: string[];
   accommodation: string;
   transport: string;
+  meetingPoint?: string;
+  meetingTime?: string | null;
+  preparation?: string;
+  safety?: string;
+  optionalActivities?: string;
 }
 
 const MEALS: Record<string, string> = {
@@ -26,11 +32,21 @@ const MEALS: Record<string, string> = {
   dinner: 'Dinner',
 };
 
-const Fact = ({ icon, label, text }: { icon: ReactNode; label: string; text: string }) => (
+const Fact = ({
+  icon,
+  label,
+  text,
+  showLabel,
+}: {
+  icon: ReactNode;
+  label: string;
+  text: string;
+  showLabel?: boolean;
+}) => (
   <li className="flex items-start gap-2 text-sm">
     <span className="mt-0.5 text-muted">{icon}</span>
     <span>
-      <span className="sr-only">{label}: </span>
+      <span className={showLabel ? 'font-semibold' : 'sr-only'}>{label}: </span>
       {text}
     </span>
   </li>
@@ -45,7 +61,9 @@ const DayPhotos = ({ photos }: { photos: Photo[] }) =>
             <Picture src={photo.url} alt={photo.alt} sizes="(max-width: 640px) 100vw, 33vw" />
           </div>
           {photo.caption && (
-            <figcaption className="mt-1 text-sm break-words text-muted">{photo.caption}</figcaption>
+            <figcaption className="mt-1 text-sm wrap-anywhere whitespace-pre-line text-muted">
+              {photo.caption}
+            </figcaption>
           )}
         </figure>
       ))}
@@ -62,8 +80,11 @@ const DayParts = ({ parts }: { parts: Day[] }) => {
         <div key={`${part.title}-${part.startTime ?? ''}`} className="flex flex-col gap-3">
           {parts.length > 1 && <h4 className="font-semibold">{part.title}</h4>}
           {part.description && (
-            <p className="leading-relaxed whitespace-pre-line text-ink">{part.description}</p>
+            <p className="leading-relaxed break-words whitespace-pre-line text-ink">
+              {part.description}
+            </p>
           )}
+          <DailyGuidance day={part} />
           {part.activities.length > 0 && (
             <ul className="flex flex-wrap gap-2">
               {part.activities.map((activity) => (
@@ -82,11 +103,20 @@ const DayParts = ({ parts }: { parts: Day[] }) => {
                 text={part.location}
               />
             )}
-            {(part.startTime ?? part.endTime) && (
+            {part.startTime && (
               <Fact
                 icon={<Clock aria-hidden className="size-4" />}
-                label={t('Time')}
-                text={[part.startTime, part.endTime].filter(Boolean).join(' – ')}
+                label={t('Departure time')}
+                showLabel
+                text={part.startTime}
+              />
+            )}
+            {part.endTime && (
+              <Fact
+                icon={<Clock aria-hidden className="size-4" />}
+                label={t('Arrival time')}
+                showLabel
+                text={part.endTime}
               />
             )}
             {part.transport && (
@@ -130,7 +160,12 @@ const hasBody = (parts: Day[]) =>
       part.endTime ||
       part.transport ||
       part.meals.length ||
-      part.accommodation,
+      part.accommodation ||
+      part.meetingPoint ||
+      part.meetingTime ||
+      part.preparation ||
+      part.safety ||
+      part.optionalActivities,
   );
 
 /**

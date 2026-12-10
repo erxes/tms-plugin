@@ -2,7 +2,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { itineraryDays } from '#/db/schema/catalog.ts';
 import { Id, Name, Short, Tags, Text, TimeOfDay } from '../shared.ts';
-import { DayTranslations } from './content.ts';
+import { DayTranslations } from './dayWords.ts';
 
 const ItineraryDay = createSelectSchema(itineraryDays, {
   translations: DayTranslations,
@@ -39,16 +39,28 @@ const DayFields = z.object({
 const inOrder = (day: z.infer<typeof DayFields>) =>
   !day.startTime || !day.endTime || day.startTime < day.endTime;
 
+/** Meeting is a local time. The other details are plain, multiline traveller copy. */
+export const Guidance = z.object({
+  meetingPoint: Short.optional(),
+  meetingTime: TimeOfDay.nullable().optional(),
+  preparation: Text.optional(),
+  safety: Text.optional(),
+  optionalActivities: Text.optional(),
+});
+
 const endsAfterStart = { message: 'A day entry ends after it starts', path: ['endTime'] };
 
 /** A day entry in its tour's own language, as a quotation's programme has it. */
 export const DayInput = DayFields.refine(inOrder, endsAfterStart);
 
 /** An itinerary's day entry: its own words, and its words in the tour's other language. */
-export const ItineraryDayInput = DayFields.extend({
-  id: Id.optional(),
-  imageIds: z.array(Id).max(5).default([]),
-  translations: DayTranslations.optional(),
-}).refine(inOrder, endsAfterStart);
+export const ItineraryDayInput = DayFields.extend(Guidance.shape)
+  .extend({
+    id: Id.optional(),
+    copiedFromId: Id.optional(),
+    imageIds: z.array(Id).max(5).default([]),
+    translations: DayTranslations.optional(),
+  })
+  .refine(inOrder, endsAfterStart);
 
 export const EditedDay = ItineraryDay.extend({ supplierName: z.string().nullable() });

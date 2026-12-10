@@ -112,7 +112,7 @@ export default function Tour({ loaderData }: Route.ComponentProps) {
         {tour.summary && <p className="max-w-3xl text-lg text-muted">{tour.summary}</p>}
         {!tour.translated && (
           <p className="text-sm text-muted">
-            {t('Some of this tour is shown in its original language.')}
+            {t('Some tour information is shown in another language.')}
           </p>
         )}
       </header>
