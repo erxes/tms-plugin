@@ -118,7 +118,9 @@ export const TourNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       onCancel={onCancel}
     >
       <TourFields currency={settings.data?.defaultCurrency ?? undefined} />
-      <ImageField name="imageIds" label={t('Tour images')} limit={20} thumbnail />
+      <div className="pt-1">
+        <ImageField name="imageIds" label={t('Tour images')} limit={20} thumbnail />
+      </div>
       <FieldRows recordType="tms.tour" appliesTo={{}} values={values} onChange={setValues} />
     </ImageForm>
   );

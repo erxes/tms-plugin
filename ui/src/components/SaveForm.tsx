@@ -115,10 +115,12 @@ export const SaveForm = ({
               saving={pending}
               saveLabel={submit ?? t('Save')}
             >
-              <fieldset disabled={lockWhileSaving && pending} className="contents">
-                {children}
-              </fieldset>
-              <ErrorText error={error} />
+              <div className="flex min-w-0 flex-col gap-3">
+                <fieldset disabled={lockWhileSaving && pending} className="contents">
+                  {children}
+                </fieldset>
+                <ErrorText error={error} />
+              </div>
             </PanelFormLayout>
           </fieldset>
         </FormReadOnly>
