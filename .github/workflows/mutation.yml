@@ -28,6 +28,8 @@ jobs:
       issues: write
       pull-requests: write
     with:
+      # Large pull requests need smaller batches to fit the shared 60-minute job limit.
+      shards: ${{ github.event_name == 'pull_request' && 8 || 4 }}
       # Left out: tests and their helpers, table declarations and migrations, start-up code no test
       # runs, and .tsx screens, which only a browser checks.
       mutate: |
