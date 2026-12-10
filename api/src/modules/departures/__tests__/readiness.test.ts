@@ -46,7 +46,7 @@ describe('departure readiness', () => {
 
     expect(readiness.blocking.map((note) => english(note))).toEqual([
       '1 of 5 checklist tasks is open',
-      'Vehicles seat 0 for 1 passenger',
+      'Vehicle capacity drops to 0 during an assignment. Required capacity is 1.',
     ]);
     expect(readiness.warnings.map((note) => english(note))).toEqual([
       '1 confirmed passenger, below the minimum of 2',

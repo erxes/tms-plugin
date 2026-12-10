@@ -1,4 +1,5 @@
 import {
+  IconCalendarWeek,
   IconCategory,
   IconCircleCheck,
   IconCoins,
@@ -10,6 +11,9 @@ import {
 } from '@tabler/icons-react';
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { buttonVariants } from 'erxes-ui';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
 import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -77,9 +81,20 @@ const SPEC: ListSpec<Resource, FilterPaths['resources'], SortKeys['resources']> 
   summary: (row) => [label(row.type), row.languages.join(', ')].filter(Boolean).join(' · '),
 };
 
-export const ResourcesPage = () => (
-  <ListPage
-    spec={SPEC}
-    query={useInfiniteQuery(orpc.resources.list.infiniteOptions(useListInput(SPEC.sortable)))}
-  />
-);
+export const ResourcesPage = () => {
+  const { t } = useTranslation('tms');
+  const query = useInfiniteQuery(orpc.resources.list.infiniteOptions(useListInput(SPEC.sortable)));
+
+  return (
+    <ListPage
+      spec={SPEC}
+      query={query}
+      actions={
+        <Link to="/tms/resources/schedule" className={buttonVariants({ variant: 'outline' })}>
+          <IconCalendarWeek />
+          {t('Weekly schedule')}
+        </Link>
+      }
+    />
+  );
+};

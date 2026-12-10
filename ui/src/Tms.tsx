@@ -100,6 +100,12 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     Component: page(() => import('@/resources/ResourcesPage.tsx'), 'ResourcesPage'),
   },
   {
+    path: 'resources/schedule',
+    name: 'Weekly schedule',
+    action: 'tms.tour.view',
+    Component: page(() => import('@/resources/ResourceSchedule.tsx'), 'ResourceSchedule'),
+  },
+  {
     path: 'suppliers',
     name: 'Suppliers',
     action: 'tms.tour.view',

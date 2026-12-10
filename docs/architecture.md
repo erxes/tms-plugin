@@ -530,9 +530,11 @@ the fields changed, never their values.
 ## Operations
 
 Confirmed is not ready. A departure is marked ready by operations once every
-required checklist task is done and its vehicles together seat the confirmed
-passengers (a departure with no vehicle, such as a trek, needs none); warnings
-(no guide, under the minimum group) show but don't block. Starting needs the
+required checklist task is done and the vehicles assigned at the same time seat
+the confirmed passengers throughout each assigned window. If vehicles cover
+only part of the departure, staff get a warning to check whether the remaining
+time needs transport. A departure with no vehicle, such as a trek, can still
+be signed off. Missing guides and small groups also show warnings. Starting needs the
 sign-off and checks the blockers again, so a task or passenger added since
 stops it; it cancels bookings still unconfirmed and moves confirmed ones to in
 progress.

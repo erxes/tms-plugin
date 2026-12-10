@@ -85,6 +85,71 @@ test('moving a departure a week later moves its guide with it', async ({ page, t
   expect(new Date(after?.startsAt ?? 0).getTime() - new Date(before.startsAt).getTime()).toBe(week);
 });
 
+test('a signed-off departure shows the current vehicle capacity blocker', async ({ page, tms }) => {
+  const departure = await openDeparture(tms, 4);
+
+  const booking = await tms.bookings.create({
+    departureId: departure.id,
+    passengers: [traveller('Болд'), traveller('Сүрэн'), traveller('Номин')],
+  });
+
+  const first = await tms.resources.create({
+    type: 'vehicle',
+    name: `Van ${unique()}`,
+    capacity: 2,
+  });
+
+  const second = await tms.resources.create({
+    type: 'vehicle',
+    name: `Van ${unique()}`,
+    capacity: 2,
+  });
+
+  const input = { departureId: departure.id };
+
+  await tms.bookings.confirm({ id: booking.id });
+  await tms.operations.markReady({ id: departure.id });
+
+  const firstWindow = await tms.assignments.candidates({
+    ...input,
+    startsLocal: `${departure.startDate}T08:00`,
+    endsLocal: `${departure.startDate}T10:00`,
+  });
+
+  const secondWindow = await tms.assignments.candidates({
+    ...input,
+    startsLocal: `${departure.startDate}T10:00`,
+    endsLocal: `${departure.startDate}T12:00`,
+  });
+
+  await tms.assignments.assign({
+    ...input,
+    resourceId: first.id,
+    startsAt: firstWindow.startsAt,
+    endsAt: firstWindow.endsAt,
+  });
+  await tms.assignments.assign({
+    ...input,
+    resourceId: second.id,
+    startsAt: secondWindow.startsAt,
+    endsAt: secondWindow.endsAt,
+  });
+  await page.goto(`/tms/departures/${departure.id}?tab=readiness`);
+  await expect(
+    page.getByText('Томилгооны зарим үед 2 суудал л байна. 3 суудал шаардлагатай.'),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      'Энэ хуваарийг өмнө нь бэлэн гэж тэмдэглэсэн байна. Аяллыг эхлүүлэхээс өмнө саадыг арилгана уу.',
+    ),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText('Томилгооны зарим үед 2 суудал л байна. 3 суудал шаардлагатай.'),
+  ).toBeVisible();
+  await expectAccessible(page);
+});
+
 test('cancelling a departure with a reason cancels its bookings', async ({ page, tms }) => {
   const departure = await openDeparture(tms, 4);
 

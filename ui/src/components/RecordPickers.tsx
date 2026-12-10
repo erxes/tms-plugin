@@ -1,8 +1,8 @@
-import { IconBuildingStore, IconCalendarEvent, IconMap2, IconUser } from '@tabler/icons-react';
+import { IconBuildingStore, IconCalendarEvent, IconMap2 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { Departure, Inputs } from '~/lib/api.ts';
-import { day, label } from '~/lib/format.ts';
+import { day } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
 import { PickerField, type PickerProps, usePickerSearch } from './PickerField.tsx';
 
@@ -70,32 +70,6 @@ export const DeparturePicker = ({
       nameOf={nameOf}
       loading={departures.isPending}
       error={departures.error}
-    />
-  );
-};
-
-/** An active guide, driver, vehicle or other resource. */
-export const ResourcePicker = (props: PickerProps) => {
-  const { t } = useTranslation('tms');
-  const search = usePickerSearch();
-
-  const resources = useQuery({
-    ...orpc.resources.list.queryOptions({
-      input: { status: 'active', search: search.search, limit: MATCHES },
-    }),
-    enabled: search.open,
-  });
-
-  return (
-    <PickerField
-      label={t('Resource')}
-      icon={IconUser}
-      {...props}
-      search={search}
-      rows={resources.data?.items ?? []}
-      nameOf={(resource) => `${resource.name} (${label(resource.type)})`}
-      loading={resources.isPending}
-      error={resources.error}
     />
   );
 };

@@ -69,7 +69,7 @@ const CancelForm = ({ departure, onDone }: { departure: Departure; onDone: () =>
 
   const cancel = useMutation(
     orpc.departures.cancel.mutationOptions(
-      useAfterChange([orpc.departures.key(), orpc.bookings.key()], onDone),
+      useAfterChange([orpc.departures.key(), orpc.bookings.key(), orpc.assignments.key()], onDone),
     ),
   );
 

@@ -16,14 +16,12 @@ test('a member finds a guide by name in the picker and puts them on a departure'
   await page.getByRole('button', { name: 'Томилох' }).first().click();
 
   // The picker asks the server for what was typed, so any guide can be found.
-  await page.getByRole('button', { name: /^Нөөц/ }).click();
-  await page.getByPlaceholder('Хайх').fill(name);
-  await page.getByRole('option', { name: new RegExp(name) }).click();
+  await page.getByRole('textbox', { name: 'Нөөц хайх' }).fill(name);
+  await page.getByRole('button', { name: `${name} сонгох`, exact: true }).click();
+  await expectAccessible(page);
   await page.getByRole('button', { name: 'Томилох' }).last().click();
 
   await expect(page.getByRole('cell', { name })).toBeVisible();
-  // Checked once the form closes: erxes-ui's picker trigger in a required form row carries
-  // aria-required on a button, which axe refuses (a core gap).
   await expectAccessible(page);
   expect(await tms.assignments.list({ departureId: departure.id })).toMatchObject([
     { resourceName: name },

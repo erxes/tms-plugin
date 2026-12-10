@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -12,7 +12,10 @@ import { addonsByPassenger } from '../addons/model.ts';
 import { Passenger, passengerColumns, visible } from '../bookings/model.ts';
 import { lockDeparture } from '../departures/capacity.ts';
 import { Departure, loadDeparture } from '../departures/departures.ts';
+import { assignmentWindow } from '../resources/assignment-window.ts';
+import { timezoneOf } from '../settings/settings.ts';
 import { conflict, Id, Notice } from '../shared.ts';
+import { vehicleCoverage } from './vehicle-coverage.ts';
 
 type Note = z.infer<typeof Notice>;
 
@@ -35,13 +38,21 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
     .where(and(eq(tasks.departureId, departureId), eq(tasks.required, true)));
 
   const assigned = await tx
-    .select({ type: resources.type, capacity: resources.capacity })
+    .select({
+      type: resources.type,
+      capacity: resources.capacity,
+      startsAt: assignments.startsAt,
+      endsAt: assignments.endsAt,
+    })
     .from(assignments)
     .innerJoin(resources, eq(resources.id, assignments.resourceId))
-    .where(eq(assignments.departureId, departureId));
+    .where(and(eq(assignments.departureId, departureId), isNull(assignments.freedAt)));
 
   const vehicles = assigned.filter((row) => row.type === 'vehicle');
-  const seats = vehicles.reduce((total, row) => total + (row.capacity ?? 0), 0);
+
+  const coverage = vehicles.length
+    ? vehicleCoverage(vehicles, assignmentWindow(departure, await timezoneOf(tx), {}))
+    : null;
 
   const total = checklist?.total ?? 0;
   const done = checklist?.done ?? 0;
@@ -58,17 +69,21 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
           { open, total },
         )
       : null,
-    vehicles.length > 0 && seats < confirmed
+    coverage && coverage.minimumSeats < confirmed
       ? note(
-          confirmed === 1
-            ? 'Vehicles seat {{seats}} for 1 passenger'
-            : 'Vehicles seat {{seats}} for {{confirmed}} passengers',
-          { seats, confirmed },
+          'Vehicle capacity drops to {{seats}} during an assignment. Required capacity is {{confirmed}}.',
+          {
+            seats: coverage.minimumSeats,
+            confirmed,
+          },
         )
       : null,
   ].filter((item) => item !== null);
 
   const warnings = [
+    coverage?.hasGap
+      ? note('Part of the departure has no vehicle assigned. Check whether transport is needed.')
+      : null,
     confirmed < departure.minParticipants
       ? note(
           confirmed === 1
