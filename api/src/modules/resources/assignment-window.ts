@@ -1,6 +1,6 @@
 import { and, gt, isNull, lt } from 'drizzle-orm';
 import { assignments } from '#/db/schema/operations.ts';
-import { endOfDay, startOfDay } from '#/lib/days.ts';
+import { dateTimeIn, endOfDay, startOfDay } from '#/lib/days.ts';
 import { z } from 'zod';
 import { conflict, refuse } from '../shared.ts';
 
@@ -30,15 +30,9 @@ export const activeAssignmentsIn = ({ startsAt, endsAt }: AssignmentWindow) =>
     isNull(assignments.freedAt),
   );
 
-const asLocal = (instant: Date, timezone: string) =>
-  Temporal.Instant.fromEpochMilliseconds(instant.getTime())
-    .toZonedDateTimeISO(timezone)
-    .toPlainDateTime()
-    .toString({ smallestUnit: 'minute' });
-
 export const localWindow = ({ startsAt, endsAt }: AssignmentWindow, timezone: string) => ({
-  startsLocal: asLocal(startsAt, timezone),
-  endsLocal: asLocal(endsAt, timezone),
+  startsLocal: dateTimeIn(startsAt, timezone),
+  endsLocal: dateTimeIn(endsAt, timezone),
 });
 
 export const LocalTime = z.iso

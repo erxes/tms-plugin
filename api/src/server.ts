@@ -18,6 +18,7 @@ import { customerApi, portalApi } from '#/public/http.ts';
 import { imagesRouter } from '#/public/images.ts';
 import { PORTAL_PREFIX, portalDoc } from '#/public/router.ts';
 import { router } from '#/router.ts';
+import { timelineAccess } from '#/timeline-access.ts';
 
 const failed = (error: unknown) => {
   if (!(error instanceof ORPCError) || error.status >= 500) logger.error(error);
@@ -95,7 +96,7 @@ export const createApp = ({
   }
 
   // Core delivers the subscribed events (payments) here.
-  app.use('/api', eventsRouter());
+  app.use('/api', eventsRouter(), timelineAccess);
 
   // MTO provisioning a workspace it made: MTO answering `status` for the code is the authority.
   app.use(MTO_IN_PREFIX, mtoInApi());

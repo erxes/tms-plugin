@@ -37,6 +37,7 @@ import { DEPARTURE_FILTER, DEPARTURE_SORTABLE, DEPARTURE_SORTS, tourName } from 
 import { calendar } from './calendar.ts';
 import { nextCode } from './code.ts';
 import { cutoffFor, movedCutoff } from './cutoff.ts';
+import { fitTitle } from '../tours/private-content.ts';
 import { say, sayChanged } from '#/sentences.ts';
 
 const { orgId, ...columns } = getTableColumns(departures);
@@ -238,7 +239,10 @@ const create = callsCore(PERMISSIONS.departureManage)
           startDate: departure.startDate,
           capacity: departure.capacity,
         },
-        summary: say('departureScheduled', { tour: tour.name, date: departure.startDate }),
+        summary: say('departureScheduled', {
+          tour: tour.kind === 'private' ? fitTitle(tour.id) : tour.name,
+          date: departure.startDate,
+        }),
         actorUserId: member.userId,
       });
 

@@ -14,7 +14,7 @@ import { writes } from '#/orpc.ts';
 import { cancelBookings, Reason } from '../bookings/lifecycle.ts';
 import { bookingColumns } from '../bookings/model.ts';
 import { lockDepartureResources } from '../resources/resource-lock.ts';
-import { readinessOf } from '../operations/readiness.ts';
+import { readinessOf } from '../operations/readiness-data.ts';
 import { dropProperties } from '../properties/properties.ts';
 import { conflict, Id } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';

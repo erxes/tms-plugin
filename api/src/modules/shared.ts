@@ -188,7 +188,7 @@ export const searchSql = (term: string | undefined, ...on: (AnyColumn | SQL)[]) 
 export const sortedKeyset = <K extends string>(
   from: Table,
   id: AnyColumn,
-  columns: Record<K, AnyColumn>,
+  columns: Record<K, AnyColumn | SQL>,
   sort: { by: K; direction: z.infer<typeof Direction> } | undefined,
   fallback: { keys: (AnyColumn | SQL)[]; order: z.infer<typeof Direction> },
   cursor: string | undefined,

@@ -2,6 +2,7 @@ import type { PluginMember } from '@erxes/plugin-sdk';
 import { and, eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
+import { assertFitContent } from './private-content.ts';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { CONTENT_LANGUAGES } from '#/db/schema/catalog.ts';
@@ -166,9 +167,14 @@ const list = reads(PERMISSIONS.view)
   })
   .input(z.object({ tourId: Id }))
   .output(z.array(Translation.extend({ missing: z.array(z.enum(TRANSLATABLE)) })))
-  .handler(async ({ input, context: { tx } }) =>
-    (await translationsOf(tx, input.tourId)).map((row) => ({ ...row, missing: missingOf(row) })),
-  );
+  .handler(async ({ input, context: { tx, member } }) => {
+    await assertFitContent(tx, member, input.tourId);
+
+    return (await translationsOf(tx, input.tourId)).map((row) => ({
+      ...row,
+      missing: missingOf(row),
+    }));
+  });
 
 export const assertTranslatable = (tour: Pick<TourRow, 'contentLanguage'>, language: Language) => {
   if (language === tour.contentLanguage) {

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -8,11 +8,11 @@ import {
   OPEN_AVAILABILITY,
   resourceUnavailability as unavailable,
 } from '#/db/schema/availability.ts';
-import { bookings, passengers, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { assignments, resources, RESOURCE_TYPES } from '#/db/schema/operations.ts';
 import { addDays, dayIn, startOfDay } from '#/lib/days.ts';
 import { reads } from '#/orpc.ts';
+import { confirmedPassengerCounts } from '../departures/capacity.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { Day, found, Id, keyset, Page, pageOf, searchSql, Short } from '../shared.ts';
 import {
@@ -53,13 +53,9 @@ export const departureSummary = reads(PERMISSIONS.view)
 
     const timezone = await timezoneOf(tx);
 
-    const [row] = await tx
-      .select({ total: count(passengers.id) })
-      .from(passengers)
-      .innerJoin(bookings, eq(bookings.id, passengers.bookingId))
-      .where(and(eq(bookings.departureId, departureId), inArray(bookings.status, SEAT_TAKING)));
+    const [row] = await confirmedPassengerCounts(tx, [departureId]);
 
-    return { timezone, confirmedPassengers: row?.total ?? 0 };
+    return { timezone, confirmedPassengers: row?.passengers ?? 0 };
   });
 
 export const candidates = reads(PERMISSIONS.view)

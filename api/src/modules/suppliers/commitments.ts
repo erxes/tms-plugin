@@ -16,6 +16,7 @@ import {
   serviceCapacityWarnings,
 } from './commitment-readiness.ts';
 import { Id, Page, conflict, found, keyset, pageOf, refuse } from '../shared.ts';
+import { mayReadFitContent } from '../tours/private-content.ts';
 import { contentToken } from '../tours/review.ts';
 import {
   canSeeCommitmentPrice,
@@ -227,6 +228,15 @@ const selectSummary = (tx: Tx) =>
     .leftJoin(suppliers, eq(suppliers.id, supplierCommitments.supplierId))
     .leftJoin(supplierServices, eq(supplierServices.id, supplierCommitments.serviceId));
 
+const hideFitDayTitle = <T extends { title: string; supplierName: string | null }>(
+  row: T,
+  commitment: Pick<typeof supplierCommitments.$inferSelect, 'quotationId' | 'sourceKey'>,
+  member: PluginMember,
+) =>
+  commitment.quotationId && commitment.sourceKey?.startsWith('day:') && !mayReadFitContent(member)
+    ? { ...row, title: row.supplierName || 'FIT supplier service' }
+    : row;
+
 const list = reads(view)
   .route({
     summary:
@@ -266,7 +276,7 @@ const list = reads(view)
     return {
       items: items.map(
         ({ serviceCapacity, serviceUnit, departureStart, departureEnd, ...row }) => ({
-          ...hidePrice(row, member),
+          ...hideFitDayTitle(hidePrice(row, member), row, member),
           capacityConflict: conflicts.has(row.id),
           overdue: requestOverdue(row, today),
           outsideDeparture: !withinDeparture(row, {
@@ -288,7 +298,7 @@ const history = reads(view)
   )
   .output(z.object({ items: z.array(History), nextVersion: z.int().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
-    await loadCommitment(tx, input.id);
+    const commitment = await loadCommitment(tx, input.id);
 
     const rows = await tx
       .select()
@@ -307,7 +317,10 @@ const history = reads(view)
     const items = rows.slice(0, input.limit);
 
     return {
-      items: items.map((row) => ({ ...row, terms: hidePrice(row.terms, member) })),
+      items: items.map((row) => ({
+        ...row,
+        terms: hideFitDayTitle(hidePrice(row.terms, member), commitment, member),
+      })),
       nextVersion: rows.length > input.limit ? (items.at(-1)?.version ?? null) : null,
     };
   });

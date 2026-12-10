@@ -7,6 +7,9 @@ import { SENTENCES_MN } from './sentences.ts';
  * filter, notification settings and roles.
  */
 const MN: Record<string, string> = {
+  Kind: 'Төрөл',
+  From: 'Эхлэх',
+  Until: 'Хүртэл',
   Tours: 'Аялал',
   Bookings: 'Захиалга',
   Departures: 'Хуваарь',
@@ -80,6 +83,7 @@ const MN: Record<string, string> = {
   'Resource added': 'Нөөц нэмсэн',
   'Resource changed': 'Нөөц өөрчилсөн',
   'Resource assigned': 'Нөөц томилсон',
+  'Resource unavailability changed': 'Нөөцийн завгүй хугацаа өөрчлөгдсөн',
   'Operation task assigned': 'Үйл ажиллагааны даалгавар өгсөн',
   'Operation task completed': 'Үйл ажиллагааны даалгавар дууссан',
   'Actual cost recorded': 'Бодит зардал бүртгэсэн',

@@ -6,6 +6,7 @@ const words = {
   mn: {
     heading: 'Нийлүүлэгчийн захиалга',
     supplierNone: 'Нийлүүлэгч сонгоогүй',
+    search: 'Хайх',
     serviceNone: 'Жагсаалтаас үйлчилгээ сонгоогүй',
     add: 'Нийлүүлэгчийн үйлчилгээний хэрэгцээ нэмэх',
     title: 'Үйлчилгээний хэрэгцээ',
@@ -31,6 +32,7 @@ const words = {
   en: {
     heading: 'Supplier commitments',
     supplierNone: 'Supplier undecided',
+    search: 'Search',
     serviceNone: 'No catalogue service',
     add: 'Add supplier requirement',
     title: 'Service requirement',
@@ -159,6 +161,7 @@ const exerciseNewRequirement = async (
   await page.getByRole('button', { name: copy.add, exact: true }).click();
   await page.getByRole('textbox', { name: copy.title }).fill(extra);
   await page.getByText(copy.supplierNone, { exact: true }).click();
+  await page.getByPlaceholder(copy.search).fill(supplier);
   await page.getByRole('option', { name: supplier, exact: true }).click();
   await page.getByText(copy.serviceNone, { exact: true }).click();
   await page.getByRole('option', { name: service, exact: true }).click();

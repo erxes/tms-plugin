@@ -7,6 +7,7 @@ import { translations } from '#/db/schema/translations.ts';
 import { reads, writes } from '#/orpc.ts';
 import { Id, Language, refuse, Short, Tags, Text } from '../shared.ts';
 import { announce } from '../tours/events.ts';
+import { assertFitContent } from '../tours/private-content.ts';
 import { loadTour } from '../tours/tours.ts';
 import { languagesOf, Translation, translationColumns } from './rows.ts';
 
@@ -97,8 +98,9 @@ const list = reads(PERMISSIONS.view)
   })
   .input(z.object({ tourId: Id, language: Language, itineraryId: Id.optional() }))
   .output(z.object({ itineraryId: z.string().nullable(), items: z.array(Translation) }))
-  .handler(async ({ input, context: { tx } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
     await loadTour(tx, input.tourId);
+    await assertFitContent(tx, member, input.tourId);
     await checkLanguage(tx, input.language);
 
     const itineraryId = input.itineraryId ?? (await currentItinerary(tx, input.tourId));

@@ -2,7 +2,9 @@ import type { FilterFields } from '@erxes/plugin-sdk/filter';
 import { type AnyColumn, sql } from 'drizzle-orm';
 import { departures, tours } from '#/db/schema/catalog.ts';
 
-export const tourName = sql<string>`(select ${tours.name} from ${tours} where ${tours.id} = ${departures.tourId})`;
+import { displayTourName } from '../tours/private-content.ts';
+
+export const tourName = sql<string>`(select ${displayTourName} from ${tours} where ${tours.id} = ${departures.tourId})`;
 
 export const DEPARTURE_FILTER = {
   'subject.code': { type: 'text', expr: departures.code },

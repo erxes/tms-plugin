@@ -104,6 +104,31 @@ export interface Seats {
   held: number;
 }
 
+/** Count all confirmed travellers and the subset that occupies seats. */
+export const confirmedPassengerCounts = (
+  tx: Tx,
+  departureIds: string[],
+  except: Except = {},
+  channelId?: string,
+) =>
+  tx
+    .select({
+      departureId: bookings.departureId,
+      passengers: count(passengers.id),
+      seats: sql<number>`count(*) filter (where ${passengers.takesSeat})`.mapWith(Number),
+    })
+    .from(passengers)
+    .innerJoin(bookings, eq(bookings.id, passengers.bookingId))
+    .where(
+      and(
+        inArray(bookings.departureId, departureIds),
+        inArray(bookings.status, [...SEAT_TAKING]),
+        except.bookingId ? ne(bookings.id, except.bookingId) : undefined,
+        channelId ? eq(bookings.channelId, channelId) : undefined,
+      ),
+    )
+    .groupBy(bookings.departureId);
+
 /** Confirmed seat-taking passengers and live holds per departure: all of them, or one sales channel's. */
 export const seatCounts = async (
   tx: Tx,
@@ -115,20 +140,7 @@ export const seatCounts = async (
 
   if (!departureIds.length) return counts;
 
-  const confirmed = await tx
-    .select({ departureId: bookings.departureId, seats: count(passengers.id) })
-    .from(passengers)
-    .innerJoin(bookings, eq(bookings.id, passengers.bookingId))
-    .where(
-      and(
-        inArray(bookings.departureId, departureIds),
-        inArray(bookings.status, [...SEAT_TAKING]),
-        eq(passengers.takesSeat, true),
-        except.bookingId ? ne(bookings.id, except.bookingId) : undefined,
-        channelId ? eq(bookings.channelId, channelId) : undefined,
-      ),
-    )
-    .groupBy(bookings.departureId);
+  const confirmed = await confirmedPassengerCounts(tx, departureIds, except, channelId);
 
   const held = await tx
     .select({ departureId: holds.departureId, seats: sum(holds.seats).mapWith(Number) })

@@ -7,7 +7,7 @@ import { addDays } from '#/lib/days.ts';
 import { reads, writes } from '#/orpc.ts';
 import { Booking, passengersOf, seatsTakenBy } from '../bookings/model.ts';
 import { type EnquiryRow, loadEnquiry } from '../enquiries/model.ts';
-import { readinessOf } from '../operations/readiness.ts';
+import { readinessOf } from '../operations/readiness-data.ts';
 import { infantsTakeSeatsOf } from '../settings/settings.ts';
 import { ContentToken, contentToken } from '../tours/review.ts';
 import { Day, Id, Notice } from '../shared.ts';

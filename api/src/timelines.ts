@@ -294,6 +294,7 @@ export const TIMELINE_MANIFEST = {
     type: `tms.${name}`,
     label: timeline.label,
     permission: timeline.permission,
+    ...(name === 'tour' || name === 'departure' ? { recordAccess: true } : {}),
   })),
   events: EVENTS.map(([type, label]) => ({
     type,

@@ -451,6 +451,25 @@ were not in the earlier designs:
 - Activity summaries of enquiries, quotations and the booking they make use the translated
   sentences described above.
 
+### Private FIT identities
+
+Generated private tours use a stable `FIT-…` reference derived from the tour ID. Their departure
+codes use the enquiry number, quote option and version, and start date. Searches, staff lists,
+operations summaries and profitability exports use the neutral title, including for older tours.
+Private itinerary and quote-derived tour content require booking or enquiry access. The customer
+and traveller identities remain in the existing protected records.
+
+The read policy covers all private tours, including ambiguous imported titles. It does not rewrite
+titles, quotes, booked itineraries, invoices or audit entries. Core's private tour and departure
+activity is limited to the organisation owner because older entries can embed the original name.
+The same access check covers Core's record-linked assistant work. Ordinary catalogue record
+activity remains accessible with tour view. Core's cross-record member feed omits record types
+that use per-record checks, including tours and departures.
+
+Before any historical cleanup, review legacy titles and descriptions, manual codes, archived
+exports and Core activity for the affected organisation. Apply any approved remediation through
+the owning system. Keep booking references and audit history in place.
+
 ## Sales channels
 
 A channel (`tms_channels`) is an agent, website or API partner that sells

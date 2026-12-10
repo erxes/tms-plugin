@@ -29,6 +29,12 @@ import {
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { checkImages } from './images.ts';
 import { withTourCode } from './code.ts';
+import {
+  assertFitContent,
+  displayTourName,
+  mayReadFitContent,
+  tourListIdentity,
+} from './private-content.ts';
 import { announce } from './events.ts';
 import {
   captureProductGallery,
@@ -132,7 +138,16 @@ const get = reads(PERMISSIONS.view)
   .route({ summary: 'Get one tour by id' })
   .input(z.object({ id: Id }))
   .output(Tour)
-  .handler(async ({ input, context: { tx } }) => loadTour(tx, input.id));
+  .handler(async ({ input, context: { tx, member } }) => {
+    const visible = mayReadFitContent(member) ? { name: displayTourName } : tourListIdentity;
+
+    const [tour] = await tx
+      .select({ ...tourColumns, ...visible })
+      .from(tours)
+      .where(eq(tours.id, input.id));
+
+    return found(tour, 'No such tour');
+  });
 
 const images = readsCore(PERMISSIONS.view)
   .route({ summary: "Get a tour's product image ids, thumbnail first" })
@@ -223,6 +238,8 @@ const update = callsCore(PERMISSIONS.tourManage)
 
     const current = await withOrg(member.orgId, async (tx) => {
       const tour = await loadTour(tx, id);
+
+      await assertFitContent(tx, member, tour.id);
 
       if (recurrency(tour)) await assertCurrencyFree(tx, id);
 

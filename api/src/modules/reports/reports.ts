@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, gte, inArray, lte, ne, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { displayTourName } from '../tours/private-content.ts';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { channels, departures, tours } from '#/db/schema/catalog.ts';
@@ -82,7 +83,7 @@ const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
       departureId: departures.id,
       code: departures.code,
       tourId: tours.id,
-      tourName: tours.name,
+      tourName: displayTourName,
       startDate: departures.startDate,
       status: departures.status,
       currency: tours.currency,

@@ -1,7 +1,8 @@
-import { and, asc, eq, gt, inArray, isNull, lt, ne } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import {
   HARD_AVAILABILITY,
+  OPEN_AVAILABILITY,
   resourceUnavailability as unavailable,
 } from '#/db/schema/availability.ts';
 import { departures } from '#/db/schema/catalog.ts';
@@ -54,23 +55,28 @@ export const assignmentClashes = (tx: Tx, resourceId: string, window: Assignment
     .where(and(eq(assignments.resourceId, resourceId), activeAssignmentsIn(window)))
     .orderBy(asc(assignments.startsAt), asc(assignments.id));
 
-export const unavailabilityOnDeparture = async (tx: Tx, departureId: string) =>
+export const unavailabilityOnDepartures = (tx: Tx, departureIds: string[]) =>
   tx
-    .selectDistinct({ name: resources.name, id: resources.id })
+    .selectDistinct({
+      departureId: assignments.departureId,
+      name: resources.name,
+      id: resources.id,
+      advisory: sql<boolean>`${unavailable.status} = 'advisory'`,
+    })
     .from(assignments)
     .innerJoin(resources, eq(resources.id, assignments.resourceId))
     .innerJoin(
       unavailable,
       and(
         eq(unavailable.resourceId, assignments.resourceId),
-        hardUnavailability,
+        inArray(unavailable.status, OPEN_AVAILABILITY),
         lt(unavailable.startsAt, assignments.endsAt),
         gt(unavailable.endsAt, assignments.startsAt),
       ),
     )
     .where(
       and(
-        eq(assignments.departureId, departureId),
+        inArray(assignments.departureId, departureIds),
         isNull(assignments.freedAt),
         inArray(resources.type, ['guide', 'driver', 'vehicle']),
       ),

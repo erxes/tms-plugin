@@ -14,7 +14,7 @@ export const startOfService = (row: Window) => `${row.startDate}T${row.startTime
 export const endOfService = (row: Window) => `${row.endDate}T${row.endTime ?? '24:00'}`;
 
 export const withinDeparture = (
-  terms: Window,
+  terms: Pick<Window, 'startDate' | 'endDate'>,
   departure: Pick<DepartureRow, 'startDate' | 'endDate'>,
 ) => terms.startDate >= departure.startDate && terms.endDate <= departure.endDate;
 

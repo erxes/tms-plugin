@@ -21,6 +21,7 @@ import {
 } from './revisions.ts';
 import { publishedItinerary } from './itineraries.ts';
 import { PublicDay } from './daySchema.ts';
+import { assertFitContent, fitTitle } from './private-content.ts';
 import { loadTour } from './tours.ts';
 import { ContentToken, tourReviewToken } from './review.ts';
 
@@ -163,7 +164,11 @@ const preview = reads(PERMISSIONS.view)
       dayPictures: z.array(PreviewPicture.extend({ dayNumber: z.int() })),
     }),
   )
-  .handler(async ({ input, context: { tx } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
+    const tour = await loadTour(tx, input.id);
+
+    await assertFitContent(tx, member, tour.id);
+
     const { version, content, itineraryId, review } = await sourceOf(tx, input.id, input.version);
     const base = content.contentLanguage;
     const read = localized(content, content.translations, input.language);
@@ -175,7 +180,7 @@ const preview = reads(PERMISSIONS.view)
       version,
       language: input.language,
       contentLanguage: base,
-      words: read.words,
+      words: tour.kind === 'private' ? { ...read.words, name: fitTitle(tour.id) } : read.words,
       fallback: plan.fellBack ? [...read.fallback, 'itinerary' as const] : read.fallback,
       destinations: content.destinations,
       pictures: content.pictures.map((picture) => ({

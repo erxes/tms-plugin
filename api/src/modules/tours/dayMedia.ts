@@ -1,6 +1,7 @@
 import { and, asc, eq, getTableColumns, max } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
+import { assertFitItinerary } from './private-content.ts';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { itineraries } from '#/db/schema/catalog.ts';
@@ -98,7 +99,11 @@ const list = reads(PERMISSIONS.view)
   })
   .input(z.object({ itineraryId: Id }))
   .output(z.array(DayPicture))
-  .handler(async ({ input, context: { tx } }) => dayPicturesOf(tx, input.itineraryId));
+  .handler(async ({ input, context: { tx, member } }) => {
+    await assertFitItinerary(tx, member, input.itineraryId);
+
+    return dayPicturesOf(tx, input.itineraryId);
+  });
 
 /** Adds a picture from core's file storage to a day of a draft version, after its others. */
 const add = callsCore(PERMISSIONS.tourManage)

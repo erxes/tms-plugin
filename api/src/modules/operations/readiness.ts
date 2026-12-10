@@ -1,10 +1,8 @@
-import { and, asc, count, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import type { Tx } from '#/db/client.ts';
 import { recordAudit } from '#/db/outbox.ts';
 import { departures } from '#/db/schema/catalog.ts';
-import { assignments, resources, tasks } from '#/db/schema/operations.ts';
 import { ATTENDANCE, bookings, passengers, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { reads, writes } from '#/orpc.ts';
@@ -12,114 +10,11 @@ import { addonsByPassenger } from '../addons/model.ts';
 import { Passenger, passengerColumns, visible } from '../bookings/model.ts';
 import { lockDeparture } from '../departures/capacity.ts';
 import { Departure, loadDeparture } from '../departures/departures.ts';
-import { unavailabilityOnDeparture } from '../resources/availability-conflicts.ts';
 import { lockDepartureResources } from '../resources/resource-lock.ts';
-import { assignmentWindow } from '../resources/assignment-window.ts';
-import { timezoneOf } from '../settings/settings.ts';
 import { conflict, Id, Notice } from '../shared.ts';
-import { supplierReadiness } from '../suppliers/commitment-readiness.ts';
-import { vehicleCoverage } from './vehicle-coverage.ts';
 
-type Note = z.infer<typeof Notice>;
-
-const note = (reason: string, params: Note['params'] = {}): Note => ({ reason, params });
-
-/**
- * What stands between a departure and "ready". `blocking` must be empty to
- * sign off; `warnings` are shown but don't stop it. Readiness is separate
- * from bookings being confirmed.
- */
-export const readinessOf = async (tx: Tx, departureId: string) => {
-  const departure = await loadDeparture(tx, departureId);
-
-  const [checklist] = await tx
-    .select({
-      total: count(),
-      done: sql<number>`count(*) filter (where ${tasks.status} = 'completed')`.mapWith(Number),
-    })
-    .from(tasks)
-    .where(and(eq(tasks.departureId, departureId), eq(tasks.required, true)));
-
-  const assigned = await tx
-    .select({
-      type: resources.type,
-      capacity: resources.capacity,
-      startsAt: assignments.startsAt,
-      endsAt: assignments.endsAt,
-    })
-    .from(assignments)
-    .innerJoin(resources, eq(resources.id, assignments.resourceId))
-    .where(and(eq(assignments.departureId, departureId), isNull(assignments.freedAt)));
-
-  const vehicles = assigned.filter((row) => row.type === 'vehicle');
-
-  const coverage = vehicles.length
-    ? vehicleCoverage(vehicles, assignmentWindow(departure, await timezoneOf(tx), {}))
-    : null;
-
-  const total = checklist?.total ?? 0;
-  const done = checklist?.done ?? 0;
-
-  const open = total - done;
-  const confirmed = departure.confirmedSeats;
-
-  const supplier = await supplierReadiness(tx, departure);
-
-  const conflicts = await unavailabilityOnDeparture(tx, departureId);
-
-  const blocking = [
-    ...supplier.blocking,
-    conflicts.length
-      ? note('Resolve conflicting resource unavailability before departure ({{resources}}).', {
-          resources: conflicts.map(({ name }) => name).join(', '),
-        })
-      : null,
-    departure.fitPlanReviewedAt && confirmed === 0
-      ? note('Confirm the FIT booking before marking this departure ready.')
-      : null,
-    open > 0
-      ? note(
-          open === 1
-            ? '1 of {{total}} checklist tasks is open'
-            : '{{open}} of {{total}} checklist tasks are open',
-          { open, total },
-        )
-      : null,
-    coverage && coverage.minimumSeats < confirmed
-      ? note(
-          'Vehicle capacity drops to {{seats}} during an assignment. Required capacity is {{confirmed}}.',
-          {
-            seats: coverage.minimumSeats,
-            confirmed,
-          },
-        )
-      : null,
-  ].filter((item) => item !== null);
-
-  const warnings = [
-    ...supplier.warnings,
-    coverage?.hasGap
-      ? note('Part of the departure has no vehicle assigned. Check whether transport is needed.')
-      : null,
-    confirmed < departure.minParticipants
-      ? note(
-          confirmed === 1
-            ? '1 confirmed passenger, below the minimum of {{minimum}}'
-            : '{{confirmed}} confirmed passengers, below the minimum of {{minimum}}',
-          { confirmed, minimum: departure.minParticipants },
-        )
-      : null,
-    assigned.some((row) => row.type === 'guide') ? null : note('No guide assigned'),
-  ].filter((item) => item !== null);
-
-  return {
-    departure,
-    checklist: { total, done },
-    blocking,
-    warnings,
-    ready: blocking.length === 0,
-  };
-};
+import { readinessOf } from './readiness-data.ts';
+import { dashboard } from './dashboard.ts';
 
 const Readiness = z.object({
   departure: Departure,
@@ -289,4 +184,4 @@ const attendance = writes(PERMISSIONS.operationManage)
     return { updated: updated.length };
   });
 
-export const operationProcedures = { readiness: get, markReady, manifest, attendance };
+export const operationProcedures = { readiness: get, markReady, manifest, attendance, dashboard };

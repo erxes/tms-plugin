@@ -26,6 +26,7 @@ import {
   tourColumns,
   type TourRow,
 } from './tours.ts';
+import { assertFitContent } from './private-content.ts';
 import { announce } from './events.ts';
 import { copyContent } from './content.ts';
 import { latestRevision, publishRevision } from './revisions.ts';
@@ -90,7 +91,13 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
       updatedAt: _updatedAt,
       productId,
       ...source
-    } = await withOrg(member.orgId, (tx) => loadTour(tx, input.id));
+    } = await withOrg(member.orgId, async (tx) => {
+      const tour = await loadTour(tx, input.id);
+
+      await assertFitContent(tx, member, tour.id);
+
+      return tour;
+    });
 
     return withTourCode(
       member.orgId,
@@ -101,7 +108,7 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
         const product = await createProduct(member.orgId, {
           name: input.name,
           code,
-          description: source.description,
+          description: source.kind === 'private' ? '' : source.description,
           imageIds: await productImages(member.orgId, productId),
           currency: source.currency,
         });
@@ -111,6 +118,7 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
             .insert(tours)
             .values({
               ...source,
+              description: source.kind === 'private' ? '' : source.description,
               ...productCopy(product),
               legacyProductImageIds: product.imageIds,
               code,
@@ -145,6 +153,8 @@ const tourToSet = (
 ) =>
   withOrg(member.orgId, async (tx) => {
     const tour = await loadTour(tx, id);
+
+    await assertFitContent(tx, member, tour.id);
 
     if (status === 'published' && !reviewToken) await assertPublishable(tx, tour);
 

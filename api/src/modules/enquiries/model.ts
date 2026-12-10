@@ -2,6 +2,7 @@ import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
 import { type AnyColumn, and, eq, getTableColumns, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
+import { displayTourName } from '../tours/private-content.ts';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { channels, tours } from '#/db/schema/catalog.ts';
@@ -116,7 +117,7 @@ const get = reads(PERMISSIONS.enquiryView)
   .output(Enquiry.extend({ channelName: z.string().nullable(), tourName: z.string().nullable() }))
   .handler(async ({ input, context: { tx } }) => {
     const [foundRow] = await tx
-      .select({ ...columns, channelName: channels.name, tourName: tours.name })
+      .select({ ...columns, channelName: channels.name, tourName: displayTourName })
       .from(enquiries)
       .leftJoin(channels, eq(channels.id, enquiries.channelId))
       .leftJoin(tours, eq(tours.id, enquiries.tourId))

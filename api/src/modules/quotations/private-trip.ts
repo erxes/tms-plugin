@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { eq } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
@@ -6,8 +7,9 @@ import { departures, itineraries, itineraryDays, tours } from '#/db/schema/catal
 import { addDays } from '#/lib/days.ts';
 import { say } from '#/sentences.ts';
 import { nextCode } from '../departures/code.ts';
-import { enquiryName, type EnquiryRow } from '../enquiries/model.ts';
+import type { EnquiryRow } from '../enquiries/model.ts';
 import { found } from '../shared.ts';
+import { fitTitle } from '../tours/private-content.ts';
 import { announce } from '../tours/events.ts';
 import { savedTaken, tourColumns } from '../tours/tours.ts';
 import { quotationRef, type QuotationRow } from './model.ts';
@@ -24,21 +26,22 @@ export const tailorMade = async (
   quotation: QuotationRow,
 ) => {
   const durationDays = Math.max(...quotation.days.map((day) => day.dayNumber));
+  const id = randomUUID();
   const code = `E${enquiry.number}-${quotation.option}V${quotation.version}`;
 
   const [saved] = await tx
     .insert(tours)
     .values({
+      id,
       orgId: member.orgId,
       code,
-      name: [quotation.label, enquiryName(enquiry)].filter(Boolean).join(' · ').slice(0, 200),
+      name: fitTitle(id),
       destination: enquiry.destinations.join(', ').slice(0, 200),
       market: enquiry.market,
       kind: 'private',
       scheduling: 'on_request',
       pricingMode: 'on_request',
       durationDays,
-      description: quotation.customerNotes || `Tailor-made for ${enquiryName(enquiry)}`,
       included: quotation.included,
       excluded: quotation.excluded,
       currency: quotation.currency,

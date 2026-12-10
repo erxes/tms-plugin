@@ -12,6 +12,7 @@ import { keepPublished } from './revisions.ts';
 import { unusedOf } from './pictures.ts';
 import { copyDayPictures, dayPicturesOf } from './dayMedia.ts';
 import { loadTour } from './tours.ts';
+import { assertFitContent } from './private-content.ts';
 import { ContentToken } from './review.ts';
 import {
   daysOf,
@@ -80,23 +81,29 @@ const list = reads(PERMISSIONS.view)
   .route({ summary: "List a tour's itinerary versions, newest first, each with its day count" })
   .input(z.object({ tourId: Id }))
   .output(z.array(Itinerary.extend({ dayCount: z.int() })))
-  .handler(async ({ input, context: { tx } }) =>
-    tx
+  .handler(async ({ input, context: { tx, member } }) => {
+    await assertFitContent(tx, member, input.tourId);
+
+    return tx
       .select({ ...columns, dayCount: count(itineraryDays.id) })
       .from(itineraries)
       .leftJoin(itineraryDays, eq(itineraryDays.itineraryId, itineraries.id))
       .where(eq(itineraries.tourId, input.tourId))
       .groupBy(itineraries.id)
-      .orderBy(desc(itineraries.version)),
-  );
+      .orderBy(desc(itineraries.version));
+  });
 
 const get = reads(PERMISSIONS.view)
   .route({ summary: 'Get one itinerary with its days in order, each with its supplier name' })
   .input(z.object({ id: Id }))
   .output(ReviewedItinerary)
-  .handler(async ({ input, context: { tx } }) =>
-    reviewedItinerary(tx, await loadItinerary(tx, input.id)),
-  );
+  .handler(async ({ input, context: { tx, member } }) => {
+    const itinerary = await loadItinerary(tx, input.id);
+
+    await assertFitContent(tx, member, itinerary.tourId);
+
+    return reviewedItinerary(tx, itinerary);
+  });
 
 /** The next version as a draft, starting from the latest version's days. */
 const createDraft = writes(PERMISSIONS.tourManage)

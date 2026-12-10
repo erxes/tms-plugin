@@ -10,7 +10,10 @@ import { PickerField, type PickerProps, usePickerSearch } from './PickerField.ts
 const MATCHES = 20;
 
 /** A tour that still sells (not archived). */
-export const TourPicker = (props: PickerProps) => {
+export const TourPicker = ({
+  includeArchived = false,
+  ...props
+}: PickerProps & { includeArchived?: boolean }) => {
   const { t } = useTranslation('tms');
   const search = usePickerSearch();
 
@@ -25,7 +28,9 @@ export const TourPicker = (props: PickerProps) => {
       icon={IconMap2}
       {...props}
       search={search}
-      rows={(tours.data?.items ?? []).filter((tour) => tour.status !== 'archived')}
+      rows={(tours.data?.items ?? []).filter(
+        (tour) => includeArchived || tour.status !== 'archived',
+      )}
       nameOf={(tour) => `${tour.code} · ${tour.name}`}
       loading={tours.isPending}
       error={tours.error}

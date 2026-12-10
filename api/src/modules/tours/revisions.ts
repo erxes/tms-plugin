@@ -23,6 +23,7 @@ import {
   tourRevisions,
   tourTranslations,
 } from '#/db/schema/content.ts';
+import { displayTourName } from './private-content.ts';
 import { say } from '#/sentences.ts';
 import { found } from '../shared.ts';
 import { reviewedTourChanged, tourReviewToken } from './review.ts';
@@ -78,7 +79,7 @@ const content = {
   kind: tours.kind,
   createdBy: tours.createdBy,
   contentLanguage: tours.contentLanguage,
-  name: tours.name,
+  name: displayTourName,
   summary: tours.summary,
   description: tours.description,
   highlights: tours.highlights,

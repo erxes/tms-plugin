@@ -25,7 +25,6 @@ export const supplierNeeds = (quote: QuotationRow, lines: Lines) => {
             serviceId: line.serviceId,
             dayNumber: line.dayNumber,
             quantity: Number(line.quantity),
-            title: '',
           },
         ]
       : [],
@@ -45,7 +44,6 @@ export const supplierNeeds = (quote: QuotationRow, lines: Lines) => {
             serviceId: null,
             dayNumber: day.dayNumber,
             quantity: null,
-            title: day.title,
           },
         ]
       : [],
@@ -118,11 +116,7 @@ export const planQuoteSuppliers = async (
           sourceKey: need.sourceKey,
           supplierId,
           serviceId: supplierId ? service?.id : null,
-          title:
-            service?.name ||
-            need.title ||
-            bySupplier.get(need.supplierId) ||
-            'FIT supplier service',
+          title: service?.name || bySupplier.get(need.supplierId) || 'FIT supplier service',
           category: service?.category ?? 'other',
           unit: service?.unit ?? 'per_group',
           quantity: need.quantity,

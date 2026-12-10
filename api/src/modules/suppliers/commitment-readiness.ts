@@ -2,8 +2,6 @@ import { eq, and, inArray, gte, lte, getTableColumns } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { supplierCommitments } from '#/db/schema/commitments.ts';
-import { dayIn } from '#/lib/days.ts';
-import { timezoneOf } from '../settings/settings.ts';
 import { found } from '../shared.ts';
 import { commitmentColumns, type CommitmentRow } from './commitment-model.ts';
 import { endOfService, startOfService, withinDeparture } from './commitment-terms.ts';
@@ -19,31 +17,35 @@ export const lockCommitmentDeparture = async (tx: Tx, id: string) =>
     'No such departure',
   );
 
-const requiresConfirmation = (row: CommitmentRow) =>
+export type Confirmation = Pick<
+  CommitmentRow,
+  'status' | 'quantity' | 'confirmedQuantity' | 'required' | 'startDate' | 'endDate' | 'confirmBy'
+>;
+
+const requiresConfirmation = (row: Confirmation) =>
   row.status !== 'confirmed' || !row.quantity || (row.confirmedQuantity ?? 0) < row.quantity;
 
-const outstanding = (row: CommitmentRow) => requiresConfirmation(row) && row.status !== 'cancelled';
+const outstanding = (row: Confirmation) => requiresConfirmation(row) && row.status !== 'cancelled';
 
-export const requestOverdue = (row: CommitmentRow, today: string) =>
+export const requestOverdue = (row: Confirmation, today: string) =>
   Boolean(row.confirmBy && row.confirmBy < today && outstanding(row) && row.status !== 'rejected');
 
 const notice = (reason: string, count: number) => ({ reason, params: { count } });
 
-export const supplierReadiness = async (
-  tx: Tx,
-  departure: { id: string; status: string; startDate: string; endDate: string },
+export const supplierReadiness = (
+  rows: Confirmation[],
+  departure: { status: string; startDate: string; endDate: string },
+  today: string,
 ) => {
-  const rows = await tx
-    .select(commitmentColumns)
-    .from(supplierCommitments)
-    .where(eq(supplierCommitments.departureId, departure.id));
-
   if (departure.status === 'cancelled') {
     const open = rows.filter((row) =>
       ['requested', 'confirmed', 'reconfirmation_required'].includes(row.status),
     ).length;
 
     return {
+      outstanding: open,
+      partial: 0,
+      overdue: 0,
       blocking: [],
       warnings: open
         ? [
@@ -66,10 +68,15 @@ export const supplierReadiness = async (
     (row) => !row.required && !['cancelled', 'rejected'].includes(row.status),
   ).length;
 
-  const today = rows.some((row) => row.confirmBy) ? dayIn(await timezoneOf(tx)) : '';
   const overdue = rows.filter((row) => requestOverdue(row, today)).length;
 
   return {
+    outstanding: blocking + optional,
+    partial: unresolved.filter(
+      ({ status, quantity, confirmedQuantity }) =>
+        status === 'confirmed' && (confirmedQuantity ?? 0) < (quantity ?? 0),
+    ).length,
+    overdue,
     blocking: blocking
       ? [
           notice(
