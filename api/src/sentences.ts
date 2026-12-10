@@ -93,6 +93,14 @@ const SENTENCES = {
     '{{departure}} хуваарийн суудал: {{from}}-с {{to}} болсон',
   ],
   costRecorded: ['Recorded the actual cost of {{cost}}', '{{cost}}-ийн бодит зардлыг бүртгэсэн'],
+  resourceUnavailabilityAdded: [
+    'Recorded unavailability for {{resource}}',
+    '{{resource}}-ийн завгүй хугацааг бүртгэлээ',
+  ],
+  resourceUnavailabilityChanged: [
+    'Changed unavailability for {{resource}}',
+    '{{resource}}-ийн завгүй хугацааг өөрчиллөө',
+  ],
   resourceAssigned: [
     '{{resource}} assigned to {{departure}}',
     '{{resource}}-г {{departure}} хуваарьт томилсон',

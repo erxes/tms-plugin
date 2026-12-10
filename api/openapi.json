@@ -25467,6 +25467,560 @@
         ]
       }
     },
+    "/resourceUnavailability/list": {
+      "post": {
+        "operationId": "resourceUnavailability.list",
+        "summary": "List resource unavailability in the organisation time zone, newest first",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 50
+                  },
+                  "resourceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "resourceId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "resourceId": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "leave",
+                              "maintenance",
+                              "inspection",
+                              "other"
+                            ],
+                            "type": "string"
+                          },
+                          "status": {
+                            "enum": [
+                              "active",
+                              "pending_resolution",
+                              "advisory",
+                              "cancelled",
+                              "resolved"
+                            ],
+                            "type": "string"
+                          },
+                          "startsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "endsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "createdBy": {
+                            "type": "string"
+                          },
+                          "updatedBy": {
+                            "type": "string"
+                          },
+                          "startsLocal": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "endsLocal": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "resourceId",
+                          "kind",
+                          "status",
+                          "startsAt",
+                          "endsAt",
+                          "description",
+                          "version",
+                          "createdBy",
+                          "updatedBy",
+                          "startsLocal",
+                          "endsLocal"
+                        ]
+                      }
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "timezone",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/resourceUnavailability/create": {
+      "post": {
+        "operationId": "resourceUnavailability.create",
+        "summary": "Record an active blackout, pending resolution or advisory for a resource",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startsLocal": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "endsLocal": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "enum": [
+                      "leave",
+                      "maintenance",
+                      "inspection",
+                      "other"
+                    ],
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "active",
+                      "pending_resolution",
+                      "advisory"
+                    ],
+                    "type": "string",
+                    "default": "active"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "default": ""
+                  },
+                  "resourceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "startsLocal",
+                  "endsLocal",
+                  "kind",
+                  "resourceId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "resourceId": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "leave",
+                        "maintenance",
+                        "inspection",
+                        "other"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "pending_resolution",
+                        "advisory",
+                        "cancelled",
+                        "resolved"
+                      ],
+                      "type": "string"
+                    },
+                    "startsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    },
+                    "updatedBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "resourceId",
+                    "kind",
+                    "status",
+                    "startsAt",
+                    "endsAt",
+                    "description",
+                    "version",
+                    "createdBy",
+                    "updatedBy"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.resource.manage"
+        ]
+      }
+    },
+    "/resourceUnavailability/update": {
+      "post": {
+        "operationId": "resourceUnavailability.update",
+        "summary": "Edit, activate, cancel or resolve resource unavailability with a version check",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startsLocal": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "endsLocal": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "enum": [
+                      "leave",
+                      "maintenance",
+                      "inspection",
+                      "other"
+                    ],
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "active",
+                      "pending_resolution",
+                      "advisory",
+                      "cancelled",
+                      "resolved"
+                    ],
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "default": ""
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "id",
+                  "expectedVersion"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "resourceId": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "leave",
+                        "maintenance",
+                        "inspection",
+                        "other"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "pending_resolution",
+                        "advisory",
+                        "cancelled",
+                        "resolved"
+                      ],
+                      "type": "string"
+                    },
+                    "startsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    },
+                    "updatedBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "resourceId",
+                    "kind",
+                    "status",
+                    "startsAt",
+                    "endsAt",
+                    "description",
+                    "version",
+                    "createdBy",
+                    "updatedBy"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.resource.manage"
+        ]
+      }
+    },
+    "/resourceUnavailability/conflicts": {
+      "post": {
+        "operationId": "resourceUnavailability.conflicts",
+        "summary": "Inspect up to 100 live assignment clashes for a recorded period",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "startsLocal": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "endsLocal": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "departureId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "departureCode": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "startsLocal",
+                          "endsLocal",
+                          "id",
+                          "departureId",
+                          "departureCode"
+                        ]
+                      }
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "hasMore"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
     "/assignments/list": {
       "post": {
         "operationId": "assignments.list",
@@ -25956,6 +26510,22 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "unavailabilityKind": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "leave",
+                                  "maintenance",
+                                  "inspection",
+                                  "other"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -25965,7 +26535,8 @@
                           "capacity",
                           "languages",
                           "conflictDepartureId",
-                          "conflictDepartureCode"
+                          "conflictDepartureCode",
+                          "unavailabilityKind"
                         ]
                       }
                     },
@@ -26058,7 +26629,7 @@
     "/assignments/week": {
       "post": {
         "operationId": "assignments.week",
-        "summary": "Get a week of vehicle, guide and driver assignments in the organisation time zone",
+        "summary": "Get weekly assignments and unavailability in the organisation time zone",
         "requestBody": {
           "required": true,
           "content": {
@@ -26086,6 +26657,10 @@
                       "driver"
                     ],
                     "type": "string"
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
                   }
                 }
               }
@@ -26195,6 +26770,24 @@
                             "minLength": 1,
                             "maxLength": 100
                           },
+                          "startsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "endsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "startsLocal": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "endsLocal": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
                           "departureId": {
                             "type": "string",
                             "minLength": 1,
@@ -26202,6 +26795,34 @@
                           },
                           "departureCode": {
                             "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "resourceId",
+                          "startsAt",
+                          "endsAt",
+                          "startsLocal",
+                          "endsLocal",
+                          "departureId",
+                          "departureCode"
+                        ]
+                      }
+                    },
+                    "unavailability": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "resourceId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
                           },
                           "startsAt": {
                             "type": "string",
@@ -26220,17 +26841,36 @@
                           "endsLocal": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "kind": {
+                            "enum": [
+                              "leave",
+                              "maintenance",
+                              "inspection",
+                              "other"
+                            ],
+                            "type": "string"
+                          },
+                          "status": {
+                            "enum": [
+                              "active",
+                              "pending_resolution",
+                              "advisory",
+                              "cancelled",
+                              "resolved"
+                            ],
+                            "type": "string"
                           }
                         },
                         "required": [
                           "id",
                           "resourceId",
-                          "departureId",
-                          "departureCode",
                           "startsAt",
                           "endsAt",
                           "startsLocal",
-                          "endsLocal"
+                          "endsLocal",
+                          "kind",
+                          "status"
                         ]
                       }
                     }
@@ -26242,7 +26882,8 @@
                     "previous",
                     "next",
                     "days",
-                    "assignments"
+                    "assignments",
+                    "unavailability"
                   ]
                 }
               }
@@ -27779,6 +28420,1681 @@
         "x-erxes-permissions": [
           "tms.supplier.manage"
         ]
+      }
+    },
+    "/supplierCommitments/create": {
+      "post": {
+        "operationId": "supplierCommitments.create",
+        "summary": "Plan a supplier service on a departure with a retry-safe client ID",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "supplierId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "serviceId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "category": {
+                    "enum": [
+                      "accommodation",
+                      "transport",
+                      "guide",
+                      "meals",
+                      "activity",
+                      "fees",
+                      "other"
+                    ],
+                    "type": "string"
+                  },
+                  "unit": {
+                    "enum": [
+                      "per_person",
+                      "per_group",
+                      "per_day",
+                      "per_night",
+                      "per_unit"
+                    ],
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "maximum": 1000000,
+                        "exclusiveMinimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "startDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "endDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "startTime": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "endTime": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "confirmBy": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cancelBy": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 5000
+                  },
+                  "agreedAmount": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "agreedCurrency": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "departureId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "title",
+                  "category",
+                  "unit",
+                  "startDate",
+                  "endDate",
+                  "id",
+                  "departureId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "departureId": {
+                      "type": "string"
+                    },
+                    "quotationId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "supplierId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "serviceId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "enum": [
+                        "accommodation",
+                        "transport",
+                        "guide",
+                        "meals",
+                        "activity",
+                        "fees",
+                        "other"
+                      ],
+                      "type": "string"
+                    },
+                    "unit": {
+                      "enum": [
+                        "per_person",
+                        "per_group",
+                        "per_day",
+                        "per_night",
+                        "per_unit"
+                      ],
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "confirmedQuantity": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "startDate": {
+                      "type": "string"
+                    },
+                    "endDate": {
+                      "type": "string"
+                    },
+                    "startTime": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endTime": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "confirmBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cancelBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reference": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "evidenceFileId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "agreedAmount": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "agreedCurrency": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "planned",
+                        "requested",
+                        "confirmed",
+                        "reconfirmation_required",
+                        "rejected",
+                        "cancelled"
+                      ],
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "departureId",
+                    "quotationId",
+                    "supplierId",
+                    "serviceId",
+                    "title",
+                    "category",
+                    "unit",
+                    "quantity",
+                    "confirmedQuantity",
+                    "required",
+                    "startDate",
+                    "endDate",
+                    "startTime",
+                    "endTime",
+                    "confirmBy",
+                    "cancelBy",
+                    "reference",
+                    "notes",
+                    "evidenceFileId",
+                    "agreedAmount",
+                    "agreedCurrency",
+                    "status",
+                    "version"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
+      }
+    },
+    "/supplierCommitments/update": {
+      "post": {
+        "operationId": "supplierCommitments.update",
+        "summary": "Edit, request, confirm, reject or cancel a supplier commitment with version and retry checks",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "exclusiveMinimum": 0
+                  },
+                  "change": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "action": {
+                            "const": "edit"
+                          },
+                          "fields": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "supplierId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "serviceId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "category": {
+                                "enum": [
+                                  "accommodation",
+                                  "transport",
+                                  "guide",
+                                  "meals",
+                                  "activity",
+                                  "fees",
+                                  "other"
+                                ],
+                                "type": "string"
+                              },
+                              "unit": {
+                                "enum": [
+                                  "per_person",
+                                  "per_group",
+                                  "per_day",
+                                  "per_night",
+                                  "per_unit"
+                                ],
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "maximum": 1000000,
+                                    "exclusiveMinimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "startDate": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "endDate": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "startTime": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "endTime": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "confirmBy": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "cancelBy": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "notes": {
+                                "type": "string",
+                                "maxLength": 5000
+                              },
+                              "agreedAmount": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100000000000
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "agreedCurrency": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "required": [
+                          "action",
+                          "fields"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "action": {
+                            "const": "request"
+                          }
+                        },
+                        "required": [
+                          "action"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "action": {
+                            "const": "confirm"
+                          },
+                          "confirmedQuantity": {
+                            "type": "number",
+                            "maximum": 1000000,
+                            "exclusiveMinimum": 0
+                          },
+                          "reference": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "cancelBy": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "evidenceFileId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "agreedAmount": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100000000000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "agreedCurrency": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "action",
+                          "confirmedQuantity"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "action": {
+                            "const": "reject"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "action",
+                          "reason"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "action": {
+                            "const": "cancel"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "action",
+                          "reason"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "requestId",
+                  "expectedVersion",
+                  "change"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "departureId": {
+                      "type": "string"
+                    },
+                    "quotationId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "supplierId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "serviceId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "enum": [
+                        "accommodation",
+                        "transport",
+                        "guide",
+                        "meals",
+                        "activity",
+                        "fees",
+                        "other"
+                      ],
+                      "type": "string"
+                    },
+                    "unit": {
+                      "enum": [
+                        "per_person",
+                        "per_group",
+                        "per_day",
+                        "per_night",
+                        "per_unit"
+                      ],
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "confirmedQuantity": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "startDate": {
+                      "type": "string"
+                    },
+                    "endDate": {
+                      "type": "string"
+                    },
+                    "startTime": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endTime": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "confirmBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cancelBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reference": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "evidenceFileId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "agreedAmount": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "agreedCurrency": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "planned",
+                        "requested",
+                        "confirmed",
+                        "reconfirmation_required",
+                        "rejected",
+                        "cancelled"
+                      ],
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "departureId",
+                    "quotationId",
+                    "supplierId",
+                    "serviceId",
+                    "title",
+                    "category",
+                    "unit",
+                    "quantity",
+                    "confirmedQuantity",
+                    "required",
+                    "startDate",
+                    "endDate",
+                    "startTime",
+                    "endTime",
+                    "confirmBy",
+                    "cancelBy",
+                    "reference",
+                    "notes",
+                    "evidenceFileId",
+                    "agreedAmount",
+                    "agreedCurrency",
+                    "status",
+                    "version"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.operation.manage"
+        ]
+      }
+    },
+    "/supplierCommitments/list": {
+      "post": {
+        "operationId": "supplierCommitments.list",
+        "summary": "List dated commitments for one departure or supplier without exposing restricted prices",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 50
+                  },
+                  "departureId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "supplierId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "departureId": {
+                            "type": "string"
+                          },
+                          "quotationId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "supplierId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "serviceId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "enum": [
+                              "accommodation",
+                              "transport",
+                              "guide",
+                              "meals",
+                              "activity",
+                              "fees",
+                              "other"
+                            ],
+                            "type": "string"
+                          },
+                          "unit": {
+                            "enum": [
+                              "per_person",
+                              "per_group",
+                              "per_day",
+                              "per_night",
+                              "per_unit"
+                            ],
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "confirmedQuantity": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "startDate": {
+                            "type": "string"
+                          },
+                          "endDate": {
+                            "type": "string"
+                          },
+                          "startTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "endTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "confirmBy": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "cancelBy": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "notes": {
+                            "type": "string"
+                          },
+                          "evidenceFileId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "agreedAmount": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "agreedCurrency": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "planned",
+                              "requested",
+                              "confirmed",
+                              "reconfirmation_required",
+                              "rejected",
+                              "cancelled"
+                            ],
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "departureCode": {
+                            "type": "string"
+                          },
+                          "departureStatus": {
+                            "type": "string"
+                          },
+                          "supplierName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "serviceName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "capacityConflict": {
+                            "type": "boolean"
+                          },
+                          "overdue": {
+                            "type": "boolean"
+                          },
+                          "outsideDeparture": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "departureId",
+                          "quotationId",
+                          "supplierId",
+                          "serviceId",
+                          "title",
+                          "category",
+                          "unit",
+                          "quantity",
+                          "confirmedQuantity",
+                          "required",
+                          "startDate",
+                          "endDate",
+                          "startTime",
+                          "endTime",
+                          "confirmBy",
+                          "cancelBy",
+                          "reference",
+                          "notes",
+                          "evidenceFileId",
+                          "agreedAmount",
+                          "agreedCurrency",
+                          "status",
+                          "version",
+                          "departureCode",
+                          "departureStatus",
+                          "supplierName",
+                          "serviceName",
+                          "capacityConflict",
+                          "overdue",
+                          "outsideDeparture"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/supplierCommitments/history": {
+      "post": {
+        "operationId": "supplierCommitments.history",
+        "summary": "Read recorded supplier terms by version, with prices restricted to finance users",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 50
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "beforeVersion": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "commitmentId": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "action": {
+                            "enum": [
+                              "plan",
+                              "edit",
+                              "request",
+                              "confirm",
+                              "reject",
+                              "cancel"
+                            ],
+                            "type": "string"
+                          },
+                          "actorUserId": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "terms": {
+                            "type": "object",
+                            "properties": {
+                              "supplierId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "serviceId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "enum": [
+                                  "accommodation",
+                                  "transport",
+                                  "guide",
+                                  "meals",
+                                  "activity",
+                                  "fees",
+                                  "other"
+                                ],
+                                "type": "string"
+                              },
+                              "unit": {
+                                "enum": [
+                                  "per_person",
+                                  "per_group",
+                                  "per_day",
+                                  "per_night",
+                                  "per_unit"
+                                ],
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "confirmedQuantity": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "startDate": {
+                                "type": "string"
+                              },
+                              "endDate": {
+                                "type": "string"
+                              },
+                              "startTime": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "endTime": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "confirmBy": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "cancelBy": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "reference": {
+                                "type": "string"
+                              },
+                              "notes": {
+                                "type": "string"
+                              },
+                              "evidenceFileId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "agreedAmount": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "agreedCurrency": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "status": {
+                                "enum": [
+                                  "planned",
+                                  "requested",
+                                  "confirmed",
+                                  "reconfirmation_required",
+                                  "rejected",
+                                  "cancelled"
+                                ],
+                                "type": "string"
+                              },
+                              "supplierName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "serviceName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "supplierId",
+                              "serviceId",
+                              "title",
+                              "category",
+                              "unit",
+                              "quantity",
+                              "confirmedQuantity",
+                              "required",
+                              "startDate",
+                              "endDate",
+                              "startTime",
+                              "endTime",
+                              "confirmBy",
+                              "cancelBy",
+                              "reference",
+                              "notes",
+                              "evidenceFileId",
+                              "agreedAmount",
+                              "agreedCurrency",
+                              "status",
+                              "supplierName",
+                              "serviceName"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "commitmentId",
+                          "version",
+                          "action",
+                          "actorUserId",
+                          "reason",
+                          "terms"
+                        ]
+                      }
+                    },
+                    "nextVersion": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextVersion"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/costs/list": {

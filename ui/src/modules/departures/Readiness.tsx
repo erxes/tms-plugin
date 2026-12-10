@@ -6,6 +6,7 @@ import { useAccess } from '~/lib/access.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
 import { sayOf, useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { DepartureCommitments } from '@/suppliers/Commitments.tsx';
 import { Tasks } from './Tasks.tsx';
 
 type Note = Outputs['operations']['readiness']['blocking'][number];
@@ -79,6 +80,7 @@ export const Readiness = ({ departure }: { departure: Departure }) => {
         {data && <Notes items={data.warnings} tone="warning" />}
         {data?.ready && !ready && <p className="text-sm">{t('Nothing blocks this departure.')}</p>}
       </Section>
+      <DepartureCommitments departure={departure} />
       <Tasks departure={departure} />
     </div>
   );

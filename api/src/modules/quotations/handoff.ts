@@ -13,6 +13,7 @@ import { ensureChecklist } from '../operations/tasks.ts';
 import { contentLanguageOf } from '../settings/settings.ts';
 import { conflict, found } from '../shared.ts';
 import { bookingForQuote, loadQuotation, quotationRef, type QuotationRow } from './model.ts';
+import { planQuoteSuppliers } from './plan-suppliers.ts';
 import { hasDepartureCosts, planQuoteCosts } from './plan-costs.ts';
 
 export const PLAN_PERMISSIONS = [
@@ -53,9 +54,10 @@ export const finishPlan = async (
   quote: QuotationRow,
   enquiry: EnquiryRow,
   booking: BookingRow,
-  departure: { id: string; code: string },
+  departure: { id: string; code: string; startDate: string; endDate: string },
 ) => {
-  await planQuoteCosts(tx, member, departure.id, quote);
+  const lines = await planQuoteCosts(tx, member, departure.id, quote);
+  await planQuoteSuppliers(tx, member, departure, quote, lines);
 
   const language = await contentLanguageOf(tx);
   const titles = checklist[language];

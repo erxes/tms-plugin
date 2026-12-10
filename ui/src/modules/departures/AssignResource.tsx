@@ -10,83 +10,17 @@ import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { Button, PanelSection, oneOf } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormSelect, PickedInput, useError } from '~/components/Forms.tsx';
+import { FormInput, FormSelect } from '~/components/Forms.tsx';
 import { ErrorText } from '~/components/Page.tsx';
-import { RecordLink } from '~/components/Panel.tsx';
 import { CardForm } from '~/components/SaveForm.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
-import { label, scheduledTime } from '~/lib/format.ts';
+import { scheduledTime } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { RESOURCE_TYPES } from '~/lib/options.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
-import { DEPARTURE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-
-type Candidate = Outputs['assignments']['candidates']['items'][number];
-
-const CandidateList = ({
-  rows,
-  selected,
-  choose,
-}: {
-  rows: Candidate[];
-  selected: string;
-  choose: (id: string) => void;
-}) => {
-  const { t } = useTranslation('tms');
-  const error = useError('resourceId');
-
-  return (
-    <>
-      <PickedInput name="resourceId" value={selected} />
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <ul className="divide-y rounded-md border" aria-label={t('Matching resources')}>
-        {rows.map((row) => (
-          <li
-            key={row.id}
-            className="flex flex-wrap items-center justify-between gap-2 p-2 text-sm"
-          >
-            <div className="min-w-0 break-words">
-              <p className="font-medium">{row.name}</p>
-              <p className="text-muted-foreground">
-                {label(row.type)}
-                {row.capacity !== null && ` · ${t('{{count}} seats', { count: row.capacity })}`}
-                {row.languages.length > 0 && ` · ${row.languages.join(', ')}`}
-              </p>
-            </div>
-            {row.conflictDepartureId && row.conflictDepartureCode ? (
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="text-muted-foreground">{t('Assignment conflict')}</span>
-                <RecordLink contentType={DEPARTURE} contentId={row.conflictDepartureId}>
-                  {row.conflictDepartureCode}
-                </RecordLink>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-muted-foreground">{t('No assignment conflict')}</span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={selected === row.id ? 'default' : 'outline'}
-                  aria-pressed={selected === row.id}
-                  aria-label={t('Select {{resource}}', { resource: row.name })}
-                  onClick={() => choose(row.id)}
-                >
-                  {t('Select')}
-                </Button>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-};
+import { CandidateList } from './AssignmentCandidates.tsx';
 
 interface Filters {
   type: string;
@@ -247,7 +181,11 @@ export const AssignResource = ({
   const { t } = useTranslation('tms');
   const [selected, choose] = useState('');
   const { filters, change, query, validSeats } = useCandidates(departure);
-  const afterChange = useAfterChange([orpc.assignments.key(), orpc.operations.key()], onDone);
+
+  const afterChange = useAfterChange(
+    [orpc.assignments.key(), orpc.operations.key(), orpc.resourceUnavailability.conflicts.key()],
+    onDone,
+  );
 
   const assign = useMutation(
     orpc.assignments.assign.mutationOptions({
@@ -262,7 +200,8 @@ export const AssignResource = ({
   const window = query.data?.pages[0];
 
   const current =
-    !query.error && rows.some((row) => row.id === selected && !row.conflictDepartureId)
+    !query.error &&
+    rows.some((row) => row.id === selected && !row.conflictDepartureId && !row.unavailabilityKind)
       ? selected
       : '';
 

@@ -146,7 +146,15 @@ export const DepartureEdit = ({
 }) => {
   const update = useMutation(
     orpc.departures.update.mutationOptions(
-      useAfterChange([orpc.departures.key(), orpc.assignments.key()], onDone),
+      useAfterChange(
+        [
+          orpc.departures.key(),
+          orpc.assignments.key(),
+          orpc.operations.key(),
+          orpc.resourceUnavailability.conflicts.key(),
+        ],
+        onDone,
+      ),
     ),
   );
 

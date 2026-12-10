@@ -2,6 +2,7 @@ import {
   IconBed,
   IconBuildingStore,
   IconCalendarEvent,
+  IconCalendarOff,
   IconChecklist,
   IconClipboardList,
   IconCoins,
@@ -234,6 +235,14 @@ export const RECORD_TYPES: IUIConfig['recordTypes'] = [
         label: 'Assignments',
         icon: IconCalendarEvent,
         component: later(async () => (await resource()).ResourceAssignments),
+      },
+      {
+        value: 'availability',
+        label: 'Unavailability',
+        icon: IconCalendarOff,
+        component: later(
+          async () => (await import('@/resources/ResourceAvailability.tsx')).ResourceAvailability,
+        ),
       },
     ],
     New: later(async () => (await import('@/resources/ResourceForm.tsx')).ResourceNew),

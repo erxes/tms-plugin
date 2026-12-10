@@ -109,7 +109,12 @@ export const privateDeparture = async (
       notes: 'Private departure for a tailor-made booking',
       createdBy: member.userId,
     })
-    .returning({ id: departures.id, code: departures.code, startDate: departures.startDate });
+    .returning({
+      id: departures.id,
+      code: departures.code,
+      startDate: departures.startDate,
+      endDate: departures.endDate,
+    });
 
   const departure = found(saved, 'The departure was not saved');
 

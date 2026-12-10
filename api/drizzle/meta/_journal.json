@@ -274,6 +274,20 @@
       "when": 1796862363999,
       "tag": "0038_fit_departure_review",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796865307284,
+      "tag": "0039_supplier_commitments",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796867991219,
+      "tag": "0040_resource_unavailability",
+      "breakpoints": true
     }
   ]
 }

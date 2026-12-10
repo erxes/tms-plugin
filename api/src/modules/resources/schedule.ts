@@ -2,14 +2,28 @@ import { and, asc, count, eq, gte, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
+import {
+  AVAILABILITY_KINDS,
+  AVAILABILITY_STATUSES,
+  OPEN_AVAILABILITY,
+  resourceUnavailability as unavailable,
+} from '#/db/schema/availability.ts';
 import { bookings, passengers, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { assignments, resources, RESOURCE_TYPES } from '#/db/schema/operations.ts';
 import { addDays, dayIn, startOfDay } from '#/lib/days.ts';
 import { reads } from '#/orpc.ts';
 import { timezoneOf } from '../settings/settings.ts';
-import { Day, found, Id, keyset, Page, pageOf, refuse, searchSql, Short } from '../shared.ts';
-import { activeAssignmentsIn, assignmentWindow, localWindow } from './assignment-window.ts';
+import { Day, found, Id, keyset, Page, pageOf, searchSql, Short } from '../shared.ts';
+import {
+  activeAssignmentsIn,
+  assignmentWindow,
+  localInstant,
+  LocalTime,
+  localWindow,
+} from './assignment-window.ts';
+
+import { unavailabilityIn, unavailabilityQuery } from './availability-conflicts.ts';
 
 const resource = { id: resources.id, name: resources.name, type: resources.type };
 const ResourceRow = z.object({ id: Id, name: z.string(), type: z.enum(RESOURCE_TYPES) });
@@ -48,27 +62,6 @@ export const departureSummary = reads(PERMISSIONS.view)
     return { timezone, confirmedPassengers: row?.total ?? 0 };
   });
 
-const LocalTime = z.iso
-  .datetime({ local: true, precision: -1 })
-  .refine((time) => !time.endsWith('Z'));
-
-const instantIn = (time: string | undefined, zone: string) => {
-  if (!time) return undefined;
-
-  try {
-    const local = Temporal.PlainDateTime.from(time);
-
-    return new Date(local.toZonedDateTime(zone, { disambiguation: 'reject' }).epochMilliseconds);
-  } catch (cause) {
-    throw refuse(
-      'BAD_REQUEST',
-      'Choose a time that occurs once in {{timezone}}',
-      { timezone: zone },
-      { cause },
-    );
-  }
-};
-
 export const candidates = reads(PERMISSIONS.view)
   .route({
     summary: 'Find active resources and the first assignment conflict for a departure window',
@@ -96,6 +89,7 @@ export const candidates = reads(PERMISSIONS.view)
           languages: z.array(z.string()),
           conflictDepartureId: Id.nullable(),
           conflictDepartureCode: z.string().nullable(),
+          unavailabilityKind: z.enum(AVAILABILITY_KINDS).nullable(),
         }),
       ),
       nextCursor: Cursor,
@@ -106,8 +100,8 @@ export const candidates = reads(PERMISSIONS.view)
     const zone = await timezoneOf(tx);
 
     const window = assignmentWindow(departure, zone, {
-      startsAt: instantIn(input.startsLocal, zone),
-      endsAt: instantIn(input.endsLocal, zone),
+      startsAt: input.startsLocal ? localInstant(input.startsLocal, zone) : undefined,
+      endsAt: input.endsLocal ? localInstant(input.endsLocal, zone) : undefined,
     });
 
     const firstConflict = tx
@@ -119,6 +113,7 @@ export const candidates = reads(PERMISSIONS.view)
       .limit(1)
       .as('first_conflict');
 
+    const unavailability = unavailabilityQuery(tx, resources.id, window).as('first_unavailability');
     const page = resourcePage(input.cursor);
 
     const rows = await tx
@@ -128,9 +123,11 @@ export const candidates = reads(PERMISSIONS.view)
         languages: resources.languages,
         conflictDepartureId: firstConflict.departureId,
         conflictDepartureCode: firstConflict.code,
+        unavailabilityKind: unavailability.kind,
       })
       .from(resources)
       .leftJoinLateral(firstConflict, sql`true`)
+      .leftJoinLateral(unavailability, sql`true`)
       .where(
         and(
           eq(resources.status, 'active'),
@@ -156,6 +153,35 @@ export const candidates = reads(PERMISSIONS.view)
 
 const ScheduleType = z.enum(['vehicle', 'guide', 'driver']);
 
+const Slot = z.object({
+  id: Id,
+  resourceId: Id,
+  startsAt: z.date(),
+  endsAt: z.date(),
+  startsLocal: LocalTime,
+  endsLocal: LocalTime,
+});
+
+const blocksIn = (tx: Tx, ids: string[], window: { startsAt: Date; endsAt: Date }) =>
+  tx
+    .select({
+      id: unavailable.id,
+      resourceId: unavailable.resourceId,
+      kind: unavailable.kind,
+      status: unavailable.status,
+      startsAt: unavailable.startsAt,
+      endsAt: unavailable.endsAt,
+    })
+    .from(unavailable)
+    .where(
+      and(
+        inArray(unavailable.resourceId, ids),
+        inArray(unavailable.status, OPEN_AVAILABILITY),
+        unavailabilityIn(window),
+      ),
+    )
+    .orderBy(asc(unavailable.startsAt), asc(unavailable.id));
+
 const mondayOf = (day: string) => {
   const date = Temporal.PlainDate.from(day);
 
@@ -164,9 +190,11 @@ const mondayOf = (day: string) => {
 
 export const week = reads(PERMISSIONS.view)
   .route({
-    summary: 'Get a week of vehicle, guide and driver assignments in the organisation time zone',
+    summary: 'Get weekly assignments and unavailability in the organisation time zone',
   })
-  .input(Page.extend({ date: Day.optional(), type: ScheduleType.optional() }))
+  .input(
+    Page.extend({ date: Day.optional(), type: ScheduleType.optional(), search: Short.optional() }),
+  )
   .output(
     z.object({
       items: z.array(ResourceRow),
@@ -175,17 +203,9 @@ export const week = reads(PERMISSIONS.view)
       previous: Day,
       next: Day,
       days: z.array(z.object({ date: Day, startsAt: z.date(), endsAt: z.date() })),
-      assignments: z.array(
-        z.object({
-          id: Id,
-          resourceId: Id,
-          departureId: Id,
-          departureCode: z.string(),
-          startsAt: z.date(),
-          endsAt: z.date(),
-          startsLocal: LocalTime,
-          endsLocal: LocalTime,
-        }),
+      assignments: z.array(Slot.extend({ departureId: Id, departureCode: z.string() })),
+      unavailability: z.array(
+        Slot.extend({ kind: z.enum(AVAILABILITY_KINDS), status: z.enum(AVAILABILITY_STATUSES) }),
       ),
     }),
   )
@@ -211,6 +231,7 @@ export const week = reads(PERMISSIONS.view)
           input.type
             ? eq(resources.type, input.type)
             : inArray(resources.type, ScheduleType.options),
+          searchSql(input.search, resources.name),
           page.after,
         ),
       )
@@ -218,6 +239,9 @@ export const week = reads(PERMISSIONS.view)
       .limit(input.limit + 1);
 
     const result = pageOf(rows, input.limit);
+
+    const ids = result.items.map(({ id }) => id);
+    const window = { startsAt: startOfDay(monday, timezone), endsAt: startOfDay(next, timezone) };
 
     const scheduled = await tx
       .select({
@@ -230,19 +254,10 @@ export const week = reads(PERMISSIONS.view)
       })
       .from(assignments)
       .innerJoin(departures, eq(departures.id, assignments.departureId))
-      .where(
-        and(
-          inArray(
-            assignments.resourceId,
-            result.items.map(({ id }) => id),
-          ),
-          activeAssignmentsIn({
-            startsAt: startOfDay(monday, timezone),
-            endsAt: startOfDay(next, timezone),
-          }),
-        ),
-      )
+      .where(and(inArray(assignments.resourceId, ids), activeAssignmentsIn(window)))
       .orderBy(asc(assignments.startsAt), asc(assignments.id));
+
+    const blocks = await blocksIn(tx, ids, window);
 
     return {
       ...result,
@@ -251,5 +266,6 @@ export const week = reads(PERMISSIONS.view)
       next,
       days,
       assignments: scheduled.map((row) => ({ ...row, ...localWindow(row, timezone) })),
+      unavailability: blocks.map((row) => ({ ...row, ...localWindow(row, timezone) })),
     };
   });

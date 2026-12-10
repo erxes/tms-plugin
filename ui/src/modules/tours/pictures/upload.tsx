@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Button, useUpload, toast } from 'erxes-ui';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { uploadImage } from '@/tours/imageUpload.ts';
+import { uploadFile } from '~/lib/uploadFile.ts';
 
 /** A core file's address for a signed-in member: core checks who asks, then sends it. */
 export const fileUrl = (fileId: string) => `/core/v1/files/${encodeURIComponent(fileId)}/download`;
@@ -22,7 +22,7 @@ export const useUploads = () => {
       files: File[];
       done: (fileId: string, file: File) => void;
     }) => {
-      const results = await Promise.allSettled(files.map(uploadImage));
+      const results = await Promise.allSettled(files.map(uploadFile));
 
       for (const [index, result] of results.entries()) {
         const file = files[index];

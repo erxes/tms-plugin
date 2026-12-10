@@ -12,9 +12,12 @@ import { addonsByPassenger } from '../addons/model.ts';
 import { Passenger, passengerColumns, visible } from '../bookings/model.ts';
 import { lockDeparture } from '../departures/capacity.ts';
 import { Departure, loadDeparture } from '../departures/departures.ts';
+import { unavailabilityOnDeparture } from '../resources/availability-conflicts.ts';
+import { lockDepartureResources } from '../resources/resource-lock.ts';
 import { assignmentWindow } from '../resources/assignment-window.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { conflict, Id, Notice } from '../shared.ts';
+import { supplierReadiness } from '../suppliers/commitment-readiness.ts';
 import { vehicleCoverage } from './vehicle-coverage.ts';
 
 type Note = z.infer<typeof Notice>;
@@ -60,7 +63,17 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
   const open = total - done;
   const confirmed = departure.confirmedSeats;
 
+  const supplier = await supplierReadiness(tx, departure);
+
+  const conflicts = await unavailabilityOnDeparture(tx, departureId);
+
   const blocking = [
+    ...supplier.blocking,
+    conflicts.length
+      ? note('Resolve conflicting resource unavailability before departure ({{resources}}).', {
+          resources: conflicts.map(({ name }) => name).join(', '),
+        })
+      : null,
     departure.fitPlanReviewedAt && confirmed === 0
       ? note('Confirm the FIT booking before marking this departure ready.')
       : null,
@@ -84,6 +97,7 @@ export const readinessOf = async (tx: Tx, departureId: string) => {
   ].filter((item) => item !== null);
 
   const warnings = [
+    ...supplier.warnings,
     coverage?.hasGap
       ? note('Part of the departure has no vehicle assigned. Check whether transport is needed.')
       : null,
@@ -142,6 +156,8 @@ const markReady = writes(PERMISSIONS.operationManage)
     }
 
     if (input.ready) {
+      await lockDepartureResources(tx, departure.id);
+
       const { blocking } = await readinessOf(tx, departure.id);
 
       if (blocking.length) throw conflict('Not ready: {{blocking}}', { blocking });

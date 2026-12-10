@@ -1,5 +1,5 @@
 import type { DataField } from '@erxes/core-contract';
-import { z } from 'zod';
+import { eventRecordLabel } from '#/lib/event-labels.ts';
 import type { RecordType } from '#/automations.ts';
 import type { Permission } from '#/core.ts';
 
@@ -48,6 +48,12 @@ const EVENTS = [
   ['tms.waitlist.offered', 'Waitlist seats offered', 'IconTicket', GREEN],
   ['tms.resource.created', 'Resource added', 'IconBriefcase', BLUE],
   ['tms.resource.updated', 'Resource changed', 'IconFileText', GREY],
+  [
+    'tms.resource.unavailability_changed',
+    'Resource unavailability changed',
+    'IconCalendarOff',
+    ORANGE,
+  ],
   ['tms.resource.assigned', 'Resource assigned', 'IconUserCheck', BLUE],
   ['tms.task.assigned', 'Operation task assigned', 'IconUserCheck', BLUE],
   ['tms.task.completed', 'Operation task completed', 'IconChecklist', GREEN],
@@ -229,6 +235,13 @@ const EVENT_FIELDS = {
   'tms.waitlist.offered': [...WAITLIST_FIELDS, HOLD, field('expiresAt', 'Expires', 'date')],
   'tms.resource.created': [RESOURCE, RESOURCE_TYPE, NAME],
   'tms.resource.updated': [RESOURCE, RESOURCE_TYPE, NAME, CHANGED],
+  'tms.resource.unavailability_changed': [
+    RESOURCE,
+    STATUS,
+    field('kind', 'Kind'),
+    field('startsAt', 'From', 'date'),
+    field('endsAt', 'Until', 'date'),
+  ],
   'tms.resource.assigned': [
     field('assignmentId', 'Assignment'),
     DEPARTURE,
@@ -270,42 +283,6 @@ export type PayloadOf<Type extends EventType> = Record<
   unknown
 >;
 
-/** An event's family: `tms.<family>.<what happened>`. */
-const Family = z.enum([
-  'tour',
-  'departure',
-  'booking',
-  'hold',
-  'resource',
-  'task',
-  'cost',
-  'supplier',
-  'channel',
-  'listing',
-  'enquiry',
-  'quotation',
-  'waitlist',
-]);
-
-/** What a family's events are about, singular: the builder lists their fields as "The tour …". */
-const RECORDS: Record<z.infer<typeof Family>, string> = {
-  tour: 'Tour',
-  departure: 'Departure',
-  booking: 'Tour booking',
-  hold: 'Seat hold',
-  resource: 'Resource',
-  task: 'Operation task',
-  cost: 'Cost',
-  supplier: 'Supplier',
-  channel: 'Sales channel',
-  listing: 'Channel listing',
-  enquiry: 'Enquiry',
-  quotation: 'Quotation',
-  waitlist: 'Waitlist entry',
-};
-
-const recordOf = (type: EventType) => RECORDS[Family.parse(type.split('.')[1])];
-
 const subjectOf = (type: EventType) => {
   if (/^tms\.(booking|enquiry|quotation|waitlist)\./.test(type)) return 'customer' as const;
 
@@ -322,7 +299,7 @@ export const TIMELINE_MANIFEST = {
     type,
     label,
     subject: subjectOf(type),
-    record: recordOf(type),
+    record: eventRecordLabel(type),
     fields: EVENT_FIELDS[type],
   })),
   activityTypes: EVENTS.map(([type, label, icon, color]) => ({ type, label, icon, color })),

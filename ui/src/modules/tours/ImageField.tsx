@@ -12,7 +12,7 @@ import { type ComponentProps, createContext, useContext, useId, useRef, useState
 import { useTranslation } from 'react-i18next';
 import { CardForm, SaveForm } from '~/components/SaveForm.tsx';
 import { ErrorText } from '~/components/Page.tsx';
-import { uploadImage } from './imageUpload.ts';
+import { uploadFile } from '~/lib/uploadFile.ts';
 
 /** All pickers in one form must finish uploading before it can be saved. */
 const FormId = createContext('');
@@ -218,7 +218,7 @@ const useImageUpload = (
       if (limit > 1 && ids.length + files.length > limit)
         throw new Error(t('Choose up to {{count}} images', { count: limit }));
 
-      const results = await Promise.allSettled(files.map(uploadImage));
+      const results = await Promise.allSettled(files.map(uploadFile));
 
       const added = results.flatMap((result) =>
         result.status === 'fulfilled' ? [result.value] : [],

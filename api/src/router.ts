@@ -35,12 +35,14 @@ import { priceProcedures } from '#/modules/pricing/rules.ts';
 import { propertyProcedures } from '#/modules/properties/properties.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
 import { roomingProcedures } from '#/modules/rooming/rooming.ts';
+import { availabilityProcedures } from '#/modules/resources/availability.ts';
 import { assignmentProcedures } from '#/modules/resources/assignments.ts';
 import type { RESOURCE_FILTER, RESOURCE_SORTABLE } from '#/modules/resources/resources.ts';
 import { resourceProcedures } from '#/modules/resources/resources.ts';
 import { bookingGateways, paymentSettingsProcedures } from '#/modules/settings/payments.ts';
 import { settingsProcedures } from '#/modules/settings/settings.ts';
 import type { SUPPLIER_FILTER, SUPPLIER_SORTABLE } from '#/modules/suppliers/suppliers.ts';
+import { commitmentProcedures } from '#/modules/suppliers/commitments.ts';
 import { supplierProcedures } from '#/modules/suppliers/suppliers.ts';
 import { tourContentProcedures } from '#/modules/tours/content.ts';
 import { itineraryProcedures } from '#/modules/tours/itineraries.ts';
@@ -115,8 +117,10 @@ export const router = {
   rooming: roomingProcedures,
   tasks: taskProcedures,
   resources: resourceProcedures,
+  resourceUnavailability: availabilityProcedures,
   assignments: assignmentProcedures,
   suppliers: supplierProcedures,
+  supplierCommitments: commitmentProcedures,
   costs: costProcedures,
   reports: reportProcedures,
   channels: channelProcedures,

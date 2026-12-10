@@ -47,6 +47,7 @@ it('finds active vehicles by seats and guides by language, with no rates in the 
       languages: [],
       conflictDepartureId: null,
       conflictDepartureCode: null,
+      unavailabilityKind: null,
     },
   ]);
 

@@ -16,7 +16,11 @@ import { AssignResource } from './AssignResource.tsx';
 
 type Assignment = Outputs['assignments']['list'][number];
 
-const keys = [orpc.assignments.key(), orpc.operations.key()];
+const keys = [
+  orpc.assignments.key(),
+  orpc.operations.key(),
+  orpc.resourceUnavailability.conflicts.key(),
+];
 
 const Release = ({ row }: { row: Assignment }) => {
   const { t } = useTranslation('tms');

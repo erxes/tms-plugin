@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { RecordLink } from '~/components/Panel.tsx';
+import { DEPARTURE } from '~/lib/records.ts';
 import { Section } from '~/components/Page.tsx';
 import type { Enquiry, Outputs, Quotation } from '~/lib/api.ts';
 import { day, money } from '~/lib/format.ts';
@@ -44,6 +46,11 @@ const PlanNotices = ({ plan }: { plan: Plan }) => {
       )}
       {plan.state === 'reviewed' && (
         <output className="text-sm">{t('Departure plan confirmed')}</output>
+      )}
+      {plan.state === 'reviewed' && plan.departureId && (
+        <RecordLink contentType={DEPARTURE} contentId={plan.departureId}>
+          {t('Open departure to manage supplier commitments')}
+        </RecordLink>
       )}
       {plan.state === 'new' && (
         <p className="text-sm">

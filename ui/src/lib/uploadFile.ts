@@ -22,7 +22,7 @@ const putFile = (target: UploadTarget, file: File) =>
     request.send(file);
   });
 
-export const uploadImage = async (file: File) => {
+export const uploadFile = async (file: File) => {
   const { file: pending, upload } = await core.files.createUpload.call({
     name: file.name,
     size: file.size,

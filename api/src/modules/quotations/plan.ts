@@ -26,6 +26,8 @@ import {
   type QuotationRow,
 } from './model.ts';
 
+import { supplierNeeds } from './plan-suppliers.ts';
+
 const DeparturePlan = z.object({
   reference: z.string(),
   reviewToken: ContentToken.nullable(),
@@ -57,34 +59,13 @@ const DeparturePlan = z.object({
 });
 
 const requirementsOf = async (tx: Tx, quote: QuotationRow, showCosts: boolean) => {
-  const lines = (await linesOf(tx, quote.id)).flatMap((line) =>
-    line.supplierId
-      ? [
-          {
-            id: line.id,
-            supplierId: line.supplierId,
-            dayNumber: line.dayNumber,
-            description: showCosts ? line.description : '',
-          },
-        ]
-      : [],
-  );
+  const requirements = supplierNeeds(quote, await linesOf(tx, quote.id)).map((need) => ({
+    id: need.id,
+    supplierId: need.supplierId,
+    dayNumber: need.dayNumber,
+    description: need.sourceKey.startsWith('day:') || showCosts ? need.description : '',
+  }));
 
-  const days = quote.days.flatMap((day, position) =>
-    day.supplierId &&
-    !lines.some((line) => line.dayNumber === day.dayNumber && line.supplierId === day.supplierId)
-      ? [
-          {
-            id: `day-${position}`,
-            supplierId: day.supplierId,
-            dayNumber: day.dayNumber,
-            description: day.title,
-          },
-        ]
-      : [],
-  );
-
-  const requirements = [...lines, ...days];
   const ids = [...new Set(requirements.map(({ supplierId }) => supplierId))];
 
   if (!ids.length) return [];
@@ -144,7 +125,7 @@ const warningsOf = (
     missingTravellers
       ? { reason: 'Verify the final traveller names before departure', params: {} }
       : null,
-    requirements.length
+    !reviewed && requirements.length
       ? { reason: 'Confirm the quoted supplier services before travel', params: {} }
       : null,
     outsideRequestedDates

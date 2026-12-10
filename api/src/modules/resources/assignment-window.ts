@@ -1,7 +1,8 @@
 import { and, gt, isNull, lt } from 'drizzle-orm';
 import { assignments } from '#/db/schema/operations.ts';
 import { endOfDay, startOfDay } from '#/lib/days.ts';
-import { conflict } from '../shared.ts';
+import { z } from 'zod';
+import { conflict, refuse } from '../shared.ts';
 
 export interface AssignmentWindow {
   startsAt: Date;
@@ -39,3 +40,22 @@ export const localWindow = ({ startsAt, endsAt }: AssignmentWindow, timezone: st
   startsLocal: asLocal(startsAt, timezone),
   endsLocal: asLocal(endsAt, timezone),
 });
+
+export const LocalTime = z.iso
+  .datetime({ local: true, precision: -1 })
+  .refine((time) => !time.endsWith('Z'));
+
+export const localInstant = (time: string, zone: string) => {
+  try {
+    const local = Temporal.PlainDateTime.from(time);
+
+    return new Date(local.toZonedDateTime(zone, { disambiguation: 'reject' }).epochMilliseconds);
+  } catch (cause) {
+    throw refuse(
+      'BAD_REQUEST',
+      'Choose a time that occurs once in {{timezone}}',
+      { timezone: zone },
+      { cause },
+    );
+  }
+};

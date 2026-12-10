@@ -8,10 +8,12 @@ import type { PayloadOf } from '#/timelines.ts';
 import type { DEPARTURE_STATUSES } from '#/db/schema/catalog.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { bookings, holds } from '#/db/schema/bookings.ts';
+import { supplierCommitments } from '#/db/schema/commitments.ts';
 import { assignments } from '#/db/schema/operations.ts';
 import { writes } from '#/orpc.ts';
 import { cancelBookings, Reason } from '../bookings/lifecycle.ts';
 import { bookingColumns } from '../bookings/model.ts';
+import { lockDepartureResources } from '../resources/resource-lock.ts';
 import { readinessOf } from '../operations/readiness.ts';
 import { dropProperties } from '../properties/properties.ts';
 import { conflict, Id } from '../shared.ts';
@@ -134,6 +136,8 @@ const close = writes(PERMISSIONS.departureManage)
  */
 const start = moveTo(PERMISSIONS.operationManage, 'start', async (tx, member, departure) => {
   if (!departure.readyAt) throw conflict('Mark the departure ready before it starts');
+
+  await lockDepartureResources(tx, departure.id);
 
   const { blocking } = await readinessOf(tx, departure.id);
 
@@ -276,6 +280,14 @@ const remove = writes(PERMISSIONS.departureManage)
         'Only a draft departure without bookings can be deleted; cancel this one instead',
       );
     }
+
+    const [commitment] = await tx
+      .select({ id: supplierCommitments.id })
+      .from(supplierCommitments)
+      .where(eq(supplierCommitments.departureId, departure.id))
+      .limit(1);
+
+    if (commitment) throw conflict('Cancel the departure to keep its supplier commitment history.');
 
     await tx.delete(departures).where(eq(departures.id, departure.id));
     await dropProperties(tx, 'departure', [departure.id]);

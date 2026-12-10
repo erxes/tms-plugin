@@ -105,6 +105,20 @@ it('reviews, then confirms one closed private departure with the accepted people
       }),
     ]),
   );
+  expect(
+    (await client.supplierCommitments.list({ departureId: departure.id })).items,
+  ).toMatchObject([
+    {
+      quotationId: quote.id,
+      status: 'planned',
+      required: true,
+      quantity: 3,
+      agreedAmount: null,
+      supplierName: 'Khongor Camp',
+      startDate: departure.startDate,
+      endDate: departure.endDate,
+    },
+  ]);
   expect(await client.tasks.list({ departureId: departure.id })).toHaveLength(4);
   expect(await client.operations.readiness({ id: departure.id })).toMatchObject({
     ready: false,

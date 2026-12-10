@@ -19,20 +19,15 @@ import {
   type AssignmentWindow,
   localWindow,
 } from './assignment-window.ts';
+import { lockResource } from './resource-lock.ts';
+import { firstUnavailability } from './availability-conflicts.ts';
 import { candidates, departureSummary, week } from './schedule.ts';
 
 const { orgId, ...columns } = getTableColumns(assignments);
-const { orgId: _resourceOrg, ...resourceColumns } = getTableColumns(resources);
 
 const Assignment = createSelectSchema(assignments)
   .omit({ orgId: true })
   .extend({ resourceName: z.string(), resourceType: z.string(), departureCode: z.string() });
-
-const lockResource = async (tx: Tx, id: string) =>
-  found(
-    (await tx.select(resourceColumns).from(resources).where(eq(resources.id, id)).for('update'))[0],
-    'No such resource',
-  );
 
 const joined = (tx: Tx) =>
   tx
@@ -52,6 +47,20 @@ interface Slot extends AssignmentWindow {
 }
 
 const assertFree = async (tx: Tx, resourceName: string, slot: Slot) => {
+  const unavailable = await firstUnavailability(tx, slot.resourceId, slot);
+
+  if (unavailable) {
+    throw conflict(
+      '{{resource}} has unavailability at that time',
+      { resource: resourceName },
+      {
+        code: 'RESOURCE_UNAVAILABLE',
+        resourceId: slot.resourceId,
+        unavailabilityId: unavailable.id,
+      },
+    );
+  }
+
   const [clash] = await joined(tx).where(
     and(
       eq(assignments.resourceId, slot.resourceId),
