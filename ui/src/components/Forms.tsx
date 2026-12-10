@@ -231,6 +231,6 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: Named & Choic
 
 export const FormGroup = ({ title, children }: { title: string; children: ReactNode }) => (
   <PanelSection title={title} nested>
-    {children}
+    <div className="flex min-w-0 flex-col gap-3">{children}</div>
   </PanelSection>
 );
