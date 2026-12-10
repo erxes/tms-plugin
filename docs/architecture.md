@@ -493,6 +493,35 @@ directly to the commitment. These reminders are in-app. Core's general notificat
 can also send email according to recipient settings, so supplier follow-ups use the task list
 and Operations alerts without calling that endpoint.
 
+### Supplier payables
+
+A fully confirmed commitment with a positive agreed amount can have one active payable.
+Finance drafts it with a due date, invoice reference and optional private supporting file.
+The payable keeps the source commitment version, original amount and currency, and its rate
+to the tour currency. Approval requires the source version reviewed in the draft. Cancel a
+stale unpaid draft and create a new one after reviewing the current terms.
+
+Cost viewers with supplier contract access can read payables. Cost managers can draft and
+dispute them. Cost approvers approve, release disputes and cancel unpaid obligations. Staff
+with payment-record permission can record bank or cash payments already made. Each payment
+keeps its own rate and receipt reference. Payable and payment changes go to the Core audit log.
+A dispute pauses payment recording and retains the outstanding balance.
+
+A payable balance is the agreed original amount less recorded payments in that currency.
+The departure report converts this balance at the saved payable rate. It rounds once to the
+tour currency's minor unit. Individual payments use their own saved rates for their converted
+display. This valuation leaves the planned and actual FX on operational cost lines in place.
+
+Confirmed booking value, issued invoice value, gross cash received, refunds and net cash
+received use separate fields. The CSV's existing Paid column is the net amount. Issued value includes pending, paid and refunded invoices
+and excludes expired, failed and cancelled invoices. Profitability subtracts commission and
+operational costs. Supplier obligations and settlements are displayed separately. The period
+profitability report omits cancelled departures. The departure's own finance view includes
+their outstanding balances.
+
+This batch tracks a single obligation per commitment. Split invoicing, corrections of posted
+supplier payments and accounting reconciliation require a separate workflow.
+
 ## Sales channels
 
 A channel (`tms_channels`) is an agent, website or API partner that sells

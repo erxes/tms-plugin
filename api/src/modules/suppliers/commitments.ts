@@ -1,8 +1,7 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { passCoreError } from '@erxes/plugin-sdk';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { core, PERMISSIONS, unlessGone } from '#/core.ts';
+import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { supplierCommitmentHistory, supplierCommitments } from '#/db/schema/commitments.ts';
 import { callsCore, writes } from '#/orpc.ts';
@@ -20,6 +19,7 @@ import {
   loadCommitment,
   recordCommitment,
 } from './commitment-model.ts';
+import { checkSupplierEvidence } from './evidence.ts';
 import { followUpContext } from './follow-up-rules.ts';
 import { reconcileFollowUps, tasksOf } from './follow-up-tasks.ts';
 import { updateFollowUp } from './follow-ups.ts';
@@ -108,22 +108,6 @@ const create = writes(manage, view)
     return hidePrice(saved, member);
   });
 
-const fileOf = async (member: PluginMember, id: string) => {
-  const file = found(
-    (await unlessGone(core.forOrg(member.orgId).files.get({ id }).catch(passCoreError('files')))) ??
-      undefined,
-    'No such confirmation file',
-  );
-
-  if (
-    file.actorType !== 'user' ||
-    file.actorId !== member.userId ||
-    file.public ||
-    file.status !== 'ready'
-  )
-    throw refuse('FORBIDDEN', 'Attach a private, ready file you uploaded to this organisation.');
-};
-
 const Change = z.object({
   id: Id,
   requestId: z.uuid(),
@@ -206,7 +190,7 @@ const update = callsCore(manage, view)
       });
 
       if (prior) return prior;
-      await fileOf(member, input.change.evidenceFileId);
+      await checkSupplierEvidence(member, input.change.evidenceFileId);
     }
 
     return withOrg(member.orgId, (tx) => saveChange(tx, member, input, requestHash));

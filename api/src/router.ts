@@ -31,6 +31,7 @@ import { departureLifecycle } from '#/modules/departures/lifecycle.ts';
 import { mtoProcedures } from '#/modules/mto/mto.ts';
 import { operationProcedures } from '#/modules/operations/readiness.ts';
 import { taskProcedures } from '#/modules/operations/tasks.ts';
+import { payableProcedures } from '#/modules/payables/payables.ts';
 import { priceProcedures } from '#/modules/pricing/rules.ts';
 import { propertyProcedures } from '#/modules/properties/properties.ts';
 import { reportProcedures } from '#/modules/reports/reports.ts';
@@ -123,6 +124,7 @@ export const router = {
   suppliers: supplierProcedures,
   supplierCommitments: { ...commitmentWrites, ...commitmentReads },
   costs: costProcedures,
+  supplierPayables: payableProcedures,
   reports: reportProcedures,
   channels: channelProcedures,
   website: websiteProcedures,

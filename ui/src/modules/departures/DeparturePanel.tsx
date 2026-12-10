@@ -26,6 +26,8 @@ import { orpc } from '~/orpc.ts';
 import { Assignments } from './Assignments.tsx';
 import { CHANGEABLE, DepartureForm, isAction } from './DepartureActions.tsx';
 import { DepartureBookings } from './DepartureBookings.tsx';
+import { DepartureProfitability } from '@/payables/DepartureProfitability.tsx';
+import { SupplierPayables } from '@/payables/SupplierPayables.tsx';
 import { Costs } from './Costs.tsx';
 import { Manifest } from './Manifest.tsx';
 import { Readiness } from './Readiness.tsx';
@@ -162,7 +164,13 @@ const CostsOrLocked = ({ departure }: { departure: Departure }) => {
     return <p className="text-xs text-muted-foreground">{t('You need the cost permission.')}</p>;
   }
 
-  return <Costs departure={departure} />;
+  return (
+    <>
+      <DepartureProfitability departure={departure} />
+      {can('tms.supplier.contract') && <SupplierPayables departure={departure} />}
+      <Costs departure={departure} />
+    </>
+  );
 };
 
 export const DepartureCostsTab = tab(CostsOrLocked);

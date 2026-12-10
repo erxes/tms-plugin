@@ -2,12 +2,14 @@
 
 The API uses the journal dates in its own migration ledger. Preserve each installation's ledger, including its original hashes. Use the API migrator and deploy the API, staff UI and website as a matched set.
 
-| Starting database               | Migrations applied by this release    | Resulting ledger rows |
-| ------------------------------- | ------------------------------------- | --------------------- |
-| Empty plugin schema             | 0000 through 0034                     | 35                    |
-| Upstream itinerary images (#83) | 0030 through 0034                     | 35                    |
-| Upstream translations (#84)     | 0031 through 0034                     | 35                    |
-| RC2.8 integration at its 0033   | Upstream 0030, then 0031 through 0034 | 45                    |
+| Starting database             | Pending migrations | TMS ledger rows |
+| ----------------------------- | ------------------ | --------------- |
+| Empty plugin schema           | 0000 through 0042  | 43              |
+| Upstream itinerary images     | 0030 through 0042  | 43              |
+| Upstream translations         | 0031 through 0042  | 43              |
+| Upstream through 0035         | 0036 through 0042  | 43              |
+| Development through 0042      | None               | 43              |
+| RC2.8 integration at its 0033 | 0030 through 0042  | 53              |
 
 The last journal date in RC2.8 precedes upstream 0030. Migration 0031 supplies the missing schema on either history. The new 0033 booking migration has a later journal date and a different hash from RC2.8 migration 0033. Upstream image fields, organisation languages and translation rows survive. Historical tour revisions, itinerary versions, bookings and their references keep their IDs. A legacy installation can retain its retired API-key table.
 
@@ -92,3 +94,12 @@ the ledger advances from 41 to 42. Restart TMS API and Staff UI with the matchin
 Check the Operations Dashboard and task links in a test organisation. Leave the additive
 columns in place if rolling back the code. Avoid editing linked follow-up tasks from the
 older task UI until the newer code is restored.
+
+## Supplier payables
+
+Migration 0042 adds supplier payables and immutable payment records with forced tenant RLS.
+Existing booking, supplier, commitment and cost rows need no backfill. The member contract
+adds finance procedures and report fields. Apply 0042 to the intended development database
+only after verifying its identity, migration ledger and a restorable backup. Run the TMS
+migrator and verify the next ledger entry, then start the matching API and Staff UI. Older
+application builds can run with the additive tables in place. Keep payable records for audit.

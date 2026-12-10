@@ -1,17 +1,11 @@
-import {
-  IconArrowsExchange,
-  IconCategory,
-  IconCoins,
-  IconNotes,
-  IconTool,
-  IconUsers,
-} from '@tabler/icons-react';
+import { IconCategory, IconCoins, IconNotes, IconTool, IconUsers } from '@tabler/icons-react';
 import { fromAmountInput, toAmountInput } from 'erxes-ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { RateField, rateInput } from '~/components/CurrencyRateField.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
@@ -26,31 +20,6 @@ export type Cost = Outputs['costs']['list'][number];
 const number = (form: FormData, name: string) => Number(text(form, name) || 0);
 
 export const costKeys = [orpc.costs.key(), orpc.reports.key()];
-
-const rateInput = (form: FormData, from: string, to: string) => ({
-  exchangeRate: text(form, 'exchangeRate') ? number(form, 'exchangeRate') : undefined,
-  rateFromCurrency: from,
-  rateToCurrency: to,
-});
-
-const RateField = ({ from, to, rate }: { from: string; to: string; rate?: number | null }) => {
-  const { t } = useTranslation('tms');
-
-  return from === to ? null : (
-    <FormInput
-      key={from}
-      icon={IconArrowsExchange}
-      label={t('Rate ({{to}} per 1 {{from}})', { to, from })}
-      name="exchangeRate"
-      type="number"
-      step="any"
-      min={0.00000001}
-      max={1_000_000}
-      defaultValue={rate ?? undefined}
-      required
-    />
-  );
-};
 
 export const ServicePicker = ({
   onPick,

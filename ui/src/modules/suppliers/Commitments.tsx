@@ -10,6 +10,7 @@ import { useAccess } from '~/lib/access.tsx';
 import type { Departure, Inputs } from '~/lib/api.ts';
 import { pagesOf } from '~/lib/paging.ts';
 import { DEPARTURE, detailPath } from '~/lib/records.ts';
+import { CommitmentPayable } from '@/payables/CommitmentPayable.tsx';
 import { orpc } from '~/orpc.ts';
 import { AddCommitment, type CommitmentAction, EditCommitment } from './CommitmentEditor.tsx';
 import type { Commitment } from './CommitmentFields.tsx';
@@ -120,6 +121,7 @@ const CommitmentCard = ({
       <CommitmentFacts terms={row} />
       <Exceptions row={row} />
       <CommitmentFollowUps row={row} manage={manage} />
+      {departure && <CommitmentPayable row={row} departure={departure} />}
       {editor && departure ? (
         <EditCommitment
           departure={departure}

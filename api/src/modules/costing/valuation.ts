@@ -10,13 +10,26 @@ const digitsCases = sql.raw(
 
 const digitsIn = (currency: SQL) => sql`(case ${currency} ${digitsCases} else 2 end)`;
 
-/** PostgreSQL numeric arithmetic rounds half up once per nonnegative line, before summing. */
-export const costValuation = (tourCurrency: SQL) => {
-  const scale = sql`power(10::numeric, ${digitsIn(tourCurrency)} - ${digitsIn(sql`${costs.currency}`)})`;
-  const planned = sql<number>`round(${costs.plannedQuantity} * ${costs.plannedUnitCost} * ${costs.exchangeRate} * ${scale})`;
+/** Each nonnegative amount is rounded half up once in the destination's minor units. */
+export const convertMinor = (amount: SQL, from: SQL, to: SQL, rate: SQL) =>
+  sql<number>`round(${amount} * ${rate} * power(10::numeric, ${digitsIn(to)} - ${digitsIn(from)}))`;
 
-  const actual = sql<number | null>`round(${costs.actualQuantity} * ${costs.actualUnitCost} *
-    coalesce(${costs.actualExchangeRate}, ${costs.exchangeRate}) * ${scale})`;
+export const costValuation = (tourCurrency: SQL) => {
+  const from = sql`${costs.currency}`;
+
+  const planned = convertMinor(
+    sql`(${costs.plannedQuantity} * ${costs.plannedUnitCost})`,
+    from,
+    tourCurrency,
+    sql`${costs.exchangeRate}`,
+  );
+
+  const actual = sql<number | null>`${convertMinor(
+    sql`(${costs.actualQuantity} * ${costs.actualUnitCost})`,
+    from,
+    tourCurrency,
+    sql`coalesce(${costs.actualExchangeRate}, ${costs.exchangeRate})`,
+  )}`;
 
   // Older rows used one rate for both amounts. Retain that basis when displaying their totals.
   const review = sql<boolean>`((${costs.currency} <> ${tourCurrency} or ${costs.exchangeRate} <> 1)
