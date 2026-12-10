@@ -120,6 +120,7 @@ describe('money and currencies', () => {
       id: yen.id,
       actualQuantity: 4,
       actualUnitCost: 5_500,
+      exchangeRate: 23,
     });
 
     expect(actual.actualTotal).toBe(50_600_000);

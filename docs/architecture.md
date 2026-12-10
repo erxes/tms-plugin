@@ -572,11 +572,35 @@ the saved list or, before one, from the preferences.
 
 ## Costing
 
-Cost lines are planned per departure, from an approved supplier's service or
-by hand. Actuals are recorded once the departure has started, then approved,
-after which the line is final. A departure's cost is each line's actual where
-recorded and its plan otherwise; margin is revenue less commission and cost.
-Reports are operational. The ledger belongs to accounting.
+Cost lines are planned per departure from an approved supplier's service or
+by hand. For a foreign cost, enter units of the tour currency per one unit of
+the cost currency, with up to eight decimal places. The API checks both
+currencies when supplied. Same-currency costs use a rate of 1.
+
+After the departure starts, recording an actual fixes the plan and stores
+the actual rate separately. Staff can update the actual until approval makes
+the line final. The `exchangeRate` output remains the planned basis.
+`recordActual` accepts its own rate in the existing `exchangeRate` input and
+returns it as `actualExchangeRate`.
+
+Postgres multiplies the stored quantity, minor-unit cost and rate using
+decimal arithmetic. The first rounding is to the nearest tour-currency minor
+unit on each line, with half a unit rounding up. Reports and CSV add those
+same line amounts. Planned margin uses planned costs. Actual margin and cost
+variance are shown once all cost lines have an actual amount. Forecast margin
+uses each line's actual where recorded and its plan otherwise. The existing
+`margin` API field and CSV `Margin` column represent that forecast. All margins
+use revenue less commission and the corresponding cost. Variance is actual
+less planned cost. Reports are operational. The ledger belongs to accounting.
+
+Migration `0036_departure_cost_fx` leaves existing rates and amounts in place.
+Legacy foreign costs and same-currency costs with a non-parity stored rate
+carry a review warning. An old actual still displays at its stored shared
+rate until someone records a supported actual rate, and its plan remains
+fixed. Staff can confirm or correct a foreign rate on a line still in
+planning. Old approved lines stay final. Upgrade the API and staff UI
+together. Pause costing writes if rolling code back to an API that stores
+both rates in one field.
 
 A supplier's contract, payment terms and service rates show and change only
 with `tms.supplier.contract`; a resource's day rate only with

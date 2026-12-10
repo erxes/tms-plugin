@@ -6,8 +6,9 @@ import { channels, departures, tours } from '#/db/schema/catalog.ts';
 import { costs, tasks } from '#/db/schema/operations.ts';
 import { bookings, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { reads } from '#/orpc.ts';
+import { costValuation } from '../costing/valuation.ts';
 import { seatCounts } from '../departures/capacity.ts';
-import { CURRENCIES, Day, digitsOf, Id } from '../shared.ts';
+import { Day, Id } from '../shared.ts';
 
 // Operational figures: TMS is their source of truth. The ledger and
 // financial statements belong to accounting.
@@ -35,6 +36,10 @@ const Row = z.object({
   /** Each line's actual where recorded, its plan otherwise. */
   cost: z.int(),
   unrecordedCosts: z.int(),
+  fxReviewCosts: z.int(),
+  plannedMargin: z.int(),
+  actualMargin: z.int().nullable(),
+  costVariance: z.int().nullable(),
   /** Revenue less commission and cost. */
   margin: z.int(),
 });
@@ -45,24 +50,33 @@ const fromBookings = (aggregate: SQL, seatTakingOnly = true) =>
     seatTakingOnly ? sql` and b.status in (${seatTaking})` : sql``
   })`.mapWith(Number);
 
-const digitsCases = sql.raw(
-  CURRENCIES.filter((code) => digitsOf(code) !== 2)
-    .map((code) => `when '${code}' then ${digitsOf(code)}`)
-    .join(' '),
-);
+const costTotals = (tx: Tx) => {
+  const { planned, actual, review } = costValuation(sql`${tours.currency}`);
 
-const digitsIn = (currency: SQL) => sql`(case ${currency} ${digitsCases} else 2 end)`;
-
-const lineRate = sql`(c.exchange_rate * power(10::numeric, ${digitsIn(sql`${tours.currency}`)} - ${digitsIn(sql`c.currency`)}))`;
-
-/** A sum over the departure's cost lines (`c`). */
-const fromCosts = (aggregate: SQL) =>
-  sql<number>`(select ${aggregate} from ${costs} c where c.departure_id = ${departures.id})`.mapWith(
-    Number,
-  );
+  return tx
+    .select({
+      plannedCost: sql`coalesce(sum(${planned}), 0)`.mapWith(Number).as('planned_cost'),
+      actualCost: sql<number | null>`sum(${actual})`
+        .mapWith((value) => (value === null ? null : Number(value)))
+        .as('actual_cost'),
+      cost: sql`coalesce(sum(coalesce(${actual}, ${planned})), 0)`
+        .mapWith(Number)
+        .as('estimated_cost'),
+      unrecordedCosts:
+        sql`count(*) filter (where ${costs.actualQuantity} is null or ${costs.actualUnitCost} is null)`
+          .mapWith(Number)
+          .as('unrecorded_costs'),
+      fxReviewCosts: sql`count(*) filter (where ${review})`.mapWith(Number).as('fx_review_costs'),
+    })
+    .from(costs)
+    .where(eq(costs.departureId, departures.id))
+    .as('cost_totals');
+};
 
 /** Revenue, cost and margin per departure starting in the range. */
 const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
+  const totals = costTotals(tx);
+
   const rows = await tx
     .select({
       departureId: departures.id,
@@ -77,21 +91,15 @@ const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
       revenue: fromBookings(sql`coalesce(sum(b.total_amount), 0)`),
       commission: fromBookings(sql`coalesce(sum((b.price->>'commission')::bigint), 0)`),
       paid: fromBookings(sql`coalesce(sum(b.paid_amount - b.refunded_amount), 0)`, false),
-      plannedCost: fromCosts(
-        sql`coalesce(sum(round(c.planned_quantity * c.planned_unit_cost * ${lineRate})), 0)`,
-      ),
-      actualCost: sql<
-        number | null
-      >`(select sum(round(c.actual_quantity * c.actual_unit_cost * ${lineRate})) from ${costs} c where c.departure_id = ${departures.id} and c.status <> 'planned')`.mapWith(
-        (value) => (value === null ? null : Number(value)),
-      ),
-      cost: fromCosts(
-        sql`coalesce(sum(round(coalesce(c.actual_quantity * c.actual_unit_cost, c.planned_quantity * c.planned_unit_cost) * ${lineRate})), 0)`,
-      ),
-      unrecordedCosts: fromCosts(sql`count(*) filter (where c.status = 'planned')`),
+      plannedCost: totals.plannedCost,
+      actualCost: totals.actualCost,
+      cost: totals.cost,
+      unrecordedCosts: totals.unrecordedCosts,
+      fxReviewCosts: totals.fxReviewCosts,
     })
     .from(departures)
     .innerJoin(tours, eq(tours.id, departures.tourId))
+    .innerJoinLateral(totals, sql`true`)
     .where(
       and(
         gte(departures.startDate, range.from),
@@ -108,11 +116,19 @@ const profitabilityOf = async (tx: Tx, range: z.infer<typeof Range>) => {
     rows.map((row) => row.departureId),
   );
 
-  return rows.map((row) => ({
-    ...row,
-    passengers: seats.get(row.departureId)?.confirmed ?? 0,
-    margin: row.revenue - row.commission - row.cost,
-  }));
+  return rows.map((row) => {
+    const netRevenue = row.revenue - row.commission;
+    const actual = row.unrecordedCosts === 0 ? row.actualCost : null;
+
+    return {
+      ...row,
+      passengers: seats.get(row.departureId)?.confirmed ?? 0,
+      margin: netRevenue - row.cost,
+      plannedMargin: netRevenue - row.plannedCost,
+      actualMargin: actual === null ? null : netRevenue - actual,
+      costVariance: actual === null ? null : actual - row.plannedCost,
+    };
+  });
 };
 
 const profitability = reads(PERMISSIONS.costView)
@@ -141,6 +157,11 @@ const moneyByCurrency = (rows: ReportRow[]) =>
       actualCost: sumOf(mine, (row) => row.actualCost ?? 0),
       cost: sumOf(mine, (row) => row.cost),
       margin: sumOf(mine, (row) => row.margin),
+      plannedMargin: sumOf(mine, (row) => row.plannedMargin),
+      actualMargin: mine.some((row) => row.actualMargin === null)
+        ? null
+        : sumOf(mine, (row) => row.actualMargin ?? 0),
+      fxReviewCosts: sumOf(mine, (row) => row.fxReviewCosts),
     };
   });
 
@@ -173,6 +194,9 @@ const overview = reads(PERMISSIONS.view)
             actualCost: z.int(),
             cost: z.int(),
             margin: z.int(),
+            plannedMargin: z.int(),
+            actualMargin: z.int().nullable(),
+            fxReviewCosts: z.int(),
           }),
         )
         .nullable(),

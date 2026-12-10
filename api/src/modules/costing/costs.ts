@@ -1,4 +1,4 @@
-import { asc, eq, getTableColumns } from 'drizzle-orm';
+import { asc, eq, getTableColumns, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -12,36 +12,32 @@ import {
   assertMay,
   conflict,
   Currency,
-  digitsOf,
   found,
   Id,
   Money,
   Quantity,
+  refuse,
   Short,
 } from '../shared.ts';
 import { say } from '#/sentences.ts';
+import { RateFields, rateFor } from './rates.ts';
+import { costValuation } from './valuation.ts';
 
 const { orgId, ...columns } = getTableColumns(costs);
 
-type CostRow = Omit<typeof costs.$inferSelect, 'orgId'>;
+const pricedColumns = (currency: string) => {
+  const tourCurrency = sql<string>`${currency}::text`;
+  const { planned, actual, review } = costValuation(tourCurrency);
 
-/** A line's amount in the tour's currency, at the rate kept with it. Each currency counts in its own smallest unit. */
-const inTourCurrency = (quantity: number, unitCost: number, cost: CostRow, tourCurrency: string) =>
-  Math.round(
-    quantity *
-      unitCost *
-      cost.exchangeRate *
-      10 ** (digitsOf(tourCurrency) - digitsOf(cost.currency)),
-  );
-
-const totals = (cost: CostRow, tourCurrency: string) => ({
-  ...cost,
-  plannedTotal: inTourCurrency(cost.plannedQuantity, cost.plannedUnitCost, cost, tourCurrency),
-  actualTotal:
-    cost.actualQuantity === null || cost.actualUnitCost === null
-      ? null
-      : inTourCurrency(cost.actualQuantity, cost.actualUnitCost, cost, tourCurrency),
-});
+  return {
+    ...columns,
+    tourCurrency,
+    plannedTotal: planned.mapWith(Number),
+    actualTotal: actual.mapWith((value) => (value === null ? null : Number(value))),
+    costVariance: sql<number | null>`${actual} - ${planned}`.mapWith(Number),
+    fxReviewRequired: review,
+  };
+};
 
 const tourCurrencyOf = async (tx: Tx, departureId: string) =>
   found(
@@ -55,11 +51,23 @@ const tourCurrencyOf = async (tx: Tx, departureId: string) =>
     'No such departure',
   ).currency;
 
-const Cost = createSelectSchema(costs)
-  .omit({ orgId: true })
-  .extend({ plannedTotal: z.int(), actualTotal: z.int().nullable() });
+const Cost = createSelectSchema(costs).omit({ orgId: true }).extend({
+  tourCurrency: Currency,
+  plannedTotal: z.int(),
+  actualTotal: z.int().nullable(),
+  costVariance: z.int().nullable(),
+  fxReviewRequired: z.boolean(),
+});
 
-const Rate = z.number().positive().max(1_000_000);
+/** Verify the total fits the integer contract while the write can still roll back. */
+const savedCost = (row: unknown) => {
+  const result = Cost.safeParse(row);
+
+  if (!result.success)
+    throw refuse('BAD_REQUEST', 'The converted cost exceeds the supported amount.');
+
+  return result.data;
+};
 
 /** The line, locked: each change checks its status under the lock, so approval stays final. */
 const loadCost = async (tx: Tx, id: string) =>
@@ -78,13 +86,11 @@ const list = reads(PERMISSIONS.costView)
   .handler(async ({ input, context: { tx } }) => {
     const tourCurrency = await tourCurrencyOf(tx, input.departureId);
 
-    return (
-      await tx
-        .select(columns)
-        .from(costs)
-        .where(eq(costs.departureId, input.departureId))
-        .orderBy(asc(costs.category), asc(costs.createdAt))
-    ).map((cost) => totals(cost, tourCurrency));
+    return tx
+      .select(pricedColumns(tourCurrency))
+      .from(costs)
+      .where(eq(costs.departureId, input.departureId))
+      .orderBy(asc(costs.category), asc(costs.createdAt));
   });
 
 // Each change answers with the line, its amounts included, so it needs tms.cost.view too.
@@ -92,12 +98,12 @@ const MANAGE = [PERMISSIONS.costManage, PERMISSIONS.costView] as const;
 
 /**
  * A planned line. From a supplier service, its currency and category are the defaults, and its
- * rate too for a member who may see supplier rates (`tms.supplier.contract`).
+ * unit cost too for a member who may see supplier prices (`tms.supplier.contract`).
  */
 const addPlanned = writes(...MANAGE)
   .route({
     summary:
-      'Add a planned cost line to a departure, in minor units, defaulting rate and category from a supplier service',
+      'Add a planned cost in minor units. A supplier service can supply its unit cost and currency. Foreign costs require an explicit exchange rate.',
   })
   .input(
     z.object({
@@ -110,7 +116,7 @@ const addPlanned = writes(...MANAGE)
       quantity: Quantity,
       unitCost: Money.optional(),
       currency: Currency.optional(),
-      exchangeRate: Rate.default(1),
+      ...RateFields,
     }),
   )
   .output(Cost)
@@ -153,6 +159,12 @@ const addPlanned = writes(...MANAGE)
     if (unitCost === undefined || !currency)
       throw conflict('Give a unit cost and currency, or pick a service');
 
+    if (input.unitCost === undefined && service && currency !== service.currency)
+      throw refuse('BAD_REQUEST', 'Enter the unit cost when changing its currency.');
+
+    const tourCurrency = await tourCurrencyOf(tx, departure.id);
+    const exchangeRate = rateFor(input, currency, tourCurrency);
+
     const [saved] = await tx
       .insert(costs)
       .values({
@@ -164,20 +176,21 @@ const addPlanned = writes(...MANAGE)
         category: input.category ?? service?.category ?? 'other',
         description: input.description || service?.name || '',
         currency,
-        exchangeRate: input.exchangeRate,
+        exchangeRate,
+        plannedRateVerified: true,
         plannedQuantity: input.quantity,
         plannedUnitCost: unitCost,
         createdBy: member.userId,
       })
-      .returning(columns);
+      .returning(pricedColumns(tourCurrency));
 
-    return totals(found(saved, 'The cost was not saved'), await tourCurrencyOf(tx, departure.id));
+    return savedCost(found(saved, 'The cost was not saved'));
   });
 
 const updatePlanned = writes(...MANAGE)
   .route({
     summary:
-      "Change a cost line's planned quantity, unit cost (minor units), currency or rate until it is approved",
+      'Change the plan before recording an actual amount. Changing the cost currency requires an amount in the new currency and its rate.',
   })
   .input(
     z.object({
@@ -187,36 +200,66 @@ const updatePlanned = writes(...MANAGE)
       plannedQuantity: Quantity.optional(),
       plannedUnitCost: Money.optional(),
       currency: Currency.optional(),
-      exchangeRate: Rate.optional(),
+      ...RateFields,
     }),
   )
   .output(Cost)
-  .handler(async ({ input: { id, ...fields }, context: { tx } }) => {
-    const cost = await loadCost(tx, id);
+  .handler(
+    async ({
+      input: { id, exchangeRate, rateFromCurrency, rateToCurrency, ...fields },
+      context: { tx },
+    }) => {
+      const cost = await loadCost(tx, id);
 
-    if (cost.status === 'approved') throw conflict('An approved cost is final');
+      if (cost.status === 'approved') throw conflict('An approved cost is final');
 
-    const [saved] = await tx.update(costs).set(fields).where(eq(costs.id, id)).returning(columns);
+      if (cost.status !== 'planned')
+        throw conflict('The plan is fixed once an actual cost is recorded.');
 
-    return totals(found(saved, 'No such cost'), await tourCurrencyOf(tx, cost.departureId));
-  });
+      const tourCurrency = await tourCurrencyOf(tx, cost.departureId);
+      const currency = fields.currency ?? cost.currency;
+
+      if (currency !== cost.currency && fields.plannedUnitCost === undefined)
+        throw refuse('BAD_REQUEST', 'Enter the unit cost when changing its currency.');
+
+      const previous =
+        currency === cost.currency && currency !== tourCurrency && cost.plannedRateVerified
+          ? cost.exchangeRate
+          : undefined;
+
+      const rate = rateFor(
+        { exchangeRate: exchangeRate ?? previous, rateFromCurrency, rateToCurrency },
+        currency,
+        tourCurrency,
+      );
+
+      const [saved] = await tx
+        .update(costs)
+        .set({ ...fields, exchangeRate: rate, plannedRateVerified: true })
+        .where(eq(costs.id, id))
+        .returning(pricedColumns(tourCurrency));
+
+      return savedCost(found(saved, 'No such cost'));
+    },
+  );
 
 /** What it really cost, once the tour runs. */
 const recordActual = writes(...MANAGE)
   .route({
     summary:
-      'Record the actual quantity and unit cost (minor units) of a line once its departure has started, and publish an event',
+      'Record actual quantity, unit cost and its own exchange rate once the departure has started',
   })
   .input(
     z.object({
       id: Id,
       actualQuantity: Quantity,
       actualUnitCost: Money,
-      exchangeRate: Rate.optional(),
+      ...RateFields,
     }),
   )
   .output(Cost)
-  .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
+    const { id, actualQuantity, actualUnitCost } = input;
     const cost = await loadCost(tx, id);
     const departure = await loadDeparture(tx, cost.departureId);
 
@@ -226,13 +269,22 @@ const recordActual = writes(...MANAGE)
 
     if (cost.status === 'approved') throw conflict('An approved cost is final');
 
+    const tourCurrency = await tourCurrencyOf(tx, cost.departureId);
+    const actualExchangeRate = rateFor(input, cost.currency, tourCurrency);
+
     const [saved] = await tx
       .update(costs)
-      .set({ ...fields, status: 'recorded', recordedAt: new Date() })
+      .set({
+        actualQuantity,
+        actualUnitCost,
+        actualExchangeRate,
+        status: 'recorded',
+        recordedAt: new Date(),
+      })
       .where(eq(costs.id, id))
-      .returning(columns);
+      .returning(pricedColumns(tourCurrency));
 
-    const line = totals(found(saved, 'No such cost'), await tourCurrencyOf(tx, cost.departureId));
+    const line = savedCost(found(saved, 'No such cost'));
 
     await publishEvent(tx, {
       orgId: member.orgId,
@@ -260,13 +312,21 @@ const approve = writes(PERMISSIONS.costApprove, PERMISSIONS.costView)
 
     if (cost.status !== 'recorded') throw conflict('Record the actual cost before approving it');
 
+    const tourCurrency = await tourCurrencyOf(tx, cost.departureId);
+
+    if (
+      cost.actualExchangeRate === null &&
+      (cost.currency !== tourCurrency || cost.exchangeRate !== 1)
+    )
+      throw conflict('Record the actual cost with its exchange rate before approving.');
+
     const [saved] = await tx
       .update(costs)
       .set({ status: 'approved', approvedAt: new Date(), approvedBy: member.userId })
       .where(eq(costs.id, cost.id))
-      .returning(columns);
+      .returning(pricedColumns(tourCurrency));
 
-    const line = totals(found(saved, 'No such cost'), await tourCurrencyOf(tx, cost.departureId));
+    const line = savedCost(found(saved, 'No such cost'));
 
     await recordAudit(tx, {
       orgId: member.orgId,

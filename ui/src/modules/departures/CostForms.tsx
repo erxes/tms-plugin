@@ -25,6 +25,33 @@ export type Cost = Outputs['costs']['list'][number];
 
 const number = (form: FormData, name: string) => Number(text(form, name) || 0);
 
+export const costKeys = [orpc.costs.key(), orpc.reports.key()];
+
+const rateInput = (form: FormData, from: string, to: string) => ({
+  exchangeRate: text(form, 'exchangeRate') ? number(form, 'exchangeRate') : undefined,
+  rateFromCurrency: from,
+  rateToCurrency: to,
+});
+
+const RateField = ({ from, to, rate }: { from: string; to: string; rate?: number | null }) => {
+  const { t } = useTranslation('tms');
+
+  return from === to ? null : (
+    <FormInput
+      key={from}
+      icon={IconArrowsExchange}
+      label={t('Rate ({{to}} per 1 {{from}})', { to, from })}
+      name="exchangeRate"
+      type="number"
+      step="any"
+      min={0.00000001}
+      max={1_000_000}
+      defaultValue={rate ?? undefined}
+      required
+    />
+  );
+};
+
 export const ServicePicker = ({
   onPick,
 }: {
@@ -76,13 +103,10 @@ export const ServicePicker = ({
   );
 };
 
-const plannedOf = (form: FormData, departureId: string, fallback: string) => {
-  const lineCurrency = text(form, 'currency').toUpperCase() || fallback;
+const plannedOf = (form: FormData, tourCurrency: string) => {
+  const lineCurrency = text(form, 'currency').toUpperCase();
 
   return {
-    departureId,
-    serviceId: text(form, 'serviceId') || null,
-    supplierId: text(form, 'supplierId') || null,
     category: oneOf(COST_CATEGORIES, text(form, 'category')),
     description: text(form, 'description'),
     quantity: number(form, 'quantity'),
@@ -90,16 +114,25 @@ const plannedOf = (form: FormData, departureId: string, fallback: string) => {
       ? fromAmountInput(text(form, 'unitCost'), lineCurrency)
       : undefined,
     currency: lineCurrency,
-    exchangeRate: text(form, 'exchangeRate') ? number(form, 'exchangeRate') : undefined,
+    ...rateInput(form, lineCurrency, tourCurrency),
   };
 };
 
 export type SupplierService = Outputs['suppliers']['get']['services'][number];
 
-const PlannedFields = ({ service, currency }: { service?: SupplierService; currency: string }) => {
+const PlannedFields = ({
+  service,
+  cost,
+  currency,
+}: {
+  service?: SupplierService;
+  cost?: Cost;
+  currency: string;
+}) => {
   const { t } = useTranslation('tms');
-  const fallback = service?.currency ?? currency;
+  const fallback = cost?.currency ?? service?.currency ?? currency;
   const [lineCurrency, setLineCurrency] = useState(fallback);
+  const unitCost = cost?.plannedUnitCost ?? service?.unitCost;
 
   return (
     <>
@@ -107,14 +140,14 @@ const PlannedFields = ({ service, currency }: { service?: SupplierService; curre
         icon={IconNotes}
         label={t('Description')}
         name="description"
-        defaultValue={service?.name}
+        defaultValue={cost?.description ?? service?.name}
       />
       <FormSelect
         icon={IconCategory}
         label={t('Category')}
         name="category"
         options={COST_CATEGORIES}
-        defaultValue={service?.category ?? 'other'}
+        defaultValue={cost?.category ?? service?.category ?? 'other'}
       />
       <FormInput
         icon={IconUsers}
@@ -124,9 +157,10 @@ const PlannedFields = ({ service, currency }: { service?: SupplierService; curre
         step="any"
         min={0}
         required
-        defaultValue={1}
+        defaultValue={cost?.plannedQuantity ?? 1}
       />
       <FormInput
+        key={lineCurrency}
         icon={IconCoins}
         label={t('Unit cost')}
         name="unitCost"
@@ -135,23 +169,17 @@ const PlannedFields = ({ service, currency }: { service?: SupplierService; curre
         min={0}
         placeholder={service && service.unitCost === null ? t('Supplier rate') : undefined}
         defaultValue={
-          service && service.unitCost !== null
-            ? toAmountInput(service.unitCost, service.currency)
-            : ''
+          lineCurrency === fallback && unitCost != null ? toAmountInput(unitCost, lineCurrency) : ''
         }
       />
       <CurrencySelect required defaultValue={fallback} onChange={setLineCurrency} />
-      {lineCurrency && lineCurrency !== currency && (
-        <FormInput
-          icon={IconArrowsExchange}
-          label={t('Rate to {{currency}}', { currency })}
-          name="exchangeRate"
-          type="number"
-          step="any"
-          min={0}
-          required
-        />
-      )}
+      <RateField
+        from={lineCurrency}
+        to={currency}
+        rate={
+          cost?.plannedRateVerified && lineCurrency === fallback ? cost.exchangeRate : undefined
+        }
+      />
     </>
   );
 };
@@ -169,15 +197,18 @@ export const PlanCost = ({
   const { t } = useTranslation('tms');
   const [service, setService] = useState<SupplierService>();
 
-  const add = useMutation(
-    orpc.costs.addPlanned.mutationOptions(useAfterChange([orpc.costs.key()], onDone)),
-  );
-
-  const fallback = service?.currency ?? currency;
+  const add = useMutation(orpc.costs.addPlanned.mutationOptions(useAfterChange(costKeys, onDone)));
 
   return (
     <SaveForm
-      save={(form) => add.mutate(plannedOf(form, departure.id, fallback))}
+      save={(form) =>
+        add.mutate({
+          departureId: departure.id,
+          serviceId: text(form, 'serviceId') || null,
+          supplierId: text(form, 'supplierId') || null,
+          ...plannedOf(form, currency),
+        })
+      }
       error={add.error}
       pending={add.isPending}
       submit={t('Add planned cost')}
@@ -189,12 +220,38 @@ export const PlanCost = ({
   );
 };
 
+export const EditPlanned = ({ cost, onDone }: { cost: Cost; onDone: () => void }) => {
+  const tms = useMutation(
+    orpc.costs.updatePlanned.mutationOptions(useAfterChange(costKeys, onDone)),
+  );
+
+  return (
+    <SaveForm
+      save={(form) => {
+        const { quantity, unitCost, ...fields } = plannedOf(form, cost.tourCurrency);
+
+        tms.mutate({
+          ...fields,
+          id: cost.id,
+          plannedQuantity: quantity,
+          plannedUnitCost: unitCost,
+        });
+      }}
+      error={tms.error}
+      pending={tms.isPending}
+      onCancel={onDone}
+    >
+      <PlannedFields currency={cost.tourCurrency} cost={cost} />
+    </SaveForm>
+  );
+};
+
 /** What a planned line really cost. */
 export const RecordActual = ({ cost, onDone }: { cost: Cost; onDone: () => void }) => {
   const { t } = useTranslation('tms');
 
   const record = useMutation(
-    orpc.costs.recordActual.mutationOptions(useAfterChange([orpc.costs.key()], onDone)),
+    orpc.costs.recordActual.mutationOptions(useAfterChange(costKeys, onDone)),
   );
 
   return (
@@ -204,7 +261,7 @@ export const RecordActual = ({ cost, onDone }: { cost: Cost; onDone: () => void 
           id: cost.id,
           actualQuantity: number(form, 'actualQuantity'),
           actualUnitCost: fromAmountInput(text(form, 'actualUnitCost'), cost.currency),
-          exchangeRate: number(form, 'exchangeRate') || cost.exchangeRate,
+          ...rateInput(form, cost.currency, cost.tourCurrency),
         })
       }
       error={record.error}
@@ -233,17 +290,7 @@ export const RecordActual = ({ cost, onDone }: { cost: Cost; onDone: () => void 
         required
         defaultValue={toAmountInput(cost.actualUnitCost ?? cost.plannedUnitCost, cost.currency)}
       />
-      {cost.exchangeRate !== 1 && (
-        <FormInput
-          icon={IconArrowsExchange}
-          label={t('Exchange rate')}
-          name="exchangeRate"
-          type="number"
-          step="any"
-          min={0}
-          defaultValue={cost.exchangeRate}
-        />
-      )}
+      <RateField from={cost.currency} to={cost.tourCurrency} rate={cost.actualExchangeRate} />
     </SaveForm>
   );
 };

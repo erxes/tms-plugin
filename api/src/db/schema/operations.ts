@@ -214,8 +214,8 @@ export const tasks = table(
 
 /**
  * A cost line of a departure: planned first, its actual recorded once the
- * tour runs. Totals are in the tour's currency through `exchange_rate`,
- * kept as it was when entered.
+ * tour runs. The planned and actual rates each convert a unit of the line's
+ * currency into the tour's currency.
  */
 export const costs = table(
   'costs',
@@ -229,6 +229,8 @@ export const costs = table(
     resourceId: text(),
     currency: text().notNull(),
     exchangeRate: rate().notNull().default(1),
+    plannedRateVerified: boolean().notNull().default(false),
+    actualExchangeRate: rate(),
     plannedQuantity: quantity().notNull(),
     plannedUnitCost: money().notNull(),
     actualQuantity: quantity(),

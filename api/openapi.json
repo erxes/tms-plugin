@@ -27098,6 +27098,21 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
+                      "plannedRateVerified": {
+                        "type": "boolean"
+                      },
+                      "actualExchangeRate": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "plannedQuantity": {
                         "type": "number",
                         "minimum": -9007199254740991,
@@ -27177,6 +27192,10 @@
                       "createdBy": {
                         "type": "string"
                       },
+                      "tourCurrency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      },
                       "plannedTotal": {
                         "type": "integer",
                         "minimum": -9007199254740991,
@@ -27193,6 +27212,21 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "costVariance": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fxReviewRequired": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -27207,6 +27241,8 @@
                       "resourceId",
                       "currency",
                       "exchangeRate",
+                      "plannedRateVerified",
+                      "actualExchangeRate",
                       "plannedQuantity",
                       "plannedUnitCost",
                       "actualQuantity",
@@ -27216,8 +27252,11 @@
                       "approvedAt",
                       "approvedBy",
                       "createdBy",
+                      "tourCurrency",
                       "plannedTotal",
-                      "actualTotal"
+                      "actualTotal",
+                      "costVariance",
+                      "fxReviewRequired"
                     ]
                   }
                 }
@@ -27234,7 +27273,7 @@
     "/costs/addPlanned": {
       "post": {
         "operationId": "costs.addPlanned",
-        "summary": "Add a planned cost line to a departure, in minor units, defaulting rate and category from a supplier service",
+        "summary": "Add a planned cost in minor units. A supplier service can supply its unit cost and currency. Foreign costs require an explicit exchange rate.",
         "requestBody": {
           "required": true,
           "content": {
@@ -27321,7 +27360,15 @@
                     "type": "number",
                     "maximum": 1000000,
                     "exclusiveMinimum": 0,
-                    "default": 1
+                    "description": "Units of the tour currency per one unit of the cost currency"
+                  },
+                  "rateFromCurrency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "rateToCurrency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
                   }
                 },
                 "required": [
@@ -27409,6 +27456,21 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "plannedRateVerified": {
+                      "type": "boolean"
+                    },
+                    "actualExchangeRate": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "plannedQuantity": {
                       "type": "number",
                       "minimum": -9007199254740991,
@@ -27488,6 +27550,10 @@
                     "createdBy": {
                       "type": "string"
                     },
+                    "tourCurrency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    },
                     "plannedTotal": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -27504,6 +27570,21 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "costVariance": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fxReviewRequired": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -27518,6 +27599,8 @@
                     "resourceId",
                     "currency",
                     "exchangeRate",
+                    "plannedRateVerified",
+                    "actualExchangeRate",
                     "plannedQuantity",
                     "plannedUnitCost",
                     "actualQuantity",
@@ -27527,8 +27610,11 @@
                     "approvedAt",
                     "approvedBy",
                     "createdBy",
+                    "tourCurrency",
                     "plannedTotal",
-                    "actualTotal"
+                    "actualTotal",
+                    "costVariance",
+                    "fxReviewRequired"
                   ]
                 }
               }
@@ -27543,7 +27629,7 @@
     "/costs/updatePlanned": {
       "post": {
         "operationId": "costs.updatePlanned",
-        "summary": "Change a cost line's planned quantity, unit cost (minor units), currency or rate until it is approved",
+        "summary": "Change the plan before recording an actual amount. Changing the cost currency requires an amount in the new currency and its rate.",
         "requestBody": {
           "required": true,
           "content": {
@@ -27589,7 +27675,16 @@
                   "exchangeRate": {
                     "type": "number",
                     "maximum": 1000000,
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "description": "Units of the tour currency per one unit of the cost currency"
+                  },
+                  "rateFromCurrency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "rateToCurrency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
                   }
                 },
                 "required": [
@@ -27676,6 +27771,21 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "plannedRateVerified": {
+                      "type": "boolean"
+                    },
+                    "actualExchangeRate": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "plannedQuantity": {
                       "type": "number",
                       "minimum": -9007199254740991,
@@ -27755,6 +27865,10 @@
                     "createdBy": {
                       "type": "string"
                     },
+                    "tourCurrency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    },
                     "plannedTotal": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -27771,6 +27885,21 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "costVariance": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fxReviewRequired": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -27785,6 +27914,8 @@
                     "resourceId",
                     "currency",
                     "exchangeRate",
+                    "plannedRateVerified",
+                    "actualExchangeRate",
                     "plannedQuantity",
                     "plannedUnitCost",
                     "actualQuantity",
@@ -27794,8 +27925,11 @@
                     "approvedAt",
                     "approvedBy",
                     "createdBy",
+                    "tourCurrency",
                     "plannedTotal",
-                    "actualTotal"
+                    "actualTotal",
+                    "costVariance",
+                    "fxReviewRequired"
                   ]
                 }
               }
@@ -27810,7 +27944,7 @@
     "/costs/recordActual": {
       "post": {
         "operationId": "costs.recordActual",
-        "summary": "Record the actual quantity and unit cost (minor units) of a line once its departure has started, and publish an event",
+        "summary": "Record actual quantity, unit cost and its own exchange rate once the departure has started",
         "requestBody": {
           "required": true,
           "content": {
@@ -27836,7 +27970,16 @@
                   "exchangeRate": {
                     "type": "number",
                     "maximum": 1000000,
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "description": "Units of the tour currency per one unit of the cost currency"
+                  },
+                  "rateFromCurrency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "rateToCurrency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
                   }
                 },
                 "required": [
@@ -27925,6 +28068,21 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "plannedRateVerified": {
+                      "type": "boolean"
+                    },
+                    "actualExchangeRate": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "plannedQuantity": {
                       "type": "number",
                       "minimum": -9007199254740991,
@@ -28004,6 +28162,10 @@
                     "createdBy": {
                       "type": "string"
                     },
+                    "tourCurrency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    },
                     "plannedTotal": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -28020,6 +28182,21 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "costVariance": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fxReviewRequired": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -28034,6 +28211,8 @@
                     "resourceId",
                     "currency",
                     "exchangeRate",
+                    "plannedRateVerified",
+                    "actualExchangeRate",
                     "plannedQuantity",
                     "plannedUnitCost",
                     "actualQuantity",
@@ -28043,8 +28222,11 @@
                     "approvedAt",
                     "approvedBy",
                     "createdBy",
+                    "tourCurrency",
                     "plannedTotal",
-                    "actualTotal"
+                    "actualTotal",
+                    "costVariance",
+                    "fxReviewRequired"
                   ]
                 }
               }
@@ -28157,6 +28339,21 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "plannedRateVerified": {
+                      "type": "boolean"
+                    },
+                    "actualExchangeRate": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "plannedQuantity": {
                       "type": "number",
                       "minimum": -9007199254740991,
@@ -28236,6 +28433,10 @@
                     "createdBy": {
                       "type": "string"
                     },
+                    "tourCurrency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    },
                     "plannedTotal": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -28252,6 +28453,21 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "costVariance": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fxReviewRequired": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -28266,6 +28482,8 @@
                     "resourceId",
                     "currency",
                     "exchangeRate",
+                    "plannedRateVerified",
+                    "actualExchangeRate",
                     "plannedQuantity",
                     "plannedUnitCost",
                     "actualQuantity",
@@ -28275,8 +28493,11 @@
                     "approvedAt",
                     "approvedBy",
                     "createdBy",
+                    "tourCurrency",
                     "plannedTotal",
-                    "actualTotal"
+                    "actualTotal",
+                    "costVariance",
+                    "fxReviewRequired"
                   ]
                 }
               }
@@ -28458,6 +28679,40 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
+                      "fxReviewCosts": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "plannedMargin": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "actualMargin": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "costVariance": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "margin": {
                         "type": "integer",
                         "minimum": -9007199254740991,
@@ -28482,6 +28737,10 @@
                       "actualCost",
                       "cost",
                       "unrecordedCosts",
+                      "fxReviewCosts",
+                      "plannedMargin",
+                      "actualMargin",
+                      "costVariance",
                       "margin"
                     ]
                   }
@@ -28622,6 +28881,28 @@
                                 "type": "integer",
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
+                              },
+                              "plannedMargin": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "actualMargin": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "fxReviewCosts": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
                               }
                             },
                             "required": [
@@ -28630,7 +28911,10 @@
                               "plannedCost",
                               "actualCost",
                               "cost",
-                              "margin"
+                              "margin",
+                              "plannedMargin",
+                              "actualMargin",
+                              "fxReviewCosts"
                             ]
                           }
                         },

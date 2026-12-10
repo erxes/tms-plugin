@@ -11,26 +11,33 @@ import { useAccess } from '~/lib/access.tsx';
 import type { Departure } from '~/lib/api.ts';
 import { label, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { type Cost, PlanCost, RecordActual } from './CostForms.tsx';
+import { type Cost, costKeys, EditPlanned, PlanCost, RecordActual } from './CostForms.tsx';
 import { orpc } from '~/orpc.ts';
 
 const CostButtons = ({
   cost,
   recordable,
   onRecord,
+  onEdit,
 }: {
   cost: Cost;
   recordable: boolean;
   onRecord: () => void;
+  onEdit: () => void;
 }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
-  const after = useAfterChange([orpc.costs.key()]);
+  const after = useAfterChange(costKeys);
   const approve = useMutation(orpc.costs.approve.mutationOptions(after));
   const remove = useMutation(orpc.costs.remove.mutationOptions(after));
 
   return (
-    <div className="flex gap-1">
+    <div className="flex flex-wrap gap-1">
+      {cost.status === 'planned' && (
+        <Button size="sm" variant="outline" onClick={onEdit}>
+          {t('Edit planned cost')}
+        </Button>
+      )}
       {recordable && cost.status !== 'approved' && (
         <Button size="sm" variant="outline" onClick={onRecord}>
           {t('Record actual')}
@@ -56,11 +63,27 @@ const CostButtons = ({
           {t('Remove')}
         </Button>
       )}
+      <ErrorText error={approve.error ?? remove.error} />
     </div>
   );
 };
 
-const columnsOf = (currency: string): Column<Cost>[] => [
+const displayRate = (rate: number) => rate.toFixed(8).replace(/\.?0+$/u, '');
+
+const FxStatus = ({ cost }: { cost: Cost }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <>
+      <StatusBadge status={cost.status} />
+      {cost.fxReviewRequired && (
+        <p className="mt-1 text-xs text-destructive-text">{t('FX review required')}</p>
+      )}
+    </>
+  );
+};
+
+const COLUMNS: Column<Cost>[] = [
   { header: 'Category', cell: (row) => label(row.category) },
   { header: 'Description', cell: (row) => row.description },
   {
@@ -68,28 +91,94 @@ const columnsOf = (currency: string): Column<Cost>[] => [
     cell: (row) => `${row.plannedQuantity} × ${money(row.plannedUnitCost, row.currency)}`,
     align: 'end',
   },
-  { header: 'Planned total', cell: (row) => money(row.plannedTotal, currency), align: 'end' },
   {
-    header: 'Actual total',
-    cell: (row) => (row.actualTotal === null ? '' : money(row.actualTotal, currency)),
+    header: 'Planned FX',
+    cell: (row) =>
+      row.currency === row.tourCurrency && row.exchangeRate === 1
+        ? ''
+        : displayRate(row.exchangeRate),
     align: 'end',
   },
-  { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
+  {
+    header: 'Planned total',
+    cell: (row) => money(row.plannedTotal, row.tourCurrency),
+    align: 'end',
+  },
+  {
+    header: 'Actual FX',
+    cell: (row) =>
+      row.actualExchangeRate === null || row.currency === row.tourCurrency
+        ? ''
+        : displayRate(row.actualExchangeRate),
+    align: 'end',
+  },
+  {
+    header: 'Actual total',
+    cell: (row) => (row.actualTotal === null ? '' : money(row.actualTotal, row.tourCurrency)),
+    align: 'end',
+  },
+  {
+    header: 'Cost variance',
+    cell: (row) => (row.costVariance === null ? '' : money(row.costVariance, row.tourCurrency)),
+    align: 'end',
+  },
+  { header: 'Status', cell: (row) => <FxStatus cost={row} /> },
 ];
 
-const actionsColumn = (recordable: boolean, onRecord: (row: Cost) => void): Column<Cost> => ({
+type CostEdit = { type: 'actual' | 'planned'; cost: Cost };
+
+const actionsColumn = (recordable: boolean, edit: (selection: CostEdit) => void): Column<Cost> => ({
   header: 'Actions',
-  cell: (row) => <CostButtons cost={row} recordable={recordable} onRecord={() => onRecord(row)} />,
+  cell: (row) => (
+    <CostButtons
+      cost={row}
+      recordable={recordable}
+      onRecord={() => edit({ type: 'actual', cost: row })}
+      onEdit={() => edit({ type: 'planned', cost: row })}
+    />
+  ),
 });
 
 const sum = (rows: Cost[], pick: (row: Cost) => number) =>
   rows.reduce((total, row) => total + pick(row), 0);
 
+const CostSummary = ({ rows, currency }: { rows: Cost[]; currency: string }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <div>
+      <Field label="Planned" icon={IconCoins}>
+        {money(
+          sum(rows, (row) => row.plannedTotal),
+          currency,
+        )}
+      </Field>
+      <Field label="Actual so far" icon={IconCoins}>
+        {money(
+          sum(rows, (row) => row.actualTotal ?? 0),
+          currency,
+        )}
+      </Field>
+      <Field label="Expected" icon={IconCoins}>
+        {money(
+          sum(rows, (row) => row.actualTotal ?? row.plannedTotal),
+          currency,
+        )}
+      </Field>
+      {rows.some((row) => row.fxReviewRequired) && (
+        <p className="text-sm text-destructive-text">
+          {t('Some totals use legacy exchange rates that need review.')}
+        </p>
+      )}
+    </div>
+  );
+};
+
 /** Planned costs before the trip, actual ones during and after it, approved at the end. */
 export const Costs = ({ departure }: { departure: Departure }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
-  const [recording, setRecording] = useState<Cost | null>(null);
+  const [edit, setEdit] = useState<CostEdit | null>(null);
   const [planning, setPlanning] = useState(false);
   const tour = useQuery(orpc.tours.get.queryOptions({ input: { id: departure.tourId } }));
   const costs = useQuery(orpc.costs.list.queryOptions({ input: { departureId: departure.id } }));
@@ -98,10 +187,17 @@ export const Costs = ({ departure }: { departure: Departure }) => {
   const manage = can('tms.cost.manage') && departure.status !== 'cancelled';
   const recordable = departure.status === 'in_progress' || departure.status === 'completed';
 
-  if (recording) {
+  if (edit) {
+    const CostForm = edit.type === 'actual' ? RecordActual : EditPlanned;
+
     return (
-      <PanelSection title={recording.description || t('Actual cost')}>
-        <RecordActual cost={recording} onDone={() => setRecording(null)} />
+      <PanelSection
+        title={
+          edit.cost.description ||
+          (edit.type === 'actual' ? t('Actual cost') : t('Edit planned cost'))
+        }
+      >
+        <CostForm cost={edit.cost} onDone={() => setEdit(null)} />
       </PanelSection>
     );
   }
@@ -131,36 +227,13 @@ export const Costs = ({ departure }: { departure: Departure }) => {
         )
       }
     >
-      <div>
-        <Field label="Planned" icon={IconCoins}>
-          {money(
-            sum(rows, (row) => row.plannedTotal),
-            currency,
-          )}
-        </Field>
-        <Field label="Actual so far" icon={IconCoins}>
-          {money(
-            sum(rows, (row) => row.actualTotal ?? 0),
-            currency,
-          )}
-        </Field>
-        <Field label="Expected" icon={IconCoins}>
-          {money(
-            sum(rows, (row) => row.actualTotal ?? row.plannedTotal),
-            currency,
-          )}
-        </Field>
-      </div>
+      <CostSummary rows={rows} currency={currency} />
       <ErrorText error={costs.error ?? tour.error} />
       <DataList
         rows={rows}
         pending={costs.isPending}
         rowKey={(row) => row.id}
-        columns={
-          manage
-            ? [...columnsOf(currency), actionsColumn(recordable, setRecording)]
-            : columnsOf(currency)
-        }
+        columns={manage ? [...COLUMNS, actionsColumn(recordable, setEdit)] : COLUMNS}
         empty={t('No costs yet')}
       />
     </Section>
