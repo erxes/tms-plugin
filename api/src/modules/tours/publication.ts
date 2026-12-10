@@ -2,12 +2,12 @@ import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
-import { CONTENT_LANGUAGES } from '#/db/schema/catalog.ts';
+import { CONTENT_LANGUAGES, tours } from '#/db/schema/catalog.ts';
 import { tourRevisions } from '#/db/schema/content.ts';
 import { reads, writes } from '#/orpc.ts';
 import { conflict, found, Id } from '../shared.ts';
-import { FALLBACK_FIELDS, LocalWords, localized, localizedDays } from './content.ts';
-import { dayPicturesOf } from './dayMedia.ts';
+import { FALLBACK_FIELDS, LocalWords, localized } from './content.ts';
+import { programmeOf } from './programme.ts';
 import { urlOf, wordsIn } from './pictures.ts';
 import { assertPublishable } from './publishing.ts';
 import {
@@ -19,11 +19,10 @@ import {
   snapshotOf,
   unpublished,
 } from './revisions.ts';
-import { daysOf } from './itineraries.ts';
+import { publishedItinerary } from './itineraries.ts';
 import { PublicDay } from './daySchema.ts';
 import { loadTour } from './tours.ts';
-
-type Language = (typeof CONTENT_LANGUAGES)[number];
+import { ContentToken, tourReviewToken } from './review.ts';
 
 /**
  * Publishes the changes staff made to a published tour: its content as it is now becomes a new
@@ -34,9 +33,11 @@ const publishChanges = writes(PERMISSIONS.tourPublish)
     summary:
       "Publish a published tour's saved changes: its content now becomes a new revision the public reads",
   })
-  .input(z.object({ id: Id }))
+  .input(z.object({ id: Id, reviewToken: ContentToken.optional() }))
   .output(Revision.omit({ content: true }))
   .handler(async ({ input, context: { tx, member } }) => {
+    await tx.select({ id: tours.id }).from(tours).where(eq(tours.id, input.id)).for('update');
+
     const tour = await loadTour(tx, input.id);
 
     if (tour.status !== 'published' || tour.kind !== 'product') {
@@ -45,7 +46,12 @@ const publishChanges = writes(PERMISSIONS.tourPublish)
 
     await assertPublishable(tx, tour);
 
-    const { content: _content, ...revision } = await publishRevision(tx, member, tour.id);
+    const { content: _content, ...revision } = await publishRevision(
+      tx,
+      member,
+      tour.id,
+      input.reviewToken,
+    );
 
     return revision;
   });
@@ -97,8 +103,18 @@ const PreviewPicture = z.object({
 const sourceOf = async (tx: Tx, tourId: string, version: number | undefined) => {
   if (version === undefined) {
     const now = await snapshotOf(tx, tourId);
+    const latest = await latestRevision(tx, tourId);
+    const nextVersion = (latest?.version ?? 0) + 1;
 
-    return { version: null, content: now.snapshot, itineraryId: now.itineraryId };
+    return {
+      version: null,
+      content: now.snapshot,
+      itineraryId: now.itineraryId,
+      review: {
+        version: nextVersion,
+        token: tourReviewToken(nextVersion, now.snapshot, now.itineraryId),
+      },
+    };
   }
 
   const revision = found(
@@ -111,25 +127,8 @@ const sourceOf = async (tx: Tx, tourId: string, version: number | undefined) => 
     'No such revision',
   );
 
-  return { version, content: revision.content, itineraryId: revision.itineraryId };
+  return { version, content: revision.content, itineraryId: revision.itineraryId, review: null };
 };
-
-const dayPictures = async (
-  tx: Tx,
-  itineraryId: string | null,
-  language: Language,
-  base: Language,
-) =>
-  itineraryId
-    ? (await dayPicturesOf(tx, itineraryId)).map((picture) => ({
-        dayNumber: picture.dayNumber,
-        fileId: picture.fileId,
-        url: picture.url,
-        role: 'day',
-        decorative: picture.decorative,
-        ...wordsIn(picture, language, base),
-      }))
-    : [];
 
 /**
  * The tour as a customer would read it in one language: staff's draft, or a published version.
@@ -158,27 +157,26 @@ const preview = reads(PERMISSIONS.view)
       destinations: z.array(z.string()),
       pictures: z.array(PreviewPicture),
       itineraryId: z.string().nullable(),
+      review: z.object({ version: z.int(), token: ContentToken }).nullable(),
       days: z.array(PublicDay),
+      itineraryLanguage: z.enum(CONTENT_LANGUAGES),
       dayPictures: z.array(PreviewPicture.extend({ dayNumber: z.int() })),
     }),
   )
   .handler(async ({ input, context: { tx } }) => {
-    const { version, content, itineraryId } = await sourceOf(tx, input.id, input.version);
+    const { version, content, itineraryId, review } = await sourceOf(tx, input.id, input.version);
     const base = content.contentLanguage;
     const read = localized(content, content.translations, input.language);
 
-    const days = localizedDays(
-      itineraryId ? await daysOf(tx, itineraryId) : [],
-      base,
-      input.language,
-    );
+    const itinerary = itineraryId ? await publishedItinerary(tx, input.id, itineraryId) : undefined;
+    const plan = await programmeOf(tx, itinerary, base, input.language, true);
 
     return {
       version,
       language: input.language,
       contentLanguage: base,
       words: read.words,
-      fallback: days.fellBack ? [...read.fallback, 'itinerary' as const] : read.fallback,
+      fallback: plan.fellBack ? [...read.fallback, 'itinerary' as const] : read.fallback,
       destinations: content.destinations,
       pictures: content.pictures.map((picture) => ({
         fileId: picture.fileId,
@@ -188,8 +186,27 @@ const preview = reads(PERMISSIONS.view)
         ...wordsIn(picture, input.language, base),
       })),
       itineraryId,
-      days: days.days,
-      dayPictures: await dayPictures(tx, itineraryId, input.language, base),
+      review,
+      days: plan.days,
+      itineraryLanguage: plan.fallbackLanguage,
+      dayPictures: [
+        ...plan.days.flatMap((day) =>
+          day.imageIds.map((fileId) => ({
+            dayNumber: day.dayNumber,
+            fileId,
+            alt: '',
+            caption: '',
+            decorative: true,
+            role: 'day',
+            url: urlOf(fileId),
+          })),
+        ),
+        ...plan.pictures.map((picture) => ({
+          ...picture,
+          role: 'day',
+          url: urlOf(picture.fileId),
+        })),
+      ],
     };
   });
 

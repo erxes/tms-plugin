@@ -25,6 +25,26 @@ const leavingLink = (event: MouseEvent, within: string | undefined) => {
   return within && `${url.pathname}/`.startsWith(`${within}/`) ? null : path;
 };
 
+/** Confirms an explicit discard before switching an editor's view. */
+export const useConfirmDiscard = () => {
+  const { t } = useTranslation('tms');
+  const { confirm } = useConfirm();
+
+  return () =>
+    confirm({
+      message: t('Leave without saving?'),
+      options: {
+        description: t('Your changes on this step will be lost.'),
+        okLabel: t('Leave'),
+        cancelLabel: t('stay-here', 'Stay'),
+        variants: { ok: 'destructive' },
+      },
+    }).then(
+      () => true,
+      () => false,
+    );
+};
+
 /**
  * Asks before a link leaves a form with changes. Links under `within` stay on the form: its
  * pages share one form, which keeps their changes.
@@ -54,7 +74,10 @@ export const LeaveGuard = ({ dirty, within }: { dirty: boolean; within?: string 
           cancelLabel: t('stay-here', 'Stay'),
           variants: { ok: 'destructive' },
         },
-      }).then(() => navigate(path));
+      }).then(
+        () => navigate(path),
+        () => undefined,
+      );
     };
 
     window.addEventListener('beforeunload', warn);

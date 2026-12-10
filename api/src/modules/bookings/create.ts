@@ -1,3 +1,4 @@
+import { approvedItinerary } from '../tours/approvedItinerary.ts';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -238,7 +239,7 @@ export const createBooking = async (
       orgId: member.orgId,
       number: await nextBookingNumber(tx, member.orgId),
       tourId: tour.id,
-      itineraryId: departure.itineraryId,
+      itineraryId: departure.itineraryId ?? (await approvedItinerary(tx, tour.id)),
       status: holdId ? 'on_hold' : 'pending',
       holdId,
       currency: tour.currency,

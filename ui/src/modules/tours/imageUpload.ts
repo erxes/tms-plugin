@@ -14,7 +14,11 @@ const putFile = (target: UploadTarget, file: File) =>
       if (request.status >= 200 && request.status < 300) resolve();
       else reject(new Error(`Upload failed (${request.status})`));
     });
-    request.addEventListener('error', () => reject(new Error('Could not reach file storage')));
+    const failed = () => reject(new Error('Could not reach file storage'));
+
+    request.addEventListener('error', failed);
+    request.addEventListener('timeout', failed);
+    request.addEventListener('abort', failed);
     request.send(file);
   });
 

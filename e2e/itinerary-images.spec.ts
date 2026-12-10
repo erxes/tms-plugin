@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test';
 import { expect, test, unique } from './fixtures.ts';
 
 const picture = (name: string) => ({
@@ -36,7 +37,26 @@ test('a member uploads tour photos and selects the thumbnail', async ({ page, tm
   await expect(photos.first()).toHaveJSProperty('naturalWidth', 1);
 });
 
-test('a member saves a cover and separate day images, then views the published itinerary', async ({
+const replaceAndReuse = async (page: Page, dayOne: Locator, dayTwo: Locator) => {
+  const replace = dayOne
+    .getByRole('listitem')
+    .nth(1)
+    .getByRole('button', { name: 'Солих', exact: true });
+
+  const [replacement] = await Promise.all([page.waitForEvent('filechooser'), replace.click()]);
+
+  await replacement.setFiles(picture('ridge'));
+  await expect(dayOne.locator('img').nth(1)).toHaveAttribute('alt', 'ridge.png');
+
+  const reuse = page
+    .getByRole('combobox', { name: 'Хөтөлбөрийн зургийг дахин ашиглах', exact: true })
+    .nth(1);
+
+  await reuse.selectOption({ label: 'river.png' });
+  await expect(dayTwo.locator('img')).toHaveCount(2);
+};
+
+test('a member saves a cover and ordered day gallery, then views the published itinerary', async ({
   page,
   tms,
 }) => {
@@ -50,49 +70,74 @@ test('a member saves a cover and separate day images, then views the published i
 
   await page.goto(`/tms/tours/${tour.id}`);
   const tab = page.getByRole('tab', { name: 'Маршрут' });
+
   await tab.click();
-
   const cover = page.getByRole('group', { name: 'Маршрутын нүүр зураг' });
-  const days = page.getByRole('group', { name: 'Өдрийн хөтөлбөрийн зургууд' });
-
-  const dayPhotos = (index: number) =>
-    days.nth(index).getByRole('img', { name: /^Өдрийн хөтөлбөрийн зургууд/ });
-
-  const titles = page.getByRole('textbox', { name: /^Гарчиг/ });
+  const dayOne = page.getByRole('list', { name: '1-р өдрийн зургууд' });
+  const dayTwo = page.getByRole('list', { name: '2-р өдрийн зургууд' });
+  const titles = page.getByRole('textbox', { name: 'Гарчиг', exact: true });
 
   await titles.nth(0).fill('Arrival');
   await titles.nth(1).fill('Hike');
   await cover.locator('input[type=file]').setInputFiles(picture('cover'));
-  await days
-    .nth(0)
-    .locator('input[type=file]')
-    .setInputFiles([picture('camp'), picture('river')]);
-  await days.nth(1).locator('input[type=file]').setInputFiles(picture('summit'));
-  await expect(dayPhotos(0)).toHaveCount(2);
-  await expect(dayPhotos(1)).toHaveCount(1);
-  await expect(cover.getByRole('img', { name: /^Маршрутын нүүр зураг/ })).toHaveJSProperty(
-    'naturalWidth',
-    1,
-  );
-  await days.nth(0).getByRole('button', { name: '1-р зургийг хасах' }).click();
+  const add = page.getByRole('button', { name: 'Зураг нэмэх', exact: true });
+  const [first] = await Promise.all([page.waitForEvent('filechooser'), add.nth(0).click()]);
 
-  const river = await dayPhotos(0).getAttribute('src');
-  const summit = await dayPhotos(1).getAttribute('src');
+  await first.setFiles([picture('camp'), picture('river')]);
+  await expect(dayOne.locator('img')).toHaveCount(2);
 
+  const [second] = await Promise.all([page.waitForEvent('filechooser'), add.nth(1).click()]);
+
+  await second.setFiles(picture('summit'));
+  await expect(dayTwo.locator('img')).toHaveCount(1);
+  await page.getByRole('button', { name: 'river.png-г өмнө нь шилжүүлэх' }).click();
+  await expect(dayOne.locator('img').first()).toHaveAttribute('alt', 'river.png');
+  await replaceAndReuse(page, dayOne, dayTwo);
+
+  const river = await dayOne.locator('img').first().getAttribute('src');
+  const summit = await dayTwo.locator('img').first().getAttribute('src');
+
+  expect(await tms.dayMedia.list({ itineraryId: draft.id })).toEqual([]);
   await page.getByRole('button', { name: 'Өдрүүдийг хадгалах' }).click();
+  await expect.poll(async () => (await tms.itineraries.get({ id: draft.id })).pictureCount).toBe(4);
   await expect
     .poll(async () => (await tms.itineraries.get({ id: draft.id })).coverImageId)
     .toBeTruthy();
 
+  const saved = await tms.itineraries.get({ id: draft.id });
+
+  expect(saved.pictures.map((row) => row.name)).toEqual([
+    'river.png',
+    'ridge.png',
+    'summit.png',
+    'river.png',
+  ]);
+  expect(saved.pictures[0]?.fileId).toBe(saved.pictures[3]?.fileId);
+
   await page.reload();
   await tab.click();
   await page.getByRole('button', { name: 'Бүх өдрийг дэлгэх' }).click();
-  await expect(dayPhotos(0)).toHaveAttribute('src', river ?? '');
-  await expect(dayPhotos(1)).toHaveAttribute('src', summit ?? '');
-  await page.getByRole('button', { name: 'Хувилбар нийтлэх' }).click();
-  await expect(cover.getByRole('button')).toHaveCount(0);
-  // The published version opens with its days folded.
+  await expect(dayOne.locator('img').first()).toHaveAttribute('src', river ?? '');
+  await expect(dayTwo.locator('img').first()).toHaveAttribute('src', summit ?? '');
+
+  const publish = page.getByRole('button', { name: 'Хувилбар нийтлэх' });
+
+  await dayOne.getByRole('button', { name: 'Хасах', exact: true }).first().click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Хасах', exact: true }).click();
+  await expect(publish).toBeDisabled();
+  await expect(dayOne.locator('img')).toHaveCount(1);
+  await page
+    .locator('form')
+    .filter({ has: cover })
+    .getByRole('button', { name: 'Цуцлах', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Бүх өдрийг дэлгэх' }).click();
-  await expect(days.nth(0).getByRole('button')).toHaveCount(0);
-  await expect(dayPhotos(0)).toHaveJSProperty('naturalWidth', 1);
+  await expect(dayOne.locator('img')).toHaveCount(2);
+
+  await publish.click();
+  await page.getByRole('button', { name: 'Баталгаажуулж нийтлэх' }).click();
+  await expect(cover.getByRole('button')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Бүх өдрийг дэлгэх' }).click();
+  await expect(dayOne.getByRole('button')).toHaveCount(0);
+  await expect(dayOne.locator('img').first()).toHaveJSProperty('naturalWidth', 1);
 });

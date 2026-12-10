@@ -153,6 +153,7 @@ export const BasicsStep = ({ tour }: { tour: Tour }) => {
       <SaveForm
         save={(form) => update.mutate({ id: tour.id, ...fieldsOf(form) })}
         error={update.error}
+        lockWhileSaving
         pending={update.isPending}
         readOnly={!can('tms.tour.manage')}
         submit={t('Save basics')}

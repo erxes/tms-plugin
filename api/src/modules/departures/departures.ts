@@ -6,6 +6,7 @@ import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { changedFields, publishEvent } from '#/db/outbox.ts';
 import { DEPARTURE_STATUSES, departures } from '#/db/schema/catalog.ts';
+import { approvedItinerary } from '../tours/approvedItinerary.ts';
 import { publishedItinerary } from '../tours/itineraries.ts';
 
 export const itineraryFor = async (tx: Tx, tourId: string, itineraryId?: string | null) =>
@@ -216,7 +217,7 @@ const create = callsCore(PERMISSIONS.departureManage)
           bookingCutoff: await cutoffFor(tx, member.orgId, input),
           endDate,
           orgId: member.orgId,
-          itineraryId: (await publishedItinerary(tx, tour.id, input.itineraryId))?.id ?? null,
+          itineraryId: await approvedItinerary(tx, tour.id, input.itineraryId),
           code:
             input.code ??
             (await nextCode(tx, `${tour.code}-${input.startDate.replaceAll('-', '')}`)),
@@ -289,8 +290,7 @@ const update = writes(PERMISSIONS.departureManage)
         ...(itineraryId === undefined
           ? {}
           : {
-              itineraryId:
-                (await publishedItinerary(tx, departure.tourId, itineraryId))?.id ?? null,
+              itineraryId: await approvedItinerary(tx, departure.tourId, itineraryId),
             }),
       })
       .where(eq(departures.id, id));

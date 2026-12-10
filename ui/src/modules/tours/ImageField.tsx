@@ -58,6 +58,7 @@ interface ImageFieldProps {
   disabled?: boolean;
   thumbnail?: boolean;
   hideLabel?: boolean;
+  onEdit?: () => void;
 }
 
 const TILE = 'relative overflow-hidden rounded-lg border bg-muted';
@@ -244,10 +245,16 @@ export const ImageField = ({
   disabled = false,
   thumbnail,
   hideLabel,
+  onEdit,
 }: ImageFieldProps) => {
   const { t } = useTranslation('tms');
   const [ids, setIds] = useState(initial);
-  const upload = useImageUpload(ids, limit, setIds);
+
+  const upload = useImageUpload(ids, limit, (update) => {
+    setIds(update);
+    onEdit?.();
+  });
+
   const cover = limit === 1;
 
   return (
@@ -288,7 +295,10 @@ export const ImageField = ({
             disabled={disabled}
             thumbnail={thumbnail}
             onMain={() => setIds([id, ...ids.filter((item) => item !== id)])}
-            onRemove={() => setIds(ids.filter((item) => item !== id))}
+            onRemove={() => {
+              setIds(ids.filter((item) => item !== id));
+              onEdit?.();
+            }}
           />
         ))}
         {!disabled && (cover ? !ids.length : ids.length < limit) && (

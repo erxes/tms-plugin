@@ -136,24 +136,59 @@ export const tmsFor = (
  * the visitor's checkout cookie holds. A signed-in visitor's token goes along, so what they book is
  * theirs and `/me` answers them. Never kept: every answer is TMS's own, now.
  */
+const guestHeaders = async (
+  site: Site,
+  tokens: PortalTokens,
+  visitor: string,
+  signedIn: string | null,
+  bookingKey: string | null,
+) => ({
+  'x-portal-token': await tokens(site),
+  'x-visitor-ip': visitor,
+  'x-act-as': 'guest',
+  ...(bookingKey && { 'x-booking-key': bookingKey }),
+  ...(signedIn && { authorization: `Bearer ${signedIn}` }),
+});
+
 export const guestFor =
   (site: Site, tokens: PortalTokens, visitor: string, customer: () => string | null) =>
   (bookingKey: string | null): Tms =>
     createORPCClient(
       new OpenAPILink(portalContract, {
         url: `${site.tmsUrl}/portal/v1`,
-        headers: async () => {
-          const signedIn = customer();
-
-          return {
-            'x-portal-token': await tokens(site),
-            'x-visitor-ip': visitor,
-            'x-act-as': 'guest',
-            ...(bookingKey && { 'x-booking-key': bookingKey }),
-            ...(signedIn && { authorization: `Bearer ${signedIn}` }),
-          };
-        },
+        headers: () => guestHeaders(site, tokens, visitor, customer(), bookingKey),
       }),
     );
 
+type PhotoRequest =
+  | { kind: 'account'; number: string }
+  | { kind: 'guest'; id: string; key: string };
+
+/** A resource request uses the same proof as the booking page, without a shared cache. */
+export const bookingImageFor =
+  (site: Site, tokens: PortalTokens, visitor: string, customer: () => string | null) =>
+  async (booking: PhotoRequest, fileId: string, signal: AbortSignal) => {
+    const root =
+      booking.kind === 'account'
+        ? `me/bookings/${encodeURIComponent(booking.number)}`
+        : `bookings/${encodeURIComponent(booking.id)}`;
+
+    return fetch(
+      `${site.tmsUrl}/portal/v1/${root}/itinerary-images/${encodeURIComponent(fileId)}`,
+      {
+        headers: await guestHeaders(
+          site,
+          tokens,
+          visitor,
+          customer(),
+          booking.kind === 'guest' ? booking.key : null,
+        ),
+        redirect: 'error',
+        signal,
+      },
+    );
+  };
+
 export type GuestTms = ReturnType<typeof guestFor>;
+
+export type BookingImage = ReturnType<typeof bookingImageFor>;

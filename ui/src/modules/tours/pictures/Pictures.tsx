@@ -5,11 +5,12 @@ import {
   IconRefresh,
   IconTrash,
 } from '@tabler/icons-react';
-import { Badge, Button, Checkbox, Input, Label, useConfirm } from 'erxes-ui';
+import { Badge, Button, Checkbox, Label, useConfirm } from 'erxes-ui';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '~/components/Page.tsx';
 import { type Language, LANGUAGE_NAMES, otherLanguage } from '@/tours/languages.ts';
+import { LanguageWords } from './PictureWords.tsx';
 import { PickFiles, useUploads } from './upload.tsx';
 
 /** What a picture card shows of a tour picture or a day picture. */
@@ -26,7 +27,7 @@ export interface Picture {
   decorative: boolean;
 }
 
-type Words = Pick<Picture, 'altMn' | 'altEn' | 'captionMn' | 'captionEn' | 'decorative'>;
+export type Words = Pick<Picture, 'altMn' | 'altEn' | 'captionMn' | 'captionEn' | 'decorative'>;
 
 const ALT = { mn: 'altMn', en: 'altEn' } as const;
 const CAPTION = { mn: 'captionMn', en: 'captionEn' } as const;
@@ -44,66 +45,17 @@ export const untranslated = (picture: Words, base: Language) => {
   );
 };
 
-/** What a list of pictures can do; a day picture can't be a cover or be swapped in place. */
+/** What a list of pictures can do; a day picture has no cover role. */
 export interface PictureOps {
   save: (id: string, words: Partial<Words>) => void;
   remove: (picture: Picture) => void;
-  replace?: (picture: Picture, fileId: string) => void;
+  replace?: (picture: Picture, fileId: string, name: string) => void;
   cover?: (picture: Picture) => void;
   move: (from: number, to: number) => void;
+  staged?: boolean;
   pending: boolean;
   error: Error | null;
 }
-
-/** One language's alt text and caption, saved when the member leaves each field. */
-const LanguageWords = ({
-  picture,
-  language,
-  base,
-  onSave,
-}: {
-  picture: Picture;
-  language: Language;
-  base: Language;
-  onSave: (words: Partial<Words>) => void;
-}) => {
-  const { t } = useTranslation('tms');
-  const id = useId();
-  const own = language === base;
-  const alt = ALT[language];
-  const caption = CAPTION[language];
-
-  const save = (field: keyof Words) => (value: string) => {
-    if (value.trim() !== picture[field]) onSave({ [field]: value });
-  };
-
-  return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="text-xs font-medium">
-        {t(LANGUAGE_NAMES[language])}
-        {own ? ` · ${t('Base')}` : ''}
-      </legend>
-      <Label htmlFor={`${id}-alt`}>{t('Alt text')}</Label>
-      <Input
-        key={`alt-${picture[alt]}`}
-        id={`${id}-alt`}
-        maxLength={250}
-        defaultValue={picture[alt]}
-        placeholder={own ? t('What the picture shows') : picture[ALT[base]]}
-        onBlur={(event) => save(alt)(event.target.value)}
-      />
-      <Label htmlFor={`${id}-caption`}>{t('Caption')}</Label>
-      <Input
-        key={`caption-${picture[caption]}`}
-        id={`${id}-caption`}
-        maxLength={500}
-        defaultValue={picture[caption]}
-        placeholder={own ? undefined : picture[CAPTION[base]]}
-        onBlur={(event) => save(caption)(event.target.value)}
-      />
-    </fieldset>
-  );
-};
 
 /** How complete the picture's words are: what publishing needs, then the translation. */
 const WordsState = ({ picture, base }: { picture: Picture; base: Language }) => {
@@ -120,6 +72,45 @@ const WordsState = ({ picture, base }: { picture: Picture; base: Language }) => 
   }
 
   return <Badge variant="success">{t('Words complete')}</Badge>;
+};
+
+const PictureMoves = ({
+  name,
+  index,
+  count,
+  ops,
+}: {
+  name: string;
+  index: number;
+  count: number;
+  ops: PictureOps;
+}) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <>
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        aria-label={t('Move {{name}} earlier', { name })}
+        disabled={index === 0 || ops.pending}
+        onClick={() => ops.move(index, index - 1)}
+      >
+        <IconArrowUp />
+      </Button>
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        aria-label={t('Move {{name}} later', { name })}
+        disabled={index === count - 1 || ops.pending}
+        onClick={() => ops.move(index, index + 1)}
+      >
+        <IconArrowDown />
+      </Button>
+    </>
+  );
 };
 
 /** Make it the cover, move it, put another file in its place, or take it off. */
@@ -140,52 +131,47 @@ const PictureActions = ({
   const { replace, cover } = ops;
 
   const drop = async () => {
-    await confirm({
+    const accepted = await confirm({
       message: t('Remove this picture?'),
       options: { okLabel: t('Remove'), variants: { ok: 'destructive' } },
-    });
-    ops.remove(picture);
+    }).then(
+      () => true,
+      () => false,
+    );
+
+    if (accepted) ops.remove(picture);
   };
 
   return (
     <div className="flex flex-wrap gap-1">
       {cover && picture.role !== 'cover' && (
-        <Button size="sm" variant="ghost" disabled={ops.pending} onClick={() => cover(picture)}>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={ops.pending}
+          onClick={() => cover(picture)}
+        >
           <IconPhotoStar />
           {t('Make cover')}
         </Button>
       )}
-      {index >= 0 && (
-        <>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t('Move {{name}} earlier', { name: picture.name })}
-            disabled={index === 0 || ops.pending}
-            onClick={() => ops.move(index, index - 1)}
-          >
-            <IconArrowUp />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t('Move {{name}} later', { name: picture.name })}
-            disabled={index === count - 1 || ops.pending}
-            onClick={() => ops.move(index, index + 1)}
-          >
-            <IconArrowDown />
-          </Button>
-        </>
-      )}
+      {index >= 0 && <PictureMoves name={picture.name} index={index} count={count} ops={ops} />}
       {replace && (
         <PickFiles
           label={t('Replace')}
           icon={IconRefresh}
           disabled={sending || ops.pending}
-          onFiles={(files) => send(files, (fileId) => replace(picture, fileId))}
+          onFiles={(files) => send(files, (fileId, file) => replace(picture, fileId, file.name))}
         />
       )}
-      <Button size="sm" variant="ghost" disabled={ops.pending} onClick={() => void drop()}>
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        disabled={ops.pending}
+        onClick={() => void drop()}
+      >
         <IconTrash />
         {t('Remove')}
       </Button>
@@ -214,7 +200,7 @@ const PictureCard = ({
   const save = (words: Partial<Words>) => ops.save(picture.id, words);
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border p-2">
+    <li className="flex min-w-0 flex-col gap-2 rounded-lg border p-2">
       <div className="relative aspect-video overflow-hidden rounded-md bg-muted">
         <img
           src={picture.url}
@@ -228,13 +214,25 @@ const PictureCard = ({
           </Badge>
         )}
       </div>
+      {ops.staged && (
+        <a
+          className="break-words text-xs underline"
+          href={picture.url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t('Preview {{name}}', { name: picture.name })}
+        </a>
+      )}
       <WordsState picture={picture} base={base} />
       <fieldset disabled={!editable} className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <Checkbox
-            key={String(picture.decorative)}
+            key={ops.staged ? 'decorative' : String(picture.decorative)}
             id={`${id}-decorative`}
-            defaultChecked={picture.decorative}
+            {...(ops.staged
+              ? { checked: picture.decorative }
+              : { defaultChecked: picture.decorative })}
             onCheckedChange={(checked) => save({ decorative: checked })}
           />
           <Label htmlFor={`${id}-decorative`}>{t('Decoration only: needs no alt text')}</Label>
@@ -246,6 +244,7 @@ const PictureCard = ({
             language={language}
             base={base}
             onSave={save}
+            staged={ops.staged}
           />
         ))}
       </fieldset>

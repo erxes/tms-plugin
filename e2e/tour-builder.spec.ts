@@ -167,7 +167,12 @@ const itinerary = async (page: Page, tms: Client, tour: Tour) => {
 
   await expect(dayOne).toHaveCount(1);
   await dayOne.getByRole('textbox', { name: 'Орлуулах текст' }).first().fill('Хонгор элсэн манхан');
-  await dayOne.getByRole('textbox', { name: 'Тайлбар бичвэр' }).first().click();
+  await dayOne
+    .getByRole('textbox', { name: 'Тайлбар ба зургийн эх сурвалж' })
+    .first()
+    .fill('Зураг: туршилтын зохиогч');
+  await expect(page.getByRole('button', { name: 'Хувилбар нийтлэх' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Өдрүүдийг хадгалах' }).click();
   await expect
     .poll(async () => {
       const [version] = await tms.itineraries.list({ tourId: tour.id });
@@ -176,6 +181,7 @@ const itinerary = async (page: Page, tms: Client, tour: Tour) => {
     })
     .toEqual(['Хонгор элсэн манхан']);
   await page.getByRole('button', { name: 'Хувилбар нийтлэх' }).click();
+  await page.getByRole('button', { name: 'Баталгаажуулж нийтлэх' }).click();
 
   await expect
     .poll(async () => {
@@ -205,6 +211,7 @@ const publish = async (page: Page, tms: Client, tour: Tour) => {
   await expect(preview.getByRole('note')).toContainText('Орчуулаагүй талбар');
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Нийтлэх', exact: true }).click();
+  await page.getByRole('button', { name: 'Баталгаажуулж нийтлэх' }).click();
   await expect.poll(async () => (await tms.tours.get({ id: tour.id })).status).toBe('published');
   await expect
     .poll(async () => (await tms.tours.revisions({ id: tour.id })).map((row) => row.version))
@@ -230,11 +237,15 @@ const editPublished = async (page: Page, tms: Client, tour: Tour) => {
   await expect(preview).not.toContainText('Шинэчилсэн товч тайлбар.');
   await expectAccessible(page);
 
+  await expect(page.getByRole('button', { name: 'Өөрчлөлтийг нийтлэх' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Ноорог', exact: true }).click();
   await page.getByRole('button', { name: 'Өөрчлөлтийг нийтлэх' }).click();
+  await page.getByRole('button', { name: 'Баталгаажуулж нийтлэх' }).click();
   await expect
     .poll(async () => (await tms.tours.revisions({ id: tour.id })).map((row) => row.version))
     .toEqual([2, 1]);
   await expect(page.getByText('Нийтлээгүй өөрчлөлттэй')).toBeHidden();
+  await page.getByRole('button', { name: '1-р хувилбарыг харах' }).click();
   await expect(preview).toContainText('Өмнөх 1-р хувилбар.');
   await expect(preview).not.toContainText('Шинэчилсэн товч тайлбар.');
   await expect(preview.getByRole('heading', { name: 'Үнэ', exact: true })).toHaveCount(0);

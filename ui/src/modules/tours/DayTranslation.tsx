@@ -3,11 +3,13 @@ import {
   IconBed,
   IconBus,
   IconMapPin,
+  IconToolsKitchen2,
   IconNotes,
   IconTag,
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { GuidanceFields } from './DailyGuidance.tsx';
 import type { Entry } from './entries.ts';
 import { type Language, LANGUAGE_NAMES } from './languages.ts';
 
@@ -81,6 +83,14 @@ export const TranslatedFields = ({
           defaultValue={words?.transport}
           placeholder={day?.transport}
         />
+        <FormInput
+          icon={IconToolsKitchen2}
+          label={t('Meals')}
+          name={name('meals')}
+          defaultValue={words?.meals?.join(', ')}
+          placeholder={day?.meals.join(', ')}
+        />
+        <GuidanceFields name={name} values={words} original={day} />
       </fieldset>
     </details>
   );

@@ -275,6 +275,14 @@ const bookingCalls = (state: State, call: Call, [, id, action]: string[]) => {
 
   if (!booking || booking.key !== keyed(call)) return missing;
 
+  if (action === 'itinerary')
+    return ok({
+      itinerary: [],
+      dayPictures: [],
+      itineraryFallback: false,
+      itineraryLanguage: null,
+    });
+
   if (action !== 'payments') return ok(detail(booking));
 
   PayBody.parse(call.body);

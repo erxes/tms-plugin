@@ -11,7 +11,7 @@ import { useWhilePaying } from '../checkout/useWhilePaying.ts';
 import { siteContext } from '../context.ts';
 import { languageOf } from '../languages.ts';
 import { pageMeta } from '../meta.ts';
-import { Itinerary } from '../tours/Itinerary.tsx';
+import { BookingProgramme } from '../checkout/BookingProgramme.tsx';
 import { EmptyState } from '../ui/states.tsx';
 import type { Route } from './+types/accountBooking';
 
@@ -82,7 +82,7 @@ export default function AccountBooking({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  const { booking, days, ways, history, receipts, cancellation } = page;
+  const { booking, programme, ways, history, receipts, cancellation } = page;
   const base = `/${language}/account/bookings/${encodeURIComponent(booking.number)}`;
   const changeable = ['pending', 'on_hold', 'confirmed'].includes(booking.status);
 
@@ -108,15 +108,12 @@ export default function AccountBooking({ loaderData }: Route.ComponentProps) {
       <BookingRequests cancellation={cancellation} base={base} editable={changeable} />
       <PaymentHistory history={history} />
       <Receipts receipts={receipts} base={base} />
-      {days.length > 0 && (
-        <section aria-labelledby="days-heading" className="flex flex-col gap-3">
-          <h2 id="days-heading" className="font-display text-xl font-semibold">
-            {t('Day by day')}
-          </h2>
-          <p className="text-sm text-muted">{t('The trip as you booked it.')}</p>
-          <Itinerary days={days} />
-        </section>
-      )}
+      <BookingProgramme
+        programme={programme}
+        access="account"
+        number={booking.number}
+        language={language}
+      />
     </div>
   );
 }

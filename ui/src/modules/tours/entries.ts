@@ -1,4 +1,3 @@
-import { imageIdsOf } from './ImageField.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { itemsOf, text } from '~/lib/form.ts';
 import type { Language } from './languages.ts';
@@ -6,14 +5,23 @@ import type { Language } from './languages.ts';
 type Saved = Outputs['itineraries']['get']['days'][number];
 
 /** A saved entry: an itinerary's carries its translations, a quotation's has none. */
-export type Day = Omit<Saved, 'translations' | 'imageIds'> &
-  Partial<Pick<Saved, 'translations' | 'imageIds'>>;
+type ItineraryOnly =
+  | 'translations'
+  | 'imageIds'
+  | 'meetingPoint'
+  | 'meetingTime'
+  | 'preparation'
+  | 'safety'
+  | 'optionalActivities';
+
+export type Day = Omit<Saved, ItineraryOnly> & Partial<Pick<Saved, ItineraryOnly>>;
 
 /** One plan entry on the page: a saved row, or one the member added, named by `key`. */
 export interface Entry {
   key: string;
   dayNumber: number;
   day?: Day;
+  copiedFromId?: string;
 }
 
 let added = 0;
@@ -79,12 +87,22 @@ export const translatedEntryOf = (form: FormData, entry: Entry, language: Langua
     activities: itemsOf(field('activities')),
     accommodation: field('accommodation'),
     transport: field('transport'),
+    meals: itemsOf(field('meals')),
+    meetingPoint: field('meetingPoint'),
+    preparation: field('preparation'),
+    safety: field('safety'),
+    optionalActivities: field('optionalActivities'),
   };
 
   return {
     ...entryOf(form, entry),
-    id: entry.day?.id,
-    imageIds: imageIdsOf(form, `imageIds-${entry.key}`),
+    meetingPoint: text(form, `meetingPoint-${entry.key}`),
+    meetingTime: text(form, `meetingTime-${entry.key}`) || null,
+    preparation: text(form, `preparation-${entry.key}`),
+    safety: text(form, `safety-${entry.key}`),
+    optionalActivities: text(form, `optionalActivities-${entry.key}`),
+    id: entry.day?.id === entry.key && !entry.key.startsWith('new-') ? entry.key : undefined,
+    copiedFromId: entry.copiedFromId,
     translations: language === 'en' ? { en: words } : { mn: words },
   };
 };

@@ -260,6 +260,13 @@
       "when": 1796825358624,
       "tag": "0036_departure_cost_fx",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796832134199,
+      "tag": "0037_daily_itinerary_publication",
+      "breakpoints": true
     }
   ]
 }

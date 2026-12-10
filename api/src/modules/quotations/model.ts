@@ -39,7 +39,17 @@ const QuotationLine = createSelectSchema(quotationLines)
 export const Quotation = createSelectSchema(quotations)
   .omit({ orgId: true, days: true, costTotal: true })
   .extend({
-    days: z.array(EditedDay.omit({ translations: true, imageIds: true })),
+    days: z.array(
+      EditedDay.omit({
+        translations: true,
+        imageIds: true,
+        meetingPoint: true,
+        meetingTime: true,
+        preparation: true,
+        safety: true,
+        optionalActivities: true,
+      }),
+    ),
     lines: z.array(QuotationLine),
     costTotal: z.int().nullable(),
     marginPercent: z.string().nullable(),

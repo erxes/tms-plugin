@@ -1,7 +1,8 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, useConfirm } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useConfirmDiscard } from '~/components/LeaveGuard.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
@@ -10,6 +11,7 @@ import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { Tracked, useBuilder } from './state.tsx';
 import { type Language, LANGUAGE_NAMES, otherLanguage } from '@/tours/languages.ts';
+import { useTourWrites } from './writes.ts';
 import type { Translation } from './steps.ts';
 import { WordFields, wordsOf } from './WordFields.tsx';
 
@@ -26,6 +28,7 @@ const OwnWords = ({ tour, editable }: { tour: Tour; editable: boolean }) => {
       <SaveForm
         save={(form) => update.mutate({ id: tour.id, ...wordsOf(form) })}
         error={update.error}
+        lockWhileSaving
         pending={update.isPending}
         readOnly={!editable}
         submit={t('Save content')}
@@ -50,26 +53,49 @@ const TranslatedWords = ({
   const { t } = useTranslation('tms');
   const { saved } = useBuilder();
   const { confirm } = useConfirm();
-  const after = useAfterChange([orpc.tourContent.key(), orpc.tours.key()], saved);
-  const save = useMutation(orpc.tourContent.saveTranslation.mutationOptions(after));
-  const remove = useMutation(orpc.tourContent.removeTranslation.mutationOptions(after));
+  const client = useQueryClient();
+  const [round, setRound] = useState(0);
+  const keys = [orpc.tourContent.key(), orpc.tours.key()];
+
+  const save = useMutation(
+    orpc.tourContent.saveTranslation.mutationOptions(useAfterChange(keys, saved)),
+  );
+
+  const remove = useMutation(
+    orpc.tourContent.removeTranslation.mutationOptions(
+      useAfterChange(keys, () => {
+        const list = orpc.tourContent.listTranslations.queryOptions({ input: { tourId: tour.id } });
+        client.setQueryData(list.queryKey, (rows) =>
+          rows?.filter((row) => row.language !== language),
+        );
+        setRound((old) => old + 1);
+        saved();
+      }),
+    ),
+  );
 
   const drop = async () => {
-    await confirm({
+    const accepted = await confirm({
       message: t('Remove the {{language}} translation?', { language: t(LANGUAGE_NAMES[language]) }),
       options: { okLabel: t('Remove'), variants: { ok: 'destructive' } },
-    });
-    remove.mutate({ tourId: tour.id, language });
+    }).then(
+      () => true,
+      () => false,
+    );
+
+    if (accepted) remove.mutate({ tourId: tour.id, language });
   };
 
   return (
     <Tracked>
       <SaveForm
+        key={round}
         save={(form) =>
           save.mutate({ tourId: tour.id, language, name: text(form, 'name'), ...wordsOf(form) })
         }
         error={save.error ?? remove.error}
-        pending={save.isPending}
+        lockWhileSaving
+        pending={save.isPending || remove.isPending}
         readOnly={!editable}
         submit={t('Save {{language}} translation', { language: t(LANGUAGE_NAMES[language]) })}
       >
@@ -101,7 +127,7 @@ export const ContentStep = ({
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const { dirty, discard } = useBuilder();
-  const { confirm } = useConfirm();
+  const confirmDiscard = useConfirmDiscard();
   // The tour's own language until the member picks the other.
   const [picked, setLanguage] = useState<Language | null>(null);
   const language = picked ?? tour.contentLanguage;
@@ -109,12 +135,14 @@ export const ContentStep = ({
   const translation = translations.find((row) => row.language === other);
   const editable = can('tms.tour.manage');
 
+  const writes = useTourWrites();
+
   const pick = async (next: Language) => {
+    if (next === language || writes) return;
+
     if (dirty) {
-      await confirm({
-        message: t('Leave without saving?'),
-        options: { okLabel: t('Leave'), variants: { ok: 'destructive' } },
-      });
+      if (!(await confirmDiscard())) return;
+
       discard();
     }
 
@@ -148,10 +176,10 @@ export const ContentStep = ({
         ))}
       </fieldset>
       {language === tour.contentLanguage ? (
-        <OwnWords key={`own-${tour.updatedAt.valueOf()}`} tour={tour} editable={editable} />
+        <OwnWords key="own" tour={tour} editable={editable} />
       ) : (
         <TranslatedWords
-          key={`${language}-${translation?.updatedAt.valueOf() ?? 'new'}`}
+          key={language}
           tour={tour}
           language={language}
           translation={translation}

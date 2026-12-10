@@ -34,15 +34,6 @@ interface TourText {
   excluded: string[];
 }
 
-interface DayText {
-  title: string;
-  description: string;
-  location: string;
-  activities: string[];
-  accommodation: string;
-  transport: string;
-}
-
 /** The tour as shown in a language: each translated field over its default. */
 const translatedTour = <T extends TourText>(tour: T, row?: TranslationRow): T =>
   row
@@ -58,19 +49,6 @@ const translatedTour = <T extends TourText>(tour: T, row?: TranslationRow): T =>
         excluded: words(row.excluded, tour.excluded),
       }
     : tour;
-
-const translatedDay = <T extends DayText>(day: T, row?: TranslationRow): T =>
-  row
-    ? {
-        ...day,
-        title: word(row.title, day.title),
-        description: word(row.description, day.description),
-        location: word(row.location, day.location),
-        activities: words(row.activities, day.activities),
-        accommodation: word(row.accommodation, day.accommodation),
-        transport: word(row.transport, day.transport),
-      }
-    : day;
 
 /**
  * The translations of these objects in `language`, by object id: none when no language is asked
@@ -114,22 +92,6 @@ export const toursIn = async <T extends TourText & { id: string }>(
   );
 
   return rows.map((row) => translatedTour(row, found.get(row.id)));
-};
-
-/** Itinerary days as shown in `language`, like `toursIn`. */
-export const daysIn = async <T extends DayText & { id: string }>(
-  tx: Tx,
-  language: string | undefined,
-  rows: T[],
-) => {
-  const found = await translationsFor(
-    tx,
-    language,
-    'itinerary_day',
-    rows.map((row) => row.id),
-  );
-
-  return rows.map((row) => translatedDay(row, found.get(row.id)));
 };
 
 /** A tour or day removed takes its translations with it. */

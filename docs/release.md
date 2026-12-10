@@ -50,3 +50,14 @@ PayPal and WeChat Pay can accept refund requests before settlement. Use the prov
 ## Rollback
 
 Returning to older code can change gallery visibility, how draft translations are saved and how booking retries are checked. Keep gallery and itinerary edits, checkout and office recovery paused during a code rollback. Older code cannot redeem recovery codes. Unused codes still expire at their original deadline. Retain the additive columns and all existing owners, bookings and payments. During a code rollback, pause TMS booking refunds and preserve the refund attempt table. Older code does not enforce the cancellation limit or honor an active attempt. A database restore requires a separate decision that accounts for every write since the backup.
+
+## Daily itinerary details and purchased photos
+
+Migration 0037 adds optional guidance fields to itinerary days and a publication snapshot for
+day translations. It changes no existing rows or grants. Apply it before starting the updated
+API. Deploy the API, staff UI and website together.
+
+The website serves historical photos through the booking's normal guest or signed-in access.
+Keep the referenced files available in Core storage. Bookings without a pinned itinerary keep
+their existing records and show no purchased programme. Day translations from the upstream
+Translations tab must be set on a draft before publishing to take effect on that version.

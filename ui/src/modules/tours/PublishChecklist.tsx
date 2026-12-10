@@ -33,7 +33,13 @@ const PRICE_NEED: Record<Tour['pricingMode'], string> = {
  * What publishing needs, ticked off as the tour gets it, with Publish once it has it all. Shown
  * until the tour is published; the API refuses publishing with the same list.
  */
-export const PublishChecklist = ({ tour }: { tour: Tour }) => {
+export const PublishChecklist = ({
+  tour,
+  publication,
+}: {
+  tour: Tour;
+  publication?: { disabled: boolean; confirm: () => void };
+}) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const status = useTourStatus(tour);
@@ -79,7 +85,11 @@ export const PublishChecklist = ({ tour }: { tour: Tour }) => {
       )}
       {ready && tour.status === 'draft' && can('tms.tour.publish') && (
         <div className="px-2 py-1">
-          <Button size="sm" disabled={status.pending} onClick={() => status.to('published')}>
+          <Button
+            size="sm"
+            disabled={publication?.disabled ?? status.pending}
+            onClick={publication?.confirm ?? (() => status.to('published'))}
+          >
             {t('Publish')}
           </Button>
         </div>

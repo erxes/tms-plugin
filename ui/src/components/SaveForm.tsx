@@ -60,6 +60,7 @@ interface SaveFormProps {
   onCancel?: () => void;
   /** Shows the form for a member who may look but not change it: every field and button is off. */
   readOnly?: boolean;
+  lockWhileSaving?: boolean;
   children: ReactNode;
 }
 
@@ -89,6 +90,7 @@ export const SaveForm = ({
   submit,
   onCancel,
   readOnly = false,
+  lockWhileSaving = false,
   children,
 }: SaveFormProps) => {
   const { t } = useTranslation('tms');
@@ -96,7 +98,15 @@ export const SaveForm = ({
   const { problems, onSubmit } = useChecked(save);
 
   return (
-    <form ref={form} noValidate onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+    <form
+      ref={form}
+      noValidate
+      onSubmit={(event) => {
+        if (pending || readOnly) event.preventDefault();
+        else onSubmit(event);
+      }}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <FormErrors value={problems}>
         <FormReadOnly value={readOnly}>
           <fieldset disabled={readOnly} className="contents">
@@ -105,7 +115,9 @@ export const SaveForm = ({
               saving={pending}
               saveLabel={submit ?? t('Save')}
             >
-              {children}
+              <fieldset disabled={lockWhileSaving && pending} className="contents">
+                {children}
+              </fieldset>
               <ErrorText error={error} />
             </PanelFormLayout>
           </fieldset>

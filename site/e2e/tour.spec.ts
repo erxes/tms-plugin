@@ -56,9 +56,7 @@ test('shows each day in the page’s language where it is translated, else in th
   await expect(days.getByText('Ulaanbaatar to Dalanzadgad')).toBeVisible();
   await expect(days.getByText('Fly south in the morning, then drive into the Gobi.')).toBeVisible();
   await expect(days.getByText('Улаанбаатар руу буцах')).toBeVisible();
-  await expect(
-    page.getByText('Some of this tour is shown in its original language.'),
-  ).toBeVisible();
+  await expect(page.getByText('Some tour information is shown in another language.')).toBeVisible();
 
   await page.goto(at(gobi, `/mn/tours/${dunes.id}`));
   await expect(days.getByText('Улаанбаатараас Даланзадгад')).toBeVisible();

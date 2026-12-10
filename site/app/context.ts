@@ -1,7 +1,7 @@
 import { createContext } from 'react-router';
 import type { Core } from '../server/core.ts';
 import type { Session } from '../server/session.ts';
-import type { GuestTms, Tms } from '../server/tms.ts';
+import type { BookingImage, GuestTms, Tms } from '../server/tms.ts';
 import type { Vault } from '../server/vault.ts';
 
 /** The company's website as TMS publishes it (`GET /site/website`): nothing here is secret. */
@@ -27,6 +27,7 @@ export interface SiteRequest {
   tms: Tms;
   /** The portal API as the visitor's guest, with the key to one hold or booking, for checkout. */
   guest: GuestTms;
+  bookingImage: BookingImage;
   /** Core's customer sign-in and account routes, as this site, for this visitor. */
   core: Core;
   /** The signed-in traveller, as pages may show them. */

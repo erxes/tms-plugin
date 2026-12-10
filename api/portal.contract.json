@@ -206,6 +206,20 @@
     }
   },
   "bookings": {
+    "itinerary": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/bookings/{id}/itinerary",
+          "summary": "The itinerary and photo references of the version bought with this booking",
+          "tags": [
+            "Bookings"
+          ]
+        }
+      }
+    },
     "create": {
       "~orpc": {
         "errorMap": {},

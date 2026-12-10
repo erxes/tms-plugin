@@ -177,6 +177,12 @@ export const tours = table(
   ],
 );
 
+/** The language and older translations captured when this itinerary is published. */
+export interface ItineraryPublication {
+  contentLanguage: (typeof CONTENT_LANGUAGES)[number];
+  translations: { dayId: string; language: string; words: DayWords }[];
+}
+
 /**
  * One version of a tour's day-by-day programme. A published version never
  * changes; editing one starts the next draft, and a departure keeps the
@@ -190,6 +196,7 @@ export const itineraries = table(
     version: integer().notNull(),
     status: text({ enum: ITINERARY_STATUSES }).notNull().default('draft'),
     coverImageId: text(),
+    publication: jsonb().$type<ItineraryPublication>(),
     notes: text().notNull().default(''),
     publishedAt: timestamp({ withTimezone: true }),
   },
@@ -212,6 +219,11 @@ export interface DayWords {
   activities?: string[];
   accommodation?: string;
   transport?: string;
+  meals?: string[];
+  meetingPoint?: string;
+  preparation?: string;
+  safety?: string;
+  optionalActivities?: string;
 }
 
 /** A day's translations by language. The tour's own language never has one. */
@@ -243,6 +255,11 @@ export const itineraryDays = table(
       .default(sql`'{}'::text[]`),
     accommodation: text().notNull().default(''),
     transport: text().notNull().default(''),
+    meetingPoint: text().notNull().default(''),
+    meetingTime: text(),
+    preparation: text().notNull().default(''),
+    safety: text().notNull().default(''),
+    optionalActivities: text().notNull().default(''),
     supplierId: text(),
     notes: text().notNull().default(''),
     translations: jsonb().$type<DayTranslations>().notNull().default({}),

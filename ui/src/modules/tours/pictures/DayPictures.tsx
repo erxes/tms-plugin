@@ -1,113 +1,145 @@
+import { useIsMutating } from '@tanstack/react-query';
 import { IconPhotoPlus } from '@tabler/icons-react';
-import { useMutation } from '@tanstack/react-query';
 import { Spinner } from 'erxes-ui';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Outputs } from '~/lib/api.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
-import { orpc } from '~/orpc.ts';
+import { newPicture, type DayPlan, type DraftPicture, type PlanDay } from '@/tours/dayPlan.ts';
 import type { Language } from '@/tours/languages.ts';
 import { PictureList, type PictureOps } from './Pictures.tsx';
 import { PickFiles, useUploads } from './upload.tsx';
 
-export type DayPicture = Outputs['dayMedia']['list'][number];
+const append = (rows: DraftPicture[], photo: DraftPicture) =>
+  rows.some((row) => row.fileId === photo.fileId) ? rows : [...rows, photo];
 
-/** Each picture's words save on their own: the itinerary form around them is not changed. */
-const isolate = (event: { stopPropagation: () => void }) => event.stopPropagation();
+const usePhotoEdits = (day: PlanDay, plan: DayPlan): PictureOps => {
+  const edit = (update: (rows: DraftPicture[]) => DraftPicture[]) =>
+    plan.editPhotos(day.key, update);
 
-/** What a day's pictures can do: words, order and removal, through the API. */
-const useDayPictureOps = (
-  itineraryId: string,
-  dayNumber: number,
-  pictures: DayPicture[],
-  onSaved?: () => void,
-) => {
-  const { release } = useUploads();
-  const after = useAfterChange([orpc.dayMedia.key(), orpc.tours.key()], onSaved);
-  const add = useMutation(orpc.dayMedia.add.mutationOptions(after));
-  const update = useMutation(orpc.dayMedia.update.mutationOptions(after));
-  const reorder = useMutation(orpc.dayMedia.reorder.mutationOptions(after));
+  const uploading = useIsMutating({ mutationKey: ['tms', 'uploadImages'] });
 
-  const remove = useMutation(
-    orpc.dayMedia.remove.mutationOptions(
-      useAfterChange(
-        [orpc.dayMedia.key(), orpc.tours.key()],
-        (done: { fileId: string; stillUsed: boolean }) => {
-          if (!done.stillUsed) release(done.fileId);
-        },
-      ),
-    ),
-  );
+  return {
+    staged: true,
+    pending: uploading > 0,
+    error: null,
+    save: (id, words) =>
+      edit((rows) => rows.map((row) => (row.id === id ? { ...row, ...words } : row))),
+    remove: (photo) => edit((rows) => rows.filter((row) => row.id !== photo.id)),
+    replace: (photo, fileId, name) => {
+      const fresh = newPicture(fileId, name);
 
-  const ops: PictureOps = {
-    save: (id, words) => update.mutate({ id, ...words }),
-    remove: (picture) => remove.mutate({ id: picture.id }),
-    move: (from, to) => {
-      const ids = pictures.map((picture) => picture.id);
-      const [moved] = ids.splice(from, 1);
-
-      if (moved) {
-        ids.splice(to, 0, moved);
-        reorder.mutate({ itineraryId, dayNumber, ids });
-      }
+      edit((rows) =>
+        rows.some((row) => row.fileId === fileId)
+          ? rows
+          : rows.map((row) =>
+              row.id === photo.id ? { ...fresh, id: row.id, savedId: row.savedId } : row,
+            ),
+      );
     },
-    pending: add.isPending || update.isPending || reorder.isPending || remove.isPending,
-    error: add.error ?? update.error ?? reorder.error ?? remove.error,
-  };
+    move: (from, to) =>
+      edit((rows) => {
+        const photo = rows[from];
 
-  return { add, ops };
+        return photo ? rows.toSpliced(from, 1).toSpliced(to, 0, photo) : rows;
+      }),
+  };
 };
 
-/**
- * One day's pictures in an itinerary version, in order, with their words in both languages. A
- * draft's change at once; a published version's only show, as its days do.
- */
+const ReusePhoto = ({
+  options,
+  choose,
+}: {
+  options: DraftPicture[];
+  choose: (row: DraftPicture) => void;
+}) => {
+  const { t } = useTranslation('tms');
+  const id = useId();
+
+  if (!options.length) return null;
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+      <label htmlFor={id}>{t('Reuse an itinerary photo')}</label>
+      <select
+        id={id}
+        value=""
+        className="min-h-8 max-w-full rounded-md border bg-background px-2 text-foreground"
+        onChange={(event) => {
+          const selected = options.find((row) => row.fileId === event.target.value);
+
+          if (selected) choose(selected);
+        }}
+      >
+        <option value="">{t('Select photo')}</option>
+        {options.map((row) => (
+          <option key={row.fileId} value={row.fileId}>
+            {row.name || t('Older day photo')}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+};
+
+/** The old inline images and the day gallery are edited in one place and saved with the days. */
 export const DayPictures = ({
-  itineraryId,
+  day,
   dayNumber,
-  pictures,
+  plan,
   base,
   editable,
-  onSaved,
 }: {
-  itineraryId: string;
+  day: PlanDay;
   dayNumber: number;
-  pictures: DayPicture[];
+  plan: DayPlan;
   base: Language;
   editable: boolean;
-  onSaved?: () => void;
 }) => {
   const { t } = useTranslation('tms');
   const { send, sending } = useUploads();
-  const { add, ops } = useDayPictureOps(itineraryId, dayNumber, pictures, onSaved);
+  const ops = usePhotoEdits(day, plan);
+  const used = new Set(day.pictures.map((row) => row.fileId));
+
+  const candidates = [
+    ...new Map(plan.days.flatMap((each) => each.pictures).map((row) => [row.fileId, row])).values(),
+  ].filter((row) => !used.has(row.fileId));
+
+  const add = (row: DraftPicture) => plan.editPhotos(day.key, (rows) => append(rows, row));
+  const label = t('Pictures of day {{n}}', { n: dayNumber });
+
+  const pictures = day.pictures.map((row) =>
+    row.name ? row : { ...row, name: t('Older day photo') },
+  );
 
   if (!pictures.length && !editable) return null;
 
   return (
-    <div className="flex flex-col gap-2 border-t pt-3" onInput={isolate} onChange={isolate}>
+    <div className="flex min-w-0 flex-col gap-2 border-t pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">
-          {t('Pictures of day {{n}}', { n: dayNumber })}
-        </span>
+        <span className="text-xs font-medium">{label}</span>
         {editable && (
           <PickFiles
             label={t('Add pictures')}
             icon={IconPhotoPlus}
             multiple
             disabled={sending}
-            onFiles={(files) =>
-              send(files, (fileId) => add.mutate({ itineraryId, dayNumber, fileId }))
-            }
+            onFiles={(files) => send(files, (fileId, file) => add(newPicture(fileId, file.name)))}
           />
         )}
       </div>
-      {(sending || add.isPending) && (
+      {editable && (
+        <ReusePhoto
+          options={candidates}
+          choose={(row) => add({ ...row, id: crypto.randomUUID(), savedId: undefined })}
+        />
+      )}
+      {sending && (
         <output className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner className="size-4" />
           {t('Uploading…')}
         </output>
       )}
       <PictureList
-        label={t('Pictures of day {{n}}', { n: dayNumber })}
+        label={label}
         pictures={pictures}
         movable={pictures}
         base={base}

@@ -50,6 +50,10 @@ test('publishing, listing and opening a departure are separate website steps', a
     expect((await page.goto(url))?.status()).toBe(404);
 
     await staff.getByRole('button', { name: 'Publish', exact: true }).click();
+    await staff
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Confirm publication', exact: true })
+      .click();
     await expect(readiness).toContainText('Publish a listing for this tour');
     expect((await page.goto(url))?.status()).toBe(404);
 

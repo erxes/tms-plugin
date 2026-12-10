@@ -1,8 +1,9 @@
+import { EditRefunds } from '~/components/EditRefunds.tsx';
 import { IconReceiptRefund } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { PanelSection } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { Editable, EditRefunds } from '~/components/EditFields.tsx';
+import { Editable } from '~/components/EditFields.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { label } from '~/lib/format.ts';
@@ -16,7 +17,7 @@ import { useBuilder } from './state.tsx';
 export const PricingStep = ({ tour }: { tour: Tour }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
-  const { saved } = useBuilder();
+  const { saved, editPrice, priceDirty, touch, discardForm } = useBuilder();
 
   const update = useMutation(
     orpc.tours.update.mutationOptions(useAfterChange([orpc.tours.key()], saved)),
@@ -30,15 +31,19 @@ export const PricingStep = ({ tour }: { tour: Tour }) => {
           scheduling: label(tour.scheduling),
         })}
       </p>
-      <Prices tour={tour} />
+      <Prices tour={tour} onEdit={editPrice} />
       <PanelSection title={t('Cancellation policy')}>
-        <Editable editable={can('tms.tour.manage')}>
+        <Editable editable={!priceDirty && can('tms.tour.manage')}>
           <EditRefunds
             label="Refunds"
             icon={IconReceiptRefund}
             scope={`${TOUR}.${tour.id}.builder.cancellationPolicy`}
             value={tour.cancellationPolicy}
-            onSave={(cancellationPolicy) => update.mutate({ id: tour.id, cancellationPolicy })}
+            onSave={(cancellationPolicy) => update.mutateAsync({ id: tour.id, cancellationPolicy })}
+            onEdit={touch}
+            onDiscard={discardForm}
+            pending={update.isPending}
+            error={update.error}
           />
         </Editable>
       </PanelSection>

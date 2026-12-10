@@ -25,6 +25,7 @@ import {
 } from '#/db/schema/content.ts';
 import { say } from '#/sentences.ts';
 import { found } from '../shared.ts';
+import { reviewedTourChanged, tourReviewToken } from './review.ts';
 
 const { orgId: _orgId, ...columns } = getTableColumns(tourRevisions);
 
@@ -217,15 +218,25 @@ const insertRevision = async (
   return found(saved, 'The revision was not saved');
 };
 
-/**
- * Publishes the tour's content as staff have it now: a new revision, the public's from this
- * transaction on. The earlier ones stay as they were. The tour is locked, so two publishes in a
- * row make two versions in order.
- */
-export const publishRevision = async (tx: Tx, member: PluginMember, tourId: string) => {
+/** The same reviewed content is published once, under the lock shared with tour edits. */
+export const publishRevision = async (
+  tx: Tx,
+  member: PluginMember,
+  tourId: string,
+  reviewToken?: string,
+) => {
   await tx.select({ id: tours.id }).from(tours).where(eq(tours.id, tourId)).for('update');
 
   const taken = await snapshotOf(tx, tourId);
+  const latest = await latestRevision(tx, tourId);
+  const next = (latest?.version ?? 0) + 1;
+  const reviewed = tourReviewToken(next, taken.snapshot, taken.itineraryId);
+  const current = latest && tourReviewToken(latest.version, latest.content, latest.itineraryId);
+
+  if (latest && reviewToken && reviewToken === current) return latest;
+
+  if (reviewToken && reviewToken !== reviewed) throw reviewedTourChanged();
+
   const revision = await insertRevision(tx, member.orgId, tourId, member.userId, taken);
   const name = taken.snapshot.name;
 

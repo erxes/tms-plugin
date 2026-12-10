@@ -3,14 +3,11 @@ import { eq } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
-import { type CONTENT_LANGUAGES, departures, tours } from '#/db/schema/catalog.ts';
+import { type CONTENT_LANGUAGES, departures } from '#/db/schema/catalog.ts';
 import { payments, PriceLine, PriceSnapshot } from '#/db/schema/bookings.ts';
 import { bookingDetail, Detail, Listed } from '#/modules/bookings/bookings.ts';
 import { Booking, Passenger } from '#/modules/bookings/model.ts';
-import { itineraryFor } from '#/modules/departures/departures.ts';
-import { localizedDays } from '#/modules/tours/content.ts';
-import { daysOf } from '#/modules/tours/itineraries.ts';
-import { PublicDay } from '#/modules/tours/daySchema.ts';
+import { BookedProgramme, bookedProgramme } from './bookedProgramme.ts';
 
 const OFFICE_ONLY = {
   createdBy: true,
@@ -56,12 +53,11 @@ export const TravellerBooking = Listed.omit(SELLER_ONLY).extend({ price: Travell
  * What a traveller sees of their booking: passengers' names, never documents or birth dates;
  * when the trip ends, and the day-by-day itinerary of the version it runs.
  */
-export const TravellerDetail = TravellerBooking.extend({
+export const TravellerDetail = TravellerBooking.extend(BookedProgramme.shape).extend({
   endDate: z.string(),
   passengers: z.array(
     Passenger.pick({ id: true, firstName: true, lastName: true, passengerType: true }),
   ),
-  itinerary: z.array(PublicDay),
   addons: Detail.shape.addons,
   payments: z.array(PublicPayment),
   schedule: Detail.shape.schedule,
@@ -81,28 +77,13 @@ export const travellerDetail = async (
   const detail = await bookingDetail(tx, member, id);
 
   const [departure] = await tx
-    .select({ endDate: departures.endDate, itineraryId: departures.itineraryId })
+    .select({ endDate: departures.endDate })
     .from(departures)
     .where(eq(departures.id, detail.departureId));
-
-  const [tour] = await tx
-    .select({ contentLanguage: tours.contentLanguage })
-    .from(tours)
-    .where(eq(tours.id, detail.tourId));
-
-  // The version it was sold with; else the departure's; else the tour's latest published.
-  const itineraryId = await itineraryFor(
-    tx,
-    detail.tourId,
-    detail.itineraryId ?? departure?.itineraryId,
-  );
 
   return {
     ...detail,
     endDate: departure?.endDate ?? detail.startDate,
-    itinerary:
-      itineraryId && tour
-        ? localizedDays(await daysOf(tx, itineraryId), tour.contentLanguage, language).days
-        : [],
+    ...(await bookedProgramme(tx, id, language)),
   };
 };

@@ -15,6 +15,7 @@ import { logger } from '#/logger.ts';
 import { channelOfPortal, portalOrigins } from '#/modules/distribution/portals.ts';
 import { type Caller, type PlanOf, portalCaller } from './caller.ts';
 import { acceptsEnquiries } from './enquiries.ts';
+import { sendBookingImage } from './bookingImages.ts';
 import { publicRouter } from './router.ts';
 
 const failed = (error: unknown) => {
@@ -211,6 +212,27 @@ const handle =
     if (!matched) next();
   };
 
+const imageHandler =
+  (planOf: PlanOf, account: boolean): express.RequestHandler =>
+  async (req, res, next) => {
+    const caller = callers.get(req);
+
+    if (!caller) return next();
+
+    if (!(await planFor(planOf, caller.orgId, res))) return;
+
+    await sendBookingImage(
+      res,
+      {
+        caller,
+        customer: travellers.get(req) ?? null,
+        guestKey: req.header('x-booking-key') ?? null,
+      },
+      req.params,
+      account,
+    );
+  };
+
 /**
  * The channel's portal API at `prefix`: `/portal/v1`, which web and mobile apps call with a
  * publishable key's token and servers with a secret key's, and `/public/v1`, its address before
@@ -230,6 +252,8 @@ export const portalApi = (planOf: PlanOf, prefix: '/portal/v1' | '/public/v1') =
   });
   router.post('/*path', limits.changes);
   router.patch('/*path', limits.changes);
+  router.get('/me/bookings/:number/itinerary-images/:fileId', imageHandler(planOf, true));
+  router.get('/bookings/:id/itinerary-images/:fileId', imageHandler(planOf, false));
   router.use(handle(planOf, prefix));
 
   return router;
@@ -289,6 +313,7 @@ export const customerApi = (planOf: PlanOf) => {
   router.use(signedInTraveller);
   router.use(limits.travellerCalls);
   router.post('/*path', limits.travellerChanges);
+  router.get('/me/bookings/:number/itinerary-images/:fileId', imageHandler(planOf, true));
   router.use(handle(planOf, '/customer'));
 
   return router;

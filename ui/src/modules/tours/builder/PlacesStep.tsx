@@ -146,6 +146,7 @@ export const PlacesStep = ({ tour }: { tour: Tour }) => {
           })
         }
         error={update.error}
+        lockWhileSaving
         pending={update.isPending}
         readOnly={!editable}
         submit={t('Save destinations')}

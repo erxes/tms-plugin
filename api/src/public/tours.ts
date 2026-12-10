@@ -7,12 +7,10 @@ import { policyOf } from '#/modules/bookings/create.ts';
 import { termsFor } from '#/modules/bookings/schedule.ts';
 import { tours } from '#/db/schema/catalog.ts';
 import { CancellationPolicy, Id, Language, pageOf, PaymentTerms } from '#/modules/shared.ts';
-import { localizedDays } from '#/modules/tours/content.ts';
-import { dayPicturesOf } from '#/modules/tours/dayMedia.ts';
-import { wordsIn } from '#/modules/tours/pictures.ts';
-import { daysOf, publishedItinerary } from '#/modules/tours/itineraries.ts';
+import { publishedItinerary } from '#/modules/tours/itineraries.ts';
+import { programmeOf } from '#/modules/tours/programme.ts';
 import { PublicDay } from '#/modules/tours/daySchema.ts';
-import { daysIn, toursIn } from '#/modules/translations/rows.ts';
+import { toursIn } from '#/modules/translations/rows.ts';
 import { Tour } from '#/modules/tours/tours.ts';
 import { Paging, sold } from './catalog.ts';
 import { Localized, PublicPicture, published, tourColumns } from './localize.ts';
@@ -147,36 +145,31 @@ const getTour = readsCore('catalog:read')
 
       const sales = await salesOf(tx, channelId, [read.tour]);
 
-      const days = localizedDays(
-        itinerary ? await daysOf(tx, itinerary.id) : [],
+      const plan = await programmeOf(
+        tx,
+        itinerary,
         read.tour.contentLanguage,
-        read.tour.language,
+        input.language,
+        true,
       );
 
       const [tour = read.tour] = await toursIn(tx, input.language, [read.tour]);
-      const entries = await daysIn(tx, input.language, days.days);
-
-      const dayPictures = itinerary ? await dayPicturesOf(tx, itinerary.id) : [];
 
       return {
         ...tour,
-        dayPictures: dayPictures.map((picture) => {
-          const words = wordsIn(picture, read.tour.language, read.tour.contentLanguage);
-
-          return {
-            ...words,
-            dayNumber: picture.dayNumber,
-            url: url(picture.fileId),
-            alt: picture.decorative ? '' : words.alt,
-          };
-        }),
+        dayPictures: plan.pictures.map(({ dayNumber, fileId, alt, caption }) => ({
+          dayNumber,
+          url: url(fileId),
+          alt,
+          caption,
+        })),
         ...(sales.get(read.tour.id) ?? NO_SALES),
-        fallback: days.fellBack
+        fallback: plan.fellBack
           ? [...read.tour.fallback, 'itinerary' as const]
           : read.tour.fallback,
         pictures: read.pictures,
         itineraryCoverUrl: itinerary?.coverImageId ? url(itinerary.coverImageId) : null,
-        itinerary: entries.map(({ imageIds, ...day }) => ({ ...day, images: imageIds.map(url) })),
+        itinerary: plan.days.map(({ imageIds, ...day }) => ({ ...day, images: imageIds.map(url) })),
         addons: await onSaleAddons(tx, found.id),
         paymentTerms: await termsFor(tx, { tourId: found.id, channelId }),
         // What a booking is sold with, so the website shows the rule the traveller will have.

@@ -227,7 +227,17 @@ const RuleFields = ({ tour, rule }: { tour: Tour; rule?: Rule }) => {
   );
 };
 
-const RuleForm = ({ tour, rule, onDone }: { tour: Tour; rule?: Rule; onDone: () => void }) => {
+const RuleForm = ({
+  tour,
+  rule,
+  onDone,
+  onEdit,
+}: {
+  tour: Tour;
+  rule?: Rule;
+  onDone: () => void;
+  onEdit?: (dirty: boolean) => void;
+}) => {
   const { t } = useTranslation('tms');
   const after = useAfterChange([orpc.prices.key(), orpc.tours.publishCheck.key()], onDone);
   const create = useMutation(orpc.prices.create.mutationOptions(after));
@@ -246,11 +256,14 @@ const RuleForm = ({ tour, rule, onDone }: { tour: Tour; rule?: Rule; onDone: () 
       <SaveForm
         save={save}
         error={saving.error}
+        lockWhileSaving
         pending={saving.isPending}
         submit={rule ? t('Save price') : t('Add price')}
         onCancel={onDone}
       >
-        <RuleFields tour={tour} rule={rule} />
+        <div className="contents" onChange={() => onEdit?.(true)} onInput={() => onEdit?.(true)}>
+          <RuleFields tour={tour} rule={rule} />
+        </div>
       </SaveForm>
     </PanelSection>
   );
@@ -260,7 +273,7 @@ const RuleForm = ({ tour, rule, onDone }: { tour: Tour; rule?: Rule; onDone: () 
  * Price rules. A channel's own rule wins, then a departure's, then a dated
  * (seasonal) one, then the rule for the largest group size the booking reaches.
  */
-export const Prices = ({ tour }: { tour: Tour }) => {
+export const Prices = ({ tour, onEdit }: { tour: Tour; onEdit?: (dirty: boolean) => void }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const manage = can('tms.price.manage');
@@ -284,7 +297,11 @@ export const Prices = ({ tour }: { tour: Tour }) => {
       <RuleForm
         tour={tour}
         rule={editing === 'new' ? undefined : editing}
-        onDone={() => setEditing(null)}
+        onEdit={onEdit}
+        onDone={() => {
+          onEdit?.(false);
+          setEditing(null);
+        }}
       />
     );
   }

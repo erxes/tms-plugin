@@ -12,6 +12,7 @@ import { type Kept, sessionCookie, sessionKeeper, sessionOf } from './session.ts
 import {
   type CatalogueCache,
   catalogueCache,
+  bookingImageFor,
   guestFor,
   type PortalTokens,
   portalTokens,
@@ -123,6 +124,7 @@ const pageContext =
       site,
       tms: tmsFor(found.site, tokens, visitor, cache),
       guest: guestFor(found.site, tokens, visitor, bearer),
+      bookingImage: bookingImageFor(found.site, tokens, visitor, bearer),
       core: coreFor(
         found.site,
         tokens,

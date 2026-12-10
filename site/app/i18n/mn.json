@@ -310,7 +310,7 @@
   "Skip to content": "Агуулга руу шилжих",
   "Some details are missing": "Зарим мэдээлэл дутуу байна",
   "Some details aren’t right. Check them and try again.": "Зарим мэдээлэл буруу байна. Шалгаад дахин оролдоно уу.",
-  "Some of this tour is shown in its original language.": "Энэ аяллын зарим мэдээлэл эх хэлээрээ харагдаж байна.",
+  "Some tour information is shown in another language.": "Энэ аяллын зарим мэдээлэл өөр хэлээр харагдаж байна.",
   "Something went wrong on our side": "Манай талд алдаа гарлаа",
   "Something went wrong on our side. Try again in a moment.": "Манай талд алдаа гарлаа. Хэсэг хугацааны дараа дахин оролдоно уу.",
   "Special requirements": "Онцгой хэрэгцээ",
@@ -493,5 +493,13 @@
   "Check your name, contact details, travel date and number of travellers. Provide an email address or a valid phone number.": "Нэр, холбоо барих мэдээлэл, аяллын огноо, аялагчдын тоог шалгана уу. Имэйл хаяг эсвэл хүчинтэй утасны дугаар оруулна уу.",
   "Too many enquiries. Wait a minute and try again.": "Хэт олон лавлагаа илгээсэн байна. Нэг минут хүлээгээд дахин оролдоно уу.",
   "An enquiry was already sent from this form. Reopen it to start a new enquiry.": "Энэ маягтаар лавлагаа аль хэдийн илгээсэн байна. Шинэ лавлагаа илгээх бол маягтыг дахин нээнэ үү.",
-  "The enquiry could not be sent. Try again in a moment.": "Лавлагааг илгээж чадсангүй. Түр хүлээгээд дахин оролдоно уу."
+  "The enquiry could not be sent. Try again in a moment.": "Лавлагааг илгээж чадсангүй. Түр хүлээгээд дахин оролдоно уу.",
+  "Meeting point": "Уулзах газар",
+  "Meeting time": "Уулзах цаг",
+  "Departure time": "Хөдлөх цаг",
+  "Arrival time": "Ирэх цаг",
+  "What to bring and wear": "Авах зүйлс ба хувцас",
+  "Safety and accessibility": "Аюулгүй байдал ба хүртээмж",
+  "Optional activities": "Нэмэлт үйл ажиллагаа",
+  "Some day information is shown in {{language}}.": "Өдрийн зарим мэдээлэл {{language}} хэлээр харагдаж байна."
 }

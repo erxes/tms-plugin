@@ -82,6 +82,18 @@ test('a member writes a day’s English words beside its own', async ({ page, tm
   await page.getByRole('tab', { name: 'Маршрут' }).click();
   await page.getByRole('textbox', { name: /^Гарчиг/ }).fill('Хонгорын элс');
 
+  const guidance = page
+    .locator('details')
+    .filter({
+      has: page.locator('summary', { hasText: 'Аялагчийн мэдээлэл (заавал биш)' }),
+    })
+    .filter({ has: page.getByText('Аюулгүй байдал ба хүртээмж', { exact: true }) })
+    .last();
+
+  await guidance.locator(':scope > summary').click();
+  await guidance.getByRole('textbox', { name: 'Уулзах газар' }).fill('Зүүн хаалга');
+  await guidance.getByRole('textbox', { name: 'Авах зүйлс ба хувцас' }).fill('Ус аваарай.');
+
   // Closed until the day has English words.
   const english = page.getByRole('group', { name: 'Англи орчуулга' });
 
@@ -89,6 +101,7 @@ test('a member writes a day’s English words beside its own', async ({ page, tm
   await page.locator('summary', { hasText: 'Англи орчуулга' }).click();
   await english.getByRole('textbox', { name: /^Гарчиг/ }).fill('Khongor dunes');
   await english.getByRole('textbox', { name: /^Байршил/ }).fill('Sevrei');
+  await english.getByRole('textbox', { name: 'Уулзах газар' }).fill('East gate');
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Өдрүүдийг хадгалах' }).click();
 
@@ -98,7 +111,11 @@ test('a member writes a day’s English words beside its own', async ({ page, tm
       {
         dayNumber: 1,
         title: 'Хонгорын элс',
-        translations: { en: { title: 'Khongor dunes', location: 'Sevrei' } },
+        meetingPoint: 'Зүүн хаалга',
+        preparation: 'Ус аваарай.',
+        translations: {
+          en: { title: 'Khongor dunes', location: 'Sevrei', meetingPoint: 'East gate' },
+        },
       },
     ]);
 
@@ -107,6 +124,7 @@ test('a member writes a day’s English words beside its own', async ({ page, tm
   await page.getByRole('tab', { name: 'Маршрут' }).click();
   await page.getByRole('button', { name: 'Бүх өдрийг дэлгэх' }).click();
   await expect(english.getByRole('textbox', { name: /^Гарчиг/ })).toHaveValue('Khongor dunes');
+  await expect(english.getByRole('textbox', { name: 'Уулзах газар' })).toHaveValue('East gate');
   await expect(english.getByRole('textbox', { name: /^Гарчиг/ })).toHaveAttribute(
     'placeholder',
     'Хонгорын элс',
@@ -128,6 +146,7 @@ test('a refused publish says why in Mongolian', async ({ page, tms, errors }) =>
   await page.goto(`/tms/tours/${tour.id}`);
   await page.getByRole('tab', { name: 'Маршрут' }).click();
   await page.getByRole('button', { name: 'Хувилбар нийтлэх' }).click();
+  await page.getByRole('button', { name: 'Баталгаажуулж нийтлэх' }).click();
 
   await expect(
     page.getByText('Маршрут 1-ээс 2 хүртэлх өдрийг хамарна: дутуу өдөр: 1, 2'),
