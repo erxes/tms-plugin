@@ -276,16 +276,17 @@ test('a failed photo upload preserves the pending title and gallery order', asyn
 test('retrying publication after a lost response acknowledges the one revision already saved', async ({
   page,
   tms,
+  pluginURL,
   errors,
 }) => {
   const view = editor(page, true);
   const draft = await syntheticDraft(page, tms);
-  const rpc = '**/api/rpc/itineraries/publish';
+  const publish = '/api/rpc/itineraries/publish';
 
   await page.route(
-    rpc,
+    `**${publish}`,
     async (route) => {
-      const response = await route.fetch();
+      const response = await route.fetch({ url: `${pluginURL}${publish}` });
 
       expect(response.ok()).toBe(true);
       await route.abort('timedout');
