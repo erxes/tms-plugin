@@ -2,7 +2,11 @@ import { IconChartBar } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { toAmountInput } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { ReportPeriod, type ReportRange } from '~/components/ReportPeriod.tsx';
+import {
+  type ReportRange,
+  ReportPeriodFilter,
+  useReportPeriod,
+} from '~/components/ReportPeriod.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { ExportCsv } from '~/components/ExportCsv.tsx';
 import { Page, Section } from '~/components/Page.tsx';
@@ -83,13 +87,16 @@ const ReportResults = ({ range }: { range: ReportRange }) => {
 
 export const ReportsPage = () => {
   const { t } = useTranslation('tms');
+  const period = useReportPeriod(-30, 60);
 
   return (
-    <Page icon={IconChartBar} crumbs={[{ label: t('Reports') }]}>
+    <Page
+      icon={IconChartBar}
+      crumbs={[{ label: t('Reports') }]}
+      bar={<ReportPeriodFilter id="tms-reports-period" period={period} />}
+    >
       <div className="flex flex-col gap-4 p-4">
-        <ReportPeriod fromDays={-30} toDays={60}>
-          {(range) => <ReportResults range={range} />}
-        </ReportPeriod>
+        <ReportResults range={period.range} />
       </div>
     </Page>
   );

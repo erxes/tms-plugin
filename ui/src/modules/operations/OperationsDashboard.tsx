@@ -1,91 +1,176 @@
-import {
-  IconAlertTriangle,
-  IconCalendarEvent,
-  IconCalendarMonth,
-  IconCalendarWeek,
-  IconCircleCheck,
-  IconCircleX,
-  IconClockExclamation,
-  IconLayoutDashboard,
-  IconRefresh,
-  IconTruck,
-  IconBuildingStore,
-} from '@tabler/icons-react';
+import { IconLayoutDashboard, IconRefresh } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from 'erxes-ui';
+import { Button, cn, useFormat } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ErrorText, Page, Section, Stat } from '~/components/Page.tsx';
+import { ErrorText, Page, Section } from '~/components/Page.tsx';
+import { ShareBar } from '~/components/ShareBar.tsx';
+import { percent, Row, Tile } from '~/components/Tile.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { scheduledTime } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
 import { DashboardDeparture } from './DashboardDeparture.tsx';
-import { DashboardFilters, useDashboardFilters } from './DashboardFilters.tsx';
-
+import {
+  DashboardFilters,
+  type Risk,
+  RISKS,
+  useDashboardFilters,
+  useRiskLabel,
+} from './DashboardFilters.tsx';
 import { AssignedFollowUps, FollowUpCounts } from './FollowUpCounts.tsx';
 
 type Dashboard = Outputs['operations']['dashboard'];
 
-const Summary = ({ data }: { data: Dashboard['summary'] }) => {
+/** How many departures leave today, this week and this month. */
+const Schedule = ({ data }: { data: Dashboard['summary'] }) => {
   const { t } = useTranslation('tms');
+  const fmt = useFormat();
+
+  const spans = [
+    { key: 'today', name: t('Departures today'), value: data.today },
+    { key: 'week', name: t('Next 7 days'), value: data.nextSeven },
+    { key: 'month', name: t('Next 30 days'), value: data.nextThirty },
+  ];
 
   return (
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 2xl:grid-cols-5">
-      <Stat label={t('Departures today')} value={data.today} icon={IconCalendarEvent} />
-      <Stat label={t('Next 7 days')} value={data.nextSeven} icon={IconCalendarWeek} />
-      <Stat label={t('Next 30 days')} value={data.nextThirty} icon={IconCalendarMonth} />
-      <Stat
-        label={t('Ready departures')}
-        value={data.ready}
-        icon={IconCircleCheck}
-        tone="success"
-      />
-      <Stat
-        label={t('At-risk departures')}
-        value={data.atRisk}
-        icon={IconAlertTriangle}
-        tone="warning"
-      />
-      <Stat label={t('Blocked departures')} value={data.blocked} icon={IconCircleX} tone="danger" />
-      <Stat
-        label={t('Overdue operational tasks')}
-        value={data.overdueTasks}
-        icon={IconClockExclamation}
-        tone="warning"
-      />
-      <Stat
-        label={t('Outstanding supplier confirmations')}
-        value={data.supplierConfirmations}
-        icon={IconBuildingStore}
-        tone="warning"
-      />
-      <Stat
-        label={t('Unresolved resource conflicts')}
-        value={data.resourceConflicts}
-        icon={IconTruck}
-        tone="danger"
-      />
-    </div>
+    <Tile title={t('Departures')}>
+      <div className="grid grid-cols-3 gap-2">
+        {spans.map((span) => (
+          <div key={span.key} className="flex min-w-0 flex-col">
+            <span className="text-2xl leading-tight font-semibold tabular-nums">
+              {fmt.number(span.value)}
+            </span>
+            <span className="text-xs text-muted-foreground">{span.name}</span>
+          </div>
+        ))}
+      </div>
+    </Tile>
   );
 };
 
-const DashboardSummary = ({ data }: { data: Dashboard }) => {
+const RISK_FILLS: Record<Risk, string> = {
+  ready: 'bg-success',
+  at_risk: 'bg-warning',
+  blocked: 'bg-destructive',
+};
+
+/** Ready, at-risk and blocked departures; a row filters the list to its level. */
+const Readiness = ({
+  data,
+  risk,
+  pick,
+}: {
+  data: Dashboard['summary'];
+  risk: Risk | undefined;
+  pick: (next: Risk | undefined) => void;
+}) => {
+  const { t } = useTranslation('tms');
+  const fmt = useFormat();
+  const riskLabel = useRiskLabel();
+
+  const counts: Record<Risk, number> = {
+    ready: data.ready,
+    at_risk: data.atRisk,
+    blocked: data.blocked,
+  };
+
+  const total = RISKS.reduce((sum, level) => sum + counts[level], 0);
+
+  return (
+    <Tile
+      title={t('Readiness')}
+      aside={t('{{ready}} of {{total}} ready', { ready: data.ready, total })}
+    >
+      <ShareBar
+        total={total}
+        parts={RISKS.map((level) => ({
+          key: level,
+          value: counts[level],
+          fill: RISK_FILLS[level],
+        }))}
+      />
+      {RISKS.map((level) => (
+        <Row
+          key={level}
+          fill={RISK_FILLS[level]}
+          name={riskLabel(level)}
+          value={fmt.number(counts[level])}
+          share={percent(counts[level], total)}
+          pressed={risk === level}
+          onClick={() => pick(risk === level ? undefined : level)}
+        />
+      ))}
+    </Tile>
+  );
+};
+
+/** What still needs doing before the departures can leave. */
+const OpenIssues = ({ data }: { data: Dashboard['summary'] }) => {
+  const { t } = useTranslation('tms');
+  const fmt = useFormat();
+
+  const issues = [
+    {
+      key: 'tasks',
+      name: t('Overdue operational tasks'),
+      value: data.overdueTasks,
+      alert: 'danger',
+    },
+    {
+      key: 'suppliers',
+      name: t('Outstanding supplier confirmations'),
+      value: data.supplierConfirmations,
+      alert: 'warning',
+    },
+    {
+      key: 'conflicts',
+      name: t('Unresolved resource conflicts'),
+      value: data.resourceConflicts,
+      alert: 'danger',
+    },
+  ] as const;
+
+  return (
+    <Tile title={t('Open issues')}>
+      {issues.map((issue) => (
+        <Row
+          key={issue.key}
+          name={issue.name}
+          value={fmt.number(issue.value)}
+          alert={issue.value > 0 && issue.alert}
+        />
+      ))}
+      <FollowUpCounts counts={data.supplierFollowUps} />
+    </Tile>
+  );
+};
+
+const DashboardSummary = ({
+  data,
+  risk,
+  pick,
+}: {
+  data: Dashboard;
+  risk: Risk | undefined;
+  pick: (next: Risk | undefined) => void;
+}) => {
   const { t } = useTranslation('tms');
 
   return (
-    <Section title={t('Summary for selected departures')}>
-      <p className="text-sm text-muted-foreground">
+    <section aria-label={t('Summary for selected departures')} className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <Schedule data={data.summary} />
+        <Readiness data={data.summary} risk={risk} pick={pick} />
+        <OpenIssues data={data.summary} />
+      </div>
+      <p className="text-xs text-muted-foreground">
         {t('Dates and times in {{timezone}}. Checked {{time}}.', {
           timezone: data.timezone,
           time: scheduledTime(data.checkedLocal),
-        })}
-      </p>
-      <Summary data={data.summary} />
-      <FollowUpCounts counts={data.summary.supplierFollowUps} />
-      <p className="text-sm text-muted-foreground">
+        })}{' '}
         {t('Ready means no current blockers or warnings. Sign-off is shown separately.')}
       </p>
-    </Section>
+    </section>
   );
 };
 
@@ -144,48 +229,51 @@ export const OperationsDashboard = () => {
 
   const data = query.data;
 
+  const change = (next: typeof filters) => {
+    void setFilters(next);
+    setTrail([]);
+  };
+
   return (
-    <Page icon={IconLayoutDashboard} crumbs={[{ label: t('Departure operations') }]}>
-      <div className="grid min-w-0 gap-4 p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-lg font-semibold">{t('Departure operations')}</h1>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={query.isFetching}
-            onClick={() => {
-              if (trail.length) setTrail([]);
-              else void query.refetch();
-            }}
-          >
-            <IconRefresh />
-            {t('Refresh')}
-          </Button>
-        </div>
-        <DashboardFilters
-          key={JSON.stringify(filters)}
-          active={filters}
-          dates={data}
-          change={(next) => {
-            void setFilters(next);
-            setTrail([]);
+    <Page
+      icon={IconLayoutDashboard}
+      crumbs={[{ label: t('Departure operations') }]}
+      actions={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={query.isFetching}
+          onClick={() => {
+            if (trail.length) setTrail([]);
+            else void query.refetch();
           }}
-        />
+        >
+          <IconRefresh className={cn(query.isFetching && 'animate-spin')} />
+          {t('Refresh')}
+        </Button>
+      }
+    >
+      <div className="grid min-w-0 gap-4 p-3">
+        <h1 className="sr-only">{t('Departure operations')}</h1>
+        <output className="sr-only">{query.isFetching && t('Checking departure readiness')}</output>
+        <DashboardFilters active={filters} dates={data} change={change} />
         <ErrorText error={query.error} />
-        {query.isFetching && (
-          <output className="text-sm">{t('Checking departure readiness')}</output>
-        )}
         {data && (
           <>
             <AssignedFollowUps items={data.assignedSupplierFollowUps} />
-            <DashboardSummary data={data} />
+            <DashboardSummary
+              data={data}
+              risk={filters.risk}
+              pick={(risk) => change({ ...filters, risk })}
+            />
             <Section title={t('Matching departures: {{count}}', { count: data.summary.total })}>
               {data.items.length ? (
                 data.items.map((departure) => (
                   <DashboardDeparture key={departure.id} departure={departure} />
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground">
+                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                   {t('No departures match these filters.')}
                 </p>
               )}

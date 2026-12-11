@@ -13,6 +13,17 @@ import {
   IconWorld,
 } from '@tabler/icons-react';
 import type { Action } from './access.tsx';
+import {
+  BOOKING,
+  CHANNEL,
+  DEPARTURE,
+  ENQUIRY,
+  LIST_PATHS,
+  type RecordType,
+  RESOURCE,
+  SUPPLIER,
+  TOUR,
+} from './records.ts';
 
 export interface NavLink {
   /** The page's name, for its link, breadcrumb and the no-access notice. */
@@ -20,7 +31,16 @@ export interface NavLink {
   path: string;
   icon: Icon;
   action: Action;
+  recordType?: RecordType;
 }
+
+const listLink = (recordType: RecordType, name: string, icon: Icon, action: Action): NavLink => ({
+  name,
+  path: LIST_PATHS[recordType],
+  icon,
+  action,
+  recordType,
+});
 
 export const OVERVIEW: NavLink = {
   name: 'Overview',
@@ -37,21 +57,16 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
   {
     name: 'Sales',
     links: [
-      {
-        name: 'Enquiries',
-        path: 'enquiries',
-        icon: IconMessageQuestion,
-        action: 'tms.enquiry.view',
-      },
-      { name: 'Bookings', path: 'bookings', icon: IconTicket, action: 'tms.booking.view' },
-      { name: 'Channels', path: 'channels', icon: IconShare, action: 'tms.tour.view' },
+      listLink(ENQUIRY, 'Enquiries', IconMessageQuestion, 'tms.enquiry.view'),
+      listLink(BOOKING, 'Bookings', IconTicket, 'tms.booking.view'),
+      listLink(CHANNEL, 'Channels', IconShare, 'tms.tour.view'),
     ],
   },
   {
     name: 'Products',
     links: [
-      { name: 'Tours', path: 'tours', icon: IconMap2, action: 'tms.tour.view' },
-      { name: 'Departures', path: 'departures', icon: IconCalendarEvent, action: 'tms.tour.view' },
+      listLink(TOUR, 'Tours', IconMap2, 'tms.tour.view'),
+      listLink(DEPARTURE, 'Departures', IconCalendarEvent, 'tms.tour.view'),
       {
         name: 'Departure calendar',
         path: 'calendar',
@@ -69,8 +84,8 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
         icon: IconLayoutDashboard,
         action: 'tms.tour.view',
       },
-      { name: 'Resources', path: 'resources', icon: IconUsersGroup, action: 'tms.tour.view' },
-      { name: 'Suppliers', path: 'suppliers', icon: IconBuildingStore, action: 'tms.tour.view' },
+      listLink(RESOURCE, 'Resources', IconUsersGroup, 'tms.tour.view'),
+      listLink(SUPPLIER, 'Suppliers', IconBuildingStore, 'tms.tour.view'),
     ],
   },
   {

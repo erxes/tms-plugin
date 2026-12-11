@@ -6,6 +6,7 @@ import { CHANNEL_PARAM, useChannel } from '@/channels/useChannel.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { NAV_GROUPS, type NavLink, OVERVIEW } from '~/lib/nav.ts';
 import { NavLabel } from './NavLabel.tsx';
+import { SavedViewLinks } from './SavedViewLinks.tsx';
 
 const Links = ({ links }: { links: NavLink[] }) => {
   const { t } = useTranslation('tms');
@@ -13,7 +14,7 @@ const Links = ({ links }: { links: NavLink[] }) => {
   const [channel] = useChannel();
   const keep = channel ? `?${new URLSearchParams({ [CHANNEL_PARAM]: channel }).toString()}` : '';
 
-  return links.map(({ path, name, icon }) => {
+  return links.map(({ path, name, icon, recordType }) => {
     const to = `/tms/${path}`;
 
     return (
@@ -24,6 +25,9 @@ const Links = ({ links }: { links: NavLink[] }) => {
         icon={icon}
         name={t(name)}
         label={<NavLabel>{t(name)}</NavLabel>}
+        action={
+          recordType && <SavedViewLinks recordType={recordType} path={to} channel={channel} />
+        }
       />
     );
   });

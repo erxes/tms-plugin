@@ -1,81 +1,18 @@
-import { IconCoins } from '@tabler/icons-react';
-import { toAmountInput } from 'erxes-ui';
+import {
+  IconAlertTriangle,
+  IconCash,
+  IconCoins,
+  IconReceipt,
+  IconTruckDelivery,
+} from '@tabler/icons-react';
+import { toAmountInput, ToggleGroup } from 'erxes-ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type Column, DataList } from '~/components/DataList.tsx';
+import { DataList } from '~/components/DataList.tsx';
 import { ExportCsv } from '~/components/ExportCsv.tsx';
 import { ErrorText, Section, Stat } from '~/components/Page.tsx';
-import { RecordLink } from '~/components/Panel.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
-import type { Outputs } from '~/lib/api.ts';
-import { day, money } from '~/lib/format.ts';
-import { DEPARTURE } from '~/lib/records.ts';
-
-type Row = Outputs['reports']['profitability'][number];
-
-const unrecorded = (row: Row) => row.status === 'completed' && row.unrecordedCosts > 0;
-
-const COLUMNS: Column<Row>[] = [
-  {
-    header: 'Departure',
-    cell: (row) => (
-      <RecordLink contentType={DEPARTURE} contentId={row.departureId}>
-        {row.code}
-      </RecordLink>
-    ),
-  },
-  { header: 'Tour', cell: (row) => row.tourName },
-  { header: 'Starts', cell: (row) => day(row.startDate) },
-  { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
-  { header: 'Passengers', cell: (row) => `${row.passengers} / ${row.capacity}`, align: 'end' },
-  {
-    header: 'Confirmed booking value',
-    cell: (row) => money(row.revenue, row.currency),
-    align: 'end',
-  },
-  { header: 'Commission', cell: (row) => money(row.commission, row.currency), align: 'end' },
-  {
-    header: 'Issued invoice value',
-    cell: (row) => money(row.invoiced, row.currency),
-    align: 'end',
-  },
-  { header: 'Net cash received', cell: (row) => money(row.paid, row.currency), align: 'end' },
-  {
-    header: 'Outstanding supplier payables',
-    cell: (row) =>
-      row.outstandingPayables === null ? '' : money(row.outstandingPayables, row.currency),
-    align: 'end',
-  },
-  { header: 'Planned cost', cell: (row) => money(row.plannedCost, row.currency), align: 'end' },
-  {
-    header: 'Actual so far',
-    cell: (row) => (row.actualCost === null ? '' : money(row.actualCost, row.currency)),
-    align: 'end',
-  },
-  {
-    header: 'Costs not recorded',
-    cell: (row) =>
-      row.unrecordedCosts ? (
-        <span className={unrecorded(row) ? 'font-medium text-destructive-text' : undefined}>
-          {row.unrecordedCosts}
-        </span>
-      ) : (
-        ''
-      ),
-  },
-  { header: 'Planned margin', cell: (row) => money(row.plannedMargin, row.currency), align: 'end' },
-  {
-    header: 'Actual margin',
-    cell: (row) => (row.actualMargin === null ? '' : money(row.actualMargin, row.currency)),
-    align: 'end',
-  },
-  { header: 'Forecast margin', cell: (row) => money(row.margin, row.currency), align: 'end' },
-  {
-    header: 'Cost variance',
-    cell: (row) => (row.costVariance === null ? '' : money(row.costVariance, row.currency)),
-    align: 'end',
-  },
-  { header: 'FX review lines', cell: (row) => row.fxReviewCosts || '', align: 'end' },
-];
+import { money } from '~/lib/format.ts';
+import { DETAILED, type Row, share, SUMMARY, unrecorded } from './columns.tsx';
 
 const HEADER = [
   'Departure',
@@ -131,39 +68,73 @@ const exported = (row: Row) => {
   ];
 };
 
+/** The period's revenue, cost, margin and cash, per currency. */
 const Totals = ({ rows }: { rows: Row[] }) => {
   const { t } = useTranslation('tms');
   const byCurrency = Map.groupBy(rows, (row) => row.currency);
 
-  return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      {[...byCurrency].map(([currency, group]) => {
-        const total = (pick: (row: Row) => number) =>
-          group.reduce((sum, row) => sum + pick(row), 0);
+  return [...byCurrency].map(([currency, group]) => {
+    const total = (pick: (row: Row) => number | null) =>
+      group.reduce((sum, row) => sum + (pick(row) ?? 0), 0);
 
-        const sum = (pick: (row: Row) => number) => money(total(pick), currency);
+    const sum = (pick: (row: Row) => number | null) => money(total(pick), currency);
+    const margin = total((row) => row.margin);
 
-        return (
-          <Stat
-            key={currency}
-            icon={IconCoins}
-            tone={total((row) => row.margin) < 0 ? 'danger' : 'success'}
-            label={t('Forecast margin ({{currency}})', { currency })}
-            value={sum((row) => row.margin)}
-            hint={t('Revenue {{revenue}}, cost {{cost}}', {
-              revenue: sum((row) => row.revenue),
-              cost: sum((row) => row.cost),
-            })}
-          />
-        );
-      })}
-    </div>
-  );
+    return (
+      <div key={currency} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat
+          icon={IconReceipt}
+          tone="info"
+          label={t('Revenue')}
+          value={sum((row) => row.revenue)}
+          hint={t('Commission {{amount}}', { amount: sum((row) => row.commission) })}
+        />
+        <Stat
+          icon={IconTruckDelivery}
+          tone="warning"
+          label={t('Cost')}
+          value={sum((row) => row.cost)}
+          hint={t('Planned {{amount}}', { amount: sum((row) => row.plannedCost) })}
+        />
+        <Stat
+          icon={IconCoins}
+          tone={margin < 0 ? 'danger' : 'success'}
+          label={t('Forecast margin')}
+          value={money(margin, currency)}
+          hint={t('{{share}}% of revenue', {
+            share: share(
+              margin,
+              total((row) => row.revenue),
+            ),
+          })}
+        />
+        <Stat
+          icon={IconCash}
+          tone="neutral"
+          label={t('Cash received')}
+          value={sum((row) => row.paid)}
+          hint={t('Supplier payables {{amount}}', {
+            amount: sum((row) => row.outstandingPayables),
+          })}
+        />
+      </div>
+    );
+  });
 };
+
+/** A notice the figures need a look before anyone relies on them. */
+const Caution = ({ children }: { children: string }) => (
+  <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-sm text-warning-text">
+    <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
+    {children}
+  </p>
+);
 
 export const ProfitabilityCsv = ({ name, rows }: { name: string; rows: Row[] }) => (
   <ExportCsv name={`profit-${name}`} header={HEADER} rows={rows.map(exported)} />
 );
+
+type View = 'summary' | 'detailed';
 
 export const Profitability = ({
   rows,
@@ -177,34 +148,49 @@ export const Profitability = ({
   name: string;
 }) => {
   const { t } = useTranslation('tms');
+  const [view, setView] = useState<View>('summary');
   const late = rows.filter(unrecorded).length;
 
   return (
     <Section
       title={t('Profit per departure')}
-      actions={<ProfitabilityCsv rows={rows} name={name} />}
+      actions={
+        <>
+          <ToggleGroup
+            variant="outline"
+            size="sm"
+            aria-label={t('Columns')}
+            value={[view]}
+            onValueChange={([next]) => {
+              if (next === 'summary' || next === 'detailed') setView(next);
+            }}
+          >
+            <ToggleGroup.Item value="summary">{t('Summary')}</ToggleGroup.Item>
+            <ToggleGroup.Item value="detailed">{t('All columns')}</ToggleGroup.Item>
+          </ToggleGroup>
+          <ProfitabilityCsv rows={rows} name={name} />
+        </>
+      }
     >
       <ErrorText error={error} />
       <Totals rows={rows} />
-      <p className="text-sm text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         {t('Margins use departure cost lines. Supplier payable balances are reported separately.')}
       </p>
       {rows.some((row) => row.fxReviewCosts > 0) && (
-        <p className="text-sm text-destructive-text">
-          {t('Some totals use legacy exchange rates that need review.')}
-        </p>
+        <Caution>{t('Some totals use legacy exchange rates that need review.')}</Caution>
       )}
       {late > 0 && (
-        <p className="text-sm text-destructive">
+        <Caution>
           {t('{{count}} completed departures still have planned costs without an actual amount.', {
             count: late,
           })}
-        </p>
+        </Caution>
       )}
       <DataList
         rows={rows}
         rowKey={(row) => row.departureId}
-        columns={COLUMNS}
+        columns={view === 'summary' ? SUMMARY : DETAILED}
         pending={pending}
         empty={t('No departures in this period')}
       />

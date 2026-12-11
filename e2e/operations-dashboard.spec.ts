@@ -6,7 +6,6 @@ const words = {
   en: {
     heading: 'Departure operations',
     risk: 'Operational risk',
-    apply: 'Apply filters',
     blocked: 'Blocking issues',
     stale: 'This departure was signed off earlier.',
     readiness: 'Readiness, suppliers and tasks',
@@ -18,7 +17,6 @@ const words = {
   mn: {
     heading: 'Гаралтын үйл ажиллагаа',
     risk: 'Үйл ажиллагааны эрсдэл',
-    apply: 'Шүүх',
     blocked: 'Гаралтыг хориглох асуудлууд',
     stale: 'Энэ хуваарийг өмнө нь',
     readiness: 'Бэлэн байдал, нийлүүлэгч, ажлууд',
@@ -80,14 +78,11 @@ for (const language of ['mn', 'en'] as const) {
     await page.getByRole('button', { name: copy.tour, exact: true }).click();
     await page.getByPlaceholder(copy.search).fill(tour.code);
     await page.getByRole('option', { name: `${tour.code} · ${tour.name}`, exact: true }).click();
-    await page.getByRole('button', { name: copy.apply, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`[?&]tourId=${tour.id}(?:&|$)`));
     await expect(row).toBeVisible();
     await risk.selectOption('ready');
-    await page.getByRole('button', { name: copy.apply, exact: true }).click();
     await expect(row).toHaveCount(0);
     await risk.selectOption('blocked');
-    await page.getByRole('button', { name: copy.apply, exact: true }).click();
     await expect(row.getByRole('heading', { name: copy.blocked })).toBeVisible();
     await expect(row.getByText(copy.stale, { exact: false })).toBeVisible();
     await expect(row.getByText(copy.task)).toBeVisible();

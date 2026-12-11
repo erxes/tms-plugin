@@ -162,13 +162,17 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
   );
 
   if (display === 'list') {
-    return query.isPending ? (
-      <RecordList.Skeleton />
-    ) : (
-      <>
-        <Groups spec={spec} rows={rows} />
-        {!query.error && <MoreOnScroll more={query} />}
-      </>
+    return (
+      <div className="min-h-0 flex-1 overflow-auto">
+        {query.isPending ? (
+          <RecordList.Skeleton />
+        ) : (
+          <>
+            <Groups spec={spec} rows={rows} />
+            {!query.error && <MoreOnScroll more={query} />}
+          </>
+        )}
+      </div>
     );
   }
 
@@ -204,9 +208,8 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
   const { can } = useAccess();
   const { openNew } = useOpenRecord();
   const rows = rowsOf(query.data);
-  const canAdd = can(spec.permission);
 
-  const add = canAdd && (
+  const add = can(spec.permission) && (
     <Button onClick={() => openNew(spec.recordType)}>
       <IconPlus />
       {t(spec.newLabel)}
@@ -217,6 +220,7 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
     <Page
       icon={spec.icon}
       crumbs={[{ label: t(spec.title) }]}
+      bodyClassName="flex flex-col overflow-hidden"
       actions={
         actions ? (
           <>

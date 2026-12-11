@@ -1,18 +1,28 @@
+import { IconAlertTriangle, IconCalendar, IconCircleCheck, IconX } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Input, oneOf } from 'erxes-ui';
+import { Button, DatePicker, oneOf, PanelFormRow, toIsoDay } from 'erxes-ui';
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TourPicker } from '~/components/RecordPickers.tsx';
 import type { Inputs } from '~/lib/api.ts';
-import { optional } from '~/lib/form.ts';
 import { day, label } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
 
 type Filters = Omit<Inputs['operations']['dashboard'], 'limit' | 'cursor'>;
 
 const STATUSES = ['draft', 'open', 'closed', 'in_progress', 'completed', 'cancelled'] as const;
-const RISKS = ['ready', 'at_risk', 'blocked'] as const;
-const CONTROL = 'h-8 w-full min-w-0 rounded-md border bg-background px-2 text-sm';
+export const RISKS = ['ready', 'at_risk', 'blocked'] as const;
+const CONTROL = 'h-7 w-full min-w-0 rounded-md border bg-background px-2 text-sm';
+
+export type Risk = (typeof RISKS)[number];
+
+/** Names a readiness level; `Blocked` has its own key, as plain `Blocked` names a resource state. */
+export const useRiskLabel = () => {
+  const { t } = useTranslation('tms');
+
+  return (risk: Risk) => (risk === 'blocked' ? t('Blocked readiness', 'Blocked') : label(risk));
+};
 
 export const useDashboardFilters = () => {
   const [saved, setSaved] = useQueryStates({
@@ -43,7 +53,13 @@ export const useDashboardFilters = () => {
   return { filters, setFilters };
 };
 
-const FilterTour = ({ id }: { id: string | undefined }) => {
+const FilterTour = ({
+  id,
+  onChange,
+}: {
+  id: string | undefined;
+  onChange: (tourId: string | undefined) => void;
+}) => {
   const { t } = useTranslation('tms');
 
   const { data } = useQuery({
@@ -60,22 +76,14 @@ const FilterTour = ({ id }: { id: string | undefined }) => {
       defaultValue={id ? { id, name } : null}
       none={{ value: '', label: t('All tours') }}
       includeArchived
+      onChange={(picked) => onChange(picked?.id || undefined)}
     />
   );
 };
 
-const selectedFilters = (form: HTMLFormElement): Filters => {
-  const values = new FormData(form);
+const dayOf = (value: string) => new Date(`${value}T00:00:00`);
 
-  return {
-    from: optional(values, 'from') ?? undefined,
-    to: optional(values, 'to') ?? undefined,
-    tourId: optional(values, 'tourId') ?? undefined,
-    status: oneOf(STATUSES, optional(values, 'status')) ?? undefined,
-    risk: oneOf(RISKS, optional(values, 'risk')) ?? undefined,
-  };
-};
-
+/** The status, risk, tour and dates the list shows; each change applies at once. */
 export const DashboardFilters = ({
   active,
   dates,
@@ -86,74 +94,74 @@ export const DashboardFilters = ({
   change: (next: Filters) => void;
 }) => {
   const { t } = useTranslation('tms');
+  const riskLabel = useRiskLabel();
+  const ids = { dates: useId(), status: useId(), risk: useId() };
+  const set = (patch: Partial<Filters>) => change({ ...active, ...patch });
+  const filtered = Object.values(active).some((value) => value !== undefined);
 
   return (
-    <form
+    <section
       aria-label={t('Departure filters')}
-      className="grid min-w-0 items-start gap-3 rounded-lg border p-3 sm:grid-cols-2 xl:grid-cols-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-
-        change(selectedFilters(event.currentTarget));
-      }}
+      className="grid min-w-0 gap-x-6 gap-y-1 rounded-lg border bg-background px-3 py-2 md:grid-cols-2"
     >
-      <div className="flex min-w-0 flex-col gap-1">
-        <label className="flex min-w-0 flex-col gap-1 text-sm">
-          {t('From date')}
-          <Input
-            type="date"
-            name="from"
-            variant="bordered"
-            className="min-w-0"
-            defaultValue={active.from}
-          />
-        </label>
-        <label className="flex min-w-0 flex-col gap-1 text-sm">
-          {t('Through date')}
-          <Input
-            type="date"
-            name="to"
-            variant="bordered"
-            className="min-w-0"
-            defaultValue={active.to}
-          />
-        </label>
-      </div>
-      <div className="flex min-w-0 flex-col gap-1">
-        <label className="flex min-w-0 flex-col gap-1 text-sm">
-          {t('Departure status')}
-          <select name="status" className={CONTROL} defaultValue={active.status ?? ''}>
-            <option value="">{t('Active departures')}</option>
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {label(status)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex min-w-0 flex-col gap-1 text-sm">
-          {t('Operational risk')}
-          <select name="risk" className={CONTROL} defaultValue={active.risk ?? ''}>
-            <option value="">{t('All readiness levels')}</option>
-            {RISKS.map((risk) => (
-              <option key={risk} value={risk}>
-                {risk === 'blocked' ? t('Blocked readiness', 'Blocked') : label(risk)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <FilterTour id={active.tourId} />
-      <div className="flex flex-col gap-2">
-        <Button type="submit" variant="outline" className="self-start">
-          {t('Apply filters')}
-        </Button>
-        {dates && (
-          <p className="text-xs text-muted-foreground">
-            {day(dates.from)} – {day(dates.to)}
-          </p>
-        )}
-      </div>
-    </form>
+      <PanelFormRow label={t('Dates')} icon={IconCalendar} htmlFor={ids.dates}>
+        <DatePicker
+          id={ids.dates}
+          mode="range"
+          variant="field"
+          placeholder={dates ? `${day(dates.from)} – ${day(dates.to)}` : t('Pick dates')}
+          clearLabel={t('Clear')}
+          value={{
+            from: active.from ? dayOf(active.from) : undefined,
+            to: active.to ? dayOf(active.to) : undefined,
+          }}
+          onChange={(picked) => {
+            if (picked instanceof Date || Array.isArray(picked)) return;
+
+            if (!picked?.from) set({ from: undefined, to: undefined });
+            else if (picked.to) set({ from: toIsoDay(picked.from), to: toIsoDay(picked.to) });
+          }}
+        />
+      </PanelFormRow>
+      <FilterTour id={active.tourId} onChange={(tourId) => set({ tourId })} />
+      <PanelFormRow label={t('Departure status')} icon={IconCircleCheck} htmlFor={ids.status}>
+        <select
+          id={ids.status}
+          className={CONTROL}
+          value={active.status ?? ''}
+          onChange={(event) => set({ status: oneOf(STATUSES, event.target.value) ?? undefined })}
+        >
+          <option value="">{t('Active departures')}</option>
+          {STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {label(status)}
+            </option>
+          ))}
+        </select>
+      </PanelFormRow>
+      <PanelFormRow label={t('Operational risk')} icon={IconAlertTriangle} htmlFor={ids.risk}>
+        <select
+          id={ids.risk}
+          className={CONTROL}
+          value={active.risk ?? ''}
+          onChange={(event) => set({ risk: oneOf(RISKS, event.target.value) ?? undefined })}
+        >
+          <option value="">{t('All readiness levels')}</option>
+          {RISKS.map((risk) => (
+            <option key={risk} value={risk}>
+              {riskLabel(risk)}
+            </option>
+          ))}
+        </select>
+      </PanelFormRow>
+      {filtered && (
+        <div className="flex justify-end md:col-span-2">
+          <Button type="button" variant="ghost" size="sm" onClick={() => change({})}>
+            <IconX />
+            {t('Clear filters')}
+          </Button>
+        </div>
+      )}
+    </section>
   );
 };
