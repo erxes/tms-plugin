@@ -7,6 +7,7 @@ import { type Tx, withOrg } from '#/db/client.ts';
 import { payments, bookings } from '#/db/schema/bookings.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { conflict, found, Id } from '../shared.ts';
+import { inBookingCurrency, inInvoiceCurrency } from './invoiceFx.ts';
 import { bookingColumns } from './model.ts';
 import { INVOICE_REFERENCE } from './payments.ts';
 import type { RefundAttempt } from './refundAttempts.ts';
@@ -32,17 +33,23 @@ export const loadPayment = async (tx: Tx, input: PaymentSelection) => {
 
 export type SelectedPayment = Awaited<ReturnType<typeof loadPayment>>;
 
+/**
+ * The payment's invoice, checked against it. Given the booking's `currency`, an invoice made in
+ * another currency comes back with its amounts in the booking's.
+ */
 export const checkedInvoice = (invoice: Invoice, payment: SelectedPayment, currency?: string) => {
+  const converted = inInvoiceCurrency(payment, invoice);
+
   if (
     invoice.id !== payment.invoiceId ||
     invoice.referenceType !== INVOICE_REFERENCE ||
     invoice.referenceId !== payment.bookingId ||
-    (currency !== undefined && invoice.currency !== currency)
+    (currency !== undefined && !converted && invoice.currency !== currency)
   ) {
     throw conflict('This invoice does not match the booking and currency.');
   }
 
-  return invoice;
+  return currency === undefined ? invoice : inBookingCurrency(invoice, payment, currency);
 };
 
 const balancesOf = async (tx: Tx, bookingId: string) => {

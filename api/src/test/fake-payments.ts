@@ -9,6 +9,7 @@ import type {
 } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 import { ebarimtConfigsOf, ebarimtState, putReceipt } from './fake-ebarimt.ts';
+import { refuses } from './fake-rates.ts';
 import { now } from './fake-rows.ts';
 
 const invoicesByOrg = new Map<string, Invoice[]>();
@@ -255,6 +256,8 @@ export const paymentsOf = (orgId: string) => {
       const same = input.dedupeKey && deduped.get(`${orgId}:${input.dedupeKey}`);
 
       if (same) return structuredClone(same);
+
+      if (refuses(orgId, input.currency)) throw new ORPCError('CURRENCY_NOT_SUPPORTED');
 
       if (input.gatewayId && !gatewaysOf(orgId).some((row) => row.id === input.gatewayId)) {
         throw new ORPCError('NOT_FOUND', { status: 404 });

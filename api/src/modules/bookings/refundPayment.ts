@@ -11,6 +11,7 @@ import { callsCore, readsCore } from '#/orpc.ts';
 import { conflict, Id, Money } from '../shared.ts';
 import { whilePaying } from './claim.ts';
 import { lockBooking } from './model.ts';
+import { toInvoice } from './invoiceFx.ts';
 import { syncInvoice } from './payments.ts';
 import {
   type SelectedPayment,
@@ -139,7 +140,7 @@ const dispatch = async (
   const result = await client
     .refund({
       id: payment.invoiceId,
-      amount: attempt.amount,
+      amount: toInvoice(payment, attempt.amount),
       manual: attempt.manual,
       reason: (refundReference(attempt) + input.reason).slice(0, 255).toWellFormed(),
       dedupeKey: attempt.id,
@@ -167,7 +168,7 @@ const dispatch = async (
   if (
     !result ||
     result.refund.status !== 'succeeded' ||
-    !matchesRefund(result.refund, payment.invoiceId, attempt)
+    !matchesRefund(result.refund, payment, attempt)
   ) {
     await withOrg(member.orgId, (tx) => noteAttempt(tx, member, attempt, 'uncertain'));
 

@@ -141,6 +141,9 @@ export const manifest = {
   scopes: [
     'customers:read',
     'customers:write',
+    // A tour priced in a currency no gateway takes is invoiced in the organisation's own at
+    // the rate in force (`modules/bookings/invoiceFx.ts`).
+    'exchange_rates:read',
     // Tour pictures: the builder shows members their own, and `public/images.ts` serves a
     // published, listed tour's to its channels' websites.
     'files:read',

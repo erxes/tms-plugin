@@ -302,6 +302,13 @@
       "when": 1796875112303,
       "tag": "0042_supplier_payables",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796955461427,
+      "tag": "0043_payment_invoice_fx",
+      "breakpoints": true
     }
   ]
 }
