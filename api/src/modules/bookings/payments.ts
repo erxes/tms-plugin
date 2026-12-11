@@ -14,6 +14,7 @@ import { conflict, found, Id, Money } from '../shared.ts';
 import { BuyerFields, checkBuyer, taxBuyerOf } from './buyer.ts';
 import { whilePaying } from './claim.ts';
 import { linesOf } from './invoiceLines.ts';
+import { inInvoiceCurrency, invoiceInPayable, toBooking } from './invoiceFx.ts';
 import { queueClosing } from './closeJob.ts';
 import { lockBooking } from './model.ts';
 import { bookedTourName } from '../tours/revisions.ts';
@@ -90,20 +91,29 @@ const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: st
   }
 };
 
-/** Brings the stored payment in line with core's invoice. */
+/** Brings the stored payment in line with core's invoice, in the booking's currency. */
 export const syncInvoiceIn = async (
   tx: Tx,
   orgOf: string,
   invoice: Invoice,
   actorUserId: string | null,
 ) => {
+  const [stored] = await tx
+    .select(columns)
+    .from(payments)
+    .where(eq(payments.invoiceId, invoice.id));
+
+  const inBooking = (x: number) =>
+    stored && inInvoiceCurrency(stored, invoice) ? toBooking(stored, x) : x;
+
+  const paid = invoice.status === 'paid' || invoice.status === 'refunded';
+
   const [payment] = await tx
     .update(payments)
     .set({
       status: invoice.status,
-      paidAmount:
-        invoice.status === 'paid' || invoice.status === 'refunded' ? (invoice.paidAmount ?? 0) : 0,
-      refundedAmount: sql`greatest(${payments.refundedAmount}, ${invoice.refundedAmount})`,
+      paidAmount: paid ? inBooking(invoice.paidAmount ?? 0) : 0,
+      refundedAmount: sql`greatest(${payments.refundedAmount}, ${inBooking(invoice.refundedAmount)})`,
     })
     .where(
       and(
@@ -164,16 +174,18 @@ export const invoiceFor = async (
   amount: number,
   extras: InvoiceExtras,
 ): Promise<z.infer<typeof PaymentRequest>> => {
-  const invoice = await core.forOrg(member.orgId).payments.createInvoice({
-    amount,
-    currency: booking.currency,
-    description: `Tour booking ${booking.number}`,
-    referenceType: INVOICE_REFERENCE,
-    referenceId: booking.id,
-    metadata: { bookingId: booking.id, number: booking.number },
-    lines: linesOf(tour, booking, amount),
-    ...extras,
-  });
+  const { invoice, fx } = await invoiceInPayable(member.orgId, booking.currency, amount, (ask) =>
+    core.forOrg(member.orgId).payments.createInvoice({
+      amount: ask.amount,
+      currency: ask.currency,
+      description: `Tour booking ${booking.number}${ask.note}`,
+      referenceType: INVOICE_REFERENCE,
+      referenceId: booking.id,
+      metadata: { bookingId: booking.id, number: booking.number, ...ask.original },
+      lines: linesOf(tour, booking, ask.amount),
+      ...extras,
+    }),
+  );
 
   const { saved, cancelled } = await withOrg(member.orgId, async (tx) => {
     const { status } = await lockBooking(tx, booking.id);
@@ -184,8 +196,9 @@ export const invoiceFor = async (
         orgId: member.orgId,
         bookingId: booking.id,
         invoiceId: invoice.id,
-        amount: invoice.amount,
+        amount: fx ? amount : invoice.amount,
         createdBy: member.userId,
+        ...fx,
       })
       .onConflictDoNothing();
 

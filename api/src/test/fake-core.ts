@@ -3,6 +3,7 @@ import type { Company, Customer, Product } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
 import { ebarimtOf, ebarimtState } from './fake-ebarimt.ts';
 import { coreInvoices, paymentsOf } from './fake-payments.ts';
+import { exchangeRatesOf } from './fake-rates.ts';
 import { type FakeField, fieldsOf } from './fake-fields.ts';
 import { filesOf } from './fake-files.ts';
 import { blankCompany, blankCustomer, blankProduct, later, now } from './fake-rows.ts';
@@ -250,6 +251,7 @@ export const fakeCore = {
       products: products(data),
       companies: companies(data),
       payments: paymentsOf(orgId),
+      exchangeRates: exchangeRatesOf(orgId),
       ebarimt: ebarimtOf(orgId, ebarimtState(orgId), coreInvoices(orgId)),
       dataValues: fieldsOf(data.fields),
       portals: portalsOf(orgId),

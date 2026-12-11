@@ -13,7 +13,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { base, money, table } from '../table.ts';
+import { base, money, rate, table } from '../table.ts';
 import { quotations } from './sales.ts';
 import {
   BOOKING_CHANNELS,
@@ -325,6 +325,15 @@ export const payments = table(
     refundedAmount: money().notNull().default(0),
     status: text({ enum: PAYMENT_STATUSES }).notNull().default('pending'),
     createdBy: text().notNull(),
+    /**
+     * Set when no gateway took the booking's currency and the invoice was made in the
+     * organisation's currency instead: the invoice's currency, its amount and the rate used
+     * (1 booking currency = `exchangeRate` invoice currency). The amounts above stay in the
+     * booking's currency.
+     */
+    invoiceCurrency: text(),
+    invoiceAmount: money(),
+    exchangeRate: rate(),
   },
   (t) => [
     uniqueIndex('tms_payments_org_invoice_key').on(t.orgId, t.invoiceId),
@@ -332,6 +341,11 @@ export const payments = table(
     check(
       'tms_payments_amounts_check',
       sql`${t.amount} > 0 and ${t.paidAmount} >= 0 and ${t.refundedAmount} >= 0`,
+    ),
+    check(
+      'tms_payments_invoice_fx_check',
+      sql`(${t.invoiceCurrency} is null and ${t.invoiceAmount} is null and ${t.exchangeRate} is null)
+    or (${t.invoiceCurrency} is not null and ${t.invoiceAmount} > 0 and ${t.exchangeRate} > 0)`,
     ),
     index('tms_payments_org_booking_idx').on(t.orgId, t.bookingId),
     foreignKey({

@@ -15013,6 +15013,40 @@
                           },
                           "createdBy": {
                             "type": "string"
+                          },
+                          "invoiceCurrency": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "invoiceAmount": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "exchangeRate": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -15025,7 +15059,10 @@
                           "paidAmount",
                           "refundedAmount",
                           "status",
-                          "createdBy"
+                          "createdBy",
+                          "invoiceCurrency",
+                          "invoiceAmount",
+                          "exchangeRate"
                         ]
                       }
                     },
@@ -20355,6 +20392,40 @@
                     "createdBy": {
                       "type": "string"
                     },
+                    "invoiceCurrency": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "invoiceAmount": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "exchangeRate": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "qrImage": {
                       "anyOf": [
                         {
@@ -20419,6 +20490,9 @@
                     "refundedAmount",
                     "status",
                     "createdBy",
+                    "invoiceCurrency",
+                    "invoiceAmount",
+                    "exchangeRate",
                     "qrImage",
                     "shortUrl",
                     "links",
@@ -20513,6 +20587,40 @@
                     },
                     "createdBy": {
                       "type": "string"
+                    },
+                    "invoiceCurrency": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "invoiceAmount": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "exchangeRate": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -20525,7 +20633,10 @@
                     "paidAmount",
                     "refundedAmount",
                     "status",
-                    "createdBy"
+                    "createdBy",
+                    "invoiceCurrency",
+                    "invoiceAmount",
+                    "exchangeRate"
                   ]
                 }
               }
@@ -20643,6 +20754,40 @@
                     },
                     "createdBy": {
                       "type": "string"
+                    },
+                    "invoiceCurrency": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "invoiceAmount": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "exchangeRate": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -20655,7 +20800,10 @@
                     "paidAmount",
                     "refundedAmount",
                     "status",
-                    "createdBy"
+                    "createdBy",
+                    "invoiceCurrency",
+                    "invoiceAmount",
+                    "exchangeRate"
                   ]
                 }
               }
@@ -21118,6 +21266,40 @@
                     },
                     "createdBy": {
                       "type": "string"
+                    },
+                    "invoiceCurrency": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "invoiceAmount": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "exchangeRate": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -21130,7 +21312,10 @@
                     "paidAmount",
                     "refundedAmount",
                     "status",
-                    "createdBy"
+                    "createdBy",
+                    "invoiceCurrency",
+                    "invoiceAmount",
+                    "exchangeRate"
                   ]
                 }
               }

@@ -756,6 +756,7 @@
   "That eBarimt config is gone from Settings › eBarimt": "Тэр eBarimt тохиргоо Тохиргоо › eBarimt хэсгээс устсан байна",
   "That hold has expired, was released or belongs to another booking": "Тэр түр барилт дууссан, суллагдсан эсвэл өөр захиалгынх",
   "That invoice is no longer open: ask again": "Тэр нэхэмжлэх нээлттэй байхаа больсон: дахин үүсгэнэ үү",
+  "No payment gateway takes {{currency}}, and there is no exchange rate to invoice it in another currency. Add one in Settings › Exchange rates.": "{{currency}} авдаг төлбөрийн хэрэгсэл холбогдоогүй бөгөөд өөр валютаар нэхэмжлэх ханш ч алга. Тохиргоо › Валютын ханш хэсэгт ханш нэмнэ үү.",
   "That payment account is gone or turned off in Settings › Integrations": "Тэр төлбөрийн данс Тохиргоо › Интеграц хэсэгт устсан эсвэл унтарсан байна",
   "That portal already has a sales channel on it — a portal takes one": "Тэр порталд борлуулалтын суваг аль хэдийн байна — портал нэг л суваг авна",
   "The assignment was not saved": "Томилолт хадгалагдсангүй",

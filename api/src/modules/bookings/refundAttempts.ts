@@ -6,6 +6,7 @@ import { type Tx, withOrg } from '#/db/client.ts';
 import { recordAudit } from '#/db/outbox.ts';
 import { refundAttempts } from '#/db/schema/refunds.ts';
 import { conflict, found } from '../shared.ts';
+import { type FxOf, toInvoice } from './invoiceFx.ts';
 import { checkedInvoice, type SelectedPayment } from './refundBalances.ts';
 import { syncInvoiceIn } from './payments.ts';
 
@@ -121,9 +122,13 @@ export const refundReference = (attempt: RefundAttempt) => `[TMS refund ${attemp
 export const settlementReference = (attempt: RefundAttempt) =>
   `${refundReference(attempt)}External settlement: `;
 
-export const matchesRefund = (row: Refund, invoiceId: string, attempt: RefundAttempt) =>
-  row.invoiceId === invoiceId &&
-  row.amount === attempt.amount &&
+export const matchesRefund = (
+  row: Refund,
+  payment: FxOf & { invoiceId: string },
+  attempt: RefundAttempt,
+) =>
+  row.invoiceId === payment.invoiceId &&
+  row.amount === toInvoice(payment, attempt.amount) &&
   ((row.requestedByType === 'plugin' &&
     row.requestedBy === 'tms' &&
     row.method === (attempt.manual ? 'manual' : 'gateway') &&
@@ -141,7 +146,7 @@ export const matchingRefunds = async (
 ) => {
   const { data } = await core.forOrg(member.orgId).payments.refunds({ id: payment.invoiceId });
 
-  return data.filter((row) => matchesRefund(row, payment.invoiceId, attempt));
+  return data.filter((row) => matchesRefund(row, payment, attempt));
 };
 
 export const fetchRefundInvoice = async (member: PluginMember, payment: SelectedPayment) =>

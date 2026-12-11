@@ -104,14 +104,19 @@ export const daysFromNow = (days: number) => {
  * A published three-day tour (adult 1,000,000, child 600,000, single
  * supplement 150,000, 10% off from 5 people) with one open departure.
  */
-export const openDeparture = async (client: Client, capacity = 10, startInDays = 30) => {
+export const openDeparture = async (
+  client: Client,
+  capacity = 10,
+  startInDays = 30,
+  currency = 'MNT',
+) => {
   const tour = await client.tours.create({
     code: `T${randomUUID().slice(0, 6)}`,
     name: 'Gobi in three days',
     durationDays: 3,
     market: 'domestic',
     description: 'Dunes, canyons and a night in a ger.',
-    currency: 'MNT',
+    currency,
     cancellationPolicy: [
       { daysBefore: 30, refundPercent: 100 },
       { daysBefore: 7, refundPercent: 50 },
