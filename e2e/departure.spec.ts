@@ -212,3 +212,32 @@ test('a member creates a departure for a tour from the departures page, then del
   await page.getByRole('button', { name: 'Устгах' }).click();
   await expect.poll(async () => (await tms.departures.list({ tourId })).items.length).toBe(1);
 });
+
+test('the departure table keeps its header in place as the rows scroll', async ({ page, tms }) => {
+  const code = `SCROLL${unique()}`.toUpperCase();
+  const tour = await tms.tours.create({ code, name: code, currency: 'MNT', durationDays: 1 });
+
+  for (const day of [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]) {
+    await tms.departures.create({ tourId: tour.id, startDate: inDays(day), capacity: 4 });
+  }
+
+  await page.setViewportSize({ width: 1100, height: 420 });
+  await page.goto(`/tms/departures?searchValue=${code}`);
+  const table = page.getByRole('table');
+  const header = table.getByRole('columnheader').filter({ hasText: 'Хуваарь' });
+
+  const firstRecord = table
+    .getByRole('row')
+    .filter({ hasText: `${code}-` })
+    .first();
+
+  await firstRecord.hover();
+  const headerTop = await header.evaluate((cell) => cell.getBoundingClientRect().top);
+  const rowTop = await firstRecord.evaluate((row) => row.getBoundingClientRect().top);
+
+  await page.mouse.wheel(0, 240);
+  await expect
+    .poll(() => firstRecord.evaluate((row) => row.getBoundingClientRect().top))
+    .toBeLessThan(rowTop - 64);
+  expect(await header.evaluate((cell) => cell.getBoundingClientRect().top)).toBe(headerTop);
+});

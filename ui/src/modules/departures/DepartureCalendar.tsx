@@ -157,7 +157,7 @@ export const DepartureCalendar = () => {
       bar={<DayToolbar onShift={shift} onToday={() => void setPicked(null)} />}
     >
       <div className="flex flex-col items-stretch gap-4 p-3 sm:p-4 lg:flex-row lg:items-start">
-        <div className="mx-auto w-full max-w-80 shrink-0 rounded-lg border lg:mx-0">
+        <div className="mx-auto w-full max-w-80 shrink-0 rounded-lg border bg-background lg:sticky lg:top-0 lg:mx-0">
           {selected && (
             <MonthDays selected={selected} today={today} starts={starts} select={select} />
           )}

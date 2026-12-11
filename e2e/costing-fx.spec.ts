@@ -13,6 +13,7 @@ const copy = {
     record: 'Бодит бүртгэх',
     saveActual: 'Бодит зардал бүртгэх',
     profit: 'Хуваарь тус бүрийн ашиг',
+    allColumns: 'Бүх багана',
     actualMargin: 'Бодит ашиг',
     exportCsv: 'CSV татах',
   },
@@ -26,6 +27,7 @@ const copy = {
     record: 'Record actual',
     saveActual: 'Record actual cost',
     profit: 'Profit per departure',
+    allColumns: 'All columns',
     actualMargin: 'Actual margin',
     exportCsv: 'Export CSV',
   },
@@ -80,6 +82,7 @@ for (const language of ['mn', 'en'] as const) {
 
     const report = profit.getByRole('row').filter({ hasText: departure.code });
 
+    await profit.getByRole('button', { name: words.allColumns, exact: true }).click();
     await expect(profit.getByRole('columnheader', { name: words.actualMargin })).toBeVisible();
     await expect(report).toContainText('0.29');
     await expect(report).toContainText('0.44');

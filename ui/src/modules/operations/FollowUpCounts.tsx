@@ -1,4 +1,4 @@
-import { Badge } from 'erxes-ui';
+import { Badge, cn } from 'erxes-ui';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Section } from '~/components/Page.tsx';
@@ -8,18 +8,57 @@ import type { Outputs } from '~/lib/api.ts';
 
 type Counts = Outputs['operations']['dashboard']['summary']['supplierFollowUps'];
 
-export const FollowUpCounts = ({ counts }: { counts: Counts }) => {
+const PILL = 'rounded-md border px-2 py-0.5 text-xs tabular-nums';
+
+/** Supplier follow-ups by state, one pill each; `busy` hides the states with none. */
+export const FollowUpCounts = ({ counts, busy = false }: { counts: Counts; busy?: boolean }) => {
   const { t } = useTranslation('tms');
 
+  const items = [
+    {
+      key: 'overdue',
+      count: counts.overdue,
+      tone: 'border-destructive/30 text-destructive-text',
+      text: t('Overdue follow-ups: {{value}}', { value: counts.overdue }),
+    },
+    {
+      key: 'dueSoon',
+      count: counts.dueSoon,
+      tone: 'border-warning/40 text-warning-text',
+      text: t('Follow-ups due soon: {{value}}', { value: counts.dueSoon }),
+    },
+    {
+      key: 'reconfirmation',
+      count: counts.reconfirmation,
+      tone: 'border-warning/40 text-warning-text',
+      text: t('Need reconfirmation: {{value}}', { value: counts.reconfirmation }),
+    },
+    {
+      key: 'scheduled',
+      count: counts.scheduled,
+      tone: '',
+      text: t('Scheduled follow-ups: {{value}}', { value: counts.scheduled }),
+    },
+    {
+      key: 'resolved',
+      count: counts.resolved,
+      tone: '',
+      text: t('Resolved follow-ups: {{value}}', { value: counts.resolved }),
+    },
+  ].filter((item) => !busy || item.count > 0);
+
   return (
-    <div className="grid min-w-0 gap-1 text-sm">
-      <h4 className="font-medium">{t('Supplier follow-ups')}</h4>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1">
-        <li>{t('Scheduled follow-ups: {{value}}', { value: counts.scheduled })}</li>
-        <li>{t('Follow-ups due soon: {{value}}', { value: counts.dueSoon })}</li>
-        <li>{t('Overdue follow-ups: {{value}}', { value: counts.overdue })}</li>
-        <li>{t('Need reconfirmation: {{value}}', { value: counts.reconfirmation })}</li>
-        <li>{t('Resolved follow-ups: {{value}}', { value: counts.resolved })}</li>
+    <div className="grid min-w-0 gap-1.5 text-sm">
+      <h4 className="text-xs font-medium text-muted-foreground">{t('Supplier follow-ups')}</h4>
+      <ul className="flex flex-wrap gap-1.5">
+        {items.map((item) => (
+          <li
+            key={item.key}
+            className={cn(PILL, item.count > 0 ? item.tone : 'text-muted-foreground')}
+          >
+            {item.text}
+          </li>
+        ))}
       </ul>
     </div>
   );
