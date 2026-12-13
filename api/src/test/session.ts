@@ -3,6 +3,7 @@ import { CORE_API_PREFIX } from '@erxes/core-contract';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { vi } from 'vite-plus/test';
 import { config, PLUGIN } from '#/config.ts';
+import type { MemberPlan } from './helpers.ts';
 
 /**
  * Stands in for core's signing key: core's JWKS address answers with a test key, and every
@@ -22,14 +23,19 @@ export const fakeCoreTokens = async () => {
     return url === jwks ? Response.json({ keys: [key] }) : passThrough(input, init);
   });
 
-  const session = (orgId: string, userId: string, permissions: string[]) =>
+  /** Self-hosted unless `plan` says erxes.io and its tier. */
+  const session = (
+    orgId: string,
+    userId: string,
+    permissions: string[],
+    plan: MemberPlan = { tier: 'pro', saas: false },
+  ) =>
     new SignJWT({
       org: orgId,
       role: 'member',
       permissions,
-      tier: 'pro',
+      ...plan,
       access: 'full',
-      saas: false,
       bundles: [],
     })
       .setProtectedHeader({ alg: 'ES256', kid: 'test', typ: 'erxes-plugin-session+jwt' })

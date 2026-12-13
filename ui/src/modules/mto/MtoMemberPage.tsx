@@ -6,7 +6,7 @@ import { Page } from '~/components/Page.tsx';
 import type { MtoPage } from '~/lib/api.ts';
 import { reasonsOf } from '~/lib/mutate.ts';
 import { MTO_MEMBER_LINKS, type NavLink } from '~/lib/nav.ts';
-import { useMtoMembership } from './membership.ts';
+import { MTO_REGISTRATION_PATH, useMtoMembership } from './membership.ts';
 import {
   codeOf,
   MtoFrame,
@@ -16,8 +16,6 @@ import {
   useFormSession,
   Waiting,
 } from './MtoRegistration.tsx';
-
-const REGISTRATION_PATH = '/tms/mto';
 
 /**
  * Job and news items open MTO's website in a new tab, which must not inherit the sandbox. Still no
@@ -36,7 +34,7 @@ const Locked = ({ name, reason }: { name: string; reason?: string }) => {
       description={t('mto-locked', 'This section opens once your MTO membership is active.')}
     >
       {reason && <p className="text-sm text-muted-foreground">{reason}</p>}
-      <Link to={REGISTRATION_PATH} className={buttonVariants()}>
+      <Link to={MTO_REGISTRATION_PATH} className={buttonVariants()}>
         {t('Membership registration')}
       </Link>
     </Notice>
@@ -56,14 +54,8 @@ const MemberPage = ({ name, page, icon }: Pick<NavLink, 'name' | 'icon'> & { pag
   };
 
   const body = () => {
-    // No saved code or no answer from MTO: locked, with the reason.
     if (membership.error) {
-      const reason =
-        codeOf(membership.error) === 'MTO_UNREACHABLE'
-          ? t('MTO did not answer')
-          : reasonsOf(membership.error).join(' ');
-
-      return <Locked name={t(name)} reason={reason} />;
+      return <Locked name={t(name)} reason={reasonsOf(membership.error).join(' ')} />;
     }
 
     if (!membership.data) return <Waiting />;
@@ -98,7 +90,7 @@ export const MtoMemberPage = () => {
   const path = `mto/${useParams().page ?? ''}`;
   const link = MTO_MEMBER_LINKS.find((item) => item.path === path);
 
-  if (!link?.mtoPage) return <Navigate to={REGISTRATION_PATH} replace />;
+  if (!link?.mtoPage) return <Navigate to={MTO_REGISTRATION_PATH} replace />;
 
   return <MemberPage key={path} name={link.name} page={link.mtoPage} icon={link.icon} />;
 };

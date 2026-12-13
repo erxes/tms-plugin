@@ -196,13 +196,13 @@ const MN: Record<string, string> = {
   'List tours on sales channels': 'Аяллыг борлуулалтын сувагт байршуулах',
   'What each channel sells, and publishing its website for visitors':
     'Суваг бүрийн борлуулах аялал, вэбсайтыг зочдод нийтлэх',
-  MTO: 'MTO',
-  'Fill the MTO membership registration': 'MTO-ийн гишүүнчлэлийн бүртгэл бөглөх',
+  MTO: 'МТО',
+  'Fill the MTO membership registration': 'МТО-ийн гишүүнчлэлийн бүртгэл бөглөх',
   "The company's registration form on MTO's website, opened from Tours":
-    'MTO-ийн вэбсайт дээрх компанийн бүртгэлийн маягт, Аяллаас нээгдэнэ',
-  'MTO registration': 'MTO бүртгэл',
+    'МТО-ийн вэбсайт дээрх компанийн бүртгэлийн маягт, Аяллаас нээгдэнэ',
+  'MTO registration': 'МТО бүртгэл',
   "Fills the company's MTO membership registration":
-    'Компанийн MTO гишүүнчлэлийн бүртгэлийг бөглөнө',
+    'Компанийн МТО гишүүнчлэлийн бүртгэлийг бөглөнө',
   'Tours staff': 'Аяллын ажилтан',
   'Sells and runs tours: enquiries, bookings, payments, tasks and check-in':
     'Аялал зарж, явуулна: хүсэлт, захиалга, төлбөр, даалгавар, бүртгэл',
@@ -247,7 +247,7 @@ const MN: Record<string, string> = {
   // Settings › Integrations (`integrations`).
   'mto.tms': 'mto.tms',
   'Send MTO how many tourists you served each month, by country':
-    'Сар бүр хэдэн жуулчинд үйлчилснээ улсаар нь MTO-д илгээх',
+    'Сар бүр хэдэн жуулчинд үйлчилснээ улсаар нь МТО-д илгээх',
 };
 
 export const TRANSLATIONS = {

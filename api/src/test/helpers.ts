@@ -9,18 +9,26 @@ import { router } from '#/router.ts';
 
 export const ALL = Object.values(PERMISSIONS);
 
+/** Self-hosted unless `plan` says erxes.io (`saas`) and its tier. */
+export type MemberPlan = Pick<PluginMember, 'tier' | 'saas'>;
+
 /** The typed client the UI uses, served in-process as this member. */
-export const clientAs = (orgId: string, permissions: string[] = ALL, userId = `user-${orgId}`) => {
+export const clientAs = (
+  orgId: string,
+  permissions: string[] = ALL,
+  userId = `user-${orgId}`,
+  { tier, saas }: MemberPlan = { tier: 'pro', saas: false },
+) => {
   const member: PluginMember = {
     userId,
     orgId,
     role: 'member',
     permissions,
     can: (action) => permissions.includes(action),
-    tier: 'pro',
+    tier,
     access: 'full',
     canChange: () => true,
-    saas: false,
+    saas,
     bundles: [],
   };
 

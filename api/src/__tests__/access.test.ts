@@ -54,8 +54,9 @@ const gatesOf = async (path: string, procedure: AnyProcedure) => {
   return gates.toSorted();
 };
 
-// Who is signed in and what they hold: any member may ask, so the UI can hide the rest.
-const OPEN = new Set(['settings.me']);
+// Any member may ask, so the UI can hide or lock the rest: who is signed in and what they hold,
+// and the MTO membership Tours locks on.
+const OPEN = new Set(['settings.me', 'mto.membership']);
 
 describe('every procedure', () => {
   it('is found in the router', () => {

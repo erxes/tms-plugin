@@ -756,8 +756,8 @@ nationality as `Unknown`. A refused or failed send is kept as the link's last
 error and puts the tile in attention; the next run tries again.
 
 The member company fills its MTO membership registration in TMS, never on
-MTO's website. The sidebar's last group, MTO, opens with Membership
-registration (`/tms/mto`), which needs
+MTO's website. The sidebar's last group, МТО, opens with Бүртгэл гишүүнчлэл
+(Membership registration, `/tms/mto`), which needs
 `tms.mto.register` (group MTO, its own permission set; the manager set leaves
 it out). `mto.formSession` sends `form-session` with the saved code and shows
 the answered `url`, MTO's website form signed in as the company's applicant,
@@ -773,16 +773,34 @@ read the link (`tms.settings.manage`) gets it from `mto.get` first, and the
 page asks for no form while there is none. One with only `tms.mto.register`
 learns it from `NOT_CONNECTED`, a 404 the browser logs.
 
-Six more links in the group open MTO's pages for its members at
-`/tms/mto/<page>` (`guides`, `teachers`, `drivers`, `chefs`, `jobs`, `news`),
-with the same permission. `mto.membership` asks MTO's `membership` with the
-saved code; the UI asks again every five minutes. Until it answers
-`active: true` the links show a lock and the page a notice with a link to the
-registration; no link or no answer from MTO counts as locked. Once active,
+Two more links in the group, Job offers and News, open MTO's pages for its
+members at `/tms/mto/<page>` (`jobs`, `news`), with the same permission; MTO's
+`form-session` takes only `registration`, `jobs` and `news`. Until
+`mto.membership` answers `active: true` the links show a lock and the page a
+notice with a link to the registration. Once active,
 `mto.formSession({ page })` frames the page as the registration is framed, and
 MTO answers `403 NOT_A_MEMBER` for these pages while the membership is not
 active. Their frame also allows `allow-popups-to-escape-sandbox`, so the job
 and news items MTO opens in a new tab do not inherit the sandbox.
+
+`mto.membership` asks MTO's `membership` with the saved code. The API keeps
+the answer per organisation for five minutes (`modules/mto/membership.ts`) and
+asks again after a new or removed code. No link, or MTO answering that it no
+longer knows the code, is not a member; while MTO does not answer, the last
+answer stands, or not a member before one. The UI asks every five minutes.
+
+On erxes.io (`saas`) with TMS on the Starter tier (`tier` `free` or null),
+everything outside the МТО group is locked until the membership is active; a
+paid tier (`plus`, `pro`) or self-hosting never locks. `mto.membership` answers
+`locked`, and any member may call it. The base of every member procedure
+(`orpc.ts`) refuses a locked company with `402 MEMBERSHIP_REQUIRED`, except
+`mto.*` and `settings.me`. The connection code is pasted in core's Settings ›
+Integrations › MTO, which calls only `mto.*`. Portal and website routes, core's
+events and jobs (the hourly MTO push), and MTO's provisioning are not member
+procedures, so the lock never reaches them. While locked, the sidebar shows a
+lock on every other link and on Settings, their pages show a notice with links
+to the registration and core's Settings › Plan, and `/tms` opens the
+registration.
 
 ## Out of scope
 

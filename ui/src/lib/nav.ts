@@ -2,17 +2,13 @@ import {
   type Icon,
   IconBriefcase,
   IconBuildingStore,
-  IconBus,
   IconCalendarEvent,
   IconCalendarMonth,
   IconChartBar,
-  IconChefHat,
-  IconLanguage,
   IconLayoutDashboard,
   IconMap2,
   IconMessageQuestion,
   IconNews,
-  IconSchool,
   IconShare,
   IconTicket,
   IconUsersGroup,
@@ -61,13 +57,20 @@ const mtoLink = (mtoPage: MtoPage, name: string, icon: Icon): NavLink => ({
 
 /** MTO's pages for its members, each opened at `/tms/mto/<page>`. */
 export const MTO_MEMBER_LINKS: NavLink[] = [
-  mtoLink('guides', 'Tour guides and interpreters', IconLanguage),
-  mtoLink('teachers', 'Teachers and researchers', IconSchool),
-  mtoLink('drivers', 'Tourist transport drivers', IconBus),
-  mtoLink('chefs', 'Chefs', IconChefHat),
   mtoLink('jobs', 'Job offers', IconBriefcase),
   mtoLink('news', 'News', IconNews),
 ];
+
+/** The МТО group's first page, open to every company. */
+export const MTO_REGISTRATION: NavLink = {
+  name: 'Membership registration',
+  path: 'mto',
+  icon: IconWorld,
+  action: 'tms.mto.register',
+};
+
+/** Pages of the МТО group, which stay open while the rest of Tours is locked. */
+export const inMto = (path: string) => path === 'mto' || path.startsWith('mto/');
 
 export const OVERVIEW: NavLink = {
   name: 'Overview',
@@ -121,15 +124,7 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
   },
   {
     name: 'MTO',
-    links: [
-      {
-        name: 'Membership registration',
-        path: 'mto',
-        icon: IconWorld,
-        action: 'tms.mto.register',
-      },
-      ...MTO_MEMBER_LINKS,
-    ],
+    links: [MTO_REGISTRATION, ...MTO_MEMBER_LINKS],
   },
 ];
 

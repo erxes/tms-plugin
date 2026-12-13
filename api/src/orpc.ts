@@ -3,10 +3,25 @@ import { checksPermission } from '@erxes/plugin-sdk/openapi';
 import { os } from '@orpc/server';
 import type { Permission } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
+import { lockedFor, membershipRequired } from '#/modules/mto/membership.ts';
 import { refuse } from '#/modules/shared.ts';
+
+/** What a locked company still calls: MTO's procedures, and who is signed in. */
+const openWhenLocked = (path: readonly string[]) =>
+  path[0] === 'mto' || path.join('.') === 'settings.me';
 
 /** server.ts has verified the session token: `context.member` is the signed-in member. */
 const base = os.$context<{ member: PluginMember }>();
+
+/**
+ * Every procedure: a company on erxes.io's Starter tier without an active MTO membership calls
+ * only `openWhenLocked` (`modules/mto/membership.ts`).
+ */
+const unlocked = base.use(async ({ context: { member }, path, next }) => {
+  if (!openWhenLocked(path) && (await lockedFor(member))) throw membershipRequired();
+
+  return next();
+});
 
 type Actions = [Permission, ...Permission[]];
 
@@ -36,17 +51,17 @@ const inOrg = (actions: Actions, change: boolean, snapshot = false) =>
   );
 
 /** A read: the member holds every action; `context.tx` is their organisation's transaction. */
-export const reads = (...actions: Actions) => base.use(inOrg(actions, false));
+export const reads = (...actions: Actions) => unlocked.use(inOrg(actions, false));
 
 /** A read whose queries must all see a single database snapshot. */
-export const readsSnapshot = (...actions: Actions) => base.use(inOrg(actions, false, true));
+export const readsSnapshot = (...actions: Actions) => unlocked.use(inOrg(actions, false, true));
 
 /** A change: like `reads`, and refused while the organisation is read-only. */
-export const writes = (...actions: Actions) => base.use(inOrg(actions, true));
+export const writes = (...actions: Actions) => unlocked.use(inOrg(actions, true));
 
 /** Any signed-in member, with no transaction: the handler checks which of `actions` it needs. */
 export const signedIn = (actions: readonly Permission[], change: boolean) =>
-  base.use(
+  unlocked.use(
     checksPermission(
       base.middleware(({ next }) => next()),
       actions,
@@ -55,7 +70,7 @@ export const signedIn = (actions: readonly Permission[], change: boolean) =>
   );
 
 const outsideTx = (actions: Actions, change: boolean) =>
-  base.use(
+  unlocked.use(
     checksPermission(
       base.middleware(({ context: { member }, next }) => {
         for (const action of actions) allowed(member, action, change);

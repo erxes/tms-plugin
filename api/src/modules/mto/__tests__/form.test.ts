@@ -43,11 +43,11 @@ describe('MTO registration form', () => {
   it("opens a members' page only once MTO answers the membership is active", async () => {
     const { client, mto } = await linked();
 
-    await expect(client.mto.formSession({ page: 'guides' })).rejects.toMatchObject({
+    await expect(client.mto.formSession({ page: 'jobs' })).rejects.toMatchObject({
       code: 'NOT_A_MEMBER',
       message: 'This page opens once your MTO membership is active',
     });
-    expect(mto.received.at(-1)?.body).toEqual({ page: 'guides' });
+    expect(mto.received.at(-1)?.body).toEqual({ page: 'jobs' });
 
     const registration = await client.mto.formSession({ page: 'registration' });
 

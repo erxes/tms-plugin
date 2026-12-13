@@ -29,6 +29,10 @@ export const readLink = async (tx: Tx) => {
   return row ?? null;
 };
 
+/** The code sealed in core's vault. */
+export const savedCode = async (orgId: string, secretId: string) =>
+  (await core.forOrg(orgId).secrets.read({ id: secretId })).value;
+
 export const shownLink = async (tx: Tx) => {
   const [row] = await tx.select(shownColumns).from(mtoLink);
 

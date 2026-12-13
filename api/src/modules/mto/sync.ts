@@ -1,13 +1,15 @@
-import { core } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
 import { mtoCalls } from './client.ts';
-import { changeLink, type Link, type LinkChange, readLink, reportState } from './link.ts';
+import {
+  changeLink,
+  type Link,
+  type LinkChange,
+  readLink,
+  reportState,
+  savedCode,
+} from './link.ts';
 import { buildStats, statsHash } from './stats.ts';
-
-/** The code sealed in core's vault. */
-export const savedCode = async (orgId: string, secretId: string) =>
-  (await core.forOrg(orgId).secrets.read({ id: secretId })).value;
 
 const sent = async (orgId: string, link: Link, force: boolean): Promise<LinkChange> => {
   const code = await savedCode(orgId, link.secretId);

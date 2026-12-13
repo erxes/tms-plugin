@@ -1,4 +1,4 @@
-import { IconSettings } from '@tabler/icons-react';
+import { IconLock, IconSettings } from '@tabler/icons-react';
 import { addPluginStyles, AppLayout, AppLayoutFooterLink, RecordPage, Spinner } from 'erxes-ui';
 import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,11 +15,12 @@ import {
   SUPPLIER,
   TOUR,
 } from '~/lib/records.ts';
-import { NAV } from '~/lib/nav.ts';
+import { inMto, MTO_REGISTRATION, NAV } from '~/lib/nav.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { registerTranslations } from '~/i18n/i18n.ts';
 import { SETTINGS_HOME, settingsAction } from '@/settings/sections.ts';
 import { SettingsLayout } from '@/settings/SettingsLayout.tsx';
+import { useLocks } from '@/mto/membership.ts';
 import { TmsSidebar } from '~/components/TmsSidebar.tsx';
 import css from './styles.css?inline';
 
@@ -145,6 +146,8 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
 
 const SettingsPage = page(() => import('@/settings/SettingsPage.tsx'), 'SettingsPage');
 
+const AppLocked = page(() => import('@/mto/AppLocked.tsx'), 'AppLocked');
+
 const Loading = () => (
   <div className="flex h-full items-center justify-center">
     <Spinner />
@@ -165,15 +168,20 @@ const Gate = ({ children }: { children: ReactNode }) => {
 const SettingsPages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
+  const { appLocked } = useLocks();
 
   return (
     <SettingsLayout back={home}>
       <Gate>
         <AccessGuard action={settingsAction(can)} page={t('Settings')} wayOut={wayOut}>
-          <Routes>
-            <Route path=":section?" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to={SETTINGS_HOME} replace />} />
-          </Routes>
+          {appLocked ? (
+            <AppLocked />
+          ) : (
+            <Routes>
+              <Route path=":section?" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to={SETTINGS_HOME} replace />} />
+            </Routes>
+          )}
         </AccessGuard>
       </Gate>
     </SettingsLayout>
@@ -183,6 +191,7 @@ const SettingsPages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
 const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
   const { t } = useTranslation('tms');
   const { can, failed } = useAccess();
+  const { appLocked, checking } = useLocks();
 
   return (
     <AppLayout
@@ -191,7 +200,11 @@ const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
       sidebar={<TmsSidebar />}
       footer={
         (failed !== null || can(settingsAction(can))) && (
-          <AppLayoutFooterLink to={SETTINGS_HOME} name={t('Settings')} icon={IconSettings} />
+          <AppLayoutFooterLink
+            to={SETTINGS_HOME}
+            name={t('Settings')}
+            icon={appLocked ? IconLock : IconSettings}
+          />
         )
       }
     >
@@ -203,12 +216,12 @@ const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
               path={path}
               element={
                 <AccessGuard action={action} page={t(name)} wayOut={wayOut}>
-                  <Component />
+                  {appLocked && !inMto(path) ? <AppLocked /> : <Component />}
                 </AccessGuard>
               }
             />
           ))}
-          <Route path="*" element={<Navigate to={home} replace />} />
+          <Route path="*" element={checking ? <Loading /> : <Navigate to={home} replace />} />
         </Routes>
       </Gate>
     </AppLayout>
@@ -219,8 +232,14 @@ const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
 export const Tms = () => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
+  const { appLocked } = useLocks();
   const settings = { name: 'Settings', path: 'settings', action: settingsAction(can) };
-  const first = [...NAV, settings].find((item) => can(item.action));
+
+  // Locked: the МТО registration, the way to unlock, rather than a locked page.
+  const first = (appLocked ? [MTO_REGISTRATION] : [...NAV, settings]).find((item) =>
+    can(item.action),
+  );
+
   const home = `/tms/${first?.path ?? 'overview'}`;
   const wayOut = first && { to: home, name: t(first.name) };
 

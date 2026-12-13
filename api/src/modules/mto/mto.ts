@@ -4,13 +4,14 @@ import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { mtoLink } from '#/db/schema/mto.ts';
 import { logger } from '#/logger.ts';
-import { callsCore, reads, readsCore } from '#/orpc.ts';
+import { callsCore, reads, readsCore, signedIn } from '#/orpc.ts';
 import { MtoError, mtoCalls } from './client.ts';
 import { MtoCode } from './code.ts';
 import { forget, connectMto, linkAudit } from './connect.ts';
-import { MtoLink, readLink, reportState, shownLink } from './link.ts';
+import { MtoLink, readLink, reportState, savedCode, shownLink } from './link.ts';
+import { forgetMembership, lockedFor, membershipOf } from './membership.ts';
 import { FormSessionAnswer, MembershipAnswer, MTO_PAGES } from './protocol.ts';
-import { savedCode, syncMto } from './sync.ts';
+import { syncMto } from './sync.ts';
 
 const mtoErrors = {
   MTO_REFUSED: {
@@ -110,6 +111,7 @@ const remove = callsCore(MANAGE)
       await tx.delete(mtoLink);
       await linkAudit(tx, orgId, member.userId, 'removed');
     });
+    forgetMembership(orgId);
     await reportState(orgId);
 
     return { ok: true as const };
@@ -168,17 +170,21 @@ const askMto = async <T>(
   });
 };
 
-/** Whether the company's MTO membership is active, which opens MTO's members-only pages. */
-const membership = readsCore(PERMISSIONS.mtoRegister)
+/**
+ * Whether the company's MTO membership is active, which opens MTO's members-only pages, and whether
+ * TMS outside MTO is locked (`membership.ts`). Any member may ask, so the UI shows what the API
+ * refuses.
+ */
+const membership = signedIn([], false)
   .route({
     summary:
-      "Get the company's MTO membership: whether it is active, MTO's status (null with no registration) and its end date",
+      "Get the company's MTO membership: whether it is active, MTO's status (null with no registration), its end date, and whether Tours outside MTO is locked without it",
   })
-  .errors(formErrors)
-  .output(MembershipAnswer)
-  .handler(async ({ context: { member }, errors }) =>
-    askMto(member.orgId, errors, async (code) => mtoCalls.membership(code)),
-  );
+  .output(MembershipAnswer.extend({ locked: z.boolean() }))
+  .handler(async ({ context: { member } }) => ({
+    ...(await membershipOf(member.orgId)),
+    locked: await lockedFor(member),
+  }));
 
 /**
  * Opens one of MTO's pages for the company, the registration form by default: MTO answers a

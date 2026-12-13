@@ -93,6 +93,45 @@ describe('server', () => {
     expect(await response.json()).toEqual({ items: [], nextCursor: null });
   });
 
+  it('refuses a locked company all but MTO, with the reason', async () => {
+    const token = await sessionToken(newOrg(), 'user-1', [PERMISSIONS.view], {
+      tier: 'free',
+      saas: true,
+    });
+
+    const post = async (path: string, body: unknown) =>
+      fetch(`${base}/api/member/v1/${path}`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+    const tours = await post('tours/list', {});
+
+    expect(tours.status).toBe(402);
+    expect(await tours.json()).toMatchObject({
+      code: 'MEMBERSHIP_REQUIRED',
+      message: 'Unlock it with an active MTO membership, or buy TMS on erxes.io',
+    });
+
+    const membership = await post('mto/membership', {});
+
+    expect(membership.status).toBe(200);
+    expect(await membership.json()).toMatchObject({ active: false, locked: true });
+  });
+
+  it("frames only MTO's registration, job and news pages", async () => {
+    const token = await sessionToken(newOrg(), 'user-1', [PERMISSIONS.mtoRegister]);
+
+    const response = await fetch(`${base}/api/member/v1/mto/formSession`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ page: 'guides' }),
+    });
+
+    expect(response.status).toBe(400);
+  });
+
   it("says why it refuses a portal's token", async () => {
     const org = newOrg();
     const client = clientAs(org);

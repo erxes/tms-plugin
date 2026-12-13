@@ -61,15 +61,7 @@ export const StatusAnswer = z.object({
 export const FormSessionAnswer = z.object({ url: z.url(), expiresIn: z.number().int() });
 
 /** MTO's pages a workspace frames: the registration, and the rest for active members only. */
-export const MTO_PAGES = [
-  'registration',
-  'guides',
-  'teachers',
-  'drivers',
-  'chefs',
-  'jobs',
-  'news',
-] as const;
+export const MTO_PAGES = ['registration', 'jobs', 'news'] as const;
 
 export type MtoPage = (typeof MTO_PAGES)[number];
 

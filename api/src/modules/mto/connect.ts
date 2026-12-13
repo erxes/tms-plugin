@@ -7,6 +7,7 @@ import { logger } from '#/logger.ts';
 import { mtoCalls, untrusted } from './client.ts';
 import { mtoUrlOf, trustedMto } from './code.ts';
 import { readLink } from './link.ts';
+import { forgetMembership } from './membership.ts';
 import { syncMto } from './sync.ts';
 
 export const linkAudit = (tx: Tx, orgId: string, userId: string, action: 'connected' | 'removed') =>
@@ -74,5 +75,6 @@ export const connectMto = async (orgId: string, userId: string, code: string, na
 
   if (before) await forget(orgId, before.secretId, 'replaced MTO code not removed from the vault');
 
+  forgetMembership(orgId);
   await syncMto(orgId, { force: true });
 };

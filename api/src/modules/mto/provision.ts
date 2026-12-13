@@ -6,8 +6,7 @@ import { logger } from '#/logger.ts';
 import { MtoError, mtoCalls } from './client.ts';
 import { mtoUrlOf, trustedMto } from './code.ts';
 import { connectMto } from './connect.ts';
-import { readLink } from './link.ts';
-import { savedCode } from './sync.ts';
+import { readLink, savedCode } from './link.ts';
 
 /** Who the link records as making it when MTO provisions it. */
 const PROVISIONER = 'mto:provision';

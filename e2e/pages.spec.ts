@@ -17,15 +17,7 @@ const PAGES = [
 ];
 
 // Sidebar pages the loop below doesn't open: MTO's pages are MTO's own, in a frame.
-const OTHER_PAGES = [
-  'mto',
-  'mto/guides',
-  'mto/teachers',
-  'mto/drivers',
-  'mto/chefs',
-  'mto/jobs',
-  'mto/news',
-];
+const OTHER_PAGES = ['mto', 'mto/jobs', 'mto/news'];
 
 test('the sidebar lists every page the owner may open', async ({ page, errors }) => {
   await page.goto('/tms/overview');
