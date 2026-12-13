@@ -1,3 +1,4 @@
+import type { ORPCErrorConstructorMap } from '@orpc/server';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
@@ -8,7 +9,7 @@ import { MtoError, mtoCalls } from './client.ts';
 import { MtoCode } from './code.ts';
 import { forget, connectMto, linkAudit } from './connect.ts';
 import { MtoLink, readLink, reportState, shownLink } from './link.ts';
-import { FormSessionAnswer } from './protocol.ts';
+import { FormSessionAnswer, MembershipAnswer, MTO_PAGES } from './protocol.ts';
 import { savedCode, syncMto } from './sync.ts';
 
 const mtoErrors = {
@@ -125,46 +126,75 @@ const formErrors = {
     status: 409,
     message: 'MTO no longer knows the saved code: paste a new one in the MTO integration',
   },
+  NOT_A_MEMBER: {
+    status: 403,
+    message: 'This page opens once your MTO membership is active',
+  },
 };
 
+/** Asks MTO with the organisation's saved code and turns MTO's refusals into these errors. */
+const askMto = async <T>(
+  orgId: string,
+  errors: ORPCErrorConstructorMap<typeof formErrors>,
+  ask: (code: string) => Promise<T>,
+) => {
+  const link = await withOrg(orgId, readLink);
+
+  if (!link) throw errors.NOT_CONNECTED();
+
+  const code = await savedCode(orgId, link.secretId);
+
+  return ask(code).catch((error: unknown) => {
+    if (!(error instanceof MtoError)) throw error;
+
+    switch (error.code) {
+      case 'NOT_CONNECTED':
+        throw errors.NOT_CONNECTED();
+      case 'NO_REGISTRATION':
+        throw errors.NO_REGISTRATION();
+      case 'WEBSITE_NOT_SET':
+        throw errors.WEBSITE_NOT_SET();
+      case 'INVALID_CODE':
+        throw errors.INVALID_CODE();
+      case 'NOT_A_MEMBER':
+        throw errors.NOT_A_MEMBER();
+      case 'UNTRUSTED_NETWORK':
+        throw errors.UNTRUSTED_NETWORK();
+      case 'UNREACHABLE':
+        throw errors.MTO_UNREACHABLE({ message: error.message });
+      default:
+        throw errors.MTO_REFUSED({ message: error.message, data: { code: error.code } });
+    }
+  });
+};
+
+/** Whether the company's MTO membership is active, which opens MTO's members-only pages. */
+const membership = readsCore(PERMISSIONS.mtoRegister)
+  .route({
+    summary:
+      "Get the company's MTO membership: whether it is active, MTO's status (null with no registration) and its end date",
+  })
+  .errors(formErrors)
+  .output(MembershipAnswer)
+  .handler(async ({ context: { member }, errors }) =>
+    askMto(member.orgId, errors, async (code) => mtoCalls.membership(code)),
+  );
+
 /**
- * Opens the company's MTO registration form: MTO answers a website address that signs the frame
- * in as the company's applicant for `expiresIn` seconds. Each call makes a new one.
+ * Opens one of MTO's pages for the company, the registration form by default: MTO answers a
+ * website address that signs the frame in as the company's applicant for `expiresIn` seconds.
+ * Pages other than the registration need an active membership. Each call makes a new address.
  */
 const formSession = readsCore(PERMISSIONS.mtoRegister)
   .route({
     summary:
-      "Get the address of the company's MTO registration form, to show in a frame; it works for expiresIn seconds",
+      "Get the address of the company's MTO registration form, or another MTO page for members, to show in a frame; it works for expiresIn seconds",
   })
   .errors(formErrors)
+  .input(z.object({ page: z.enum(MTO_PAGES).default('registration') }).prefault({}))
   .output(FormSessionAnswer)
-  .handler(async ({ context: { member }, errors }) => {
-    const link = await withOrg(member.orgId, readLink);
+  .handler(async ({ input: { page }, context: { member }, errors }) =>
+    askMto(member.orgId, errors, async (code) => mtoCalls.formSession(code, page)),
+  );
 
-    if (!link) throw errors.NOT_CONNECTED();
-
-    const code = await savedCode(member.orgId, link.secretId);
-
-    return mtoCalls.formSession(code).catch((error: unknown) => {
-      if (!(error instanceof MtoError)) throw error;
-
-      switch (error.code) {
-        case 'NOT_CONNECTED':
-          throw errors.NOT_CONNECTED();
-        case 'NO_REGISTRATION':
-          throw errors.NO_REGISTRATION();
-        case 'WEBSITE_NOT_SET':
-          throw errors.WEBSITE_NOT_SET();
-        case 'INVALID_CODE':
-          throw errors.INVALID_CODE();
-        case 'UNTRUSTED_NETWORK':
-          throw errors.UNTRUSTED_NETWORK();
-        case 'UNREACHABLE':
-          throw errors.MTO_UNREACHABLE({ message: error.message });
-        default:
-          throw errors.MTO_REFUSED({ message: error.message, data: { code: error.code } });
-      }
-    });
-  });
-
-export const mtoProcedures = { get, connect, sync, remove, formSession };
+export const mtoProcedures = { get, connect, sync, remove, membership, formSession };

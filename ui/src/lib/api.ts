@@ -27,3 +27,6 @@ export type Listing = Outputs['listings']['list'][number];
 export type Enquiry = Outputs['enquiries']['get'];
 
 export type Quotation = Outputs['quotations']['get'];
+
+/** MTO's pages the workspace frames: the registration and the members' pages. */
+export type MtoPage = NonNullable<NonNullable<Inputs['mto']['formSession']>['page']>;

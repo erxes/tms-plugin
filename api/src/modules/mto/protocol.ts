@@ -59,3 +59,23 @@ export const StatusAnswer = z.object({
 
 /** Where the member's workspace shows its MTO registration form, for `expiresIn` seconds. */
 export const FormSessionAnswer = z.object({ url: z.url(), expiresIn: z.number().int() });
+
+/** MTO's pages a workspace frames: the registration, and the rest for active members only. */
+export const MTO_PAGES = [
+  'registration',
+  'guides',
+  'teachers',
+  'drivers',
+  'chefs',
+  'jobs',
+  'news',
+] as const;
+
+export type MtoPage = (typeof MTO_PAGES)[number];
+
+/** The company's MTO membership: `status` is MTO's staff status, null with no registration. */
+export const MembershipAnswer = z.object({
+  active: z.boolean(),
+  status: z.string().max(100).nullable(),
+  validUntil: z.string().max(100).nullable(),
+});

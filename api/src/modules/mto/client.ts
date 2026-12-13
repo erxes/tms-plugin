@@ -4,6 +4,8 @@ import {
   type ConnectBody,
   ConnectAnswer,
   FormSessionAnswer,
+  MembershipAnswer,
+  type MtoPage,
   type Stats,
   StatsAnswer,
   StatusAnswer,
@@ -92,8 +94,13 @@ export const mtoCalls = {
   putStats: async (code: string, stats: Stats) =>
     answer(await call(code, 'PUT', '/stats', stats), StatsAnswer),
   status: async (code: string) => answer(await call(code, 'GET', '/status'), StatusAnswer),
-  formSession: async (code: string) => {
-    const session = await answer(await call(code, 'POST', '/form-session'), FormSessionAnswer);
+  membership: async (code: string) =>
+    answer(await call(code, 'GET', '/membership'), MembershipAnswer),
+  formSession: async (code: string, page: MtoPage) => {
+    const session = await answer(
+      await call(code, 'POST', '/form-session', { page }),
+      FormSessionAnswer,
+    );
 
     if (!framable(session.url)) {
       throw new MtoError('BAD_ANSWER', 'MTO sent a form address that is not https');

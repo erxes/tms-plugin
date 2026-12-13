@@ -756,7 +756,8 @@ nationality as `Unknown`. A refused or failed send is kept as the link's last
 error and puts the tile in attention; the next run tries again.
 
 The member company fills its MTO membership registration in TMS, never on
-MTO's website. The sidebar's last item, MTO (`/tms/mto`), needs
+MTO's website. The sidebar's last group, MTO, opens with Membership
+registration (`/tms/mto`), which needs
 `tms.mto.register` (group MTO, its own permission set; the manager set leaves
 it out). `mto.formSession` sends `form-session` with the saved code and shows
 the answered `url`, MTO's website form signed in as the company's applicant,
@@ -771,6 +772,17 @@ codes: `NOT_CONNECTED` (also when TMS has no link), `NO_REGISTRATION`,
 read the link (`tms.settings.manage`) gets it from `mto.get` first, and the
 page asks for no form while there is none. One with only `tms.mto.register`
 learns it from `NOT_CONNECTED`, a 404 the browser logs.
+
+Six more links in the group open MTO's pages for its members at
+`/tms/mto/<page>` (`guides`, `teachers`, `drivers`, `chefs`, `jobs`, `news`),
+with the same permission. `mto.membership` asks MTO's `membership` with the
+saved code; the UI asks again every five minutes. Until it answers
+`active: true` the links show a lock and the page a notice with a link to the
+registration; no link or no answer from MTO counts as locked. Once active,
+`mto.formSession({ page })` frames the page as the registration is framed, and
+MTO answers `403 NOT_A_MEMBER` for these pages while the membership is not
+active. Their frame also allows `allow-popups-to-escape-sandbox`, so the job
+and news items MTO opens in a new tab do not inherit the sandbox.
 
 ## Out of scope
 

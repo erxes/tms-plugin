@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { z } from 'zod';
-import { ConnectBody, Stats } from '#/modules/mto/protocol.ts';
+import { ConnectBody, MTO_PAGES, Stats } from '#/modules/mto/protocol.ts';
 
 interface Received {
   method: string;
@@ -27,6 +27,9 @@ interface MtoState {
   registered: boolean;
   /** MTO's `websiteUrl` setting; null when not set. */
   websiteUrl: string | null;
+  /** MTO's staff status of the registration; `active` opens the members' pages. */
+  membershipStatus: string | null;
+  validUntil: string | null;
 }
 
 const MEMBER_NAME = 'Говийн аялал ХХК';
@@ -63,10 +66,10 @@ const connected = (state: MtoState, body: unknown): Answer => {
   return { status: 200, body: { network: network(), status: state.status } };
 };
 
+const notConnected = { status: 409, body: { code: 'NOT_CONNECTED', message: 'Connect first' } };
+
 const statsTaken = (state: MtoState, body: unknown): Answer => {
-  if (state.status !== 'connected') {
-    return { status: 409, body: { code: 'NOT_CONNECTED', message: 'Connect first' } };
-  }
+  if (state.status !== 'connected') return notConnected;
 
   const parsed = Stats.safeParse(body);
 
@@ -79,14 +82,36 @@ const statsTaken = (state: MtoState, body: unknown): Answer => {
   return { status: 200, body: { status: state.status, rows } };
 };
 
-/** `POST /form-session`: the registration form's address, as MTO's website serves it. */
-const formSession = (state: MtoState): Answer => {
-  if (state.status !== 'connected') {
-    return { status: 409, body: { code: 'NOT_CONNECTED', message: 'Connect first' } };
-  }
+/** `GET /membership`: whether the company's registration is an active membership. */
+const membership = (state: MtoState): Answer => {
+  if (state.status !== 'connected') return notConnected;
+
+  const status = state.registered ? state.membershipStatus : null;
+
+  return {
+    status: 200,
+    body: { active: status === 'active', status, validUntil: status ? state.validUntil : null },
+  };
+};
+
+const FormSessionBody = z.object({ page: z.enum(MTO_PAGES) }).nullable();
+
+/** `POST /form-session`: the address of an MTO page, the registration with no body. */
+const formSession = (state: MtoState, body: unknown): Answer => {
+  if (state.status !== 'connected') return notConnected;
+
+  const parsed = FormSessionBody.safeParse(body);
+
+  if (!parsed.success) return { status: 400, body: { code: 'INVALID_PAGE', message: 'Bad' } };
+
+  const page = parsed.data?.page ?? 'registration';
 
   if (!state.registered) {
     return { status: 404, body: { code: 'NO_REGISTRATION', message: 'Not registered' } };
+  }
+
+  if (page !== 'registration' && state.membershipStatus !== 'active') {
+    return { status: 403, body: { code: 'NOT_A_MEMBER', message: 'Not an active member' } };
   }
 
   if (!state.websiteUrl) {
@@ -96,7 +121,7 @@ const formSession = (state: MtoState): Answer => {
   return {
     status: 200,
     body: {
-      url: `${state.websiteUrl}/embed/registration#session=${randomBytes(16).toString('base64url')}`,
+      url: `${state.websiteUrl}/embed/${page}#session=${randomBytes(16).toString('base64url')}`,
       expiresIn: FORM_SESSION_SECONDS,
     },
   };
@@ -117,7 +142,9 @@ const answersOf =
 
     if (route === 'PUT /stats') return statsTaken(state, body);
 
-    if (route === 'POST /form-session') return formSession(state);
+    if (route === 'POST /form-session') return formSession(state, body);
+
+    if (route === 'GET /membership') return membership(state);
 
     if (route === 'GET /status') {
       return {
@@ -159,6 +186,8 @@ export const fakeMto = async () => {
     expectedOrgId: null,
     registered: true,
     websiteUrl: 'https://www.mto.example',
+    membershipStatus: 'pending',
+    validUntil: '2027-12-31',
   };
 
   const answerTo = answersOf(state, known);

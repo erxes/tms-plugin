@@ -131,9 +131,15 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
   },
   {
     path: 'mto',
-    name: 'MTO',
+    name: 'Membership registration',
     action: 'tms.mto.register',
     Component: page(() => import('@/mto/MtoRegistration.tsx'), 'MtoRegistrationPage'),
+  },
+  {
+    path: 'mto/:page',
+    name: 'MTO',
+    action: 'tms.mto.register',
+    Component: page(() => import('@/mto/MtoMemberPage.tsx'), 'MtoMemberPage'),
   },
 ];
 

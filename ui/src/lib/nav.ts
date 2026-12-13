@@ -1,18 +1,25 @@
 import {
   type Icon,
+  IconBriefcase,
   IconBuildingStore,
+  IconBus,
   IconCalendarEvent,
   IconCalendarMonth,
   IconChartBar,
+  IconChefHat,
+  IconLanguage,
   IconLayoutDashboard,
   IconMap2,
   IconMessageQuestion,
+  IconNews,
+  IconSchool,
   IconShare,
   IconTicket,
   IconUsersGroup,
   IconWorld,
 } from '@tabler/icons-react';
 import type { Action } from './access.tsx';
+import type { MtoPage } from './api.ts';
 import {
   BOOKING,
   CHANNEL,
@@ -32,6 +39,8 @@ export interface NavLink {
   icon: Icon;
   action: Action;
   recordType?: RecordType;
+  /** MTO's page for members, locked until the company's MTO membership is active. */
+  mtoPage?: MtoPage;
 }
 
 const listLink = (recordType: RecordType, name: string, icon: Icon, action: Action): NavLink => ({
@@ -42,6 +51,24 @@ const listLink = (recordType: RecordType, name: string, icon: Icon, action: Acti
   recordType,
 });
 
+const mtoLink = (mtoPage: MtoPage, name: string, icon: Icon): NavLink => ({
+  name,
+  path: `mto/${mtoPage}`,
+  icon,
+  action: 'tms.mto.register',
+  mtoPage,
+});
+
+/** MTO's pages for its members, each opened at `/tms/mto/<page>`. */
+export const MTO_MEMBER_LINKS: NavLink[] = [
+  mtoLink('guides', 'Tour guides and interpreters', IconLanguage),
+  mtoLink('teachers', 'Teachers and researchers', IconSchool),
+  mtoLink('drivers', 'Tourist transport drivers', IconBus),
+  mtoLink('chefs', 'Chefs', IconChefHat),
+  mtoLink('jobs', 'Job offers', IconBriefcase),
+  mtoLink('news', 'News', IconNews),
+];
+
 export const OVERVIEW: NavLink = {
   name: 'Overview',
   path: 'overview',
@@ -51,7 +78,7 @@ export const OVERVIEW: NavLink = {
 
 /**
  * The sidebar under Overview: selling first, then what is sold, running it, the numbers, and last
- * the tourism association the company belongs to.
+ * MTO, the tourism association the company belongs to.
  */
 export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
   {
@@ -93,8 +120,16 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
     links: [{ name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' }],
   },
   {
-    name: 'Association',
-    links: [{ name: 'MTO', path: 'mto', icon: IconWorld, action: 'tms.mto.register' }],
+    name: 'MTO',
+    links: [
+      {
+        name: 'Membership registration',
+        path: 'mto',
+        icon: IconWorld,
+        action: 'tms.mto.register',
+      },
+      ...MTO_MEMBER_LINKS,
+    ],
   },
 ];
 

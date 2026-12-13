@@ -33,10 +33,32 @@ describe('MTO registration form', () => {
     expect(session.expiresIn).toBe(FORM_SESSION_SECONDS);
     expect(mto.calls().at(-1)).toBe('POST /form-session');
     expect(mto.received.at(-1)?.authorization).toBe(`Bearer ${mto.code}`);
+    expect(mto.received.at(-1)?.body).toEqual({ page: 'registration' });
 
     const again = await client.mto.formSession();
 
     expect(again.url).not.toBe(session.url);
+  });
+
+  it("opens a members' page only once MTO answers the membership is active", async () => {
+    const { client, mto } = await linked();
+
+    await expect(client.mto.formSession({ page: 'guides' })).rejects.toMatchObject({
+      code: 'NOT_A_MEMBER',
+      message: 'This page opens once your MTO membership is active',
+    });
+    expect(mto.received.at(-1)?.body).toEqual({ page: 'guides' });
+
+    const registration = await client.mto.formSession({ page: 'registration' });
+
+    expect(registration.url).toMatch(/\/embed\/registration#session=/);
+
+    mto.state.membershipStatus = 'active';
+
+    const news = await client.mto.formSession({ page: 'news' });
+
+    expect(news.url).toMatch(/^https:\/\/www\.mto\.example\/embed\/news#session=.+/);
+    expect(news.expiresIn).toBe(FORM_SESSION_SECONDS);
   });
 
   it('accepts http only for this computer', async () => {
