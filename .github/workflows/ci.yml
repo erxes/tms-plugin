@@ -22,14 +22,29 @@ concurrency:
 
 env:
   # deploy/docker-compose.yml runs this tag; the images job builds it.
-  TMS_IMAGE: tms-plugin:ci
-
+TMS_IMAGE: tms-plugin:ci-${{ github.run_id }}
 jobs:
   static:
     name: Static checks and build
     runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: ci-erxes-tms-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
     steps:
+      - name: Ports of this runner
+        # Apart per runner (the number at the end of its name): self-hosted runners share one
+        # Docker host, so each stack gets its own ports, compose project and Trivy cache.
+        run: |
+          slot=$(printf '%s' "$RUNNER_NAME" | tr -cd 0-9 | tail -c 3)
+          slot=$((10#${slot:-0}))
+          {
+            echo "UI_PORT=$((18080 + slot * 10))"
+            echo "TMS_PORT=$((14000 + slot * 10))"
+            echo "APP_URL=http://localhost:$((18080 + slot * 10))"
+            echo "TRIVY_CACHE=trivy-cache-$slot"
+            echo "E2E_BASE_URL=http://localhost:$((18080 + slot * 10))"
+            echo "E2E_PLUGIN_URL=http://localhost:$((14000 + slot * 10))"
+          } >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - name: The deploy stack keeps Postgres off the host's ports
         run: |
@@ -88,7 +103,23 @@ jobs:
     name: Image, scan and smoke test in core's stack
     runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: ci-erxes-tms-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
     steps:
+      - name: Ports of this runner
+        # Apart per runner (the number at the end of its name): self-hosted runners share one
+        # Docker host, so each stack gets its own ports, compose project and Trivy cache.
+        run: |
+          slot=$(printf '%s' "$RUNNER_NAME" | tr -cd 0-9 | tail -c 3)
+          slot=$((10#${slot:-0}))
+          {
+            echo "UI_PORT=$((18080 + slot * 10))"
+            echo "TMS_PORT=$((14000 + slot * 10))"
+            echo "APP_URL=http://localhost:$((18080 + slot * 10))"
+            echo "TRIVY_CACHE=trivy-cache-$slot"
+            echo "E2E_BASE_URL=http://localhost:$((18080 + slot * 10))"
+            echo "E2E_PLUGIN_URL=http://localhost:$((14000 + slot * 10))"
+          } >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7
@@ -102,7 +133,7 @@ jobs:
           docker build --build-arg VERSION=${{ github.sha }} -t "$TMS_IMAGE" .
       - name: No HIGH or CRITICAL vulnerabilities that have a fix
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$TRIVY_CACHE":/root/.cache/trivy \
             aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
             image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$TMS_IMAGE"
       - name: Start core's stack with the plugin
@@ -110,7 +141,7 @@ jobs:
           deploy/make-secrets.sh
           docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
       - name: Smoke test
-        run: deploy/smoke.sh http://localhost:8080 http://localhost:3399
+        run: deploy/smoke.sh ${{ env.APP_URL }} http://localhost:${{ env.TMS_PORT }}
       - name: Core's tenancy guard passes the plugin's tables
         run: |
           problems="$(docker compose -f deploy/docker-compose.yml --env-file deploy/.env exec -T postgres \
@@ -122,11 +153,14 @@ jobs:
       - name: Keep the tested image for the push
         run: docker save "$TMS_IMAGE" | gzip > tms-plugin.tar.gz
       - uses: actions/upload-artifact@v7
-        if: runner.environment == 'github-hosted'
+        if: (runner.environment == 'github-hosted') && runner.environment == 'github-hosted'
         with:
           name: tms-image
           path: tms-plugin.tar.gz
           retention-days: 3
+      - name: Keep the image on this server for the next jobs
+        if: (runner.environment == 'github-hosted') && runner.environment == 'self-hosted'
+        run: mkdir -p /var/tmp/ci-images && cp tms-plugin.tar.gz "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz"
       - name: Keep the image on this server for the next jobs
         if: runner.environment == 'self-hosted'
         run: mkdir -p /var/tmp/ci-images && cp tms-plugin.tar.gz "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz"
@@ -141,12 +175,31 @@ jobs:
     needs: images
     runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: ci-erxes-tms-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
     steps:
+      - name: Ports of this runner
+        # Apart per runner (the number at the end of its name): self-hosted runners share one
+        # Docker host, so each stack gets its own ports, compose project and Trivy cache.
+        run: |
+          slot=$(printf '%s' "$RUNNER_NAME" | tr -cd 0-9 | tail -c 3)
+          slot=$((10#${slot:-0}))
+          {
+            echo "UI_PORT=$((18080 + slot * 10))"
+            echo "TMS_PORT=$((14000 + slot * 10))"
+            echo "APP_URL=http://localhost:$((18080 + slot * 10))"
+            echo "TRIVY_CACHE=trivy-cache-$slot"
+            echo "E2E_BASE_URL=http://localhost:$((18080 + slot * 10))"
+            echo "E2E_PLUGIN_URL=http://localhost:$((14000 + slot * 10))"
+          } >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        if: runner.environment == 'github-hosted'
+        if: (runner.environment == 'github-hosted') && runner.environment == 'github-hosted'
         with:
           name: tms-image
+      - name: The image kept on this server
+        if: (runner.environment == 'github-hosted') && runner.environment == 'self-hosted'
+        run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz" tms-plugin.tar.gz
       - name: The image kept on this server
         if: runner.environment == 'self-hosted'
         run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz" tms-plugin.tar.gz
@@ -165,7 +218,7 @@ jobs:
         run: pnpm exec playwright install --with-deps --only-shell chromium
       - name: Wait for the stack
         run: |
-          timeout 180 sh -c 'until curl -fsS http://localhost:8080/core/v1/setup >/dev/null && curl -fsS http://localhost:3399/health >/dev/null; do sleep 2; done'
+          timeout 180 sh -c 'until curl -fsS ${{ env.APP_URL }}/core/v1/setup >/dev/null && curl -fsS http://localhost:${{ env.TMS_PORT }}/health >/dev/null; do sleep 2; done'
       - name: Daily flows
         run: pnpm e2e
       - name: Traces and screenshots of failed specs
@@ -204,9 +257,12 @@ jobs:
       contents: read
     steps:
       - uses: actions/download-artifact@v8
-        if: runner.environment == 'github-hosted'
+        if: (runner.environment == 'github-hosted') && runner.environment == 'github-hosted'
         with:
           name: tms-image
+      - name: The image kept on this server
+        if: (runner.environment == 'github-hosted') && runner.environment == 'self-hosted'
+        run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz" tms-plugin.tar.gz
       - name: The image kept on this server
         if: runner.environment == 'self-hosted'
         run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz" tms-plugin.tar.gz
