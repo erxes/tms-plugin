@@ -9,7 +9,7 @@ test('MTO sits under Settings › Integrations and connects only once MTO’s co
 
   await expect(page.getByRole('heading', { name: 'mto.tms', level: 1 })).toBeVisible();
   await expect(
-    page.getByText('Сар бүр хэдэн жуулчинд үйлчилснээ улсаар нь MTO-д илгээх'),
+    page.getByText('Сар бүр хэдэн жуулчинд үйлчилснээ улсаар нь МТО-д илгээх'),
   ).toBeVisible();
 
   const connect = page.getByRole('button', { name: 'Холбох' });
@@ -21,7 +21,7 @@ test('MTO sits under Settings › Integrations and connects only once MTO’s co
   expect(errors).toEqual([]);
 });
 
-const CONNECT_FIRST = 'Эхлээд MTO-той холбогдоно уу';
+const CONNECT_FIRST = 'Эхлээд МТО-той холбогдоно уу';
 
 const DRAFT = {
   registration: {
@@ -84,7 +84,7 @@ test('the MTO page asks to connect first, and asks MTO for no form, while Tours 
   await page.goto('/tms/mto/registration');
 
   await expect(page.getByText(CONNECT_FIRST, { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'MTO холболтыг нээх' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'МТО холболтыг нээх' })).toBeVisible();
   await page.getByRole('button', { name: 'Дахин ачаалах' }).click();
   await expect(page.getByText(CONNECT_FIRST, { exact: true })).toBeVisible();
   expect(calls).toContain('get');
@@ -108,8 +108,8 @@ test('a connected company fills MTO’s registration form in Tours, checked befo
 
   await expect(page.getByRole('heading', { name: 'Steppe Tours' })).toBeVisible();
   await expect(page.getByText('Илгээгээгүй')).toBeVisible();
-  await expect(page.getByText('Банкны шилжүүлгээр төлөх')).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Ерөнхий' })).toBeVisible();
+  await expect(page.getByText('Банкны шилжүүлгээр төлөх')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '1 Ерөнхий' })).toBeVisible();
   await expect(page.locator('iframe')).toHaveCount(0);
 
   const phone = page.getByRole('textbox', { name: 'Утас' });
@@ -118,6 +118,45 @@ test('a connected company fills MTO’s registration form in Tours, checked befo
   await page.getByRole('button', { name: 'МТО-д илгээх' }).click();
   await expect(page.getByText('8 оронтой утасны дугаар оруулна уу')).toBeVisible();
   expect(calls).not.toContain('submitRegistration');
+  await expectAccessible(page);
+  expect(errors).toEqual([]);
+});
+
+test('after both approvals the status shows the approval steps and MTO’s bank account', async ({
+  page,
+  errors,
+}) => {
+  await page.route('**/api/rpc/mto/get**', (route) =>
+    route.fulfill({ json: { json: { memberName: 'Steppe Tours', status: 'active' } } }),
+  );
+  await page.route('**/api/rpc/mto/registration**', (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          ...DRAFT,
+          registration: { ...DRAFT.registration, status: 'submitted' },
+          review: {
+            status: 'payment_pending',
+            paymentStatus: 'unpaid',
+            joiningFee: null,
+            renewalFee: null,
+            membershipValidUntil: null,
+            rejectionReason: null,
+            renewalForm: null,
+            payment: null,
+          },
+        },
+      },
+    }),
+  );
+
+  await page.goto('/tms/mto/registration');
+
+  await expect(page.getByText('Зөвшөөрөл', { exact: true })).toBeVisible();
+  await expect(page.getByText('Батлагдсан')).toHaveCount(2);
+  await expect(page.getByText('Банкны шилжүүлгээр төлөх')).toBeVisible();
+  await expect(page.getByText('5000000000')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'МТО-д илгээх' })).toHaveCount(0);
   await expectAccessible(page);
   expect(errors).toEqual([]);
 });
@@ -139,7 +178,7 @@ test('a member who only fills the registration learns from the form’s answer t
   await page.goto('/tms/mto/registration');
 
   await expect(page.getByText(CONNECT_FIRST, { exact: true })).toBeVisible();
-  await expect(page.getByText('Аяллыг MTO-той холбохыг админаас хүснэ үү.')).toBeVisible();
+  await expect(page.getByText('Аяллыг МТО-той холбохыг админаас хүснэ үү.')).toBeVisible();
   expect(calls).toContain('registration');
   expect(calls).not.toContain('get');
   expectRefused(errors, 404);

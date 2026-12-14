@@ -16,8 +16,6 @@ const PAGES = [
   'settings',
 ];
 
-const OTHER_PAGES = ['mto/registration', 'mto/jobs'];
-
 test('the sidebar lists every page the owner may open', async ({ page, errors }) => {
   await page.goto('/tms/overview');
   await page.locator('a[href="/tms/overview"]').first().waitFor({ state: 'visible' });
@@ -26,9 +24,7 @@ test('the sidebar lists every page the owner may open', async ({ page, errors })
     .locator('a[href^="/tms/"]')
     .evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href') ?? ''));
 
-  expect(new Set(listed)).toEqual(
-    new Set([...PAGES, ...OTHER_PAGES].map((path) => `/tms/${path}`)),
-  );
+  expect(new Set(listed)).toEqual(new Set(PAGES.map((path) => `/tms/${path}`)));
   expect(errors).toEqual([]);
 });
 
