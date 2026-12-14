@@ -5,17 +5,15 @@ import {
   IconCalendarEvent,
   IconCalendarMonth,
   IconChartBar,
+  IconFileCertificate,
   IconLayoutDashboard,
   IconMap2,
   IconMessageQuestion,
-  IconNews,
   IconShare,
   IconTicket,
   IconUsersGroup,
-  IconWorld,
 } from '@tabler/icons-react';
 import type { Action } from './access.tsx';
-import type { MtoPage } from './api.ts';
 import {
   BOOKING,
   CHANNEL,
@@ -35,8 +33,6 @@ export interface NavLink {
   icon: Icon;
   action: Action;
   recordType?: RecordType;
-  /** MTO's page for members, locked until the company's MTO membership is active. */
-  mtoPage?: MtoPage;
 }
 
 const listLink = (recordType: RecordType, name: string, icon: Icon, action: Action): NavLink => ({
@@ -47,30 +43,23 @@ const listLink = (recordType: RecordType, name: string, icon: Icon, action: Acti
   recordType,
 });
 
-const mtoLink = (mtoPage: MtoPage, name: string, icon: Icon): NavLink => ({
-  name,
-  path: `mto/${mtoPage}`,
-  icon,
-  action: 'tms.mto.register',
-  mtoPage,
-});
-
-/** MTO's pages for its members, each opened at `/tms/mto/<page>`. */
-export const MTO_MEMBER_LINKS: NavLink[] = [
-  mtoLink('jobs', 'Job offers', IconBriefcase),
-  mtoLink('news', 'News', IconNews),
-];
-
 /** The МТО group's first page, open to every company. */
 export const MTO_REGISTRATION: NavLink = {
   name: 'Membership registration',
-  path: 'mto',
-  icon: IconWorld,
+  path: 'mto/registration',
+  icon: IconFileCertificate,
+  action: 'tms.mto.register',
+};
+
+const MTO_JOBS: NavLink = {
+  name: 'Job offers',
+  path: 'mto/jobs',
+  icon: IconBriefcase,
   action: 'tms.mto.register',
 };
 
 /** Pages of the МТО group, which stay open while the rest of Tours is locked. */
-export const inMto = (path: string) => path === 'mto' || path.startsWith('mto/');
+export const inMto = (path: string) => path.startsWith('mto/');
 
 export const OVERVIEW: NavLink = {
   name: 'Overview',
@@ -124,7 +113,7 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
   },
   {
     name: 'MTO',
-    links: [MTO_REGISTRATION, ...MTO_MEMBER_LINKS],
+    links: [MTO_REGISTRATION, MTO_JOBS],
   },
 ];
 

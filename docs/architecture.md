@@ -757,31 +757,45 @@ error and puts the tile in attention; the next run tries again.
 
 The member company fills its MTO membership registration in TMS, never on
 MTO's website. The sidebar's last group, МТО, opens with Бүртгэл гишүүнчлэл
-(Membership registration, `/tms/mto`), which needs
+(Membership registration, `/tms/mto/registration`), which needs
 `tms.mto.register` (group MTO, its own permission set; the manager set leaves
-it out). `mto.formSession` sends `form-session` with the saved code and shows
-the answered `url`, MTO's website form signed in as the company's applicant,
-in a frame sandboxed without `allow-same-origin` (the lint rule refuses it
-beside `allow-scripts`). The form page so runs in an opaque origin: it keeps
-the token in memory, uses no cookies or storage, and its calls arrive with
-`Origin: null`, so they need CORS that allows any origin. The address works for `expiresIn` seconds (two hours);
-the page asks for a new one five minutes before that, or on Reload. Only an
-https address, or http on localhost, is accepted. MTO's refusals keep their
-codes: `NOT_CONNECTED` (also when TMS has no link), `NO_REGISTRATION`,
-`WEBSITE_NOT_SET`, `INVALID_CODE`, and `MTO_UNREACHABLE`. A member who may
-read the link (`tms.settings.manage`) gets it from `mto.get` first, and the
-page asks for no form while there is none. One with only `tms.mto.register`
-learns it from `NOT_CONNECTED`, a 404 the browser logs.
+it out). TMS draws MTO's pages itself from MTO's members' calls (MTO's
+`docs/network.md`, "Members' pages"), each sent by the API with the saved
+code; no MTO page runs in Tours. `mto.registration({ language })` answers the
+registration, its review (status, payment, rejection reason, end date, an open
+online payment), the fee, MTO's bank account and the form in Mongolian or
+English, as the UI's language. The page shows the status, the fee and the
+account with what to write in the transfer, and, while the registration is a
+draft or MTO sent it back, MTO's form as steps (one per tab). The form follows
+MTO's own rules: `showWhen`/`hideWhen` (with `also`), Other answers, repeat
+rows, places chosen from MTO's `locations`, required answers, an eight-digit
+phone, an email and a website address, and up to three branch associations
+when the company joins them. `mto.uploadFile` takes one file (a PDF or an
+image, at most 5 MB) and sends MTO its bytes, the name URI-encoded in
+`X-MTO-Filename`; the answer holds the key MTO gives back.
+`mto.submitRegistration` sends the answers and branches, and
+`mto.submitRenewal` the yearly renewal form while MTO says it is due. MTO's
+refusals keep their codes: `NOT_CONNECTED` (also when TMS has no link),
+`NO_REGISTRATION`, `INVALID_CODE`, `NOT_A_MEMBER` and `MTO_UNREACHABLE`;
+`CONFLICT`, `NOT_FOUND` and `FORBIDDEN` stay, and MTO's `INVALID_*` and
+`BAD_REQUEST` answer `BAD_REQUEST`, each with MTO's message. A member who may read the link
+(`tms.settings.manage`) gets it from `mto.get` first, and the page asks MTO
+nothing while there is none. One with only `tms.mto.register` learns it from
+`NOT_CONNECTED`, a 404 the browser logs.
 
-Two more links in the group, Job offers and News, open MTO's pages for its
-members at `/tms/mto/<page>` (`jobs`, `news`), with the same permission; MTO's
-`form-session` takes only `registration`, `jobs` and `news`. Until
-`mto.membership` answers `active: true` the links show a lock and the page a
-notice with a link to the registration. Once active,
-`mto.formSession({ page })` frames the page as the registration is framed, and
-MTO answers `403 NOT_A_MEMBER` for these pages while the membership is not
-active. Their frame also allows `allow-popups-to-escape-sandbox`, so the job
-and news items MTO opens in a new tab do not inherit the sandbox.
+The group's second link, Job offers (`/tms/mto/jobs`), lists the company's
+own job offers, which MTO keeps and shows on its website once published, where
+MTO's members apply. Each offer is a record (`tms:mto_job`) that opens in
+core's side panel or at `/tms/mto/jobs/<id>`: its fields, Publish or
+Unpublish, Edit, Delete (after a confirm; MTO deletes its applications too) and
+an Applications tab. All take the same permission: `mto.myJobs` (every offer
+with its count of applications), `mto.createJob`, `mto.updateJob`,
+`mto.removeJob` and `mto.jobApplications`, each MTO's `my-jobs` call. The
+applications tab asks MTO afresh each time it opens, as MTO's file links are
+signed and expire soon; they open in a new tab. Until `mto.membership` answers
+`active: true` the page shows a notice with a link to the registration; MTO
+answers `403 NOT_A_MEMBER` while the membership is not active. The group's links look like every other sidebar link: no lock, and
+only the open page is highlighted.
 
 `mto.membership` asks MTO's `membership` with the saved code. The API keeps
 the answer per organisation for five minutes (`modules/mto/membership.ts`) and
@@ -797,10 +811,9 @@ paid tier (`plus`, `pro`) or self-hosting never locks. `mto.membership` answers
 `mto.*` and `settings.me`. The connection code is pasted in core's Settings ›
 Integrations › MTO, which calls only `mto.*`. Portal and website routes, core's
 events and jobs (the hourly MTO push), and MTO's provisioning are not member
-procedures, so the lock never reaches them. While locked, the sidebar shows a
-lock on every other link and on Settings, their pages show a notice with links
-to the registration and core's Settings › Plan, and `/tms` opens the
-registration.
+procedures, so the lock never reaches them. While locked, every other page and
+Settings show a notice with links to the registration and core's Settings ›
+Plan, and `/tms` opens the registration.
 
 ## Out of scope
 

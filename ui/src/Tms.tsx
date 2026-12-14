@@ -1,4 +1,4 @@
-import { IconLock, IconSettings } from '@tabler/icons-react';
+import { IconSettings } from '@tabler/icons-react';
 import { addPluginStyles, AppLayout, AppLayoutFooterLink, RecordPage, Spinner } from 'erxes-ui';
 import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,7 @@ import {
   ENQUIRY,
   DEPARTURE,
   LIST_PATHS,
+  MTO_JOB,
   RESOURCE,
   type RecordType,
   SUPPLIER,
@@ -58,6 +59,7 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
   recordPage(RESOURCE, 'Resources', 'tms.tour.view'),
   recordPage(CHANNEL, 'Channels', 'tms.tour.view'),
   recordPage(ENQUIRY, 'Enquiries', 'tms.enquiry.view'),
+  recordPage(MTO_JOB, 'Job offers', 'tms.mto.register'),
   {
     path: 'overview',
     name: 'Overview',
@@ -131,16 +133,16 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     Component: page(() => import('@/reports/ReportsPage.tsx'), 'ReportsPage'),
   },
   {
-    path: 'mto',
+    path: 'mto/registration',
     name: 'Membership registration',
     action: 'tms.mto.register',
     Component: page(() => import('@/mto/MtoRegistration.tsx'), 'MtoRegistrationPage'),
   },
   {
-    path: 'mto/:page',
-    name: 'MTO',
+    path: 'mto/jobs',
+    name: 'Job offers',
     action: 'tms.mto.register',
-    Component: page(() => import('@/mto/MtoMemberPage.tsx'), 'MtoMemberPage'),
+    Component: page(() => import('@/mto/MtoJobsPage.tsx'), 'MtoJobsPage'),
   },
 ];
 
@@ -200,11 +202,7 @@ const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
       sidebar={<TmsSidebar />}
       footer={
         (failed !== null || can(settingsAction(can))) && (
-          <AppLayoutFooterLink
-            to={SETTINGS_HOME}
-            name={t('Settings')}
-            icon={appLocked ? IconLock : IconSettings}
-          />
+          <AppLayoutFooterLink to={SETTINGS_HOME} name={t('Settings')} icon={IconSettings} />
         )
       }
     >

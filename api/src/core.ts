@@ -255,7 +255,8 @@ export const manifest = {
     {
       action: PERMISSIONS.mtoRegister,
       label: 'Fill the MTO membership registration',
-      description: "The company's registration form on MTO's website, opened from Tours",
+      description:
+        "The company's MTO registration form, and the job offers it posts on MTO's website",
       group: MTO_GROUP,
     },
   ],

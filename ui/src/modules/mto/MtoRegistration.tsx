@@ -3,7 +3,7 @@ import {
   IconPlugConnected,
   IconRefresh,
   IconUserPlus,
-  IconWorld,
+  IconFileCertificate,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, buttonVariants, Empty, Spinner } from 'erxes-ui';
@@ -12,15 +12,12 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Page } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import type { MtoPage } from '~/lib/api.ts';
 import { reasonsOf } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { RegistrationView } from './RegistrationView.tsx';
 
 /** Core's Settings › Integrations › MTO, where the connection code is pasted. */
-const MTO_INTEGRATION_PATH = '/settings/integrations/mto';
-
-/** A fresh address this long before the old one runs out, so the frame never holds a dead one. */
-const EARLY_SECONDS = 5 * 60;
+export const MTO_INTEGRATION_PATH = '/settings/integrations/mto';
 
 export const codeOf = (error: Error | null) =>
   error && 'code' in error && typeof error.code === 'string' ? error.code : '';
@@ -113,19 +110,6 @@ export const Refused = ({ error, retry }: { error: Error; retry: () => void }) =
     );
   }
 
-  if (code === 'WEBSITE_NOT_SET') {
-    return (
-      <Notice
-        icon={<IconWorld />}
-        title={t('The MTO form is not available yet')}
-        description={t(
-          'mto-form-no-website',
-          'MTO has not set its website address yet. Try again later or contact MTO.',
-        )}
-      />
-    );
-  }
-
   return (
     <Notice
       icon={<IconAlertTriangle />}
@@ -140,48 +124,10 @@ export const Refused = ({ error, retry }: { error: Error; retry: () => void }) =
   );
 };
 
-/** MTO's address for one of its pages. It signs the frame in for `expiresIn` seconds; a fresh one
- * is asked for before that. */
-export const useFormSession = (page: MtoPage, enabled: boolean) =>
-  useQuery({
-    ...orpc.mto.formSession.queryOptions({ input: { page } }),
-    enabled,
-    // The address carries a sign-in: never keep it after the page closes, nor reuse a stale one.
-    gcTime: 0,
-    staleTime: Infinity,
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchInterval: ({ state: { data } }) =>
-      data ? Math.max(data.expiresIn - EARLY_SECONDS, 60) * 1000 : false,
-  });
-
 export const Waiting = () => (
   <div className="flex h-full items-center justify-center">
     <Spinner />
   </div>
-);
-
-/**
- * MTO's page in a frame. No allow-same-origin: beside allow-scripts it lets the page lift its own
- * sandbox, so MTO's page runs in an opaque origin (docs/architecture.md, MTO).
- */
-export const MtoFrame = ({
-  url,
-  title,
-  sandbox,
-}: {
-  url: string;
-  title: string;
-  sandbox: string;
-}) => (
-  <iframe
-    key={url}
-    src={url}
-    title={title}
-    className="size-full border-0"
-    sandbox={sandbox}
-    allow="clipboard-write"
-  />
 );
 
 export const ReloadButton = ({ fetching, reload }: { fetching: boolean; reload: () => void }) => {
@@ -195,50 +141,64 @@ export const ReloadButton = ({ fetching, reload }: { fetching: boolean; reload: 
   );
 };
 
+export const mtoLanguage = (language: string) => (language.startsWith('en') ? 'en' : 'mn');
+
 /**
- * `/tms/mto`: the company's MTO membership registration, MTO's website form in a frame.
- * A member who may read the MTO link sees whether Tours is connected before any form is asked
- * for; one who may only fill the registration learns it from the form's own answer.
+ * `/tms/mto/registration`: the company's MTO membership registration, its review and payment, and MTO's form
+ * to fill while it is a draft or sent back. A member who may read the MTO link sees whether Tours
+ * is connected before MTO is asked; one who may only fill the registration learns it from MTO's
+ * answer.
  */
 export const MtoRegistrationPage = () => {
-  const { t } = useTranslation('tms');
+  const { t, i18n } = useTranslation('tms');
   const { can } = useAccess();
   const readsLink = can('tms.settings.manage');
   const link = useQuery({ ...orpc.mto.get.queryOptions(), enabled: readsLink });
   const connected = !readsLink || Boolean(link.data);
-  const session = useFormSession('registration', connected);
+
+  const registration = useQuery({
+    ...orpc.mto.registration.queryOptions({ input: { language: mtoLanguage(i18n.language) } }),
+    enabled: connected,
+    retry: false,
+  });
 
   const reload = () => {
     if (readsLink) void link.refetch();
 
-    if (connected) void session.refetch();
+    if (connected) void registration.refetch();
   };
 
-  const body = () => {
-    const error = link.error ?? session.error;
+  const notice = () => {
+    const error = link.error ?? registration.error;
 
     if (error) return <Refused error={error} retry={reload} />;
 
     if (readsLink && link.data === null) return <NotConnected />;
 
-    if (!session.data) return <Waiting />;
-
-    return (
-      <MtoFrame
-        url={session.data.url}
-        title={t('MTO registration')}
-        sandbox="allow-scripts allow-forms allow-popups allow-downloads"
-      />
-    );
+    return registration.data ? null : <Waiting />;
   };
+
+  const shown = notice();
 
   return (
     <Page
-      icon={IconWorld}
+      icon={IconFileCertificate}
       crumbs={[{ label: t('MTO') }, { label: t('Membership registration') }]}
-      actions={<ReloadButton fetching={link.isFetching || session.isFetching} reload={reload} />}
+      actions={
+        shown && (
+          <ReloadButton fetching={link.isFetching || registration.isFetching} reload={reload} />
+        )
+      }
     >
-      <div className="absolute inset-0">{body()}</div>
+      {shown || !registration.data ? (
+        <div className="absolute inset-0">{shown}</div>
+      ) : (
+        <RegistrationView
+          page={registration.data}
+          refreshing={link.isFetching || registration.isFetching}
+          onRefresh={reload}
+        />
+      )}
     </Page>
   );
 };

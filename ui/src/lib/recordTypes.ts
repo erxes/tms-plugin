@@ -1,5 +1,6 @@
 import {
   IconBed,
+  IconBriefcase,
   IconBuildingStore,
   IconCalendarEvent,
   IconCalendarOff,
@@ -32,6 +33,7 @@ import {
   departure,
   enquiry,
   later,
+  mtoJob,
   resource,
   supplier,
   tour,
@@ -42,6 +44,7 @@ import {
   DEPARTURE,
   ENQUIRY,
   detailPath,
+  MTO_JOB,
   RESOURCE,
   SUPPLIER,
   timelineOf,
@@ -268,5 +271,23 @@ export const RECORD_TYPES: IUIConfig['recordTypes'] = [
     New: later(async () => (await import('@/channels/ChannelForm.tsx')).ChannelNew),
     activity: timelineOf(CHANNEL),
     dataFields: dataFieldsOf('channel'),
+  },
+  {
+    contentType: MTO_JOB,
+    title: 'Job offer',
+    icon: IconBriefcase,
+    detailPath: detailPath(MTO_JOB),
+    Title: later(async () => (await mtoJob()).JobTitle),
+    Actions: later(async () => (await mtoJob()).JobActions),
+    Detail: later(async () => (await mtoJob()).JobDetail),
+    tabs: [
+      {
+        value: 'applications',
+        label: 'Applications',
+        icon: IconUsers,
+        component: later(async () => (await mtoJob()).JobApplicationsTab),
+      },
+    ],
+    New: later(async () => (await import('@/mto/JobForm.tsx')).JobNew),
   },
 ];

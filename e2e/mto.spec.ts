@@ -22,7 +22,46 @@ test('MTO sits under Settings › Integrations and connects only once MTO’s co
 });
 
 const CONNECT_FIRST = 'Эхлээд MTO-той холбогдоно уу';
-const FORM = 'https://mto-form.test';
+
+const DRAFT = {
+  registration: {
+    id: 'registration-1',
+    membershipTypeId: 'travel_agent',
+    companyName: 'Steppe Tours',
+    status: 'draft',
+    createdAt: '2026-12-01T00:00:00.000Z',
+    answers: {},
+    branchIds: [],
+    renewalAnswers: null,
+    renewalSubmittedAt: null,
+    fileNames: {},
+  },
+  review: null,
+  form: {
+    tabs: [
+      {
+        key: 'general',
+        title: 'Ерөнхий',
+        groups: [
+          {
+            key: 'company',
+            title: 'Байгууллага',
+            repeat: false,
+            fields: [
+              { key: 'companyPhone', kind: 'text', label: 'Утас', required: true },
+              { key: 'license', kind: 'file', label: 'Тусгай зөвшөөрөл', required: false },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  renewalForm: null,
+  branches: [],
+  locations: { capital: 'Улаанбаатар', aimags: [], districts: {} },
+  fee: { joining: 300_000, annual: 400_000, oneTime: false },
+  bank: { bank: 'Хаан банк', accountNumber: '5000000000', iban: '', accountName: 'МТО' },
+};
 
 /** The procedures the page called, by name. */
 const called = (page: Page) => {
@@ -42,36 +81,45 @@ test('the MTO page asks to connect first, and asks MTO for no form, while Tours 
 }) => {
   const calls = called(page);
 
-  await page.goto('/tms/mto');
+  await page.goto('/tms/mto/registration');
 
   await expect(page.getByText(CONNECT_FIRST, { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'MTO холболтыг нээх' })).toBeVisible();
   await page.getByRole('button', { name: 'Дахин ачаалах' }).click();
   await expect(page.getByText(CONNECT_FIRST, { exact: true })).toBeVisible();
   expect(calls).toContain('get');
-  expect(calls).not.toContain('formSession');
+  expect(calls).not.toContain('registration');
 });
 
-test('a connected company sees MTO’s registration form in a frame', async ({ page }) => {
+test('a connected company fills MTO’s registration form in Tours, checked before it is sent', async ({
+  page,
+  errors,
+}) => {
   await page.route('**/api/rpc/mto/get**', (route) =>
     route.fulfill({ json: { json: { memberName: 'Steppe Tours', status: 'active' } } }),
   );
-  await page.route('**/api/rpc/mto/formSession**', (route) =>
-    route.fulfill({ json: { json: { url: `${FORM}/register`, expiresIn: 600 } } }),
-  );
-  await page.route(`${FORM}/**`, (route) =>
-    route.fulfill({
-      contentType: 'text/html; charset=utf-8',
-      body: '<!doctype html><html lang="mn"><title>MTO</title><h1>Гишүүнчлэлийн бүртгэл</h1></html>',
-    }),
+  await page.route('**/api/rpc/mto/registration**', (route) =>
+    route.fulfill({ json: { json: DRAFT } }),
   );
 
-  await page.goto('/tms/mto');
+  const calls = called(page);
 
-  const frame = page.frameLocator('iframe[title="MTO бүртгэл"]');
+  await page.goto('/tms/mto/registration');
 
-  await expect(frame.getByRole('heading', { name: 'Гишүүнчлэлийн бүртгэл' })).toBeVisible();
-  await expect(page.getByText(CONNECT_FIRST, { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Steppe Tours' })).toBeVisible();
+  await expect(page.getByText('Илгээгээгүй')).toBeVisible();
+  await expect(page.getByText('Банкны шилжүүлгээр төлөх')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Ерөнхий' })).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(0);
+
+  const phone = page.getByRole('textbox', { name: 'Утас' });
+
+  await phone.fill('123');
+  await page.getByRole('button', { name: 'МТО-д илгээх' }).click();
+  await expect(page.getByText('8 оронтой утасны дугаар оруулна уу')).toBeVisible();
+  expect(calls).not.toContain('submitRegistration');
+  await expectAccessible(page);
+  expect(errors).toEqual([]);
 });
 
 test('a member who only fills the registration learns from the form’s answer that Tours is not connected', async ({
@@ -88,11 +136,11 @@ test('a member who only fills the registration learns from the form’s answer t
 
   const calls = called(page);
 
-  await page.goto('/tms/mto');
+  await page.goto('/tms/mto/registration');
 
   await expect(page.getByText(CONNECT_FIRST, { exact: true })).toBeVisible();
   await expect(page.getByText('Аяллыг MTO-той холбохыг админаас хүснэ үү.')).toBeVisible();
-  expect(calls).toContain('formSession');
+  expect(calls).toContain('registration');
   expect(calls).not.toContain('get');
   expectRefused(errors, 404);
 });

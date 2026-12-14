@@ -32,9 +32,15 @@ const linked = async () => {
   return { orgId, client, mto };
 };
 
-const NONE = { active: false, status: null, validUntil: null, locked: false };
+const NONE = { active: false, status: null, validUntil: null, locked: false, connected: true };
 
-const PENDING = { active: false, status: 'pending', validUntil: '2027-12-31', locked: false };
+const PENDING = {
+  active: false,
+  status: 'pending',
+  validUntil: '2027-12-31',
+  locked: false,
+  connected: true,
+};
 
 describe('MTO membership', () => {
   it("answers MTO's membership, asked with the saved code at most every five minutes", async () => {
@@ -56,6 +62,7 @@ describe('MTO membership', () => {
       status: 'active',
       validUntil: '2027-12-31',
       locked: false,
+      connected: true,
     });
 
     mto.state.registered = false;
@@ -78,7 +85,10 @@ describe('MTO membership', () => {
     const { mto } = await linked();
     const before = mto.received.length;
 
-    await expect(clientAs(newOrg()).mto.membership()).resolves.toEqual(NONE);
+    await expect(clientAs(newOrg()).mto.membership()).resolves.toEqual({
+      ...NONE,
+      connected: false,
+    });
     expect(mto.received).toHaveLength(before);
   });
 

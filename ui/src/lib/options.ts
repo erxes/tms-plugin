@@ -132,6 +132,18 @@ export const API_SCOPES = [
   'enquiries:write',
 ] as const satisfies NonNullable<Inputs['channels']['update']['portalScopes']>[number][];
 
+export const MTO_JOB_STATUSES = ['draft', 'published'] as const satisfies NonNullable<
+  Inputs['mto']['createJob']['status']
+>[];
+
+export const EMPLOYMENT_TYPES = [
+  'full_time',
+  'part_time',
+  'contract',
+  'internship',
+  'temporary',
+] as const satisfies NonNullable<Inputs['mto']['createJob']['employmentType']>[];
+
 /** Narrows a form's string to one of `options`, or the first one. */
 export const oneOf = <T extends string>(options: readonly [T, ...T[]], value: string): T =>
   narrowed(options, value) ?? options[0];

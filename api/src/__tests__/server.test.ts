@@ -7,6 +7,7 @@ import { config } from '#/config.ts';
 import { PERMISSIONS } from '#/core.ts';
 import { loggerOptions } from '#/logger.ts';
 import { createApp } from '#/server.ts';
+import { fakeMto } from '#/test/fake-mto.ts';
 import { clientAs, newOrg } from '#/test/helpers.ts';
 import { fakeCoreTokens } from '#/test/session.ts';
 
@@ -120,16 +121,35 @@ describe('server', () => {
     expect(await membership.json()).toMatchObject({ active: false, locked: true });
   });
 
-  it("frames only MTO's registration, job and news pages", async () => {
-    const token = await sessionToken(newOrg(), 'user-1', [PERMISSIONS.mtoRegister]);
+  it('takes a registration file as multipart and sends MTO its bytes and name', async () => {
+    const orgId = newOrg();
+    const mto = await fakeMto();
 
-    const response = await fetch(`${base}/api/member/v1/mto/formSession`, {
+    await clientAs(orgId).mto.connect({ code: mto.code });
+
+    const token = await sessionToken(orgId, 'user-1', [PERMISSIONS.mtoRegister]);
+    const form = new FormData();
+
+    form.append(
+      'file',
+      new File(['%PDF-1.7'], 'Тусгай зөвшөөрөл.pdf', { type: 'application/pdf' }),
+    );
+
+    const response = await fetch(`${base}/api/member/v1/mto/uploadFile`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ page: 'guides' }),
+      headers: { authorization: `Bearer ${token}` },
+      body: form,
     });
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ name: 'Тусгай зөвшөөрөл.pdf' });
+
+    const sent = mto.received.at(-1);
+
+    expect(sent?.headers['content-type']).toBe('application/pdf');
+    expect(sent?.headers['x-mto-filename']).toBe(encodeURIComponent('Тусгай зөвшөөрөл.pdf'));
+    expect(String(sent?.body)).toBe('%PDF-1.7');
+    await mto.close();
   });
 
   it("says why it refuses a portal's token", async () => {

@@ -1,49 +1,24 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { z } from 'zod';
-import { ConnectBody, MTO_PAGES, Stats } from '#/modules/mto/protocol.ts';
+import { ConnectBody, Stats } from '#/modules/mto/protocol.ts';
+import {
+  type Answer,
+  MEMBER_NAME,
+  memberAnswer,
+  type MtoState,
+  notConnected,
+  type Received,
+} from './fake-mto-members.ts';
 
-interface Received {
-  method: string;
-  path: string;
-  authorization: string;
-  body: unknown;
-}
-
-interface Answer {
-  status: number;
-  body?: unknown;
-}
-
-interface MtoState {
-  status: 'issued' | 'connected' | 'disconnected';
-  down: boolean;
-  /** The organisation the first `connect` tied the code to. */
-  sourceOrgId: string | null;
-  lastSentAt: string | null;
-  /** The organisation a provisioned code is for; null for one staff made. */
-  expectedOrgId: string | null;
-  /** Whether the company registered on MTO's website, for `form-session`. */
-  registered: boolean;
-  /** MTO's `websiteUrl` setting; null when not set. */
-  websiteUrl: string | null;
-  /** MTO's staff status of the registration; `active` opens the members' pages. */
-  membershipStatus: string | null;
-  validUntil: string | null;
-}
-
-const MEMBER_NAME = 'Говийн аялал ХХК';
-
-export const FORM_SESSION_SECONDS = 2 * 60 * 60;
-
-const textOf = async (request: IncomingMessage) => {
+const bytesOf = async (request: IncomingMessage) => {
   const chunks: Buffer[] = [];
 
   for await (const chunk of request) {
     chunks.push(Buffer.from(z.instanceof(Uint8Array).parse(chunk)));
   }
 
-  return Buffer.concat(chunks).toString();
+  return Buffer.concat(chunks);
 };
 
 const network = () => ({ name: 'MTO', memberName: MEMBER_NAME });
@@ -65,8 +40,6 @@ const connected = (state: MtoState, body: unknown): Answer => {
 
   return { status: 200, body: { network: network(), status: state.status } };
 };
-
-const notConnected = { status: 409, body: { code: 'NOT_CONNECTED', message: 'Connect first' } };
 
 const statsTaken = (state: MtoState, body: unknown): Answer => {
   if (state.status !== 'connected') return notConnected;
@@ -94,42 +67,11 @@ const membership = (state: MtoState): Answer => {
   };
 };
 
-const FormSessionBody = z.object({ page: z.enum(MTO_PAGES) }).nullable();
-
-/** `POST /form-session`: the address of an MTO page, the registration with no body. */
-const formSession = (state: MtoState, body: unknown): Answer => {
-  if (state.status !== 'connected') return notConnected;
-
-  const parsed = FormSessionBody.safeParse(body);
-
-  if (!parsed.success) return { status: 400, body: { code: 'INVALID_PAGE', message: 'Bad' } };
-
-  const page = parsed.data?.page ?? 'registration';
-
-  if (!state.registered) {
-    return { status: 404, body: { code: 'NO_REGISTRATION', message: 'Not registered' } };
-  }
-
-  if (page !== 'registration' && state.membershipStatus !== 'active') {
-    return { status: 403, body: { code: 'NOT_A_MEMBER', message: 'Not an active member' } };
-  }
-
-  if (!state.websiteUrl) {
-    return { status: 409, body: { code: 'WEBSITE_NOT_SET', message: 'No website' } };
-  }
-
-  return {
-    status: 200,
-    body: {
-      url: `${state.websiteUrl}/embed/${page}#session=${randomBytes(16).toString('base64url')}`,
-      expiresIn: FORM_SESSION_SECONDS,
-    },
-  };
-};
-
 const answersOf =
   (state: MtoState, known: { code: string }) =>
-  (method: string, path: string, authorization: string, body: unknown): Answer => {
+  (request: Received): Answer => {
+    const { method, path, authorization, body } = request;
+
     if (state.down) return { status: 503, body: { code: 'DOWN', message: 'Down for a moment' } };
 
     if (authorization !== `Bearer ${known.code}` || state.status === 'disconnected') {
@@ -142,9 +84,11 @@ const answersOf =
 
     if (route === 'PUT /stats') return statsTaken(state, body);
 
-    if (route === 'POST /form-session') return formSession(state, body);
-
     if (route === 'GET /membership') return membership(state);
+
+    const member = memberAnswer(state, request);
+
+    if (member) return member;
 
     if (route === 'GET /status') {
       return {
@@ -185,22 +129,37 @@ export const fakeMto = async () => {
     lastSentAt: null,
     expectedOrgId: null,
     registered: true,
-    websiteUrl: 'https://www.mto.example',
+    registrationStatus: 'draft',
+    answers: {},
+    branchIds: [],
+    renewalDue: false,
+    renewalAnswers: null,
     membershipStatus: 'pending',
     validUntil: '2027-12-31',
+    jobs: [],
+    appliedTo: [],
   };
 
   const answerTo = answersOf(state, known);
 
   const respond = async (request: IncomingMessage, response: ServerResponse) => {
-    const text = await textOf(request);
-    const path = (request.url ?? '').replace(/^\/api\/network\/v1/, '');
-    const authorization = request.headers.authorization ?? '';
-    const body: unknown = text ? JSON.parse(text) : null;
+    const bytes = await bytesOf(request);
+    const url = new URL(request.url ?? '', 'http://mto.invalid');
+    const json = request.headers['content-type'] === 'application/json';
+    const body: unknown = json ? JSON.parse(bytes.toString()) : bytes.length ? bytes : null;
 
-    received.push({ method: request.method ?? '', path, authorization, body });
+    const sent: Received = {
+      method: request.method ?? '',
+      path: url.pathname.replace(/^\/api\/network\/v1/, ''),
+      query: url.searchParams,
+      authorization: request.headers.authorization ?? '',
+      headers: request.headers,
+      body,
+    };
 
-    const answer = answerTo(request.method ?? '', path, authorization, body);
+    received.push(sent);
+
+    const answer = answerTo(sent);
 
     response.writeHead(answer.status, { 'content-type': 'application/json' });
     response.end(answer.body === undefined ? undefined : JSON.stringify(answer.body));

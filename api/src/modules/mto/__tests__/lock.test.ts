@@ -67,6 +67,7 @@ describe('Tours without an MTO membership', () => {
       status: null,
       validUntil: null,
       locked: true,
+      connected: false,
     });
     await expect(client.settings.get()).rejects.toMatchObject(LOCKED);
     await expect(
@@ -79,7 +80,9 @@ describe('Tours without an MTO membership', () => {
 
     await expect(client.settings.me()).resolves.toMatchObject({ readOnly: false });
     await expect(client.mto.get()).resolves.toMatchObject({ status: 'connected' });
-    expect((await client.mto.formSession()).url).toMatch(/\/embed\/registration#session=/);
+    await expect(client.mto.registration()).resolves.toMatchObject({
+      registration: { status: 'draft' },
+    });
     await expect(client.mto.sync()).resolves.toMatchObject({ lastError: null });
 
     const sent = mto.calls().length;

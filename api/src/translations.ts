@@ -198,8 +198,8 @@ const MN: Record<string, string> = {
     'Суваг бүрийн борлуулах аялал, вэбсайтыг зочдод нийтлэх',
   MTO: 'МТО',
   'Fill the MTO membership registration': 'МТО-ийн гишүүнчлэлийн бүртгэл бөглөх',
-  "The company's registration form on MTO's website, opened from Tours":
-    'МТО-ийн вэбсайт дээрх компанийн бүртгэлийн маягт, Аяллаас нээгдэнэ',
+  "The company's MTO registration form, and the job offers it posts on MTO's website":
+    'Компанийн МТО-ийн бүртгэлийн маягт, МТО-ийн вэбсайтад нийтлэх ажлын байрууд',
   'MTO registration': 'МТО бүртгэл',
   "Fills the company's MTO membership registration":
     'Компанийн МТО гишүүнчлэлийн бүртгэлийг бөглөнө',
