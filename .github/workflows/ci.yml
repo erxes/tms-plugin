@@ -27,7 +27,7 @@ env:
 jobs:
   static:
     name: Static checks and build
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -52,7 +52,7 @@ jobs:
 
   integration:
     name: Tests on Postgres
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     services:
       postgres:
@@ -83,7 +83,7 @@ jobs:
 
   images:
     name: Image, scan and smoke test in core's stack
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -132,7 +132,7 @@ jobs:
     # in core's web with the plugin installed, on the image the images job tested.
     name: Daily flows in Chromium, light and dark, with axe
     needs: images
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -173,7 +173,7 @@ jobs:
     name: Check
     needs: [static, integration, images, e2e]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     steps:
       - name: Every job passed
         env:
@@ -187,7 +187,7 @@ jobs:
     name: Push the image to Docker Hub
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
       contents: read
