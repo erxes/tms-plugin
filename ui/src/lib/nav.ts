@@ -6,6 +6,7 @@ import {
   IconCalendarMonth,
   IconChartBar,
   IconFileCertificate,
+  IconFileInvoice,
   IconLayoutDashboard,
   IconMap2,
   IconMessageQuestion,
@@ -90,6 +91,12 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
     name: 'Sales',
     links: [
       listLink(ENQUIRY, 'Enquiries', IconMessageQuestion, 'tms.enquiry.view'),
+      {
+        name: 'Quotations',
+        path: 'quotations',
+        icon: IconFileInvoice,
+        action: 'tms.enquiry.view',
+      },
       listLink(BOOKING, 'Bookings', IconTicket, 'tms.booking.view'),
     ],
   },

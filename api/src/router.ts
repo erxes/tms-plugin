@@ -66,6 +66,7 @@ import { quotationDrafts } from '#/modules/quotations/drafts.ts';
 import { quotationLifecycle } from '#/modules/quotations/lifecycle.ts';
 import { quotationLineProcedures } from '#/modules/quotations/lines.ts';
 import { quotationReads } from '#/modules/quotations/model.ts';
+import { type QUOTATION_SORTABLE, quotationList } from '#/modules/quotations/listAll.ts';
 import { websiteProcedures } from '#/modules/website/website.ts';
 import { translationProcedures } from '#/modules/translations/translations.ts';
 import { waitlistProcedures } from '#/modules/waitlist/waitlist.ts';
@@ -134,6 +135,7 @@ export const router = {
   enquiries: { ...enquiryReads, ...enquiryChanges },
   quotations: {
     ...quotationReads,
+    ...quotationList,
     ...quotationDrafts,
     ...quotationLineProcedures,
     ...quotationLifecycle,
@@ -167,4 +169,5 @@ export type SortKeys = {
   resources: (typeof RESOURCE_SORTABLE)[number];
   channels: (typeof CHANNEL_SORTABLE)[number];
   enquiries: (typeof ENQUIRY_SORTABLE)[number];
+  quotations: (typeof QUOTATION_SORTABLE)[number];
 };

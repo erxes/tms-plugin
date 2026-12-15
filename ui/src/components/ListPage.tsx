@@ -57,7 +57,7 @@ const sortParser = createParser<TRecordTableSort>({
   eq: (a, b) => a.by === b.by && a.direction === b.direction,
 });
 
-const useListSort = () => useQueryState('sort', sortParser);
+export const useListSort = () => useQueryState('sort', sortParser);
 
 /** The list's search, filters and sort from the URL, for a list API's input. */
 export const useListParams = <S extends string>(sortable: readonly S[]) => {

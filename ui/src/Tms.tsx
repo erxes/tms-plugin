@@ -91,6 +91,12 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     Component: page(() => import('@/enquiries/EnquiriesPage.tsx'), 'EnquiriesPage'),
   },
   {
+    path: 'quotations',
+    name: 'Quotations',
+    action: 'tms.enquiry.view',
+    Component: page(() => import('@/quotations/QuotationsPage.tsx'), 'QuotationsPage'),
+  },
+  {
     path: 'bookings',
     name: 'Bookings',
     action: 'tms.booking.view',

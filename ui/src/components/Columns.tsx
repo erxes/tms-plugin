@@ -117,12 +117,14 @@ export const nameColumn = <T extends { id: string }>(
   recordType: RecordType,
   name: (row: T) => string,
   size = 200,
+  /** The record the name opens, when the row belongs to another one (a quotation's enquiry). */
+  recordId: (row: T) => string = (row) => row.id,
 ): RecordTableColumnDef<T> => ({
   id: 'name',
   size,
   header: () => <Head icon={icon} label={label} />,
   cell: ({ row }) => (
-    <Name recordType={recordType} id={row.original.id}>
+    <Name recordType={recordType} id={recordId(row.original)}>
       {name(row.original)}
     </Name>
   ),

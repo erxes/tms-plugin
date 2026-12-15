@@ -202,6 +202,7 @@ export const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'enquiries.update': change(P.enquiryManage),
   'enquiries.setStatus': change(P.enquiryManage),
   'quotations.list': read(P.enquiryView),
+  'quotations.listAll': read(P.enquiryView),
   'quotations.get': read(P.enquiryView),
   'quotations.create': change(P.quotationManage),
   'quotations.update': change(P.quotationManage),

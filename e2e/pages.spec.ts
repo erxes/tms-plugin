@@ -7,6 +7,7 @@ const PAGES = [
   'departures',
   'operations',
   'enquiries',
+  'quotations',
   'calendar',
   'bookings',
   'resources',

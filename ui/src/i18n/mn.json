@@ -2168,5 +2168,9 @@
   "Supplier follow-ups overdue": "Нийлүүлэгчийн хугацаа хэтэрсэн эргэн холболт",
   "Confirmations to chase with suppliers": "Нийлүүлэгчээс авах ёстой баталгаажуулалт",
   "Overdue amount": "Хэтэрсэн дүн",
-  "Finance and distribution": "Санхүү ба суваг"
+  "Finance and distribution": "Санхүү ба суваг",
+  "Current quotations": "Одоогийн үнийн санал",
+  "Quotations made for enquiries show here.": "Хүсэлтэд зориулж гаргасан үнийн санал энд харагдана.",
+  "Nothing here yet": "Одоогоор хоосон байна",
+  "Created": "Үүсгэсэн"
 }
