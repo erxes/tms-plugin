@@ -1,11 +1,19 @@
-import { IconLayoutDashboard, IconRefresh } from '@tabler/icons-react';
+import {
+  IconBuildingStore,
+  IconCalendarEvent,
+  IconCalendarWeek,
+  IconClockExclamation,
+  IconLayoutDashboard,
+  IconRefresh,
+  IconStack2,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, cn, useFormat } from 'erxes-ui';
+import { Button, cn, oneOf, ToggleGroup, useFormat } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText, Page, Section } from '~/components/Page.tsx';
 import { ShareBar } from '~/components/ShareBar.tsx';
-import { percent, Row, Tile } from '~/components/Tile.tsx';
+import { Kpi, KpiStrip, percent, Tile } from '~/components/Tile.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { scheduledTime } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
@@ -21,30 +29,37 @@ import { AssignedFollowUps, FollowUpCounts } from './FollowUpCounts.tsx';
 
 type Dashboard = Outputs['operations']['dashboard'];
 
-/** How many departures leave today, this week and this month. */
-const Schedule = ({ data }: { data: Dashboard['summary'] }) => {
+type Summary = Dashboard['summary'];
+
+/** What leaves soon and what still stops it leaving, in one strip. */
+const Figures = ({ data }: { data: Summary }) => {
   const { t } = useTranslation('tms');
   const fmt = useFormat();
 
-  const spans = [
-    { key: 'today', name: t('Departures today'), value: data.today },
-    { key: 'week', name: t('Next 7 days'), value: data.nextSeven },
-    { key: 'month', name: t('Next 30 days'), value: data.nextThirty },
-  ];
-
   return (
-    <Tile title={t('Departures')}>
-      <div className="grid grid-cols-3 gap-2">
-        {spans.map((span) => (
-          <div key={span.key} className="flex min-w-0 flex-col">
-            <span className="text-2xl leading-tight font-semibold tabular-nums">
-              {fmt.number(span.value)}
-            </span>
-            <span className="text-xs text-muted-foreground">{span.name}</span>
-          </div>
-        ))}
-      </div>
-    </Tile>
+    <KpiStrip columns={6} label={t('Summary for selected departures')}>
+      <Kpi icon={IconCalendarEvent} name={t('Departures today')} value={fmt.number(data.today)} />
+      <Kpi icon={IconCalendarWeek} name={t('Next 7 days')} value={fmt.number(data.nextSeven)} />
+      <Kpi icon={IconCalendarWeek} name={t('Next 30 days')} value={fmt.number(data.nextThirty)} />
+      <Kpi
+        icon={IconClockExclamation}
+        name={t('Tasks overdue')}
+        value={fmt.number(data.overdueTasks)}
+        alert={data.overdueTasks > 0 && 'danger'}
+      />
+      <Kpi
+        icon={IconBuildingStore}
+        name={t('Suppliers to confirm')}
+        value={fmt.number(data.supplierConfirmations)}
+        alert={data.supplierConfirmations > 0 && 'warning'}
+      />
+      <Kpi
+        icon={IconStack2}
+        name={t('Resource conflicts')}
+        value={fmt.number(data.resourceConflicts)}
+        alert={data.resourceConflicts > 0 && 'danger'}
+      />
+    </KpiStrip>
   );
 };
 
@@ -54,15 +69,15 @@ const RISK_FILLS: Record<Risk, string> = {
   blocked: 'bg-destructive',
 };
 
-/** Ready, at-risk and blocked departures; a row filters the list to its level. */
+/** Ready, at-risk and blocked departures, and supplier follow-ups; a level filters the list. */
 const Readiness = ({
   data,
   risk,
   pick,
 }: {
-  data: Dashboard['summary'];
+  data: Summary;
   risk: Risk | undefined;
-  pick: (next: Risk | undefined) => void;
+  pick: (next: Risk | null) => void;
 }) => {
   const { t } = useTranslation('tms');
   const fmt = useFormat();
@@ -89,88 +104,30 @@ const Readiness = ({
           fill: RISK_FILLS[level],
         }))}
       />
-      {RISKS.map((level) => (
-        <Row
-          key={level}
-          fill={RISK_FILLS[level]}
-          name={riskLabel(level)}
-          value={fmt.number(counts[level])}
-          share={percent(counts[level], total)}
-          pressed={risk === level}
-          onClick={() => pick(risk === level ? undefined : level)}
-        />
-      ))}
-    </Tile>
-  );
-};
-
-/** What still needs doing before the departures can leave. */
-const OpenIssues = ({ data }: { data: Dashboard['summary'] }) => {
-  const { t } = useTranslation('tms');
-  const fmt = useFormat();
-
-  const issues = [
-    {
-      key: 'tasks',
-      name: t('Overdue operational tasks'),
-      value: data.overdueTasks,
-      alert: 'danger',
-    },
-    {
-      key: 'suppliers',
-      name: t('Outstanding supplier confirmations'),
-      value: data.supplierConfirmations,
-      alert: 'warning',
-    },
-    {
-      key: 'conflicts',
-      name: t('Unresolved resource conflicts'),
-      value: data.resourceConflicts,
-      alert: 'danger',
-    },
-  ] as const;
-
-  return (
-    <Tile title={t('Open issues')}>
-      {issues.map((issue) => (
-        <Row
-          key={issue.key}
-          name={issue.name}
-          value={fmt.number(issue.value)}
-          alert={issue.value > 0 && issue.alert}
-        />
-      ))}
-      <FollowUpCounts counts={data.supplierFollowUps} />
-    </Tile>
-  );
-};
-
-const DashboardSummary = ({
-  data,
-  risk,
-  pick,
-}: {
-  data: Dashboard;
-  risk: Risk | undefined;
-  pick: (next: Risk | undefined) => void;
-}) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <section aria-label={t('Summary for selected departures')} className="flex flex-col gap-2">
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-        <Schedule data={data.summary} />
-        <Readiness data={data.summary} risk={risk} pick={pick} />
-        <OpenIssues data={data.summary} />
-      </div>
+      <ToggleGroup
+        variant="outline"
+        size="sm"
+        aria-label={t('Operational risk')}
+        className="flex-wrap self-start"
+        value={risk ? [risk] : []}
+        onValueChange={([next]) => pick(oneOf(RISKS, next ?? null) ?? null)}
+      >
+        {RISKS.map((level) => (
+          <ToggleGroup.Item key={level} value={level}>
+            <span className={cn('size-2 rounded-full', RISK_FILLS[level])} />
+            {riskLabel(level)}
+            <span className="tabular-nums">{fmt.number(counts[level])}</span>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {percent(counts[level], total)}%
+            </span>
+          </ToggleGroup.Item>
+        ))}
+      </ToggleGroup>
       <p className="text-xs text-muted-foreground">
-        {t('Dates and times in {{timezone}}. Checked {{time}}.', {
-          timezone: data.timezone,
-          time: scheduledTime(data.checkedLocal),
-        })}{' '}
         {t('Ready means no current blockers or warnings. Sign-off is shown separately.')}
       </p>
-    </section>
+      <FollowUpCounts counts={data.supplierFollowUps} />
+    </Tile>
   );
 };
 
@@ -189,39 +146,81 @@ const Pager = ({
 }) => {
   const { t } = useTranslation('tms');
 
+  if (page < 2 && !nextCursor) return null;
+
   return (
-    <>
-      {(page > 1 || nextCursor) && (
-        <nav aria-label={t('Departure pages')} className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={page < 2 || busy}
-            onClick={() => previous()}
-          >
-            {t('Previous')}
-          </Button>
-          <span className="text-sm">{t('Page {{page}}', { page })}</span>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!nextCursor || busy}
-            onClick={() => {
-              if (nextCursor) next(nextCursor);
-            }}
-          >
-            {t('Next')}
-          </Button>
-        </nav>
+    <nav aria-label={t('Departure pages')} className="flex flex-wrap items-center gap-2">
+      <Button type="button" variant="outline" disabled={page < 2 || busy} onClick={previous}>
+        {t('Previous')}
+      </Button>
+      <span className="text-sm">{t('Page {{page}}', { page })}</span>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={!nextCursor || busy}
+        onClick={() => {
+          if (nextCursor) next(nextCursor);
+        }}
+      >
+        {t('Next')}
+      </Button>
+    </nav>
+  );
+};
+
+const Departures = ({
+  data,
+  busy,
+  trail,
+  setTrail,
+}: {
+  data: Dashboard;
+  busy: boolean;
+  trail: string[];
+  setTrail: (next: string[]) => void;
+}) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <Section
+      title={t('Matching departures: {{count}}', { count: data.summary.total })}
+      actions={
+        <span className="text-xs text-muted-foreground">
+          {t('Dates and times in {{timezone}}. Checked {{time}}.', {
+            timezone: data.timezone,
+            time: scheduledTime(data.checkedLocal),
+          })}
+        </span>
+      }
+    >
+      {data.items.length ? (
+        data.items.map((departure) => (
+          <DashboardDeparture key={departure.id} departure={departure} />
+        ))
+      ) : (
+        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+          {t('No departures match these filters.')}
+        </p>
       )}
-    </>
+      <Pager
+        page={trail.length + 1}
+        nextCursor={data.nextCursor}
+        busy={busy}
+        previous={() => setTrail(trail.slice(0, -1))}
+        next={(cursor) => setTrail([...trail, cursor])}
+      />
+    </Section>
   );
 };
 
 export const OperationsDashboard = () => {
   const { t } = useTranslation('tms');
-  const { filters, setFilters } = useDashboardFilters();
-  const [trail, setTrail] = useState<string[]>([]);
+  const { period, filters, setRisk } = useDashboardFilters();
+  // The pages walked so far belong to the filters they were walked under.
+  const filterKey = JSON.stringify(filters);
+  const [paging, setPaging] = useState({ filterKey, trail: [] as string[] });
+  const trail = paging.filterKey === filterKey ? paging.trail : [];
+  const setTrail = (next: string[]) => setPaging({ filterKey, trail: next });
 
   const query = useQuery(
     orpc.operations.dashboard.queryOptions({ input: { ...filters, cursor: trail.at(-1) } }),
@@ -229,15 +228,11 @@ export const OperationsDashboard = () => {
 
   const data = query.data;
 
-  const change = (next: typeof filters) => {
-    void setFilters(next);
-    setTrail([]);
-  };
-
   return (
     <Page
       icon={IconLayoutDashboard}
       crumbs={[{ label: t('Departure operations') }]}
+      bar={<DashboardFilters period={period} />}
       actions={
         <Button
           type="button"
@@ -254,37 +249,23 @@ export const OperationsDashboard = () => {
         </Button>
       }
     >
-      <div className="grid min-w-0 gap-4 p-3">
+      <div className="flex min-w-0 flex-col gap-3 p-3">
         <h1 className="sr-only">{t('Departure operations')}</h1>
         <output className="sr-only">{query.isFetching && t('Checking departure readiness')}</output>
-        <DashboardFilters active={filters} dates={data} change={change} />
         <ErrorText error={query.error} />
         {data && (
           <>
-            <AssignedFollowUps items={data.assignedSupplierFollowUps} />
-            <DashboardSummary
-              data={data}
-              risk={filters.risk}
-              pick={(risk) => change({ ...filters, risk })}
-            />
-            <Section title={t('Matching departures: {{count}}', { count: data.summary.total })}>
-              {data.items.length ? (
-                data.items.map((departure) => (
-                  <DashboardDeparture key={departure.id} departure={departure} />
-                ))
-              ) : (
-                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                  {t('No departures match these filters.')}
-                </p>
+            <Figures data={data.summary} />
+            <div
+              className={cn(
+                'grid grid-cols-1 items-start gap-3',
+                data.assignedSupplierFollowUps.length > 0 && 'lg:grid-cols-2',
               )}
-              <Pager
-                page={trail.length + 1}
-                nextCursor={data.nextCursor}
-                busy={query.isFetching}
-                previous={() => setTrail(trail.slice(0, -1))}
-                next={(cursor) => setTrail([...trail, cursor])}
-              />
-            </Section>
+            >
+              <Readiness data={data.summary} risk={filters.risk} pick={(risk) => setRisk(risk)} />
+              <AssignedFollowUps items={data.assignedSupplierFollowUps} />
+            </div>
+            <Departures data={data} busy={query.isFetching} trail={trail} setTrail={setTrail} />
           </>
         )}
       </div>

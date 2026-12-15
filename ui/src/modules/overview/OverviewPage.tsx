@@ -14,7 +14,7 @@ import { DEPARTURE_GLANCE } from '@/departures/columns.tsx';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import { PLUGIN, orpc } from '~/orpc.ts';
 import { Attention } from './Attention.tsx';
-import { KpiStrip, PeriodSummary } from './Figures.tsx';
+import { OverviewKpis, PeriodSummary } from './Figures.tsx';
 
 const PRESETS = [7, 30, 90];
 
@@ -94,7 +94,7 @@ export const OverviewPage = () => {
     >
       <div className="flex flex-col gap-3 p-3">
         <ErrorText error={overview.error} />
-        <KpiStrip data={overview.data} />
+        <OverviewKpis data={overview.data} />
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
           <Attention />
           {overview.data && <PeriodSummary data={overview.data} />}

@@ -1,10 +1,9 @@
 import { IconAlertTriangle, IconCalendarEvent, IconMap2, IconUsers } from '@tabler/icons-react';
-import { cn, Skeleton, useFormat } from 'erxes-ui';
-import type { ComponentType, ReactNode } from 'react';
+import { cn, useFormat } from 'erxes-ui';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { SEAT_FILLS, ShareBar } from '~/components/ShareBar.tsx';
-import { percent, Tile } from '~/components/Tile.tsx';
+import { Figure, Kpi, KpiStrip, percent, Tile } from '~/components/Tile.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { label, money } from '~/lib/format.ts';
@@ -12,66 +11,14 @@ import { BOOKING_STATUSES } from '~/lib/options.ts';
 
 type Overview = Outputs['reports']['overview'];
 
-/** A figure, or its placeholder while the period loads. */
-const Figure = ({ value }: { value: number | undefined }) => {
-  const fmt = useFormat();
-
-  return value === undefined ? <Skeleton className="h-6 w-10" /> : fmt.number(value);
-};
-
-/** One cell of the strip: its name, its figure and a line under it; with `to`, it opens a list. */
-const Kpi = ({
-  icon: Icon,
-  name,
-  value,
-  hint,
-  alert = false,
-  to,
-}: {
-  icon: ComponentType<{ className?: string }>;
-  name: string;
-  value: ReactNode;
-  hint?: ReactNode;
-  alert?: boolean;
-  to?: string;
-}) => {
-  const body = (
-    <>
-      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <Icon className="size-3.5" />
-        {name}
-      </span>
-      <span
-        className={cn(
-          'text-xl leading-tight font-semibold tabular-nums',
-          alert && 'text-destructive-text',
-        )}
-      >
-        {value}
-      </span>
-      {hint && <span className="truncate text-xs text-muted-foreground">{hint}</span>}
-    </>
-  );
-
-  const box = 'flex min-w-0 flex-col gap-0.5 px-4 py-3';
-
-  return to ? (
-    <Link to={to} className={cn(box, 'transition-colors hover:bg-accent/50')}>
-      {body}
-    </Link>
-  ) : (
-    <div className={box}>{body}</div>
-  );
-};
-
 /** The period's headline figures in one strip; each opens the list behind it. */
-export const KpiStrip = ({ data }: { data: Overview | undefined }) => {
+export const OverviewKpis = ({ data }: { data: Overview | undefined }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const trouble = Boolean(data && (data.openIncidents > 0 || data.overdueTasks > 0));
 
   return (
-    <div className="grid grid-cols-2 divide-x divide-y overflow-hidden rounded-lg border bg-background lg:grid-cols-4 lg:divide-y-0">
+    <KpiStrip>
       <Kpi
         icon={IconMap2}
         name={t('Published tours')}
@@ -100,10 +47,10 @@ export const KpiStrip = ({ data }: { data: Overview | undefined }) => {
         name={t('Open incidents')}
         value={<Figure value={data?.openIncidents} />}
         hint={data && t('{{count}} tasks overdue', { count: data.overdueTasks })}
-        alert={trouble}
+        alert={trouble && 'danger'}
         to="/tms/operations"
       />
-    </div>
+    </KpiStrip>
   );
 };
 

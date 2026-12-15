@@ -1,7 +1,7 @@
 import { Badge, cn } from 'erxes-ui';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Section } from '~/components/Page.tsx';
+import { Tile } from '~/components/Tile.tsx';
 import { day } from '~/lib/format.ts';
 import { DEPARTURE, detailPath } from '~/lib/records.ts';
 import type { Outputs } from '~/lib/api.ts';
@@ -72,10 +72,7 @@ export const AssignedFollowUps = ({ items }: { items: Assigned }) => {
   if (!items.length) return null;
 
   return (
-    <Section title={t('Your supplier follow-ups')}>
-      <p className="text-sm text-muted-foreground">
-        {t('Your next five follow-ups across departures.')}
-      </p>
+    <Tile title={t('Your supplier follow-ups')}>
       <ul className="grid min-w-0 gap-2 text-sm">
         {items.map((item) => (
           <li
@@ -101,6 +98,6 @@ export const AssignedFollowUps = ({ items }: { items: Assigned }) => {
           </li>
         ))}
       </ul>
-    </Section>
+    </Tile>
   );
 };

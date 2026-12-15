@@ -95,7 +95,7 @@ export const ReportsPage = () => {
       crumbs={[{ label: t('Reports') }]}
       bar={<ReportPeriodFilter id="tms-reports-period" period={period} />}
     >
-      <div className="flex flex-col gap-4 p-4">
+      <div className="flex flex-col gap-4 p-3">
         <ReportResults range={period.range} />
       </div>
     </Page>
