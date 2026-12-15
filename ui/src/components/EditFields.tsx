@@ -118,7 +118,10 @@ export const EditDay = ({ label, icon, scope, value, onSave }: Row<string | null
   );
 };
 
-/** One of `options`; a `value` of null shows as empty until one is picked. */
+/**
+ * One of `options`, each shown by its name in `names` or else as a code's label; a `value` of
+ * null shows as empty until one is picked.
+ */
 export const EditChoice = <T extends string>({
   label,
   icon,
@@ -126,15 +129,21 @@ export const EditChoice = <T extends string>({
   value,
   onSave,
   options,
-}: Omit<Row<T>, 'value'> & { value: T | null; options: readonly T[] }) => {
+  names = {},
+}: Omit<Row<T>, 'value'> & {
+  value: T | null;
+  options: readonly T[];
+  names?: Partial<Record<T, string>>;
+}) => {
   const { t } = useTranslation('tms');
   const empty = useEmpty();
   const [open, setOpen] = useState(false);
+  const nameOf = (option: T) => names[option] ?? labelOf(option);
 
   return (
     <PanelField label={t(label)} icon={icon}>
       <PopoverScoped scope={scope} open={open} onOpenChange={setOpen}>
-        <PanelFieldTrigger>{value === null ? empty : labelOf(value)}</PanelFieldTrigger>
+        <PanelFieldTrigger>{value === null ? empty : nameOf(value)}</PanelFieldTrigger>
         <RecordTableInlineCell.Content>
           <Command>
             <Command.List>
@@ -147,7 +156,7 @@ export const EditChoice = <T extends string>({
                     setOpen(false);
                   }}
                 >
-                  {labelOf(option)}
+                  {nameOf(option)}
                   <Combobox.Check checked={option === value} />
                 </Command.Item>
               ))}

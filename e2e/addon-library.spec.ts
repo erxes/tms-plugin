@@ -1,5 +1,5 @@
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
-import { openTab } from './records.ts';
+import { act, openTab } from './records.ts';
 import { openDeparture } from './tours.ts';
 
 test('a member writes an add-on into the library once and adds it to a tour from its Add-ons tab', async ({
@@ -45,8 +45,24 @@ test('a member writes an add-on into the library once and adds it to a tour from
   await expect(
     page.getByRole('row', { name: new RegExp(`^${name} MNT 45\\.00 Аялагч тус бүрд`, 'u') }),
   ).toBeVisible();
-  await expect
-    .poll(async () => tms.addons.list({ tourId: departure.tourId }))
-    .toMatchObject([{ name, description: 'Малчинтай хоёр цаг.', price: 4_500, active: true }]);
+
+  const [added] = await tms.addons.list({ tourId: departure.tourId });
+
+  if (!added) throw new Error('The add-on was not added');
+
+  expect(added).toMatchObject({
+    name,
+    description: 'Малчинтай хоёр цаг.',
+    price: 4_500,
+    active: true,
+  });
+
+  // The tour's copy opens in the side panel; removing it there asks first.
+  await page.getByRole('button', { name, exact: true }).click();
+  await expect(page.getByRole('tabpanel').last()).toContainText('MNT 45.00');
+  await page.goto(`/tms/tour-addons/${added.id}`);
+  await act(page, 'Хасах');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Хасах' }).click();
+  await expect.poll(async () => tms.addons.list({ tourId: departure.tourId })).toEqual([]);
   expect(errors).toEqual([]);
 });

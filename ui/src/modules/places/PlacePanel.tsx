@@ -14,13 +14,13 @@ import { useTranslation } from 'react-i18next';
 import { Editable, EditText } from '~/components/EditFields.tsx';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, MemberRow, PanelTitle } from '~/components/Panel.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Inputs } from '~/lib/api.ts';
 import { texts } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { ImageField, ImageForm } from '@/tours/ImageField.tsx';
-import { CATEGORIES, DESTINATIONS, type Place, type PlaceKind, stateOf } from './kinds.ts';
+import { CATEGORIES, DESTINATIONS, type Place, type PlaceKind } from './kinds.ts';
 
 type Changes = Omit<Inputs['destinations']['update'], 'id'>;
 
@@ -83,7 +83,7 @@ const PlaceBody = ({ kind, place }: { kind: PlaceKind; place: Place }) => {
     <>
       <PanelSection title={t(kind.one)}>
         <Field label="Status" icon={IconCircleCheck}>
-          <StatusBadge status={stateOf(place)} />
+          <StatusBadge status={activeState(place)} />
         </Field>
         <Editable editable={can('tms.tour.manage')}>
           <EditText
@@ -160,7 +160,11 @@ const Menu = ({ kind, place }: { kind: PlaceKind; place: Place }) => {
 
 const slotsOf = (kind: PlaceKind) => ({
   Title: ({ contentId }: TRecordSlotProps) => (
-    <PanelTitle query={usePlace(kind, contentId)} title={(place) => place.name} status={stateOf} />
+    <PanelTitle
+      query={usePlace(kind, contentId)}
+      title={(place) => place.name}
+      status={activeState}
+    />
   ),
   Detail: ({ contentId }: TRecordSlotProps) => (
     <Loaded query={usePlace(kind, contentId)}>

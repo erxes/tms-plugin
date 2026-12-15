@@ -15,12 +15,14 @@ import {
   MTO_JOB,
   HOLD,
   PAYMENT,
+  PRICE,
   PROMOTION,
   QUOTATION,
   RESOURCE,
   type RecordType,
   SUPPLIER,
   TOUR,
+  TOUR_ADDON,
   TOUR_CATEGORY,
   WAITLIST,
 } from '~/lib/records.ts';
@@ -41,19 +43,26 @@ registerTranslations();
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(async () => ({ default: (await loader())[name] }));
 
-const RecordAt = ({ contentType }: { contentType: RecordType }) => (
+/** A record's own page; `list` is the page it goes back to when it has no list of its own. */
+const RecordAt = ({
+  contentType,
+  list = LIST_PATHS[contentType],
+}: {
+  contentType: RecordType;
+  list?: string;
+}) => (
   <RecordPage
     contentType={contentType}
     contentId={useParams().id ?? ''}
-    listPath={`/${PLUGIN}/${LIST_PATHS[contentType]}`}
+    listPath={`/${PLUGIN}/${list}`}
   />
 );
 
-const recordPage = (contentType: RecordType, name: string, action: Action) => ({
+const recordPage = (contentType: RecordType, name: string, action: Action, list?: string) => ({
   path: `${LIST_PATHS[contentType]}/:id`,
   name,
   action,
-  Component: () => <RecordAt contentType={contentType} />,
+  Component: () => <RecordAt contentType={contentType} list={list} />,
 });
 
 /** Records kept in Tour settings, each opened at `/tms/settings/<page>/<id>`. */
@@ -84,6 +93,8 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     Component: page(() => import('@/tours/builder/TourBuilder.tsx'), 'TourBuilder'),
   },
   recordPage(TOUR, 'Tours', 'tms.tour.view'),
+  recordPage(PRICE, 'Tours', 'tms.tour.view', LIST_PATHS[TOUR]),
+  recordPage(TOUR_ADDON, 'Tours', 'tms.tour.view', LIST_PATHS[TOUR]),
   recordPage(SUPPLIER, 'Suppliers', 'tms.tour.view'),
   recordPage(RESOURCE, 'Resources', 'tms.tour.view'),
   recordPage(CHANNEL, 'Channels', 'tms.tour.view'),

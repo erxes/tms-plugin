@@ -25,7 +25,7 @@ import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { Section } from '~/components/Page.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Supplier } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
@@ -136,7 +136,7 @@ const SERVICE_COLUMNS: Column<Service>[] = [
     cell: (row) =>
       `${row.unitCost === null ? '•••' : money(row.unitCost, row.currency)} ${label(row.unit).toLowerCase()}`,
   },
-  { header: 'Status', cell: (row) => <StatusBadge status={row.active ? 'active' : 'inactive'} /> },
+  { header: 'Status', cell: (row) => <StatusBadge status={activeState(row)} /> },
 ];
 
 const TOGGLE: Column<Service> = {

@@ -6,8 +6,6 @@ import { orpc } from '~/orpc.ts';
 /** A destination or a tour category: the same record, kept in two lists. */
 export type Place = Outputs['destinations']['get'];
 
-export const stateOf = (place: Place) => (place.active ? 'active' : 'inactive');
-
 /** What tells the two lists apart; the English words are translation keys. */
 export interface PlaceKind {
   recordType: typeof DESTINATION | typeof TOUR_CATEGORY;

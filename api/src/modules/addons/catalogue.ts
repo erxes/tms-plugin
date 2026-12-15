@@ -51,6 +51,12 @@ const list = reads(PERMISSIONS.view)
       .orderBy(asc(addons.position), asc(addons.createdAt), asc(addons.id)),
   );
 
+const get = reads(PERMISSIONS.view)
+  .route({ summary: 'One add-on of a tour' })
+  .input(z.object({ id: Id }))
+  .output(Addon)
+  .handler(async ({ input, context: { tx } }) => loadAddon(tx, input.id));
+
 const create = writes(PERMISSIONS.tourManage)
   .route({
     summary:
@@ -208,4 +214,4 @@ const summary = reads(PERMISSIONS.bookingView)
       .orderBy(asc(addons.position), asc(addons.name)),
   );
 
-export const addonProcedures = { list, create, addFromLibrary, update, remove, summary };
+export const addonProcedures = { list, get, create, addFromLibrary, update, remove, summary };

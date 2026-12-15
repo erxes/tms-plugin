@@ -94,36 +94,45 @@ const checkPeriod = (rule: { validFrom?: string | null; validUntil?: string | nu
   }
 };
 
-/** The tour's rules, with the code and start of a departure-level rule's departure. */
+/** A rule with the code and start of its departure when it is departure-level. */
+const ListedRule = PriceRule.extend({
+  departureCode: z.string().nullable(),
+  departureStartDate: z.string().nullable(),
+});
+
+const listed = (tx: Tx) =>
+  tx
+    .select({
+      ...columns,
+      departureCode: departures.code,
+      departureStartDate: departures.startDate,
+    })
+    .from(priceRules)
+    .leftJoin(departures, eq(departures.id, priceRules.departureId));
+
 const list = reads(PERMISSIONS.view)
   .route({
     summary:
       "List a tour's price rules by passenger type, each with its departure's code and start date when it has one",
   })
   .input(z.object({ tourId: Id }))
-  .output(
-    z.array(
-      PriceRule.extend({
-        departureCode: z.string().nullable(),
-        departureStartDate: z.string().nullable(),
-      }),
-    ),
-  )
+  .output(z.array(ListedRule))
   .handler(async ({ input, context: { tx } }) =>
-    tx
-      .select({
-        ...columns,
-        departureCode: departures.code,
-        departureStartDate: departures.startDate,
-      })
-      .from(priceRules)
-      .leftJoin(departures, eq(departures.id, priceRules.departureId))
+    listed(tx)
       .where(eq(priceRules.tourId, input.tourId))
       .orderBy(
         asc(priceRules.passengerType),
         asc(priceRules.minPassengers),
         asc(priceRules.createdAt),
       ),
+  );
+
+const get = reads(PERMISSIONS.view)
+  .route({ summary: "One price rule, with its departure's code and start date when it has one" })
+  .input(z.object({ id: Id }))
+  .output(ListedRule)
+  .handler(async ({ input, context: { tx } }) =>
+    found((await listed(tx).where(eq(priceRules.id, input.id)))[0], 'No such price'),
   );
 
 const create = writes(PERMISSIONS.priceManage)
@@ -215,4 +224,4 @@ const quoteProcedure = reads(PERMISSIONS.view)
     return quote(tx, departure.tourId, { ...input, startDate: departure.startDate });
   });
 
-export const priceProcedures = { list, create, update, remove, quote: quoteProcedure };
+export const priceProcedures = { list, get, create, update, remove, quote: quoteProcedure };

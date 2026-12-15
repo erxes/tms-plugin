@@ -17,7 +17,7 @@ import { useBuilder } from './state.tsx';
 export const PricingStep = ({ tour }: { tour: Tour }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
-  const { saved, editPrice, priceDirty, touch, discardForm } = useBuilder();
+  const { saved, touch, discard } = useBuilder();
 
   const update = useMutation(
     orpc.tours.update.mutationOptions(useAfterChange([orpc.tours.key()], saved)),
@@ -31,9 +31,9 @@ export const PricingStep = ({ tour }: { tour: Tour }) => {
           scheduling: label(tour.scheduling),
         })}
       </p>
-      <Prices tour={tour} onEdit={editPrice} />
+      <Prices tour={tour} />
       <PanelSection title={t('Cancellation policy')}>
-        <Editable editable={!priceDirty && can('tms.tour.manage')}>
+        <Editable editable={can('tms.tour.manage')}>
           <EditRefunds
             label="Refunds"
             icon={IconReceiptRefund}
@@ -41,7 +41,7 @@ export const PricingStep = ({ tour }: { tour: Tour }) => {
             value={tour.cancellationPolicy}
             onSave={(cancellationPolicy) => update.mutateAsync({ id: tour.id, cancellationPolicy })}
             onEdit={touch}
-            onDiscard={discardForm}
+            onDiscard={discard}
             pending={update.isPending}
             error={update.error}
           />

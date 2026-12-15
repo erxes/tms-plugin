@@ -56,6 +56,9 @@ const VARIANTS: Record<string, Variant> = {
 };
 
 /** A status in its colour: green done, blue running, amber waiting, red stopped. */
+/** A record switched on or off, as its status. */
+export const activeState = ({ active }: { active: boolean }) => (active ? 'active' : 'inactive');
+
 export const StatusBadge = ({ status }: { status: string }) => (
   <Badge variant={VARIANTS[status] ?? 'secondary'}>{label(status)}</Badge>
 );

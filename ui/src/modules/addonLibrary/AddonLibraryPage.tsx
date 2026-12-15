@@ -10,13 +10,13 @@ import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
 import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
 import { label, money } from '~/lib/format.ts';
 import { ADDON_UNITS } from '~/lib/options.ts';
 import { ADDON_LIBRARY } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { useSettingsCrumb } from '@/settings/sections.ts';
-import { type LibraryAddon, stateOf } from './LibraryAddonPanel.tsx';
+import type { LibraryAddon } from './LibraryAddonPanel.tsx';
 
 const priceOf = (row: LibraryAddon) => money(row.price, row.currency);
 
@@ -28,7 +28,7 @@ const COLUMNS = [
     'status',
     'Status',
     IconCircleCheck,
-    (row: LibraryAddon) => <StatusBadge status={stateOf(row)} />,
+    (row: LibraryAddon) => <StatusBadge status={activeState(row)} />,
     120,
   ),
   memberColumn('createdBy', 'Created by', (row: LibraryAddon) => row.createdBy),
@@ -58,7 +58,7 @@ const SPEC: ListSpec<LibraryAddon, FilterPaths['addonLibrary'], SortKeys['addonL
   sortable: ['name', 'price', 'createdAt'],
   records: 'library add-ons',
   columns: COLUMNS,
-  status: stateOf,
+  status: activeState,
   statuses: ['active', 'inactive'],
   rowName: (row) => row.name,
   summary: (row) => [priceOf(row), label(row.unit)].join(' · '),

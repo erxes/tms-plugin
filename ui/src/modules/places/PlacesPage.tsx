@@ -3,9 +3,9 @@ import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, memberColumn, nameColumn, pictureColumn } from '~/components/Columns.tsx';
 import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
 import { useSettingsCrumb } from '@/settings/sections.ts';
-import { CATEGORIES, DESTINATIONS, type Place, type PlaceKind, stateOf } from './kinds.ts';
+import { CATEGORIES, DESTINATIONS, type Place, type PlaceKind } from './kinds.ts';
 import { fileUrl } from '@/tours/pictures/upload.tsx';
 
 type Paths = FilterPaths['destinations'];
@@ -43,12 +43,12 @@ const specOf = (kind: PlaceKind): ListSpec<Place, Paths, SortKeys['destinations'
       'status',
       'Status',
       IconCircleCheck,
-      (row: Place) => <StatusBadge status={stateOf(row)} />,
+      (row: Place) => <StatusBadge status={activeState(row)} />,
       120,
     ),
     memberColumn('createdBy', 'Created by', (row: Place) => row.createdBy),
   ],
-  status: stateOf,
+  status: activeState,
   statuses: ['active', 'inactive'],
   rowName: (row) => row.name,
   summary: (row) => row.description,

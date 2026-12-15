@@ -31,9 +31,11 @@ import {
   libraryAddon,
   mtoJob,
   place,
+  price,
   resource,
   supplier,
   tour,
+  tourAddon,
 } from '~/lib/configSlots.ts';
 import {
   ADDON_LIBRARY,
@@ -41,10 +43,12 @@ import {
   DESTINATION,
   detailPath,
   MTO_JOB,
+  PRICE,
   RESOURCE,
   SUPPLIER,
   timelineOf,
   TOUR,
+  TOUR_ADDON,
   TOUR_CATEGORY,
 } from '~/lib/records.ts';
 import { SALES_RECORD_TYPES } from '~/lib/salesRecordTypes.ts';
@@ -155,6 +159,26 @@ export const RECORD_TYPES: IUIConfig['recordTypes'] = [
     New: later(async () => (await import('@/tours/TourForm.tsx')).TourNew),
     activity: timelineOf(TOUR),
     dataFields: dataFieldsOf('tour'),
+  },
+  {
+    contentType: PRICE,
+    title: 'Price',
+    icon: IconTag,
+    detailPath: detailPath(PRICE),
+    Title: later(async () => (await price()).PriceTitle),
+    Actions: later(async () => (await price()).PriceActions),
+    Detail: later(async () => (await price()).PriceDetail),
+    New: later(async () => (await import('@/tours/PriceForm.tsx')).PriceNew),
+  },
+  {
+    contentType: TOUR_ADDON,
+    title: 'Add-on',
+    icon: IconPuzzle,
+    detailPath: detailPath(TOUR_ADDON),
+    Title: later(async () => (await tourAddon()).AddonTitle),
+    Actions: later(async () => (await tourAddon()).AddonActions),
+    Detail: later(async () => (await tourAddon()).AddonDetail),
+    New: later(async () => (await import('@/tours/AddonForm.tsx')).AddonNew),
   },
   {
     contentType: ADDON_LIBRARY,

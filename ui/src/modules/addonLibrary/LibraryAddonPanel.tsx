@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { EditChoice, Editable, EditMoney, EditText } from '~/components/EditFields.tsx';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, MemberRow, PanelTitle } from '~/components/Panel.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Inputs, Outputs } from '~/lib/api.ts';
 import { CURRENCY_CODES } from '~/lib/format.ts';
@@ -26,8 +26,6 @@ import { orpc } from '~/orpc.ts';
 export type LibraryAddon = Outputs['addonLibrary']['get'];
 
 type Changes = Omit<Inputs['addonLibrary']['update'], 'id'>;
-
-export const stateOf = (item: LibraryAddon) => (item.active ? 'active' : 'inactive');
 
 const useLibraryAddon = (id: string) =>
   useQuery(orpc.addonLibrary.get.queryOptions({ input: { id } }));
@@ -41,7 +39,7 @@ const useSave = (id: string) => {
 };
 
 export const LibraryAddonTitle = ({ contentId }: TRecordSlotProps) => (
-  <PanelTitle query={useLibraryAddon(contentId)} title={(item) => item.name} status={stateOf} />
+  <PanelTitle query={useLibraryAddon(contentId)} title={(item) => item.name} status={activeState} />
 );
 
 const LibraryAddonBody = ({ item }: { item: LibraryAddon }) => {
@@ -53,7 +51,7 @@ const LibraryAddonBody = ({ item }: { item: LibraryAddon }) => {
   return (
     <PanelSection title={t('Library add-on')}>
       <Field label="Status" icon={IconCircleCheck}>
-        <StatusBadge status={stateOf(item)} />
+        <StatusBadge status={activeState(item)} />
       </Field>
       <Editable editable={can('tms.tour.manage')}>
         <EditText

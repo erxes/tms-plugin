@@ -1,6 +1,13 @@
-import { IconArrowLeft, IconArrowRight, IconExternalLink, IconMap2 } from '@tabler/icons-react';
+import {
+  IconAlertTriangle,
+  IconArrowLeft,
+  IconArrowRight,
+  IconExternalLink,
+  IconInfoCircle,
+  IconMap2,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Badge, Button, buttonVariants, oneOf, Spinner } from 'erxes-ui';
+import { Alert, Badge, Button, buttonVariants, oneOf, Spinner } from 'erxes-ui';
 import { useQueryState } from 'nuqs';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,27 +40,26 @@ import {
   STEPS,
 } from './steps.ts';
 
-/** What the step still needs to publish, and what would make it better. */
-const StepLacks = ({ lacks }: { lacks: Lacks }) => {
+/** What the step still needs to publish, as a warning, and below it what would make it better. */
+const StepLacks = ({ lacks: { required, recommended } }: { lacks: Lacks }) => {
   const { t } = useTranslation('tms');
+  const names = (list: string[]) => list.map((name) => t(name)).join(', ');
 
-  if (!lacks.required.length && !lacks.recommended.length) return null;
+  if (!required.length && !recommended.length) return null;
 
   return (
-    <div className="flex flex-col gap-1 rounded-md border p-3 text-sm">
-      {lacks.required.length > 0 && (
-        <p>
-          <span className="font-medium">{t('Needed to publish')}: </span>
-          {lacks.required.map((name) => t(name)).join(', ')}
-        </p>
-      )}
-      {lacks.recommended.length > 0 && (
-        <p className="text-muted-foreground">
-          <span className="font-medium">{t('Recommended')}: </span>
-          {lacks.recommended.map((name) => t(name)).join(', ')}
-        </p>
-      )}
-    </div>
+    <Alert variant={required.length ? 'warning' : 'default'}>
+      {required.length ? <IconAlertTriangle /> : <IconInfoCircle />}
+      <Alert.Title>{required.length ? t('Needed to publish') : t('Recommended')}</Alert.Title>
+      <Alert.Description>
+        <p>{names(required.length ? required : recommended)}</p>
+        {required.length > 0 && recommended.length > 0 && (
+          <p className="text-muted-foreground">
+            {t('Recommended')}: {names(recommended)}
+          </p>
+        )}
+      </Alert.Description>
+    </Alert>
   );
 };
 
