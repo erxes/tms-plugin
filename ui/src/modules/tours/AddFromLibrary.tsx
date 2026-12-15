@@ -118,7 +118,7 @@ export const AddFromLibrary = ({ tour }: { tour: Tour }) => {
         <IconBooks />
         {t('Add from library')}
       </Popover.Trigger>
-      <Popover.Content align="end" className="w-80">
+      <Popover.Content align="end" className="w-80" aria-label={t('Add from library')}>
         {open && <Picker tour={tour} onDone={() => setOpen(false)} />}
       </Popover.Content>
     </Popover>
