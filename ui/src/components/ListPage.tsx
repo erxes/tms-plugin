@@ -187,7 +187,12 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
       more={query}
       failed={Boolean(query.error)}
       sorting={{ sort, sortable: spec.sortable, onSortChange: (next) => void setSort(next) }}
-      sticky={Bulk ? ['more', 'checkbox', 'name'] : ['more', 'name']}
+      sticky={[
+        'more',
+        ...(Bulk ? ['checkbox'] : []),
+        ...(spec.columns.some((column) => column.id === 'picture') ? ['picture'] : []),
+        'name',
+      ]}
       className="m-3 tms-list-table"
     >
       {Bulk && <Bulk rows={rows} />}

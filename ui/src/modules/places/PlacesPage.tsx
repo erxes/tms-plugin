@@ -1,19 +1,12 @@
-import {
-  IconCalendar,
-  IconCircleCheck,
-  IconMap2,
-  IconNotes,
-  IconPhoto,
-  IconTag,
-} from '@tabler/icons-react';
+import { IconCalendar, IconCircleCheck, IconMap2, IconNotes, IconTag } from '@tabler/icons-react';
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
+import { column, memberColumn, nameColumn, pictureColumn } from '~/components/Columns.tsx';
 import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useSettingsCrumb } from '@/settings/sections.ts';
 import { CATEGORIES, DESTINATIONS, type Place, type PlaceKind, stateOf } from './kinds.ts';
-import { PlaceThumb } from './PlacePicks.tsx';
+import { fileUrl } from '@/tours/pictures/upload.tsx';
 
 type Paths = FilterPaths['destinations'];
 
@@ -39,7 +32,10 @@ const specOf = (kind: PlaceKind): ListSpec<Place, Paths, SortKeys['destinations'
   sortable: ['name', 'tours', 'createdAt'],
   records: kind.records,
   columns: [
-    column('picture', 'Picture', IconPhoto, (row: Place) => <PlaceThumb place={row} />, 80),
+    pictureColumn<Place>(
+      (row) => (row.imageId ? fileUrl(row.imageId) : null),
+      (row) => row.name,
+    ),
     nameColumn<Place>('Name', IconTag, kind.recordType, (row) => row.name, 200),
     column('description', 'Description', IconNotes, (row: Place) => row.description, 280),
     column('tours', 'Tours', IconMap2, (row: Place) => row.tours, 100, 'end'),
