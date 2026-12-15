@@ -84,6 +84,8 @@ const arrange = async (page: Page, view: Editor) => {
   const act = async (day: number, action: string) => {
     await button(copy.actions(day)).click();
     await page.getByRole('menuitem', { name: action, exact: true }).click();
+    // The closing menu keeps its items until it has animated out.
+    await page.getByRole('menu').waitFor({ state: 'hidden' });
   };
 
   await act(2, copy.duplicate);
