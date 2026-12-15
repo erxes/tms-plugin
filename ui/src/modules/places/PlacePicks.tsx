@@ -1,3 +1,4 @@
+import { IconPhoto } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { fileUrl } from '@/tours/pictures/upload.tsx';
@@ -20,10 +21,15 @@ export const PlaceThumb = ({
     <img
       src={fileUrl(place.imageId)}
       alt={decorative ? '' : t('Picture of {{name}}', { name: place.name })}
-      className="size-8 shrink-0 rounded object-cover"
+      className="size-5 shrink-0 rounded-sm object-cover"
     />
   ) : (
-    <span aria-hidden className="size-8 shrink-0 rounded bg-muted" />
+    <span
+      aria-hidden
+      className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted"
+    >
+      <IconPhoto className="size-3 text-muted-foreground" />
+    </span>
   );
 };
 
@@ -75,7 +81,7 @@ export const PlaceChoices = ({
           <button
             type="button"
             onClick={() => onPick(place.name)}
-            className="flex items-center gap-2 rounded-md border py-1 pr-2 pl-1 text-sm hover:bg-accent"
+            className="flex items-center gap-1.5 rounded-md border py-1 pr-2 pl-1 text-sm hover:bg-accent"
           >
             <PlaceThumb place={place} decorative />
             {place.name}

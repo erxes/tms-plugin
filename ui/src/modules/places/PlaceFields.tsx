@@ -1,8 +1,8 @@
 import { IconCategory, IconMapPin, IconPlus, IconX } from '@tabler/icons-react';
-import { Button, Input, Label } from 'erxes-ui';
+import { Button, Input, PanelFormRow } from 'erxes-ui';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput } from '~/components/Forms.tsx';
+import { useError } from '~/components/Forms.tsx';
 import { PlaceChoices, PlaceThumb, useCategories, useDestinations } from './PlacePicks.tsx';
 
 /** The places picked, each with its picture and a button that takes it off. */
@@ -82,46 +82,50 @@ export const DestinationsPicker = ({
   };
 
   return (
-    <div className="flex flex-col gap-2 px-2">
-      <Label htmlFor={id}>{t('Destinations')}</Label>
-      {name && places.map((place) => <input key={place} type="hidden" name={name} value={place} />)}
-      <PlaceChips places={places} disabled={disabled} onChange={onChange} />
-      {!disabled && (
-        <>
-          <div className="flex gap-2">
-            <Input
-              id={id}
-              value={draft}
-              maxLength={200}
-              placeholder={t('Pick or type a place')}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  add(draft);
-                }
-              }}
+    <PanelFormRow label={t('Destinations')} icon={IconMapPin} htmlFor={id}>
+      <div className="flex min-w-0 flex-col gap-2">
+        {name &&
+          places.map((place) => <input key={place} type="hidden" name={name} value={place} />)}
+        <PlaceChips places={places} disabled={disabled} onChange={onChange} />
+        {!disabled && (
+          <>
+            <div className="flex gap-2">
+              <Input
+                id={id}
+                variant="bordered"
+                text="sm"
+                value={draft}
+                maxLength={200}
+                placeholder={t('Pick or type a place')}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    add(draft);
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => add(draft)}
+                disabled={!draft.trim()}
+              >
+                <IconPlus />
+                {t('Add')}
+              </Button>
+            </div>
+            <PlaceChoices
+              places={all}
+              typed={draft}
+              taken={taken}
+              label={t('Pick a destination')}
+              onPick={add}
             />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => add(draft)}
-              disabled={!draft.trim()}
-            >
-              <IconPlus />
-              {t('Add')}
-            </Button>
-          </div>
-          <PlaceChoices
-            places={all}
-            typed={draft}
-            taken={taken}
-            label={t('Pick a destination')}
-            onPick={add}
-          />
-        </>
-      )}
-    </div>
+          </>
+        )}
+      </div>
+    </PanelFormRow>
   );
 };
 
@@ -139,29 +143,38 @@ export const CategoryField = ({
   const { t } = useTranslation('tms');
   const { all, named } = useCategories();
   const [category, setCategory] = useState(defaultValue);
+  const id = useId();
 
   return (
-    <div className="flex flex-col gap-2">
-      <FormInput
-        label={t('Category')}
-        icon={IconCategory}
-        name="category"
-        maxLength={200}
-        value={category}
-        onChange={(event) => setCategory(event.target.value)}
-        hint={t('Pick one in use or type a new one')}
-      />
-      <PlaceChoices
-        places={all}
-        // One already picked from the list leaves the others on offer.
-        typed={named(category) ? '' : category}
-        taken={(name) => name.toLowerCase() === category.trim().toLowerCase()}
-        label={t('Pick a category')}
-        onPick={(name) => {
-          setCategory(name);
-          onPick?.();
-        }}
-      />
-    </div>
+    <PanelFormRow
+      label={t('Category')}
+      icon={IconCategory}
+      htmlFor={id}
+      hint={t('Pick one in use or type a new one')}
+      error={useError('category')}
+    >
+      <div className="flex min-w-0 flex-col gap-2">
+        <Input
+          id={id}
+          variant="bordered"
+          text="sm"
+          name="category"
+          maxLength={200}
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+        />
+        <PlaceChoices
+          places={all}
+          // One already picked from the list leaves the others on offer.
+          typed={named(category) ? '' : category}
+          taken={(name) => name.toLowerCase() === category.trim().toLowerCase()}
+          label={t('Pick a category')}
+          onPick={(name) => {
+            setCategory(name);
+            onPick?.();
+          }}
+        />
+      </div>
+    </PanelFormRow>
   );
 };
