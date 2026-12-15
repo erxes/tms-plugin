@@ -174,7 +174,7 @@ export const keyset = (
   };
 };
 
-const Direction = z.enum(['asc', 'desc']);
+export const Direction = z.enum(['asc', 'desc']);
 
 export const listQuery = <const K extends readonly [string, ...string[]]>(sortable: K) => ({
   filter: FilterParam.optional(),

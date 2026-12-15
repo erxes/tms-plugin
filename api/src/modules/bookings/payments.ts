@@ -1,7 +1,6 @@
 import type { Invoice } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, count, desc, eq, getTableColumns, inArray, sql, sum } from 'drizzle-orm';
-import { createSelectSchema } from 'drizzle-zod';
+import { and, count, desc, eq, inArray, sql, sum } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
@@ -16,7 +15,7 @@ import { whilePaying } from './claim.ts';
 import { linesOf } from './invoiceLines.ts';
 import { inInvoiceCurrency, invoiceInPayable, toBooking } from './invoiceFx.ts';
 import { queueClosing } from './closeJob.ts';
-import { lockBooking } from './model.ts';
+import { lockBooking, Payment, paymentColumns } from './model.ts';
 import { bookedTourName } from '../tours/revisions.ts';
 import { say } from '#/sentences.ts';
 import { dueAtBooking } from './schedule.ts';
@@ -28,16 +27,12 @@ import { dueAtBooking } from './schedule.ts';
 /** The invoices' reference type, so payment events can be told apart from other plugins'. */
 export const INVOICE_REFERENCE = 'tms_booking';
 
-const { orgId, ...columns } = getTableColumns(payments);
-
-export const PaymentRequest = createSelectSchema(payments)
-  .omit({ orgId: true })
-  .extend({
-    qrImage: z.string().nullable(),
-    shortUrl: z.string().nullable(),
-    links: z.array(z.object({ name: z.string(), logo: z.string().nullable(), link: z.string() })),
-    expiresAt: z.string(),
-  });
+export const PaymentRequest = Payment.extend({
+  qrImage: z.string().nullable(),
+  shortUrl: z.string().nullable(),
+  links: z.array(z.object({ name: z.string(), logo: z.string().nullable(), link: z.string() })),
+  expiresAt: z.string(),
+});
 
 export const loadToPay = async (tx: Tx, bookingId: string) => {
   const booking = await lockBooking(tx, bookingId);
@@ -99,7 +94,7 @@ export const syncInvoiceIn = async (
   actorUserId: string | null,
 ) => {
   const [stored] = await tx
-    .select(columns)
+    .select(paymentColumns)
     .from(payments)
     .where(eq(payments.invoiceId, invoice.id));
 
@@ -121,7 +116,7 @@ export const syncInvoiceIn = async (
         invoice.status === 'pending' ? eq(payments.status, 'pending') : undefined,
       ),
     )
-    .returning(columns);
+    .returning(paymentColumns);
 
   if (payment) await totalUp(tx, orgOf, payment.bookingId, actorUserId);
 
@@ -202,7 +197,10 @@ export const invoiceFor = async (
       })
       .onConflictDoNothing();
 
-    const [row] = await tx.select(columns).from(payments).where(eq(payments.invoiceId, invoice.id));
+    const [row] = await tx
+      .select(paymentColumns)
+      .from(payments)
+      .where(eq(payments.invoiceId, invoice.id));
 
     if (status === 'cancelled') {
       await queueClosing(tx, member.orgId, booking.id, `${booking.id}:${invoice.id}`);
@@ -236,7 +234,7 @@ export const shownWith = <T>(payment: T, invoice: Pick<Invoice, 'payment' | 'exp
 export const pendingOf = async (orgOf: string, bookingId: string) => {
   const rows = await withOrg(orgOf, (tx) =>
     tx
-      .select(columns)
+      .select(paymentColumns)
       .from(payments)
       .where(and(eq(payments.bookingId, bookingId), eq(payments.status, 'pending')))
       .orderBy(desc(payments.createdAt)),
@@ -312,11 +310,11 @@ const refresh = callsCore(PERMISSIONS.bookingView)
       "Fetch a payment's invoice from core again and sync its status and the booking's paid and refunded totals",
   })
   .input(z.object({ paymentId: Id }))
-  .output(createSelectSchema(payments).omit({ orgId: true }))
+  .output(Payment)
   .handler(async ({ input, context: { member } }) => {
     const payment = await withOrg(member.orgId, async (tx) =>
       found(
-        (await tx.select(columns).from(payments).where(eq(payments.id, input.paymentId)))[0],
+        (await tx.select(paymentColumns).from(payments).where(eq(payments.id, input.paymentId)))[0],
         'No such payment',
       ),
     );

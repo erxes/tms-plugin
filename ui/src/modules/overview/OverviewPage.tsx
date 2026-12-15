@@ -13,9 +13,14 @@ import {
 import { DEPARTURE_GLANCE } from '@/departures/columns.tsx';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import { PLUGIN, orpc } from '~/orpc.ts';
-import { Kpis, Tiles } from './Figures.tsx';
+import { Attention } from './Attention.tsx';
+import { OverviewKpis, PeriodSummary } from './Figures.tsx';
 
 const PRESETS = [7, 30, 90];
+
+// A row of core's record table, and its card's title, column heads and frame around the rows.
+const ROW_HEIGHT = 33;
+const TABLE_CHROME = 118;
 
 /** The period's departures in core's record table, loading more as it scrolls. */
 const Departures = ({ range }: { range: ReportRange }) => {
@@ -29,10 +34,20 @@ const Departures = ({ range }: { range: ReportRange }) => {
   );
 
   const rows = rowsOf(departures.data);
+  // Core's table fills its box, so the box is as tall as its rows, up to a dozen; more scroll.
+  const empty = !departures.isPending && !departures.error && !rows.length;
+  const shown = departures.isPending ? 8 : Math.min(rows.length, 12);
+
+  const cssVariables: Record<`--${string}`, string> = empty
+    ? {}
+    : { '--table-height': `${shown * ROW_HEIGHT + TABLE_CHROME}px` };
 
   return (
-    <section className="flex min-h-96 flex-1 flex-col">
-      <header className="flex items-center justify-between gap-2 px-3">
+    <section
+      className="flex h-(--table-height) flex-col overflow-hidden rounded-lg border bg-background"
+      style={cssVariables}
+    >
+      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b px-4">
         <h2 className="text-sm font-semibold">{t('Departures in this period')}</h2>
         <Link to="/tms/departures" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
           {t('View all')}
@@ -40,7 +55,7 @@ const Departures = ({ range }: { range: ReportRange }) => {
         </Link>
       </header>
       <ErrorText error={departures.error} />
-      {!departures.isPending && !departures.error && !rows.length ? (
+      {empty ? (
         <p className="m-3 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
           {t('No departures in this period')}
         </p>
@@ -77,11 +92,12 @@ export const OverviewPage = () => {
       crumbs={[{ label: t('Overview') }]}
       bar={<ReportPeriodFilter id={`${PLUGIN}_overview`} period={period} presets={PRESETS} />}
     >
-      <div className="flex h-full flex-col gap-4 pt-3">
-        <div className="flex flex-col gap-3 px-3">
-          <ErrorText error={overview.error} />
-          <Kpis data={overview.data} />
-          {overview.data && <Tiles data={overview.data} />}
+      <div className="flex flex-col gap-3 p-3">
+        <ErrorText error={overview.error} />
+        <OverviewKpis data={overview.data} />
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+          <Attention />
+          {overview.data && <PeriodSummary data={overview.data} />}
         </div>
         <Departures range={period.range} />
       </div>

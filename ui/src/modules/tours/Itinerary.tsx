@@ -5,19 +5,18 @@ import { useTranslation } from 'react-i18next';
 import { ImageForm } from './ImageField.tsx';
 import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
 import { useUploads } from './pictures/upload.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { ErrorText } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
-import { dateTime } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { galleryOf, itineraryOf, useDayPlan } from './dayPlan.ts';
 import { DayList, VersionFields } from './ItineraryDayList.tsx';
+import { ItineraryOverview } from './ItineraryOverview.tsx';
 import { VersionActions } from './ItineraryPublication.tsx';
+import { type BarProps, VersionBar } from './ItineraryVersionBar.tsx';
 import { useTourWrites } from './builder/writes.ts';
-import { otherLanguage } from './languages.ts';
 
 type Version = Outputs['itineraries']['get'];
 
@@ -99,7 +98,7 @@ const VersionDays = ({
             daysToken: base.daysToken,
             notes: text(form, 'notes'),
             coverImageId: text(form, 'coverImageId') || null,
-            days: itineraryOf(form, plan, otherLanguage(tour.contentLanguage)),
+            days: itineraryOf(form, plan),
             gallery: { pictures: galleryOf(plan), reviewToken: base.reviewToken },
           })
         }
@@ -124,6 +123,7 @@ const VersionDays = ({
 
 type VersionEditorProps = {
   tour: Tour;
+  bar: BarProps;
   dirty: boolean;
   setDirty: (dirty: boolean) => void;
 } & Watch;
@@ -148,6 +148,7 @@ const SavedVersion = ({
   busy,
   error,
   tour,
+  bar,
   dirty,
   setDirty,
   ...watch
@@ -173,16 +174,14 @@ const SavedVersion = ({
   };
 
   return (
-    <Section
-      title={t('Version {{version}}', { version: version.version })}
-      actions={
+    <section className="flex flex-col gap-3">
+      <VersionBar {...bar} shown={bar.rows.find((row) => row.id === version.id)}>
         <VersionActions
           version={version}
           blocked={dirty || stale || busy || !!error}
           onPublished={reset}
         />
-      }
-    >
+      </VersionBar>
       {dirty && (
         <output className="text-sm text-warning-text">
           {t('Save your changes or cancel them before publishing.')}
@@ -204,24 +203,26 @@ const SavedVersion = ({
         </div>
       )}
       <ErrorText error={error} />
-      <VersionDays
-        key={editor.round}
-        version={version}
-        base={editor.base}
-        tour={tour}
-        stale={stale}
-        setDirty={setDirty}
-        onReset={reset}
-        {...watch}
-      />
-    </Section>
+      {version.status !== 'draft' && !dirty ? (
+        <ItineraryOverview version={version} />
+      ) : (
+        <VersionDays
+          key={editor.round}
+          version={version}
+          base={editor.base}
+          tour={tour}
+          stale={stale}
+          setDirty={setDirty}
+          onReset={reset}
+          {...watch}
+        />
+      )}
+    </section>
   );
 };
 
 /** Versions of the day-by-day plan: edit a draft, publish it, keep the old ones. */
 export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
   const versions = useQuery(orpc.itineraries.list.queryOptions({ input: { tourId: tour.id } }));
   const [picked, setPicked] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -258,51 +259,32 @@ export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
     setPicked(id);
   };
 
+  const open = rows.find((row) => row.status === 'draft');
+
+  const bar: BarProps = {
+    rows,
+    busy: writes || draft.isPending,
+    onPick: (id) => void pick(id),
+    onEdit: () => (open ? void pick(open.id) : draft.mutate({ tourId: tour.id })),
+  };
+
   return (
     <div className="flex flex-col gap-4">
       {!watch.onEdit && <LeaveGuard dirty={dirty || writes} />}
-      <div className="flex flex-wrap items-center gap-2">
-        {rows.map((row) => (
-          <Button
-            key={row.id}
-            variant={row.id === shown ? 'secondary' : 'ghost'}
-            disabled={writes}
-            onClick={() => void pick(row.id)}
-          >
-            {t('Version {{version}}', { version: row.version })}
-            <StatusBadge status={row.status} />
-          </Button>
-        ))}
-        {rows.find((row) => row.id === shown)?.publishedAt && (
-          <p className="text-xs text-muted-foreground">
-            {t('Published {{at}}', {
-              at: dateTime(rows.find((row) => row.id === shown)?.publishedAt ?? ''),
-            })}
-          </p>
-        )}
-        {can('tms.tour.manage') && !rows.some((row) => row.status === 'draft') && (
-          <Button
-            variant="outline"
-            disabled={dirty || writes}
-            onClick={() => draft.mutate({ tourId: tour.id })}
-          >
-            {t('New version')}
-          </Button>
-        )}
-        <ErrorText error={versions.error ?? draft.error} />
-      </div>
+      <ErrorText error={versions.error ?? draft.error} />
       {shown ? (
         <VersionView
           key={shown}
           id={shown}
           tour={tour}
+          bar={bar}
           dirty={dirty}
           setDirty={setDirty}
           {...watch}
           onEdit={edit}
         />
       ) : (
-        <p className="text-xs text-muted-foreground">{t('No itinerary yet')}</p>
+        <VersionBar {...bar} shown={undefined} />
       )}
     </div>
   );

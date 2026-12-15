@@ -17,7 +17,9 @@ import { WordFields, wordsOf } from './WordFields.tsx';
 
 const OwnWords = ({ tour, editable }: { tour: Tour; editable: boolean }) => {
   const { t } = useTranslation('tms');
-  const { saved } = useBuilder();
+  const { saved, discard } = useBuilder();
+  // Cancel starts the form over from what is saved, its lists included.
+  const [round, setRound] = useState(0);
 
   const update = useMutation(
     orpc.tours.update.mutationOptions(useAfterChange([orpc.tours.key()], saved)),
@@ -26,7 +28,12 @@ const OwnWords = ({ tour, editable }: { tour: Tour; editable: boolean }) => {
   return (
     <Tracked>
       <SaveForm
+        key={round}
         save={(form) => update.mutate({ id: tour.id, ...wordsOf(form) })}
+        onCancel={() => {
+          setRound(round + 1);
+          discard();
+        }}
         error={update.error}
         lockWhileSaving
         pending={update.isPending}
@@ -51,7 +58,7 @@ const TranslatedWords = ({
   editable: boolean;
 }) => {
   const { t } = useTranslation('tms');
-  const { saved } = useBuilder();
+  const { saved, discard } = useBuilder();
   const { confirm } = useConfirm();
   const client = useQueryClient();
   const [round, setRound] = useState(0);
@@ -93,6 +100,10 @@ const TranslatedWords = ({
         save={(form) =>
           save.mutate({ tourId: tour.id, language, name: text(form, 'name'), ...wordsOf(form) })
         }
+        onCancel={() => {
+          setRound((old) => old + 1);
+          discard();
+        }}
         error={save.error ?? remove.error}
         lockWhileSaving
         pending={save.isPending || remove.isPending}
@@ -150,13 +161,13 @@ export const ContentStep = ({
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <fieldset className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-4">
+      <fieldset className="flex w-fit flex-wrap items-center gap-1 rounded-lg bg-muted p-1">
         <legend className="sr-only">{t('Content language')}</legend>
         {[tour.contentLanguage, other].map((each) => (
           <Button
             key={each}
-            variant={each === language ? 'secondary' : 'ghost'}
+            variant={each === language ? 'outline' : 'ghost'}
             aria-pressed={each === language}
             onClick={() => void pick(each)}
           >

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { itineraries, itineraryDays, tours } from '#/db/schema/catalog.ts';
-import { ALL, type Client, clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
+import { ALL, type Client, clientAs, newOrg, openDeparture, where } from '#/test/helpers.ts';
 
 const lake = {
   name: 'Lake Khuvsgul',
@@ -38,9 +38,6 @@ const needsOf = async (client: Client, id: string) =>
   Object.fromEntries(
     (await client.tours.publishCheck({ id })).map((check) => [check.need, check.met]),
   );
-
-const where = (path: string, value: string) =>
-  JSON.stringify({ match: 'all', rules: [{ path, op: 'eq', value }] });
 
 /** The constraint a failed write broke, or the error when it wasn't a constraint. */
 const brokenRule = async (write: () => Promise<unknown>) => {

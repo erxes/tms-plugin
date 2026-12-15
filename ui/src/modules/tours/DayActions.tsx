@@ -1,24 +1,32 @@
-import { IconCopy, IconPlus, IconTrash } from '@tabler/icons-react';
-import { Button, useConfirm } from 'erxes-ui';
-import { useId } from 'react';
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconCopy,
+  IconDots,
+  IconRowInsertBottom,
+  IconTrash,
+} from '@tabler/icons-react';
+import { Button, DropdownMenu, useConfirm } from 'erxes-ui';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DayPlan } from './dayPlan.ts';
-import type { Language } from './languages.ts';
 
+/** A day's changes behind one "…" on its header: copy, add after, move, delete. */
 export const DayActions = ({
   plan,
   index,
-  translate,
   busy,
 }: {
   plan: DayPlan;
   index: number;
-  translate: Language;
   busy: boolean;
 }) => {
   const { t } = useTranslation('tms');
   const { confirm } = useConfirm();
+  const anchor = useRef<HTMLSpanElement>(null);
   const day = index + 1;
+  const full = plan.days.length >= 365;
+  const last = plan.days.length - 1;
 
   const remove = async () => {
     const accepted = await confirm({
@@ -36,74 +44,56 @@ export const DayActions = ({
     if (accepted) plan.remove(index);
   };
 
-  return (
-    <fieldset disabled={busy} className="flex min-w-0 flex-wrap items-center gap-1 pb-1">
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        aria-label={t('Duplicate day {{day}}', { day })}
-        disabled={plan.days.length >= 365}
-        onClick={(event) => {
-          const form = event.currentTarget.form;
+  // The menu opens in a portal: the day's form is found from where the button sits.
+  const duplicate = () => {
+    const form = anchor.current?.closest('form');
 
-          if (form) plan.duplicate(index, new FormData(form), translate);
-        }}
-      >
-        <IconCopy aria-hidden />
-        {t('Duplicate day')}
-      </Button>
-      <MoveDay plan={plan} index={index} />
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        aria-label={t('Insert day after day {{day}}', { day })}
-        disabled={plan.days.length >= 365}
-        onClick={() => plan.insert(index + 1)}
-      >
-        <IconPlus aria-hidden />
-        {t('Insert day after')}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        aria-label={t('Delete day {{day}}', { day })}
-        disabled={plan.days.length < 2}
-        onClick={() => void remove()}
-      >
-        <IconTrash aria-hidden />
-        {t('Delete day')}
-      </Button>
-    </fieldset>
-  );
-};
-
-const MoveDay = ({ plan, index }: { plan: DayPlan; index: number }) => {
-  const { t } = useTranslation('tms');
-  const moveId = useId();
-  const day = index + 1;
+    if (form) plan.duplicate(index, new FormData(form));
+  };
 
   return (
-    <div className="flex min-w-0 items-center gap-1 text-xs">
-      <label htmlFor={moveId}>{t('Move day')}</label>
-      <select
-        id={moveId}
-        aria-label={t('Move day {{day}}', { day })}
-        className="min-h-8 min-w-0 rounded-md border bg-background px-1 text-foreground"
-        value={index}
-        disabled={plan.days.length < 2}
-        onChange={(event) => {
-          plan.move(index, Number(event.target.value));
-        }}
-      >
-        {plan.days.map((each, position) => (
-          <option key={each.key} value={position}>
-            {t('Day {{n}}', { n: position + 1 })}
-          </option>
-        ))}
-      </select>
-    </div>
+    <span ref={anchor}>
+      <DropdownMenu>
+        <DropdownMenu.Trigger
+          disabled={busy}
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('Day {{day}} actions', { day })}
+            />
+          }
+        >
+          <IconDots />
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Content align="end">
+          <DropdownMenu.Item disabled={full} onClick={duplicate}>
+            <IconCopy />
+            {t('Duplicate day')}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item disabled={full} onClick={() => plan.insert(index + 1)}>
+            <IconRowInsertBottom />
+            {t('Insert day after')}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item disabled={index === 0} onClick={() => plan.move(index, index - 1)}>
+            <IconArrowUp />
+            {t('Move up')}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item disabled={index === last} onClick={() => plan.move(index, index + 1)}>
+            <IconArrowDown />
+            {t('Move down')}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
+            variant="destructive"
+            disabled={plan.days.length < 2}
+            onClick={() => void remove()}
+          >
+            <IconTrash />
+            {t('Delete day')}
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu>
+    </span>
   );
 };

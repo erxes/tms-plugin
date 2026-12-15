@@ -41,8 +41,8 @@ describe('tour content', () => {
       client.tours.update({ id: tour.id, destinations: ['Gobi', 'gobi'] }),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
 
-    expect((await client.tours.vocabulary()).destinations).toEqual(
-      expect.arrayContaining(['Khuvsgul', 'Murun']),
+    expect((await client.destinations.list({})).items.map((place) => place.name)).toEqual(
+      expect.arrayContaining(['Gobi', 'Dalanzadgad', 'Khuvsgul', 'Murun']),
     );
   });
 

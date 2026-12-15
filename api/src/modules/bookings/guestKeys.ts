@@ -10,6 +10,8 @@ import { channels, departures } from '#/db/schema/catalog.ts';
 import { logger } from '#/logger.ts';
 import { recordAudit } from '#/db/outbox.ts';
 import { reads, writes } from '#/orpc.ts';
+import { dayIn } from '#/lib/days.ts';
+import { timezoneOf } from '../settings/settings.ts';
 import { found, Id } from '../shared.ts';
 import { lockBooking } from './model.ts';
 
@@ -160,7 +162,7 @@ export const bookingOfKey = async (
     .where(
       and(
         eq(bookings.id, bookingId),
-        sql`${departures.endDate} + ${KEY_DAYS_AFTER_TRIP}::int >= current_date`,
+        sql`${departures.endDate} + ${KEY_DAYS_AFTER_TRIP}::int >= ${dayIn(await timezoneOf(tx))}::date`,
       ),
     );
 
@@ -256,11 +258,13 @@ const guestAccess = reads(PERMISSIONS.bookingManage)
     }),
   )
   .handler(async ({ input, context: { tx } }) => {
+    const today = dayIn(await timezoneOf(tx));
+
     const [row] = await tx
       .select({
         ownerCustomerId: bookings.ownerCustomerId,
         portalId: channels.portalId,
-        guestLive: sql<boolean>`${departures.endDate} + ${KEY_DAYS_AFTER_TRIP}::int >= current_date`,
+        guestLive: sql<boolean>`${departures.endDate} + ${KEY_DAYS_AFTER_TRIP}::int >= ${today}::date`,
         keyId: guestKeys.id,
         recoveryCustomerId: guestKeys.recoveryCustomerId,
         recoveryLive: sql<boolean>`${guestKeys.recoveryExpiresAt} > clock_timestamp()`,

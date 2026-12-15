@@ -43,6 +43,53 @@ describe('sales defaults', () => {
     expect(moved.bookingCutoff).toEqual(new Date(`${addDays(start, 1)}T01:00:00Z`));
   });
 
+  it('keeps the cutoff the same time before the departure when its time changes', async () => {
+    const client = clientAs(newOrg());
+    const { tour } = await openDeparture(client);
+
+    await client.settings.update({ timezone: 'Asia/Ulaanbaatar', salesCloseHours: 24 });
+
+    const start = daysFromNow(40);
+
+    const departure = await client.departures.create({
+      tourId: tour.id,
+      startDate: start,
+      departureTime: '09:00',
+      capacity: 5,
+    });
+
+    const later = await client.departures.update({ id: departure.id, departureTime: '15:00' });
+
+    expect(later.bookingCutoff).toEqual(new Date(`${addDays(start, -1)}T07:00:00Z`));
+
+    const own = new Date(`${addDays(start, -5)}T02:00:00Z`);
+
+    await client.departures.update({ id: departure.id, bookingCutoff: own.toISOString() });
+
+    const earlier = await client.departures.update({ id: departure.id, departureTime: '08:00' });
+
+    expect(earlier.bookingCutoff).toEqual(new Date(`${addDays(start, -6)}T19:00:00Z`));
+  });
+
+  it('lets no hold outlast the sales cutoff', async () => {
+    const client = clientAs(newOrg());
+    const { tour } = await openDeparture(client);
+    const cutoff = new Date(Date.now() + 10 * 60_000);
+
+    const departure = await client.departures.create({
+      tourId: tour.id,
+      startDate: daysFromNow(20),
+      capacity: 5,
+      bookingCutoff: cutoff.toISOString(),
+    });
+
+    await client.departures.open({ id: departure.id });
+
+    const hold = await client.holds.create({ departureId: departure.id, seats: 2, minutes: 120 });
+
+    expect(hold.expiresAt).toEqual(cutoff);
+  });
+
   it('stops bookings once a new departure is inside the closing hours', async () => {
     const client = clientAs(newOrg());
 

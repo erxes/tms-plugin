@@ -6,7 +6,8 @@ import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { BOOKING_CHANNELS, type CancellationTier } from '#/db/schema/catalog.ts';
-import { bookings, type PriceSnapshot } from '#/db/schema/bookings.ts';
+import { bookings } from '#/db/schema/bookings.ts';
+import { type PriceSnapshot } from '#/db/schema/price.ts';
 import { callsCore } from '#/orpc.ts';
 import { AddonChoice, choicesOf, saveChoices } from '../addons/choices.ts';
 import { withAddons } from '../addons/model.ts';
@@ -22,6 +23,8 @@ import { quote } from '../pricing/quote.ts';
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { infantsTakeSeatsOf, nextBookingNumber, settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id, Money, Percent, refuse, Short, Text } from '../shared.ts';
+import { PromoCode } from '../promotions/model.ts';
+import { withPromotion } from '../promotions/redeem.ts';
 import { loadTour } from '../tours/tours.ts';
 import { claimOffer } from '../waitlist/model.ts';
 import { IdempotencyKey, isLive, loadHold, placeHold, resizeHold } from './holds.ts';
@@ -50,6 +53,8 @@ export const CreateInput = z.object({
   agentName: Short.default(''),
   commissionPercent: Percent.optional(),
   discount: Money.default(0),
+  /** A promo code: its terms come off the price after the discount. */
+  promoCode: PromoCode.optional(),
   passengers: z.array(PassengerInput).min(1).max(500),
   /** Add-ons of the tour taken with the booking. */
   addons: z.array(AddonChoice).max(200).default([]),
@@ -131,12 +136,18 @@ export const policyOf = async (
  */
 const priceFor = async (
   tx: Tx,
-  { tourId, departure }: { tourId: string; departure: DepartureRow },
+  { tourId, currency, departure }: { tourId: string; currency: string; departure: DepartureRow },
   input: CreateInput,
-  { commissionPercent, agreed }: { commissionPercent: number; agreed: AgreedPrice | undefined },
+  {
+    commissionPercent,
+    agreed,
+    customerId,
+  }: { commissionPercent: number; agreed: AgreedPrice | undefined; customerId: string },
 ) => {
   if (agreed) {
     if (input.addons.length) throw conflict('A booking from a quotation takes no add-ons');
+
+    if (input.promoCode) throw conflict('A booking from a quotation keeps its agreed price');
 
     return { price: agreed.price, chosen: [] };
   }
@@ -154,7 +165,14 @@ const priceFor = async (
 
   const extras = await choicesOf(tx, tourId, input.addons, input.passengers.length);
 
-  return { price: withAddons(quoted, extras.lines), chosen: extras.chosen };
+  const price = withAddons(quoted, extras.lines);
+
+  return {
+    price: input.promoCode
+      ? await withPromotion(tx, input.promoCode, { id: null, tourId, customerId, currency }, price)
+      : price,
+    chosen: extras.chosen,
+  };
 };
 
 /** Says on the timeline that the booking was made, in a sentence core translates. */
@@ -238,10 +256,16 @@ export const createBooking = async (
 
   const holdId = privateBooking ? null : await holdFor(tx, member, departure, input, seats);
 
-  const { price, chosen } = await priceFor(tx, { tourId: tour.id, departure }, input, {
-    commissionPercent: input.commissionPercent ?? sale?.commissionPercent ?? 0,
-    agreed,
-  });
+  const { price, chosen } = await priceFor(
+    tx,
+    { tourId: tour.id, currency: tour.currency, departure },
+    input,
+    {
+      commissionPercent: input.commissionPercent ?? sale?.commissionPercent ?? 0,
+      agreed,
+      customerId: people.booker.id,
+    },
+  );
 
   const policy = await policyOf(tx, member.orgId, tour);
 
@@ -260,6 +284,7 @@ export const createBooking = async (
       currency: tour.currency,
       price,
       totalAmount: price.total,
+      promotionId: price.promotion?.promotionId ?? null,
       cancellationPolicy: policy,
       quotationId: agreed?.quotationId ?? null,
       requestFingerprint: request.fingerprint,

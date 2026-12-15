@@ -1,8 +1,7 @@
 import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
-import { type AnyColumn, and, desc, eq, getTableColumns, isNull, or, sql } from 'drizzle-orm';
-import { createSelectSchema } from 'drizzle-zod';
+import { type AnyColumn, and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
@@ -10,18 +9,17 @@ import { changedFields, publishEvent } from '#/db/outbox.ts';
 import { channels, departures, tours } from '#/db/schema/catalog.ts';
 import { BOOKING_STATUSES, bookings, passengers, payments } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
+import { cancellationRequests } from '#/db/schema/requests.ts';
 import { callsCore, reads } from '#/orpc.ts';
 import { TakenAddon, takenOf } from '../addons/model.ts';
 import { linkCustomer, resolveCustomer, splitName } from '../customers/link.ts';
 import {
-  conflict,
   found,
   Id,
   listQuery,
   Money,
   Page,
   pageOf,
-  refuse,
   searchSql,
   Short,
   sortedKeyset,
@@ -33,20 +31,18 @@ import {
   Booking,
   type BookingRow,
   bookingColumns,
-  isOpen,
   lockBooking,
   Passenger,
   passengersOf,
-  reprice,
+  Payment,
+  paymentColumns,
   visible,
 } from './model.ts';
 import { bookedTourName } from '../tours/revisions.ts';
+import { PromoCode } from '../promotions/model.ts';
+import { changePrice } from './priceChange.ts';
 import { sayChanged } from '#/sentences.ts';
 import { overdueAmount, PaymentDue, scheduleOf } from './schedule.ts';
-
-const { orgId, ...paymentColumns } = getTableColumns(payments);
-
-const Payment = createSelectSchema(payments).omit({ orgId: true });
 
 export const Listed = Booking.extend({
   customerName: z.string(),
@@ -62,9 +58,12 @@ export const Listed = Booking.extend({
   refundDue: z.int(),
 });
 
+/** The booker's name: the CRM customer's, joined as `customers`, else the typed contact's. */
+export const bookerName = sql<string>`case when ${customers.customerId} is null then coalesce(${bookings.typedName}, '') else trim(concat(${customers.firstName}, ' ', ${customers.lastName})) end`;
+
 const listedColumns = {
   ...bookingColumns,
-  customerName: sql<string>`case when ${customers.customerId} is null then coalesce(${bookings.typedName}, '') else trim(concat(${customers.firstName}, ' ', ${customers.lastName})) end`,
+  customerName: bookerName,
   customerPhone: sql<string>`coalesce(${customers.phone}, ${bookings.typedPhone}, '')`,
   customerEmail: sql<string>`coalesce(${customers.email}, ${bookings.typedEmail}, '')`,
   // As sold: later revisions of the tour never change a booking's name for it.
@@ -75,13 +74,12 @@ const listedColumns = {
   overdue: overdueAmount,
 };
 
-const withAmounts = <T extends BookingRow & { startDate: string; overdue: number }>(row: T) => ({
+const withAmounts = <T extends BookingRow & { startDate: string }>(row: T) => ({
   ...row,
   toPay:
     row.status === 'cancelled'
       ? 0
       : Math.max(row.totalAmount - row.paidAmount + row.refundedAmount, 0),
-  overdue: row.status === 'cancelled' ? 0 : row.overdue,
   refundDue: refundDue(row, row.startDate),
 });
 
@@ -114,6 +112,9 @@ export const bookedBy = async (tx: Tx, customerId: string, channelId: string) =>
       .limit(200)
   ).map(withAmounts);
 
+/** Whether the booking's traveller asked to cancel it and the office has not decided yet. */
+const cancellationRequested = sql<boolean>`exists (select 1 from ${cancellationRequests} where ${cancellationRequests.bookingId} = ${bookings.id} and ${cancellationRequests.status} = 'pending')`;
+
 const onBooking = (customerId: string) =>
   or(
     eq(bookings.customerId, customerId),
@@ -133,6 +134,8 @@ export const BOOKING_FILTER = {
   'subject.startDate': { type: 'date', expr: departures.startDate, dateOnly: true },
   'subject.createdAt': { type: 'date', expr: bookings.createdAt },
   'subject.createdBy': { type: 'member', expr: bookings.createdBy },
+  'subject.overdue': { type: 'number', expr: overdueAmount },
+  'subject.cancellationRequested': { type: 'boolean', expr: cancellationRequested },
 } satisfies FilterFields;
 
 export const BOOKING_SORTABLE = ['name', 'total', 'createdAt'] as const;
@@ -241,6 +244,8 @@ export const Changes = z.object({
   notes: Text.optional(),
   /** Before confirmation only; needs the discount permission. */
   discount: Money.optional(),
+  /** Before confirmation only: a promo code to apply, or null to take it off. */
+  promoCode: PromoCode.nullable().optional(),
 });
 
 type Changes = z.infer<typeof Changes>;
@@ -262,7 +267,7 @@ export const resolveBooker = (orgOf: string, input: Changes) => {
 export const updateBooking = async (
   tx: Tx,
   member: PluginMember,
-  { id, discount, agentName, externalReference, notes }: Changes,
+  { id, discount, promoCode, agentName, externalReference, notes }: Changes,
   booker: Customer | undefined,
 ) => {
   const booking = await lockBooking(tx, id);
@@ -281,31 +286,12 @@ export const updateBooking = async (
     })
     .where(eq(bookings.id, id));
 
-  if (discount !== undefined && discount !== booking.price.discount) {
-    if (!member.can(PERMISSIONS.priceOverride)) {
-      throw refuse('FORBIDDEN', 'You need the {{action}} permission to give a discount', {
-        action: PERMISSIONS.priceOverride,
-      });
-    }
-
-    if (!isOpen(booking)) throw conflict('A confirmed booking keeps its price');
-
-    const [departure] = await tx
-      .select({ startDate: departures.startDate })
-      .from(departures)
-      .where(eq(departures.id, booking.departureId));
-
-    await reprice(
-      tx,
-      { ...booking, price: { ...booking.price, discount } },
-      found(departure, 'No such departure').startDate,
-    );
-  }
+  const priced = await changePrice(tx, member, booking, { discount, promoCode });
 
   const changed = [
     ...(booker && booker.id !== booking.customerId ? ['booker'] : []),
     ...changedFields(booking, { agentName, externalReference, notes }),
-    ...(discount !== undefined && discount !== booking.price.discount ? ['discount'] : []),
+    ...priced,
   ];
 
   if (changed.length) {
@@ -330,7 +316,7 @@ export const updateBooking = async (
 const update = callsCore(PERMISSIONS.bookingManage)
   .route({
     summary:
-      "Change a booking's booker, agent, reference, notes or discount (minor units); a new discount reprices it",
+      "Change a booking's booker, agent, reference, notes, discount (minor units) or promo code; a new discount or code reprices it",
   })
   .input(Changes)
   .output(Booking)

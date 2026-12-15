@@ -1,4 +1,4 @@
-import { Form, Input, LANGUAGES, localTimeZone, zoneOffset } from 'erxes-ui';
+import { Form, LANGUAGES, localTimeZone, StringArrayInput, zoneOffset } from 'erxes-ui';
 import { useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +6,8 @@ import { SearchPicker } from '~/components/Forms.tsx';
 import { CURRENCY_CODES } from '~/lib/format.ts';
 import { FormPage } from './FormPage.tsx';
 import type { Values } from './values.ts';
+
+const LANGUAGE_CODE = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/iu;
 
 const ZONES = [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])];
 
@@ -148,16 +150,14 @@ const LanguagesField = () => {
       control={control}
       name="languages"
       rules={{
-        pattern: {
-          value: /^\s*([a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?\s*(,\s*|$))*$/,
-          message: t('Language codes separated by commas, such as zh, de'),
-        },
+        validate: (codes) =>
+          codes.every((code) => LANGUAGE_CODE.test(code)) || t('Language codes, such as zh and de'),
       }}
       render={({ field }) => (
         <Form.Item>
           <Form.Label>{t('Translation languages')}</Form.Label>
           <Form.Control>
-            <Input {...field} placeholder="zh, de" autoComplete="off" />
+            <StringArrayInput value={field.value} placeholder="zh" onValueChange={field.onChange} />
           </Form.Control>
           <Form.Description>
             {t(

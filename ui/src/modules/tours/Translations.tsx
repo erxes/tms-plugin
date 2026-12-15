@@ -1,261 +1,118 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Input, Textarea } from 'erxes-ui';
-import { useId, useState } from 'react';
+import { Button } from 'erxes-ui';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CardForm } from '~/components/SaveForm.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
+import { ShareBar } from '~/components/ShareBar.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
-import { itemsOf, text } from '~/lib/form.ts';
+import { lines, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { wordsOf } from './builder/WordFields.tsx';
+import { type Language, LANGUAGE_NAMES, otherLanguage } from './languages.ts';
+import {
+  type Day,
+  dayFields,
+  type Field,
+  FieldRow,
+  tourFields,
+  translatable,
+  translatedCount,
+} from './TranslationFields.tsx';
 
-type Translated = Outputs['translations']['list']['items'][number];
+type Version = Outputs['itineraries']['get'];
 
-type Day = Outputs['itineraries']['get']['days'][number];
-
-const LANGUAGE_NAMES = new Intl.DisplayNames(undefined, { type: 'language' });
-
-const languageName = (code: string) => {
-  const name = LANGUAGE_NAMES.of(code);
-
-  return name && name !== code ? `${name} (${code})` : code;
-};
-
-/** One field: the default text to read from, next to its translation. */
-const Pair = ({
-  label,
-  name,
-  original,
-  value,
-  long,
-  disabled,
-}: {
-  label: string;
-  name: string;
-  original: string;
-  value: string;
-  long?: boolean;
-  disabled: boolean;
-}) => {
-  const id = useId();
-  const Field = long ? Textarea : Input;
+/** How much is done, as a count and a bar. */
+const Progress = ({ fields }: { fields: Field[] }) => {
+  const { t } = useTranslation('tms');
+  const done = translatedCount(fields);
 
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
-        {label}
-      </label>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <p className="rounded-md bg-muted px-3 py-2 text-sm whitespace-pre-wrap">
-          {original || '—'}
-        </p>
-        <Field id={id} name={name} defaultValue={value} disabled={disabled} />
-      </div>
+    <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+      <ShareBar
+        className="h-1.5 w-20"
+        total={fields.length}
+        parts={[{ key: 'done', value: done, fill: 'bg-success' }]}
+      />
+      {t('{{done}} of {{total}} translated', { done, total: fields.length })}
+    </span>
+  );
+};
+
+/** The column titles: the tour's own language, then the one being written. */
+const Columns = ({ tour }: { tour: Tour }) => {
+  const { t } = useTranslation('tms');
+  const named = (language: Language) => ({ language: t(LANGUAGE_NAMES[language]) });
+
+  return (
+    <div className="hidden grid-cols-2 gap-x-4 border-b pb-1 text-xs font-semibold sm:grid">
+      <span>{t('Original · {{language}}', named(tour.contentLanguage))}</span>
+      <span>{t('Translation · {{language}}', named(otherLanguage(tour.contentLanguage)))}</span>
     </div>
   );
 };
 
-const list = (items: string[] | undefined) => (items ?? []).join(', ');
+const Rows = ({ fields, disabled }: { fields: Field[]; disabled: boolean }) =>
+  fields.map((field) => <FieldRow key={field.name} field={field} disabled={disabled} />);
 
-const TourFields = ({
-  tour,
-  row,
-  disabled,
+/** A form when the member may write here, else the same rows to read. */
+const Editable = ({
+  editable,
+  save,
+  error,
+  pending,
+  children,
 }: {
-  tour: Tour;
-  row?: Translated;
-  disabled: boolean;
-}) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <>
-      <Pair
-        label={t('Name')}
-        name="name"
-        original={tour.name}
-        value={row?.name ?? ''}
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Description')}
-        name="description"
-        original={tour.description}
-        value={row?.description ?? ''}
-        long
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Category')}
-        name="category"
-        original={tour.category}
-        value={row?.category ?? ''}
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Destination')}
-        name="destination"
-        original={tour.destination}
-        value={row?.destination ?? ''}
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Type')}
-        name="tourType"
-        original={tour.market ?? ''}
-        value={row?.tourType ?? ''}
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Difficulty')}
-        name="difficulty"
-        original={tour.difficulty}
-        value={row?.difficulty ?? ''}
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Included')}
-        name="included"
-        original={list(tour.included)}
-        value={list(row?.included)}
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Not included')}
-        name="excluded"
-        original={list(tour.excluded)}
-        value={list(row?.excluded)}
-        disabled={disabled}
-      />
-    </>
+  editable: boolean;
+  save: (form: FormData) => void;
+  error: Error | null;
+  pending: boolean;
+  children: ReactNode;
+}) =>
+  editable ? (
+    <CardForm save={save} error={error} pending={pending}>
+      {children}
+    </CardForm>
+  ) : (
+    <div className="flex flex-col gap-3">{children}</div>
   );
-};
 
-const DayFields = ({ day, row, disabled }: { day: Day; row?: Translated; disabled: boolean }) => {
+const Titled = ({ title, fields }: { title: string; fields: Field[] }) => (
+  <span className="flex flex-wrap items-center gap-3">
+    {title}
+    <Progress fields={fields} />
+  </span>
+);
+
+/** The tour's own words: name, descriptions, lists and search text. */
+const TourWords = ({ tour, editable }: { tour: Tour; editable: boolean }) => {
   const { t } = useTranslation('tms');
-  const name = (field: string) => `${field}-${day.id}`;
-
-  return (
-    <Section title={t('Day {{n}}', { n: day.dayNumber })}>
-      <Pair
-        label={t('Title')}
-        name={name('title')}
-        original={day.title}
-        value={row?.title ?? ''}
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Description')}
-        name={name('description')}
-        original={day.description}
-        value={row?.description ?? ''}
-        long
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Location')}
-        name={name('location')}
-        original={day.location}
-        value={row?.location ?? ''}
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Activities')}
-        name={name('activities')}
-        original={list(day.activities)}
-        value={list(row?.activities)}
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Accommodation')}
-        name={name('accommodation')}
-        original={day.accommodation}
-        value={row?.accommodation ?? ''}
-        disabled={disabled}
-      />
-      <Pair
-        label={t('Transport')}
-        name={name('transport')}
-        original={day.transport}
-        value={row?.transport ?? ''}
-        disabled={disabled}
-      />
-    </Section>
-  );
-};
-
-const itemsFrom = (form: FormData, tour: Tour, days: Day[]) => [
-  {
-    objectType: 'tour' as const,
-    objectId: tour.id,
-    name: text(form, 'name'),
-    description: text(form, 'description'),
-    category: text(form, 'category'),
-    destination: text(form, 'destination'),
-    tourType: text(form, 'tourType'),
-    difficulty: text(form, 'difficulty'),
-    included: itemsOf(text(form, 'included')),
-    excluded: itemsOf(text(form, 'excluded')),
-  },
-  ...days.map((day) => {
-    const field = (name: string) => text(form, `${name}-${day.id}`);
-
-    return {
-      objectType: 'itinerary_day' as const,
-      objectId: day.id,
-      title: field('title'),
-      description: field('description'),
-      location: field('location'),
-      activities: itemsOf(field('activities')),
-      accommodation: field('accommodation'),
-      transport: field('transport'),
-    };
-  }),
-];
-
-const useDays = (itineraryId: string | null) =>
-  useQuery({
-    ...orpc.itineraries.get.queryOptions({ input: { id: itineraryId ?? '' } }),
-    enabled: itineraryId !== null,
-  }).data?.days ?? [];
-
-/** The tour and its current itinerary's days in one language. */
-const LanguageForm = ({ tour, language }: { tour: Tour; language: string }) => {
-  const { t } = useTranslation('tms');
-  const { can, readOnly } = useAccess();
-  const editable = can('tms.tour.manage') && !readOnly;
+  const language = otherLanguage(tour.contentLanguage);
 
   const query = useQuery(
-    orpc.translations.list.queryOptions({ input: { tourId: tour.id, language } }),
+    orpc.tourContent.listTranslations.queryOptions({ input: { tourId: tour.id } }),
   );
 
-  const days = useDays(query.data?.itineraryId ?? null);
-  const after = useAfterChange([orpc.translations.key()]);
-  const save = useMutation(orpc.translations.save.mutationOptions(after));
-  const remove = useMutation(orpc.translations.remove.mutationOptions(after));
+  const after = useAfterChange([orpc.tourContent.key(), orpc.tours.key()]);
+  const save = useMutation(orpc.tourContent.saveTranslation.mutationOptions(after));
+  const remove = useMutation(orpc.tourContent.removeTranslation.mutationOptions(after));
 
   if (!query.data) return <ErrorText error={query.error} />;
 
-  const rows = new Map(query.data.items.map((row) => [row.objectId, row]));
-
-  const fields = (
-    <>
-      <TourFields tour={tour} row={rows.get(tour.id)} disabled={!editable} />
-      {days.map((day) => (
-        <DayFields key={day.id} day={day} row={rows.get(day.id)} disabled={!editable} />
-      ))}
-    </>
-  );
+  const row = query.data.find((each) => each.language === language);
+  const fields = translatable(tourFields(t, tour, row));
 
   return (
     <Section
-      title={languageName(language)}
+      title={<Titled title={t('Tour')} fields={fields} />}
       actions={
         editable &&
-        query.data.items.length > 0 && (
+        row && (
           <Button
-            variant="outline"
+            variant="ghost"
+            size="sm"
             disabled={remove.isPending}
             onClick={() => remove.mutate({ tourId: tour.id, language })}
           >
@@ -264,59 +121,158 @@ const LanguageForm = ({ tour, language }: { tour: Tour; language: string }) => {
         )
       }
     >
-      <p className="text-xs text-muted-foreground">
-        {t('An empty field shows the original text on the website.')}
-      </p>
-      {editable ? (
-        <CardForm
-          key={query.dataUpdatedAt}
-          save={(form) =>
-            save.mutate({ tourId: tour.id, language, items: itemsFrom(form, tour, days) })
-          }
-          error={save.error ?? remove.error}
-          pending={save.isPending}
-        >
-          {fields}
-        </CardForm>
-      ) : (
-        <div className="flex flex-col gap-3">{fields}</div>
-      )}
+      <Editable
+        key={query.dataUpdatedAt}
+        editable={editable}
+        save={(form) =>
+          save.mutate({ tourId: tour.id, language, name: text(form, 'name'), ...wordsOf(form) })
+        }
+        error={save.error ?? remove.error}
+        pending={save.isPending}
+      >
+        <Rows fields={fields} disabled={!editable} />
+      </Editable>
     </Section>
   );
 };
 
-/** The tour's text in each language Settings offers besides the one it is written in. */
-export const Translations = ({ tour }: { tour: Tour }) => {
+const dayWordsOf = (form: FormData, day: Day) => {
+  const field = (name: string) => `${name}-${day.id}`;
+
+  return {
+    id: day.id,
+    words: {
+      title: text(form, field('title')),
+      description: text(form, field('description')),
+      location: text(form, field('location')),
+      activities: lines(form, field('activities')),
+      meals: lines(form, field('meals')),
+      accommodation: text(form, field('accommodation')),
+      transport: text(form, field('transport')),
+      meetingPoint: text(form, field('meetingPoint')),
+      preparation: text(form, field('preparation')),
+      safety: text(form, field('safety')),
+      optionalActivities: text(form, field('optionalActivities')),
+    },
+  };
+};
+
+/** Where the day words show: a draft's are saved there, a published version's need a new one. */
+const DayNote = ({ version }: { version: Version }) => {
   const { t } = useTranslation('tms');
-  const settings = useQuery(orpc.settings.get.queryOptions());
-  const languages = settings.data?.languages ?? [];
-  const [picked, setPicked] = useState<string | null>(null);
-  const shown = languages.find((language) => language === picked) ?? languages[0];
-
-  if (!settings.data) return <ErrorText error={settings.error} />;
-
-  if (!shown) {
-    return (
-      <p className="text-xs text-muted-foreground">
-        {t('Add translation languages under Settings › General to translate tours.')}
-      </p>
-    );
-  }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {languages.map((language) => (
+    <p className="text-xs text-muted-foreground">
+      {version.status === 'draft'
+        ? t('Publish version {{version}} under Itinerary to show these words on the website.', {
+            version: version.version,
+          })
+        : t('A published itinerary never changes. Start a new version to translate its days.')}
+    </p>
+  );
+};
+
+/** The days of the itinerary version being edited, or of the published one to read. */
+const DayWords = ({
+  tour,
+  version,
+  editable,
+}: {
+  tour: Tour;
+  version: Version;
+  editable: boolean;
+}) => {
+  const { t } = useTranslation('tms');
+  const language = otherLanguage(tour.contentLanguage);
+  const draft = version.status === 'draft';
+  const after = useAfterChange([orpc.itineraries.key()]);
+  const save = useMutation(orpc.itineraries.saveTranslations.mutationOptions(after));
+  const start = useMutation(orpc.itineraries.createDraft.mutationOptions(after));
+
+  const perDay = version.days.map((day) => ({
+    day,
+    fields: translatable(dayFields(t, day, day.translations[language])),
+  }));
+
+  return (
+    <Section
+      title={<Titled title={t('Itinerary')} fields={perDay.flatMap((each) => each.fields)} />}
+      actions={
+        editable &&
+        !draft && (
           <Button
-            key={language}
-            variant={language === shown ? 'secondary' : 'ghost'}
-            onClick={() => setPicked(language)}
+            variant="outline"
+            size="sm"
+            disabled={start.isPending}
+            onClick={() => start.mutate({ tourId: tour.id })}
           >
-            {languageName(language)}
+            {t('Edit in a new version')}
           </Button>
-        ))}
-      </div>
-      <LanguageForm key={shown} tour={tour} language={shown} />
+        )
+      }
+    >
+      <DayNote version={version} />
+      <ErrorText error={start.error} />
+      <Editable
+        key={version.daysToken}
+        editable={editable && draft}
+        save={(form) =>
+          save.mutate({
+            id: version.id,
+            language,
+            daysToken: version.daysToken,
+            days: version.days.map((day) => dayWordsOf(form, day)),
+          })
+        }
+        error={save.error}
+        pending={save.isPending}
+      >
+        {perDay.map(
+          ({ day, fields }) =>
+            fields.length > 0 && (
+              <div key={day.id} className="flex flex-col gap-3">
+                <h3 className="pt-2 text-sm font-semibold">
+                  {t('Day {{n}}', { n: day.dayNumber })} · {day.title}
+                </h3>
+                <Rows fields={fields} disabled={!editable || !draft} />
+              </div>
+            ),
+        )}
+      </Editable>
+    </Section>
+  );
+};
+
+/** The draft if there is one, else the latest version. */
+const Days = ({ tour, editable }: { tour: Tour; editable: boolean }) => {
+  const versions = useQuery(orpc.itineraries.list.queryOptions({ input: { tourId: tour.id } }));
+  const rows = versions.data ?? [];
+  const id = (rows.find((row) => row.status === 'draft') ?? rows[0])?.id;
+
+  const version = useQuery({
+    ...orpc.itineraries.get.queryOptions({ input: { id: id ?? '' } }),
+    enabled: id !== undefined,
+  });
+
+  if (!version.data) return <ErrorText error={versions.error ?? version.error} />;
+
+  return <DayWords tour={tour} version={version.data} editable={editable} />;
+};
+
+/** The tour's words and its itinerary's in the tour's other language, side by side with its own. */
+export const Translations = ({ tour }: { tour: Tour }) => {
+  const { t } = useTranslation('tms');
+  const { can, readOnly } = useAccess();
+  const editable = can('tms.tour.manage') && !readOnly;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="text-xs text-muted-foreground">
+        {t('An empty field shows the original text on the website.')}
+      </p>
+      <Columns tour={tour} />
+      <TourWords tour={tour} editable={editable} />
+      <Days tour={tour} editable={editable} />
     </div>
   );
 };

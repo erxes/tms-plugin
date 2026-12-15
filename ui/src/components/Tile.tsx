@@ -1,5 +1,6 @@
-import { cn } from 'erxes-ui';
-import type { ReactNode } from 'react';
+import { cn, Skeleton, useFormat } from 'erxes-ui';
+import { type ComponentType, type ReactNode, useId } from 'react';
+import { Link } from 'react-router-dom';
 
 /** A dashboard tile, framed as core's home dashboard frames one. */
 export const Tile = ({
@@ -10,83 +11,105 @@ export const Tile = ({
   title: string;
   aside?: ReactNode;
   children: ReactNode;
-}) => (
-  <section className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-background">
-    <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b px-4">
-      <h2 className="truncate text-sm font-semibold">{title}</h2>
-      {aside && <span className="text-sm text-muted-foreground tabular-nums">{aside}</span>}
-    </header>
-    <div className="flex flex-1 flex-col gap-3 p-4">{children}</div>
-  </section>
-);
+}) => {
+  const heading = useId();
+
+  return (
+    <section
+      aria-labelledby={heading}
+      className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-background"
+    >
+      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b px-4">
+        <h2 id={heading} className="truncate text-sm font-semibold">
+          {title}
+        </h2>
+        {aside && <span className="text-sm text-muted-foreground tabular-nums">{aside}</span>}
+      </header>
+      <div className="flex flex-1 flex-col gap-3 p-4">{children}</div>
+    </section>
+  );
+};
 
 export const percent = (part: number, whole: number) =>
   whole ? Math.round((part / whole) * 100) : 0;
 
-/** The tile's lead figure, large, with what it measures below. */
-export const Lead = ({ value, caption }: { value: ReactNode; caption: ReactNode }) => (
-  <div className="flex flex-col">
-    <span className="text-2xl leading-tight font-semibold tabular-nums">{value}</span>
-    <span className="text-xs text-muted-foreground">{caption}</span>
-  </div>
-);
+/** A count, or its placeholder while it loads. */
+export const Figure = ({ value }: { value: number | undefined }) => {
+  const fmt = useFormat();
 
-const ROW = 'flex items-center gap-2 text-sm';
+  return value === undefined ? <Skeleton className="h-6 w-10" /> : fmt.number(value);
+};
 
-/**
- * A legend row: the part's colour, its name, its count and its share. `alert` marks a count that
- * needs action; with `onClick`, the row filters by its part and `pressed` shows it does.
- */
-export const Row = ({
-  fill,
+/** One cell of a figure strip: its name, its figure and a line under it; with `to`, it opens a list. */
+export const Kpi = ({
+  icon: Icon,
   name,
   value,
-  share,
+  hint,
   alert,
-  onClick,
-  pressed,
+  to,
 }: {
-  fill?: string;
+  icon: ComponentType<{ className?: string }>;
   name: string;
   value: ReactNode;
-  share?: number;
+  hint?: ReactNode;
   alert?: 'warning' | 'danger' | false;
-  onClick?: () => void;
-  pressed?: boolean;
+  to?: string;
 }) => {
   const body = (
     <>
-      {fill && <span className={cn('size-2 shrink-0 rounded-full', fill)} />}
-      <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">{name}</span>
+      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <Icon className="size-3.5 shrink-0" />
+        <span className="truncate">{name}</span>
+      </span>
       <span
         className={cn(
-          'font-medium tabular-nums',
+          'text-xl leading-tight font-semibold tabular-nums',
           alert === 'warning' && 'text-warning-text',
           alert === 'danger' && 'text-destructive-text',
         )}
       >
         {value}
       </span>
-      {share !== undefined && (
-        <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">{share}%</span>
-      )}
+      {hint && <span className="truncate text-xs text-muted-foreground">{hint}</span>}
     </>
   );
 
-  return onClick ? (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={cn(
-        ROW,
-        '-mx-2 self-stretch rounded-md px-2 py-1 transition-colors hover:bg-accent',
-        pressed && 'bg-accent',
-      )}
-    >
+  const box = 'flex min-w-0 flex-col gap-0.5 px-4 py-3';
+
+  return to ? (
+    <Link to={to} className={cn(box, 'transition-colors hover:bg-accent/50')}>
       {body}
-    </button>
+    </Link>
   ) : (
-    <div className={ROW}>{body}</div>
+    <div className={box}>{body}</div>
   );
 };
+
+const STRIP_COLUMNS = {
+  3: 'sm:grid-cols-3',
+  4: 'lg:grid-cols-4',
+  5: 'lg:grid-cols-5',
+  6: 'lg:grid-cols-6',
+} as const;
+
+/** A page's headline figures in one framed strip, two to a row on phones. */
+export const KpiStrip = ({
+  columns = 4,
+  label,
+  children,
+}: {
+  columns?: keyof typeof STRIP_COLUMNS;
+  label?: string;
+  children: ReactNode;
+}) => (
+  <section
+    aria-label={label}
+    className={cn(
+      'grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border [&>*]:bg-background',
+      STRIP_COLUMNS[columns],
+    )}
+  >
+    {children}
+  </section>
+);

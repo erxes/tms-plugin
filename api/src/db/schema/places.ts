@@ -1,0 +1,35 @@
+import { sql } from 'drizzle-orm';
+import { boolean, integer, text, unique, uniqueIndex } from 'drizzle-orm/pg-core';
+import { base, table } from '../table.ts';
+
+/**
+ * A name tours use, kept as the organisation's own record with a picture and a few words for its
+ * website. Tours, their published revisions and enquiries store the name itself; the list adds
+ * what the name lacks. Names are unique per organisation, ignoring case.
+ */
+const placeTable = <N extends string>(name: N) =>
+  table(
+    name,
+    {
+      ...base(),
+      name: text().notNull(),
+      description: text().notNull().default(''),
+      /** A file in core's storage; null: none, and the website shows a tour's cover instead. */
+      imageId: text(),
+      active: boolean().notNull().default(true),
+      position: integer().notNull().default(0),
+      createdBy: text().notNull(),
+    },
+    (t) => [
+      uniqueIndex(`tms_${name}_org_name_key`).on(t.orgId, sql`lower(${t.name})`),
+      unique(`tms_${name}_org_id_key`).on(t.orgId, t.id),
+    ],
+  );
+
+/** Where tours go: each name `tms_tours.destinations` holds. */
+export const destinations = placeTable('destinations');
+
+/** How tours are classed: each name `tms_tours.category` holds. */
+export const tourCategories = placeTable('tour_categories');
+
+export type PlaceTable = typeof destinations | typeof tourCategories;

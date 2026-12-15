@@ -22,6 +22,10 @@ export const addConfigWords = () => {
       Enquiry: 'Хүсэлт',
       Enquiries: 'Хүсэлт',
       Quotations: 'Үнийн санал',
+      Payment: 'Төлбөр',
+      'Seat hold': 'Суудлын түр барилт',
+      Quotation: 'Үнийн санал',
+      'Promo code': 'Промо код',
       'Departures in the next two weeks, with their seats and readiness.':
         'Ойрын хоёр долоо хоногийн хуваарь, суудал ба бэлэн байдлын хамт.',
       Itinerary: 'Маршрут',

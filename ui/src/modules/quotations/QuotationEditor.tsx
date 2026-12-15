@@ -16,11 +16,12 @@ import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
 import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { ListField } from '~/components/ListField.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { entriesOf, entryOf, moveEntry, newEntry } from '@/tours/entries.ts';
 import { DayEntries } from '@/tours/ItineraryDays.tsx';
 import type { Quotation } from '~/lib/api.ts';
-import { int, list, optional, text } from '~/lib/form.ts';
+import { int, items, optional, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 
@@ -71,19 +72,17 @@ const Terms = ({ quotation }: { quotation: Quotation }) => {
         hint={t('Percent added to the total cost.')}
         defaultValue={Number(quotation.markupPercent)}
       />
-      <FormInput
+      <ListField
         label={t('Included')}
         icon={IconCheck}
         name="included"
-        hint={t('Separate with commas.')}
-        defaultValue={quotation.included.join(', ')}
+        defaultValue={quotation.included}
       />
-      <FormInput
+      <ListField
         label={t('Not included')}
         icon={IconX}
         name="excluded"
-        hint={t('Separate with commas.')}
-        defaultValue={quotation.excluded.join(', ')}
+        defaultValue={quotation.excluded}
       />
       <FormTextarea
         label={t('For the customer')}
@@ -127,8 +126,8 @@ export const QuotationEditor = ({ quotation }: { quotation: Quotation }) => {
           children: int(form, 'children'),
           infants: int(form, 'infants'),
           markupPercent: text(form, 'markupPercent') || '0',
-          included: list(form, 'included'),
-          excluded: list(form, 'excluded'),
+          included: items(form, 'included'),
+          excluded: items(form, 'excluded'),
           customerNotes: text(form, 'customerNotes'),
           internalNotes: text(form, 'internalNotes'),
           days: entries

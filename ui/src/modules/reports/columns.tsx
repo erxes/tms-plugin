@@ -49,11 +49,16 @@ export const share = (part: number, whole: number) =>
 const DEPARTURE_CELL: Column<Row> = {
   header: 'Departure',
   cell: (row) => (
-    <span className="flex min-w-0 flex-col">
+    <span className="flex max-w-48 min-w-0 flex-col">
       <RecordLink contentType={DEPARTURE} contentId={row.departureId}>
         {row.code}
       </RecordLink>
-      <span className="truncate text-xs text-muted-foreground">{row.tourName}</span>
+      <span
+        className="truncate text-xs text-muted-foreground"
+        title={`${day(row.startDate)} · ${row.tourName}`}
+      >
+        {day(row.startDate)} · <span>{row.tourName}</span>
+      </span>
     </span>
   ),
 };
@@ -107,7 +112,6 @@ const PAYABLES: Column<Row> = {
 /** The columns most people read: who travels, what they pay and what is left. */
 export const SUMMARY: Column<Row>[] = [
   DEPARTURE_CELL,
-  STARTS,
   STATUS,
   PASSENGERS,
   REVENUE,

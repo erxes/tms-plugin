@@ -22,9 +22,10 @@ import { FormCheck } from '~/components/CheckFields.tsx';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
 import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { TagsField } from '~/components/TagsField.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { TourPicker } from '~/components/RecordPickers.tsx';
-import { checked, int, list, optional, optionalInt, text } from '~/lib/form.ts';
+import { checked, int, items, optional, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { TOUR_MARKETS } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
@@ -39,7 +40,7 @@ const fieldsOf = (form: FormData) => {
     contactEmail: text(form, 'contactEmail'),
     agencyName: text(form, 'agencyName'),
     market: oneOf(TOUR_MARKETS, text(form, 'market')) ?? 'inbound',
-    destinations: list(form, 'destinations'),
+    destinations: items(form, 'destinations'),
     travelFrom: optional(form, 'travelFrom'),
     travelUntil: optional(form, 'travelUntil'),
     flexibleDates: checked(form, 'flexibleDates'),
@@ -50,7 +51,7 @@ const fieldsOf = (form: FormData) => {
     accommodation: text(form, 'accommodation'),
     transport: text(form, 'transport'),
     guideNeeded: checked(form, 'guideNeeded'),
-    guideLanguages: list(form, 'guideLanguages'),
+    guideLanguages: items(form, 'guideLanguages'),
     budget: budget ? fromAmountInput(budget, currency) : null,
     budgetCurrency: budget && currency ? currency : null,
     tourId: optional(form, 'tourId'),
@@ -100,12 +101,7 @@ const Trip = () => {
         defaultValue="inbound"
         required
       />
-      <FormInput
-        label={t('Destinations')}
-        icon={IconMapPin}
-        name="destinations"
-        hint={t('Separate with commas.')}
-      />
+      <TagsField label={t('Destinations')} icon={IconMapPin} name="destinations" />
       <FormDate label={t('From')} icon={IconCalendar} name="travelFrom" />
       <FormDate label={t('Until')} icon={IconCalendar} name="travelUntil" />
       <FormCheck
@@ -131,12 +127,7 @@ const Requirements = ({ currency }: { currency?: string }) => {
       <FormInput label={t('Accommodation')} icon={IconBed} name="accommodation" />
       <FormInput label={t('Transport')} icon={IconBus} name="transport" />
       <FormCheck label={t('Guide needed')} icon={IconUserStar} name="guideNeeded" />
-      <FormInput
-        label={t('Guide languages')}
-        icon={IconLanguage}
-        name="guideLanguages"
-        hint={t('Separate with commas.')}
-      />
+      <TagsField label={t('Guide languages')} icon={IconLanguage} name="guideLanguages" />
       <FormInput
         label={t('Budget')}
         icon={IconCoins}

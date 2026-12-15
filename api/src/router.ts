@@ -1,6 +1,11 @@
 import { departureSeats } from '#/modules/departures/seats.ts';
 import type { RouterClient } from '@orpc/server';
 import { addonProcedures } from '#/modules/addons/catalogue.ts';
+import {
+  type ADDON_LIBRARY_FILTER,
+  type ADDON_LIBRARY_SORTABLE,
+  addonLibraryProcedures,
+} from '#/modules/addons/library.ts';
 import { bookingAddonProcedures } from '#/modules/addons/taken.ts';
 import type { BOOKING_FILTER, BOOKING_SORTABLE } from '#/modules/bookings/bookings.ts';
 import type { publicRouter } from '#/public/router.ts';
@@ -10,11 +15,18 @@ import { createProcedures } from '#/modules/bookings/create.ts';
 import { recoveryProcedures } from '#/modules/bookings/recovery.ts';
 import { guestKeyProcedures } from '#/modules/bookings/guestKeys.ts';
 import { holdProcedures } from '#/modules/bookings/holds.ts';
+import { type HOLD_FILTER, type HOLD_SORTABLE, holdList } from '#/modules/bookings/holdList.ts';
+import { promotionProcedures } from '#/modules/promotions/promotions.ts';
+import type { PROMOTION_SORTABLE, promotionFilter } from '#/modules/promotions/model.ts';
+import type { PLACE_SORTABLE, placeFilter } from '#/modules/places/model.ts';
+import { destinationProcedures, tourCategoryProcedures } from '#/modules/places/places.ts';
 import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
 import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { cancellationRequestProcedures } from '#/modules/bookings/cancellationRequests.ts';
 import { reinstateProcedures } from '#/modules/bookings/reinstate.ts';
 import { scheduleProcedures } from '#/modules/bookings/scheduleEdit.ts';
+import type { PAYMENT_FILTER, PAYMENT_SORTABLE } from '#/modules/bookings/paymentList.ts';
+import { paymentList } from '#/modules/bookings/paymentList.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
 import { refundProcedures } from '#/modules/bookings/refundPayment.ts';
 import { recordPayment } from '#/modules/bookings/record.ts';
@@ -52,7 +64,6 @@ import { mediaProcedures } from '#/modules/tours/media.ts';
 import { productPhotoProcedures } from '#/modules/tours/productPhotos.ts';
 import { dayMediaProcedures } from '#/modules/tours/dayMedia.ts';
 import { publicationProcedures } from '#/modules/tours/publication.ts';
-import { wordProcedures } from '#/modules/tours/words.ts';
 import { tourLifecycle } from '#/modules/tours/lifecycle.ts';
 import type { TOUR_FILTER, TOUR_SORTABLE } from '#/modules/tours/list.ts';
 import { tourList } from '#/modules/tours/list.ts';
@@ -66,9 +77,19 @@ import { quotationDrafts } from '#/modules/quotations/drafts.ts';
 import { quotationLifecycle } from '#/modules/quotations/lifecycle.ts';
 import { quotationLineProcedures } from '#/modules/quotations/lines.ts';
 import { quotationReads } from '#/modules/quotations/model.ts';
+import {
+  type QUOTATION_FILTER,
+  type QUOTATION_SORTABLE,
+  quotationList,
+} from '#/modules/quotations/listAll.ts';
 import { websiteProcedures } from '#/modules/website/website.ts';
 import { translationProcedures } from '#/modules/translations/translations.ts';
 import { waitlistProcedures } from '#/modules/waitlist/waitlist.ts';
+import {
+  type WAITLIST_FILTER,
+  type WAITLIST_SORTABLE,
+  waitlistList,
+} from '#/modules/waitlist/listAll.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
@@ -76,7 +97,6 @@ export const router = {
     ...tourList,
     ...tourProcedures,
     ...tourLifecycle,
-    ...wordProcedures,
     ...publicationProcedures,
   },
   itineraries: itineraryProcedures,
@@ -92,8 +112,11 @@ export const router = {
   },
   prices: priceProcedures,
   addons: addonProcedures,
-  holds: holdProcedures,
-  waitlist: waitlistProcedures,
+  addonLibrary: addonLibraryProcedures,
+  destinations: destinationProcedures,
+  tourCategories: tourCategoryProcedures,
+  holds: { ...holdProcedures, ...holdList },
+  waitlist: { ...waitlistProcedures, ...waitlistList },
   bookings: {
     ...bookingProcedures,
     ...createProcedures,
@@ -110,11 +133,13 @@ export const router = {
   customers: travelProcedures,
   payments: {
     ...paymentProcedures,
+    ...paymentList,
     ...refundProcedures,
     gateways: bookingGateways,
     record: recordPayment,
   },
   receipts: receiptProcedures,
+  promotions: promotionProcedures,
   operations: operationProcedures,
   rooming: roomingProcedures,
   tasks: taskProcedures,
@@ -134,6 +159,7 @@ export const router = {
   enquiries: { ...enquiryReads, ...enquiryChanges },
   quotations: {
     ...quotationReads,
+    ...quotationList,
     ...quotationDrafts,
     ...quotationLineProcedures,
     ...quotationLifecycle,
@@ -157,6 +183,14 @@ export type FilterPaths = {
   resources: keyof typeof RESOURCE_FILTER;
   channels: keyof typeof CHANNEL_FILTER;
   enquiries: keyof typeof ENQUIRY_FILTER;
+  promotions: keyof ReturnType<typeof promotionFilter>;
+  addonLibrary: keyof typeof ADDON_LIBRARY_FILTER;
+  destinations: keyof ReturnType<typeof placeFilter>;
+  tourCategories: keyof ReturnType<typeof placeFilter>;
+  quotations: keyof typeof QUOTATION_FILTER;
+  waitlist: keyof typeof WAITLIST_FILTER;
+  holds: keyof typeof HOLD_FILTER;
+  payments: keyof typeof PAYMENT_FILTER;
 };
 
 export type SortKeys = {
@@ -167,4 +201,12 @@ export type SortKeys = {
   resources: (typeof RESOURCE_SORTABLE)[number];
   channels: (typeof CHANNEL_SORTABLE)[number];
   enquiries: (typeof ENQUIRY_SORTABLE)[number];
+  quotations: (typeof QUOTATION_SORTABLE)[number];
+  payments: (typeof PAYMENT_SORTABLE)[number];
+  promotions: (typeof PROMOTION_SORTABLE)[number];
+  addonLibrary: (typeof ADDON_LIBRARY_SORTABLE)[number];
+  destinations: (typeof PLACE_SORTABLE)[number];
+  tourCategories: (typeof PLACE_SORTABLE)[number];
+  waitlist: (typeof WAITLIST_SORTABLE)[number];
+  holds: (typeof HOLD_SORTABLE)[number];
 };

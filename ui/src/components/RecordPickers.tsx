@@ -1,4 +1,9 @@
-import { IconBuildingStore, IconCalendarEvent, IconMap2 } from '@tabler/icons-react';
+import {
+  IconBuildingStore,
+  IconCalendarEvent,
+  IconMap2,
+  IconMessageQuestion,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { Departure, Inputs } from '~/lib/api.ts';
@@ -101,6 +106,32 @@ export const SupplierPicker = (props: PickerProps) => {
       nameOf={(supplier) => supplier.name}
       loading={suppliers.isPending}
       error={suppliers.error}
+    />
+  );
+};
+
+/** An enquiry still being worked on: not lost and not booked. */
+export const EnquiryPicker = (props: PickerProps) => {
+  const { t } = useTranslation('tms');
+  const search = usePickerSearch();
+
+  const enquiries = useQuery({
+    ...orpc.enquiries.list.queryOptions({ input: { search: search.search, limit: MATCHES } }),
+    enabled: search.open,
+  });
+
+  return (
+    <PickerField
+      label={t('Enquiry')}
+      icon={IconMessageQuestion}
+      {...props}
+      search={search}
+      rows={(enquiries.data?.items ?? []).filter(
+        (enquiry) => !['lost', 'booked'].includes(enquiry.status),
+      )}
+      nameOf={(enquiry) => [`E-${enquiry.number}`, enquiry.contactName].filter(Boolean).join(' · ')}
+      loading={enquiries.isPending}
+      error={enquiries.error}
     />
   );
 };

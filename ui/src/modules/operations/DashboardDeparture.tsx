@@ -64,7 +64,7 @@ const Issues = ({
   notes.length ? (
     <div
       className={cn(
-        'rounded-md border px-3 py-2',
+        'rounded-md border px-3 py-1.5',
         danger ? 'border-destructive/30 bg-destructive/5' : 'border-warning/40 bg-warning/5',
       )}
     >
@@ -121,11 +121,11 @@ const AssignedResources = ({ departure }: { departure: Row }) => {
   ];
 
   return (
-    <dl className="grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+    <dl className="flex min-w-0 flex-wrap gap-x-5 gap-y-1 text-sm">
       {resources.map((group) => (
-        <div key={group.label} className="grid min-w-0 content-start gap-0.5">
-          <dt className="text-xs font-medium text-muted-foreground">{group.label}</dt>
-          <dd>
+        <div key={group.label} className="flex min-w-0 gap-1.5">
+          <dt className="shrink-0 text-muted-foreground">{group.label}:</dt>
+          <dd className="min-w-0">
             <ResourceLinks items={group.items} />
           </dd>
         </div>
@@ -154,8 +154,8 @@ const Fact = ({
 }) => (
   <li
     className={cn(
-      'flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1',
-      alert && 'bg-destructive/10 text-destructive-text',
+      'flex items-center gap-1 text-muted-foreground',
+      alert && 'font-medium text-destructive-text',
     )}
   >
     <FactIcon className="size-4 shrink-0" />
@@ -168,16 +168,18 @@ const Facts = ({ departure }: { departure: Row }) => {
   const { suppliers } = departure;
 
   return (
-    <ul className="flex flex-wrap gap-1.5 text-sm">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       <Fact icon={IconUsers}>
         {t('Confirmed passengers: {{count}}', { count: departure.confirmedPassengers })}
       </Fact>
       <Fact icon={departure.readyAt ? IconCircleCheck : IconClockHour4}>
         {departure.readyAt ? t('Signed off') : t('Awaiting sign-off')}
       </Fact>
-      <Fact icon={IconBuildingStore} alert={suppliers.outstanding > 0}>
-        {t('Supplier confirmations outstanding: {{count}}', { count: suppliers.outstanding })}
-      </Fact>
+      {suppliers.outstanding > 0 && (
+        <Fact icon={IconBuildingStore} alert>
+          {t('Supplier confirmations outstanding: {{count}}', { count: suppliers.outstanding })}
+        </Fact>
+      )}
       {suppliers.partial > 0 && (
         <Fact icon={IconBuildingStore} alert>
           {t('Partial supplier confirmations: {{count}}', { count: suppliers.partial })}
@@ -188,46 +190,70 @@ const Facts = ({ departure }: { departure: Row }) => {
           {t('Supplier confirmations past deadline: {{count}}', { count: suppliers.overdue })}
         </Fact>
       )}
-      <Fact icon={IconClockExclamation} alert={departure.overdueTasks > 0}>
-        {t('Overdue tasks: {{count}}', { count: departure.overdueTasks })}
-      </Fact>
+      {departure.overdueTasks > 0 && (
+        <Fact icon={IconClockExclamation} alert>
+          {t('Overdue tasks: {{count}}', { count: departure.overdueTasks })}
+        </Fact>
+      )}
     </ul>
   );
 };
 
-export const DashboardDeparture = ({ departure }: { departure: Row }) => {
+const Workflows = ({ path }: { path: string }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
+  const workflow = buttonVariants({ variant: 'ghost', size: 'sm' });
+
+  return (
+    <nav aria-label={t('Departure workflows')} className="flex flex-wrap gap-1">
+      <Link className={workflow} to={`${path}?tab=readiness`}>
+        <IconChecklist />
+        {t('Readiness, suppliers and tasks')}
+      </Link>
+      <Link className={workflow} to={`${path}?tab=team`}>
+        <IconSteeringWheel />
+        {t('Team and vehicles')}
+      </Link>
+      {can('tms.booking.view') && (
+        <Link className={workflow} to={`${path}?tab=manifest`}>
+          <IconListDetails />
+          {t('Manifest')}
+        </Link>
+      )}
+    </nav>
+  );
+};
+
+/** One departure on a few lines: what it is, who goes, who runs it and what stops it leaving. */
+export const DashboardDeparture = ({ departure }: { departure: Row }) => {
   const riskLabel = useRiskLabel();
   const path = detailPath(DEPARTURE)(departure.id);
-  const workflow = buttonVariants({ variant: 'outline', size: 'sm' });
 
   return (
     <article
       aria-label={departure.code}
       className={cn(
-        'grid min-w-0 gap-3 rounded-lg border border-l-4 bg-background p-3 sm:p-4',
+        'grid min-w-0 gap-2 rounded-lg border border-l-4 bg-background px-4 py-3',
         EDGES[departure.risk],
       )}
     >
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className="font-semibold break-words">
             <Link to={path} className={LINK}>
               {departure.code}
             </Link>{' '}
             <span className="text-muted-foreground">·</span> {departure.tourName}
           </h3>
-          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <StatusBadge status={departure.status} />
+          <Badge variant={TONES[departure.risk]}>{riskLabel(departure.risk)}</Badge>
+          <span className="flex items-center gap-1 text-sm text-muted-foreground">
             <IconCalendarEvent className="size-4 shrink-0" />
             {scheduleLabel(departure.startDate, departure.departureTime)} –{' '}
             {scheduleLabel(departure.endDate, departure.returnTime)}
-          </p>
+          </span>
         </div>
-        <div className="flex flex-wrap gap-1">
-          <StatusBadge status={departure.status} />
-          <Badge variant={TONES[departure.risk]}>{riskLabel(departure.risk)}</Badge>
-        </div>
+        <Workflows path={path} />
       </header>
       <Facts departure={departure} />
       <AssignedResources departure={departure} />
@@ -235,22 +261,6 @@ export const DashboardDeparture = ({ departure }: { departure: Row }) => {
         <FollowUpCounts counts={departure.supplierFollowUps} busy />
       )}
       <ReadinessDetails departure={departure} />
-      <nav aria-label={t('Departure workflows')} className="flex flex-wrap gap-2 border-t pt-3">
-        <Link className={workflow} to={`${path}?tab=readiness`}>
-          <IconChecklist />
-          {t('Readiness, suppliers and tasks')}
-        </Link>
-        <Link className={workflow} to={`${path}?tab=team`}>
-          <IconSteeringWheel />
-          {t('Team and vehicles')}
-        </Link>
-        {can('tms.booking.view') && (
-          <Link className={workflow} to={`${path}?tab=manifest`}>
-            <IconListDetails />
-            {t('Manifest')}
-          </Link>
-        )}
-      </nav>
     </article>
   );
 };

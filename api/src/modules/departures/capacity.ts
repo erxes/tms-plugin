@@ -184,6 +184,13 @@ export const withSeats = <T extends DepartureRow>(departure: T, seats: Seats) =>
 };
 
 /** Whether new seats may be sold now: open for sale and before the cutoff. */
+/**
+ * When a hold made now lapses: after `minutes`, but never past the departure's sales cutoff, so
+ * held seats can't be confirmed once sales have closed.
+ */
+export const holdExpiry = (departure: Pick<DepartureRow, 'bookingCutoff'>, minutes: number) =>
+  sql<Date>`least(now() + make_interval(mins => ${minutes}), ${departure.bookingCutoff?.toISOString() ?? null}::timestamptz)`;
+
 export const assertOnSale = (departure: DepartureRow) => {
   if (departure.status !== 'open') {
     throw conflict(

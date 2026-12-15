@@ -10,7 +10,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DataList } from '~/components/DataList.tsx';
 import { ExportCsv } from '~/components/ExportCsv.tsx';
-import { ErrorText, Section, Stat } from '~/components/Page.tsx';
+import { ErrorText, Section } from '~/components/Page.tsx';
+import { Kpi, KpiStrip } from '~/components/Tile.tsx';
 import { money } from '~/lib/format.ts';
 import { DETAILED, type Row, share, SUMMARY, unrecorded } from './columns.tsx';
 
@@ -81,26 +82,24 @@ const Totals = ({ rows }: { rows: Row[] }) => {
     const margin = total((row) => row.margin);
 
     return (
-      <div key={currency} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat
+      <KpiStrip key={currency} label={t('Totals in {{currency}}', { currency })}>
+        <Kpi
           icon={IconReceipt}
-          tone="info"
-          label={t('Revenue')}
+          name={t('Revenue')}
           value={sum((row) => row.revenue)}
           hint={t('Commission {{amount}}', { amount: sum((row) => row.commission) })}
         />
-        <Stat
+        <Kpi
           icon={IconTruckDelivery}
-          tone="warning"
-          label={t('Cost')}
+          name={t('Cost')}
           value={sum((row) => row.cost)}
           hint={t('Planned {{amount}}', { amount: sum((row) => row.plannedCost) })}
         />
-        <Stat
+        <Kpi
           icon={IconCoins}
-          tone={margin < 0 ? 'danger' : 'success'}
-          label={t('Forecast margin')}
+          name={t('Forecast margin')}
           value={money(margin, currency)}
+          alert={margin < 0 && 'danger'}
           hint={t('{{share}}% of revenue', {
             share: share(
               margin,
@@ -108,16 +107,15 @@ const Totals = ({ rows }: { rows: Row[] }) => {
             ),
           })}
         />
-        <Stat
+        <Kpi
           icon={IconCash}
-          tone="neutral"
-          label={t('Cash received')}
+          name={t('Cash received')}
           value={sum((row) => row.paid)}
           hint={t('Supplier payables {{amount}}', {
             amount: sum((row) => row.outstandingPayables),
           })}
         />
-      </div>
+      </KpiStrip>
     );
   });
 };

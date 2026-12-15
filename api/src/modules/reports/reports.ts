@@ -6,6 +6,7 @@ import { tasks } from '#/db/schema/tasks.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { reads } from '#/orpc.ts';
 import { seatCounts } from '../departures/capacity.ts';
+import { attention } from './attention.ts';
 import { Id } from '../shared.ts';
 import {
   departureProfitability,
@@ -205,4 +206,10 @@ const channelSales = reads(PERMISSIONS.costView)
       .orderBy(desc(revenue), asc(bookings.channel));
   });
 
-export const reportProcedures = { profitability, departureProfitability, overview, channelSales };
+export const reportProcedures = {
+  profitability,
+  departureProfitability,
+  overview,
+  attention,
+  channelSales,
+};

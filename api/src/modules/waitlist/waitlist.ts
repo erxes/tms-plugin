@@ -1,3 +1,4 @@
+import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
@@ -14,7 +15,7 @@ import { IdempotencyKey, releaseHold } from '../bookings/holds.ts';
 import { assertPersonalAllowed, Booking, PassengerInput } from '../bookings/model.ts';
 import { assertOnSale, lockDeparture } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
-import { resolveCustomer, splitName } from '../customers/link.ts';
+import { linkCustomer, resolveCustomer, splitName } from '../customers/link.ts';
 import { conflict, found, Id, Text } from '../shared.ts';
 import {
   entriesWhere,
@@ -44,7 +45,12 @@ export type JoinInput = z.infer<typeof JoinInput>;
  * is full, or the channel they buy through has used its allocation. A departure off sale for
  * another reason (closed, cancelled, past its cutoff) takes no waitlist.
  */
-export const joinWaitlist = async (tx: Tx, member: PluginMember, input: JoinInput) => {
+export const joinWaitlist = async (
+  tx: Tx,
+  member: PluginMember,
+  customer: Customer,
+  input: Omit<JoinInput, 'customerId'>,
+) => {
   const departure = await lockDeparture(tx, input.departureId);
 
   if (input.idempotencyKey) {
@@ -72,7 +78,7 @@ export const joinWaitlist = async (tx: Tx, member: PluginMember, input: JoinInpu
     .where(
       and(
         eq(waitlist.departureId, departure.id),
-        eq(waitlist.customerId, input.customerId),
+        eq(waitlist.customerId, customer.id),
         inArray(waitlist.status, [...IN_LINE]),
       ),
     );
@@ -83,9 +89,11 @@ export const joinWaitlist = async (tx: Tx, member: PluginMember, input: JoinInpu
     });
   }
 
+  await linkCustomer(tx, member.orgId, customer);
+
   const [saved] = await tx
     .insert(waitlist)
-    .values({ ...input, orgId: member.orgId, createdBy: member.userId })
+    .values({ ...input, customerId: customer.id, orgId: member.orgId, createdBy: member.userId })
     .returning(waitlistColumns);
 
   const entry = found(saved, 'The waitlist entry was not saved');
@@ -165,18 +173,16 @@ const add = callsCore(PERMISSIONS.bookingManage)
   .input(StaffJoin)
   .output(WaitlistEntry)
   .handler(async ({ input, context: { member } }) => {
-    const { contactName, contactPhone, contactEmail, ...join } = input;
+    const { contactName, contactPhone, contactEmail, customerId, ...join } = input;
 
     const customer = await resolveCustomer(member.orgId, {
-      customerId: input.customerId,
+      customerId,
       ...splitName(contactName),
       phone: contactPhone,
       email: contactEmail,
     });
 
-    return withOrg(member.orgId, (tx) =>
-      joinWaitlist(tx, member, { ...join, customerId: customer.id }),
-    );
+    return withOrg(member.orgId, (tx) => joinWaitlist(tx, member, customer, join));
   });
 
 const offerSeats = writes(PERMISSIONS.bookingManage)

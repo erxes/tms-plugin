@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Client } from '@tms/api';
 import { coreClient, expect, expectAccessible, test, unique } from './fixtures.ts';
+import { nameNew } from './records.ts';
 
 /** A 1×1 PNG: core takes it as a picture. */
 const PIXEL = Buffer.from(
@@ -24,7 +25,7 @@ const basics = async (page: Page, tms: Client, tour: Tour) => {
   await page.getByRole('combobox', { name: 'Жуулчны урсгал' }).click();
   await page.getByRole('option', { name: 'Дотоодын' }).click();
   await expect(page.getByText('Хадгалаагүй өөрчлөлт')).toBeVisible();
-  await step(page, 'Чиглэл ба ангилал');
+  await step(page, 'Очих газар ба ангилал');
   await expect(page.getByRole('alertdialog')).toContainText('Хадгалахгүйгээр гарах уу?');
   await page.getByRole('button', { name: 'Үлдэх' }).click();
   await page.getByRole('button', { name: 'Үндсэн мэдээлэл хадгалах' }).click();
@@ -34,23 +35,37 @@ const basics = async (page: Page, tms: Client, tour: Tour) => {
 };
 
 const places = async (page: Page, tms: Client, tour: Tour) => {
-  // On to places with the button below the step; picked or typed, in order.
+  // On to places with the button below the step: one picked from the library, one made new in
+  // core's panel, each saved at once, in order.
+  const tag = unique();
+
+  const gobi = `Говь ${tag}`;
+  const town = `Даланзадгад ${tag}`;
+  const kind = `Адал явдал ${tag}`;
+
+  await tms.destinations.create({ name: gobi });
   await page
     .getByRole('navigation', { name: 'Өмнөх ба дараагийн алхам' })
-    .getByRole('button', { name: 'Дараах: Чиглэл ба ангилал' })
+    .getByRole('button', { name: 'Дараах: Очих газар ба ангилал' })
     .click();
-  await expect(page.getByRole('heading', { name: 'Чиглэл ба ангилал' })).toBeVisible();
-  const place = page.getByPlaceholder('Газар сонгох эсвэл бичих');
+  await expect(page.getByRole('heading', { name: 'Очих газар ба ангилал' })).toBeVisible();
+  await page.getByRole('button', { name: 'Сангаас нэмэх' }).click();
+  await page.getByPlaceholder('Очих газар хайх').fill(tag);
+  await page.getByRole('option', { name: new RegExp(gobi, 'u') }).click();
+  await page.keyboard.press('Escape');
 
-  await place.fill('Говь');
-  await place.press('Enter');
-  await place.fill('Даланзадгад');
-  await page.getByRole('button', { name: 'Нэмэх', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Ангилал' }).fill('Адал явдал');
-  await page.getByRole('button', { name: 'Чиглэл хадгалах' }).click();
+  await nameNew(page, 'Шинэ очих газар', town);
+  await page.getByRole('button', { name: 'Очих газар нэмэх' }).click();
   await expect
-    .poll(async () => tms.tours.get({ id: tour.id }))
-    .toMatchObject({ destinations: ['Говь', 'Даланзадгад'], category: 'Адал явдал' });
+    .poll(async () => (await tms.tours.get({ id: tour.id })).destinations)
+    .toEqual([gobi, town]);
+
+  await nameNew(page, 'Шинэ аяллын ангилал', kind);
+  await page.getByRole('button', { name: 'Аяллын ангилал нэмэх' }).click();
+  await expect.poll(async () => (await tms.tours.get({ id: tour.id })).category).toBe(kind);
+  await expect(page.getByRole('button', { name: `Аяллын ангилал ${kind}` })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Хаах', exact: true }).click();
 };
 
 const content = async (page: Page, tms: Client, tour: Tour) => {
@@ -60,7 +75,10 @@ const content = async (page: Page, tms: Client, tour: Tour) => {
   await page
     .getByRole('textbox', { name: 'Дэлгэрэнгүй тайлбар' })
     .fill('Хоёр өдрийн говийн аялал.');
-  await page.getByRole('textbox', { name: 'Онцлох зүйлс' }).fill('Хонгор элс\nЁлын ам');
+  // A list takes one item to a box; Enter starts the next and puts the cursor in it.
+  await page.getByRole('textbox', { name: 'Онцлох зүйлс 1' }).fill('Хонгор элс');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Ёлын ам');
   await page.getByRole('button', { name: 'Агуулга хадгалах' }).click();
   await expect
     .poll(async () => tms.tours.get({ id: tour.id }))
@@ -145,7 +163,7 @@ const pictures = async (page: Page, tms: Client, tour: Tour) => {
 const itinerary = async (page: Page, tms: Client, tour: Tour) => {
   // The itinerary: two entries on day 1, the second moved first, then published.
   await step(page, 'Өдөр бүрийн маршрут');
-  await page.getByRole('button', { name: 'Шинэ хувилбар' }).click();
+  await page.getByRole('button', { name: 'Маршрут эхлүүлэх' }).click();
   await page.getByRole('textbox', { name: 'Гарчиг' }).first().fill('Нисэх');
   await page.getByRole('button', { name: 'Хөтөлбөр нэмэх' }).first().click();
   await page.getByRole('textbox', { name: 'Гарчиг' }).nth(1).fill('Хонгор элс');

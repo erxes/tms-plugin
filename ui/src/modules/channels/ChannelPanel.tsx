@@ -18,7 +18,7 @@ import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Editable, EditChoice, EditNumber, EditText } from '~/components/EditFields.tsx';
 import { Field, Loaded, MemberRow, PanelTitle, TabBody } from '~/components/Panel.tsx';
 import { EditTerms } from '~/components/PaymentTerms.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Channel, Inputs } from '~/lib/api.ts';
 import { BOOKING_CHANNELS } from '~/lib/options.ts';
@@ -34,7 +34,7 @@ export const ChannelTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle
     query={useChannel(contentId)}
     title={(channel) => channel.name}
-    status={(channel) => (channel.active ? 'active' : 'inactive')}
+    status={activeState}
   />
 );
 
@@ -85,7 +85,7 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
   return (
     <PanelSection title={t('Channel')}>
       <Field label="Status" icon={IconCircleCheck}>
-        <StatusBadge status={channel.active ? 'active' : 'inactive'} />
+        <StatusBadge status={activeState(channel)} />
         <span className="text-xs text-muted-foreground">
           {t(
             'channel-off-hint',

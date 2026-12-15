@@ -10,7 +10,7 @@ import {
   useFilterContext,
 } from 'erxes-ui';
 import { createParser, parseAsIsoDate, useQueryState } from 'nuqs';
-import { useState } from 'react';
+import { type ComponentType, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { day, isoDay } from '~/lib/format.ts';
 
@@ -50,6 +50,40 @@ export const useReportPeriod = (fromDays: number, toDays: number) => {
 
 type Period = ReturnType<typeof useReportPeriod>;
 
+/** A filter in use on the bar: its name, its value, which reopens its view, and a remove button. */
+export const FilterChip = ({
+  queryKey,
+  icon: Icon,
+  name,
+  value,
+}: {
+  queryKey: string;
+  icon: ComponentType;
+  name: string;
+  value: string;
+}) => {
+  const { setOpen, setView } = useFilterContext();
+
+  return (
+    <Filter.BarItem queryKey={queryKey} className="min-w-0">
+      <Filter.BarName className="hidden shrink-0 sm:flex">
+        <Icon />
+        {name}
+      </Filter.BarName>
+      <Filter.BarButton
+        className="min-w-0"
+        aria-label={`${name}: ${value}`}
+        onClick={() => {
+          setView(queryKey);
+          setOpen(true);
+        }}
+      >
+        <span className="truncate">{value}</span>
+      </Filter.BarButton>
+    </Filter.BarItem>
+  );
+};
+
 const PeriodChip = ({ range, custom }: Period) => {
   const { t } = useTranslation('tms');
   const { setOpen, setView } = useFilterContext();
@@ -76,17 +110,7 @@ const PeriodChip = ({ range, custom }: Period) => {
     );
   }
 
-  return (
-    <Filter.BarItem queryKey={PERIOD} className="min-w-0">
-      <Filter.BarName className="hidden shrink-0 sm:flex">
-        <IconCalendar />
-        {label}
-      </Filter.BarName>
-      <Filter.BarButton className="min-w-0" aria-label={`${label}: ${dates}`} onClick={edit}>
-        <span className="truncate">{dates}</span>
-      </Filter.BarButton>
-    </Filter.BarItem>
-  );
+  return <FilterChip queryKey={PERIOD} icon={IconCalendar} name={label} value={dates} />;
 };
 
 const PeriodCalendar = ({ range, select }: Period) => {
@@ -123,9 +147,11 @@ const PeriodCalendar = ({ range, select }: Period) => {
 const PeriodOptions = ({
   presets,
   select,
+  items,
 }: {
   presets?: readonly number[];
   select: Period['select'];
+  items?: ReactNode;
 }) => {
   const { t } = useTranslation('tms');
 
@@ -137,6 +163,7 @@ const PeriodOptions = ({
           <IconCalendar />
           {t('Report period')}
         </Filter.Item>
+        {items}
         {presets && (
           <Command.Group heading={t('Quick period')}>
             {presets.map((days) => {
@@ -159,29 +186,43 @@ const PeriodOptions = ({
   );
 };
 
-/** The page filter opens the period picker, and a selected range stays in the address. */
+/**
+ * The page filter opens the period picker, and a selected range stays in the address. A page
+ * with more filters adds their `chips`, their `items` in the menu and the `views` they open.
+ */
 export const ReportPeriodFilter = ({
   id,
   period,
   presets,
+  filtered = period.custom,
+  chips,
+  items,
+  views,
 }: {
   id: string;
   period: Period;
   presets?: readonly number[];
+  filtered?: boolean;
+  chips?: ReactNode;
+  items?: ReactNode;
+  views?: ReactNode;
 }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <PageSubHeader className="items-center justify-between">
+    <PageSubHeader className="items-center">
       <Filter id={id}>
-        <PeriodChip {...period} />
+        <div className="mr-3 flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          <PeriodChip {...period} />
+          {chips}
+        </div>
         <Filter.Popover scope={id}>
           <Popover.Trigger
             render={
               <Button
                 size="icon"
-                variant={period.custom ? 'secondary' : 'ghost'}
-                tone={period.custom ? 'default' : 'muted'}
+                variant={filtered ? 'secondary' : 'ghost'}
+                tone={filtered ? 'default' : 'muted'}
                 className="size-7 shrink-0"
                 aria-label={t('Filter')}
               />
@@ -196,8 +237,9 @@ export const ReportPeriodFilter = ({
             aria-label={t('Add filter…')}
           >
             <Filter.View>
-              <PeriodOptions presets={presets} select={period.select} />
+              <PeriodOptions presets={presets} select={period.select} items={items} />
             </Filter.View>
+            {views}
             <Filter.View filterKey={PERIOD}>
               <PeriodCalendar {...period} />
             </Filter.View>

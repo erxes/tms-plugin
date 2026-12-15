@@ -1,5 +1,5 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import { type Icon, IconExternalLink, IconUserCircle } from '@tabler/icons-react';
+import { type Icon, IconExternalLink, IconPhoto, IconUserCircle } from '@tabler/icons-react';
 import {
   Combobox,
   Command,
@@ -117,15 +117,50 @@ export const nameColumn = <T extends { id: string }>(
   recordType: RecordType,
   name: (row: T) => string,
   size = 200,
+  /** The record the name opens, when the row belongs to another one (a quotation's enquiry). */
+  recordId: (row: T) => string = (row) => row.id,
 ): RecordTableColumnDef<T> => ({
   id: 'name',
   size,
   header: () => <Head icon={icon} label={label} />,
   cell: ({ row }) => (
-    <Name recordType={recordType} id={row.original.id}>
+    <Name recordType={recordType} id={recordId(row.original)}>
       {name(row.original)}
     </Name>
   ),
+});
+
+const PictureHead = () => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <span className="flex h-full w-full items-center justify-center" title={t('Picture')}>
+      <IconPhoto aria-label={t('Picture')} className="size-4 text-muted-foreground" />
+    </span>
+  );
+};
+
+const Thumb = ({ url, alt }: { url: string | null; alt: string }) => (
+  <RecordTableInlineCell className="justify-center">
+    {url ? (
+      <img src={url} alt={alt} className="size-6 rounded object-cover" />
+    ) : (
+      <span className="flex size-6 items-center justify-center rounded bg-muted">
+        <IconPhoto aria-hidden className="size-3.5 text-muted-foreground" />
+      </span>
+    )}
+  </RecordTableInlineCell>
+);
+
+/** A row's picture, as core's product list shows it: a narrow column pinned before the name. */
+export const pictureColumn = <T extends { id: string }>(
+  url: (row: T) => string | null,
+  alt: (row: T) => string,
+): RecordTableColumnDef<T> => ({
+  id: 'picture',
+  size: 36,
+  header: () => <PictureHead />,
+  cell: ({ row }) => <Thumb url={url(row.original)} alt={alt(row.original)} />,
 });
 
 export const memberColumn = <T extends { id: string }>(

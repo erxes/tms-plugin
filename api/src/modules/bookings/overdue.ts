@@ -1,11 +1,11 @@
 import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 import { withOrg } from '#/db/client.ts';
-import { bookings, paymentDues } from '#/db/schema/bookings.ts';
+import { bookings, CANCELLABLE_STATUSES, paymentDues } from '#/db/schema/bookings.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { addDays, dayIn } from '#/lib/days.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { settingsOf, timezoneOf } from '../settings/settings.ts';
-import { CANCELLABLE_STATUSES, cancelBooking } from './lifecycle.ts';
+import { cancelBooking } from './lifecycle.ts';
 
 /**
  * Cancels the bookings whose payments due `cancelUnpaidAfterDays` ago or earlier are still not

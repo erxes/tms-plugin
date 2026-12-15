@@ -5,7 +5,7 @@ import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent, recordAudit } from '#/db/outbox.ts';
 import { requireNoActiveRefund } from './refundAttempts.ts';
-import { bookings, holds, passengers } from '#/db/schema/bookings.ts';
+import { bookings, CANCELLABLE_STATUSES, holds, passengers } from '#/db/schema/bookings.ts';
 import { cancellationRequests } from '#/db/schema/requests.ts';
 import { dayIn, daysBetween } from '#/lib/days.ts';
 import { inOrder } from '#/lib/sequence.ts';
@@ -204,8 +204,6 @@ export const cancelBookings = async (
     });
   });
 };
-
-export const CANCELLABLE_STATUSES = ['pending', 'on_hold', 'confirmed'] as const;
 
 const CANCELLABLE = new Set<string>(CANCELLABLE_STATUSES);
 

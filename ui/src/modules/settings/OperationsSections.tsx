@@ -24,7 +24,7 @@ export const DetailsSection = () => {
       <Form.Section
         title={t('Passenger details')}
         description={t(
-          "Staff can't confirm a booking until every passenger has these details. Online and partner bookings skip this check.",
+          "Staff can't confirm a booking until every passenger has these details, partner and website bookings included. A booking a sales channel confirms through its API skips this check.",
         )}
       >
         <Form.Field

@@ -23,6 +23,7 @@ export const Order = CreateInput.pick({
   externalReference: true,
   notes: true,
   addons: true,
+  promoCode: true,
 }).extend({
   passengers: z
     .array(PassengerInput.omit({ travellerOnly: true }))

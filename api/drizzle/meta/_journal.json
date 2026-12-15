@@ -309,6 +309,27 @@
       "when": 1796955461427,
       "tag": "0043_payment_invoice_fx",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797314330678,
+      "tag": "0044_promotions",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797320090917,
+      "tag": "0045_addon_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797322112365,
+      "tag": "0046_destinations_categories",
+      "breakpoints": true
     }
   ]
 }

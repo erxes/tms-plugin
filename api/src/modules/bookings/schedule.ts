@@ -153,9 +153,12 @@ interface Paying {
   createdAt: Date;
 }
 
-/** What fell due before today, in the organisation's time zone, and is not paid. */
+/**
+ * What fell due before today, in the organisation's time zone, and is not paid. A cancelled
+ * booking owes nothing.
+ */
 export const overdueAmount =
-  sql<number>`greatest(0, coalesce((select sum(${paymentDues.amount}) from ${paymentDues} where ${paymentDues.bookingId} = ${bookings.id} and ${paymentDues.dueDate} < (select (now() at time zone ${settings.timezone})::date from ${settings})), 0) - ${bookings.paidAmount} + ${bookings.refundedAmount})`.mapWith(
+  sql<number>`case when ${bookings.status} = 'cancelled' then 0 else greatest(0, coalesce((select sum(${paymentDues.amount}) from ${paymentDues} where ${paymentDues.bookingId} = ${bookings.id} and ${paymentDues.dueDate} < (select (now() at time zone ${settings.timezone})::date from ${settings})), 0) - ${bookings.paidAmount} + ${bookings.refundedAmount}) end`.mapWith(
     Number,
   );
 

@@ -1,19 +1,20 @@
-import { IconAlertTriangle, IconCalendar, IconCircleCheck, IconX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCircleCheck, IconMap2 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, DatePicker, oneOf, PanelFormRow, toIsoDay } from 'erxes-ui';
-import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
-import { useId } from 'react';
+import { Command, EntityPicker, Filter, useFilterContext } from 'erxes-ui';
+import { parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TourPicker } from '~/components/RecordPickers.tsx';
+import { FilterChip, ReportPeriodFilter, useReportPeriod } from '~/components/ReportPeriod.tsx';
 import type { Inputs } from '~/lib/api.ts';
-import { day, label } from '~/lib/format.ts';
-import { orpc } from '~/orpc.ts';
+import { label } from '~/lib/format.ts';
+import { PLUGIN, orpc } from '~/orpc.ts';
 
 type Filters = Omit<Inputs['operations']['dashboard'], 'limit' | 'cursor'>;
 
 const STATUSES = ['draft', 'open', 'closed', 'in_progress', 'completed', 'cancelled'] as const;
 export const RISKS = ['ready', 'at_risk', 'blocked'] as const;
-const CONTROL = 'h-7 w-full min-w-0 rounded-md border bg-background px-2 text-sm';
+const FILTER = `${PLUGIN}_operations`;
+const MATCHES = 20;
 
 export type Risk = (typeof RISKS)[number];
 
@@ -24,144 +25,178 @@ export const useRiskLabel = () => {
   return (risk: Risk) => (risk === 'blocked' ? t('Blocked readiness', 'Blocked') : label(risk));
 };
 
+const PARAMS = {
+  tourId: parseAsString,
+  status: parseAsStringLiteral(STATUSES),
+  risk: parseAsStringLiteral(RISKS),
+};
+
+/** The dates, tour, status and readiness the list shows, from the address. */
 export const useDashboardFilters = () => {
-  const [saved, setSaved] = useQueryStates({
-    from: parseAsString,
-    to: parseAsString,
-    tourId: parseAsString,
-    status: parseAsStringLiteral(STATUSES),
-    risk: parseAsStringLiteral(RISKS),
-  });
+  // The server's own default is the next 30 days in the organisation's time zone.
+  const period = useReportPeriod(0, 29);
+  const [saved, setSaved] = useQueryStates(PARAMS);
 
   const filters: Filters = {
-    from: saved.from ?? undefined,
-    to: saved.to ?? undefined,
+    ...(period.custom ? period.range : {}),
     tourId: saved.tourId ?? undefined,
     status: saved.status ?? undefined,
     risk: saved.risk ?? undefined,
   };
 
-  const setFilters = (next: Filters) =>
-    setSaved({
-      from: next.from ?? null,
-      to: next.to ?? null,
-      tourId: next.tourId ?? null,
-      status: next.status ?? null,
-      risk: next.risk ?? null,
-    });
-
-  return { filters, setFilters };
+  return { period, filters, setRisk: (risk: Risk | null) => void setSaved({ risk }) };
 };
 
-const FilterTour = ({
-  id,
-  onChange,
-}: {
-  id: string | undefined;
-  onChange: (tourId: string | undefined) => void;
-}) => {
+/** The tours the member searches for, one picked at a time. */
+const TourOptions = () => {
   const { t } = useTranslation('tms');
+  const { setOpen } = useFilterContext();
+  const [tourId, setTourId] = useQueryState('tourId', PARAMS.tourId);
+  const [typed, setTyped] = useState('');
 
-  const { data } = useQuery({
-    ...orpc.tours.get.queryOptions({ input: { id: id ?? '' } }),
-    enabled: Boolean(id),
-  });
-
-  const name = data ? `${data.code} · ${data.name}` : t('Selected tour');
+  const tours = useQuery(
+    orpc.tours.list.queryOptions({
+      input: { search: typed.trim() || undefined, limit: MATCHES },
+    }),
+  );
 
   return (
-    <TourPicker
-      key={id ? name : ''}
-      name="tourId"
-      defaultValue={id ? { id, name } : null}
-      none={{ value: '', label: t('All tours') }}
-      includeArchived
-      onChange={(picked) => onChange(picked?.id || undefined)}
+    <EntityPicker
+      items={tours.data?.items ?? []}
+      itemKey={(tour) => ({ id: tour.id, label: `${tour.code} · ${tour.name}` })}
+      value={tourId ? [tourId] : []}
+      onValueChange={([next]) => {
+        void setTourId(next ?? null);
+        setOpen(false);
+      }}
+      loading={tours.isPending}
+      error={tours.error}
+      onSearchChange={setTyped}
+      searchPlaceholder={t('Search')}
     />
   );
 };
 
-const dayOf = (value: string) => new Date(`${value}T00:00:00`);
-
-/** The status, risk, tour and dates the list shows; each change applies at once. */
-export const DashboardFilters = ({
-  active,
-  dates,
-  change,
+/** A fixed list of values for one filter; picking one applies it and closes the menu. */
+const ValueOptions = <V extends string>({
+  values,
+  name,
+  pick,
 }: {
-  active: Filters;
-  dates: { from: string; to: string } | undefined;
-  change: (next: Filters) => void;
-}) => {
+  values: readonly V[];
+  name: (value: V) => string;
+  pick: (value: V) => void;
+}) => (
+  <Command>
+    <Command.List>
+      {values.map((value) => (
+        <Filter.CommandItem key={value} value={name(value)} onSelect={() => pick(value)}>
+          {name(value)}
+        </Filter.CommandItem>
+      ))}
+    </Command.List>
+  </Command>
+);
+
+const TourChip = ({ id }: { id: string | null }) => {
   const { t } = useTranslation('tms');
-  const riskLabel = useRiskLabel();
-  const ids = { dates: useId(), status: useId(), risk: useId() };
-  const set = (patch: Partial<Filters>) => change({ ...active, ...patch });
-  const filtered = Object.values(active).some((value) => value !== undefined);
+
+  const tour = useQuery({
+    ...orpc.tours.get.queryOptions({ input: { id: id ?? '' } }),
+    enabled: Boolean(id),
+  });
 
   return (
-    <section
-      aria-label={t('Departure filters')}
-      className="grid min-w-0 gap-x-6 gap-y-1 rounded-lg border bg-background px-3 py-2 md:grid-cols-2"
-    >
-      <PanelFormRow label={t('Dates')} icon={IconCalendar} htmlFor={ids.dates}>
-        <DatePicker
-          id={ids.dates}
-          mode="range"
-          variant="field"
-          placeholder={dates ? `${day(dates.from)} – ${day(dates.to)}` : t('Pick dates')}
-          clearLabel={t('Clear')}
-          value={{
-            from: active.from ? dayOf(active.from) : undefined,
-            to: active.to ? dayOf(active.to) : undefined,
-          }}
-          onChange={(picked) => {
-            if (picked instanceof Date || Array.isArray(picked)) return;
+    <FilterChip
+      queryKey="tourId"
+      icon={IconMap2}
+      name={t('Tour')}
+      value={tour.data ? `${tour.data.code} · ${tour.data.name}` : t('Selected tour')}
+    />
+  );
+};
 
-            if (!picked?.from) set({ from: undefined, to: undefined });
-            else if (picked.to) set({ from: toIsoDay(picked.from), to: toIsoDay(picked.to) });
-          }}
-        />
-      </PanelFormRow>
-      <FilterTour id={active.tourId} onChange={(tourId) => set({ tourId })} />
-      <PanelFormRow label={t('Departure status')} icon={IconCircleCheck} htmlFor={ids.status}>
-        <select
-          id={ids.status}
-          className={CONTROL}
-          value={active.status ?? ''}
-          onChange={(event) => set({ status: oneOf(STATUSES, event.target.value) ?? undefined })}
-        >
-          <option value="">{t('Active departures')}</option>
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {label(status)}
-            </option>
-          ))}
-        </select>
-      </PanelFormRow>
-      <PanelFormRow label={t('Operational risk')} icon={IconAlertTriangle} htmlFor={ids.risk}>
-        <select
-          id={ids.risk}
-          className={CONTROL}
-          value={active.risk ?? ''}
-          onChange={(event) => set({ risk: oneOf(RISKS, event.target.value) ?? undefined })}
-        >
-          <option value="">{t('All readiness levels')}</option>
-          {RISKS.map((risk) => (
-            <option key={risk} value={risk}>
-              {riskLabel(risk)}
-            </option>
-          ))}
-        </select>
-      </PanelFormRow>
-      {filtered && (
-        <div className="flex justify-end md:col-span-2">
-          <Button type="button" variant="ghost" size="sm" onClick={() => change({})}>
-            <IconX />
-            {t('Clear filters')}
-          </Button>
-        </div>
-      )}
-    </section>
+/** The tour, status and readiness picked, each a chip that reopens its list. */
+const Chips = () => {
+  const { t } = useTranslation('tms');
+  const riskLabel = useRiskLabel();
+  const [saved] = useQueryStates(PARAMS);
+
+  return (
+    <>
+      <TourChip id={saved.tourId} />
+      <FilterChip
+        queryKey="status"
+        icon={IconCircleCheck}
+        name={t('Departure status')}
+        value={saved.status ? label(saved.status) : ''}
+      />
+      <FilterChip
+        queryKey="risk"
+        icon={IconAlertTriangle}
+        name={t('Operational risk')}
+        value={saved.risk ? riskLabel(saved.risk) : ''}
+      />
+    </>
+  );
+};
+
+const Items = () => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <>
+      <Filter.Item value="tourId">
+        <IconMap2 />
+        {t('Tour')}
+      </Filter.Item>
+      <Filter.Item value="status">
+        <IconCircleCheck />
+        {t('Departure status')}
+      </Filter.Item>
+      <Filter.Item value="risk">
+        <IconAlertTriangle />
+        {t('Operational risk')}
+      </Filter.Item>
+    </>
+  );
+};
+
+/** Core's filter bar: the period, then the tour, status and readiness picked, each its own chip. */
+export const DashboardFilters = ({ period }: { period: ReturnType<typeof useReportPeriod> }) => {
+  const riskLabel = useRiskLabel();
+  const [saved, setSaved] = useQueryStates(PARAMS);
+  const filtered = period.custom || Object.values(saved).some((value) => value !== null);
+
+  return (
+    <ReportPeriodFilter
+      id={FILTER}
+      period={period}
+      presets={[7, 30, 90]}
+      filtered={filtered}
+      chips={<Chips />}
+      items={<Items />}
+      views={
+        <>
+          <Filter.View filterKey="tourId">
+            <TourOptions />
+          </Filter.View>
+          <Filter.View filterKey="status">
+            <ValueOptions
+              values={STATUSES}
+              name={label}
+              pick={(status) => void setSaved({ status })}
+            />
+          </Filter.View>
+          <Filter.View filterKey="risk">
+            <ValueOptions
+              values={RISKS}
+              name={riskLabel}
+              pick={(risk) => void setSaved({ risk })}
+            />
+          </Filter.View>
+        </>
+      }
+    />
   );
 };

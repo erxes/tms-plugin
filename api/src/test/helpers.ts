@@ -37,6 +37,10 @@ export const clientAs = (
 
 export type Client = ReturnType<typeof clientAs>;
 
+/** A list filter of one rule, as core's filter bar puts it in the address. */
+export const where = (path: string, value: unknown, op = 'eq') =>
+  JSON.stringify({ match: 'all', rules: [{ path, op, value }] });
+
 /** A new organisation id, so each test starts empty. */
 export const newOrg = () => `org-${randomUUID().slice(0, 8)}`;
 

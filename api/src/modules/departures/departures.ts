@@ -12,7 +12,7 @@ import { publishedItinerary } from '../tours/itineraries.ts';
 export const itineraryFor = async (tx: Tx, tourId: string, itineraryId?: string | null) =>
   (await publishedItinerary(tx, tourId, itineraryId))?.id ?? null;
 
-import { addDays, daysBetween } from '#/lib/days.ts';
+import { addDays, dayIn, daysBetween } from '#/lib/days.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
 import { websiteSeatsOf } from '#/public/onSale.ts';
 import {
@@ -36,6 +36,7 @@ import { lockDeparture, seatCounts, seatsOf, withSeats } from './capacity.ts';
 import { DEPARTURE_FILTER, DEPARTURE_SORTABLE, DEPARTURE_SORTS, tourName } from './listFields.ts';
 import { calendar } from './calendar.ts';
 import { nextCode } from './code.ts';
+import { timezoneOf } from '../settings/settings.ts';
 import { cutoffFor, movedCutoff } from './cutoff.ts';
 import { fitTitle } from '../tours/private-content.ts';
 import { say, sayChanged } from '#/sentences.ts';
@@ -124,7 +125,10 @@ const list = reads(PERMISSIONS.view)
       input.startDate
         ? { keys: [sql`coalesce(${departures.departureTime}, '24:00')`], order: 'asc' }
         : {
-            keys: [sql`(${departures.endDate} < current_date)`, departures.startDate],
+            keys: [
+              sql`(${departures.endDate} < ${dayIn(await timezoneOf(tx))}::date)`,
+              departures.startDate,
+            ],
             order: 'asc',
           },
       input.cursor,
@@ -297,7 +301,11 @@ const update = writes(PERMISSIONS.departureManage)
         ...fields,
         startDate,
         endDate,
-        bookingCutoff: await movedCutoff(tx, departure, fields.bookingCutoff, shift),
+        bookingCutoff: await movedCutoff(tx, departure, fields.bookingCutoff, {
+          startDate,
+          departureTime:
+            fields.departureTime === undefined ? departure.departureTime : fields.departureTime,
+        }),
         ...(itineraryId === undefined
           ? {}
           : {

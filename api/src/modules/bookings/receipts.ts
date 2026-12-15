@@ -1,6 +1,6 @@
 import { EbarimtReceipt } from '@erxes/core-contract';
 import { ORPCError } from '@orpc/server';
-import { eq, getTableColumns } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { core, PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
@@ -9,6 +9,7 @@ import { bookings, payments } from '#/db/schema/bookings.ts';
 import { callsCore, readsCore } from '#/orpc.ts';
 import { conflict, found, Id, refuse } from '../shared.ts';
 import { BuyerFields, checkBuyer, taxBuyerOf } from './buyer.ts';
+import { paymentColumns } from './model.ts';
 import { INVOICE_REFERENCE } from './payments.ts';
 
 // Core issues eBarimt tax receipts for paid invoices, when the organisation
@@ -90,8 +91,6 @@ const list = readsCore(PERMISSIONS.bookingView)
 
     return page.data.filter((receipt) => receipt.referenceType === INVOICE_REFERENCE);
   });
-
-const { orgId, ...paymentColumns } = getTableColumns(payments);
 
 /**
  * Changes who a paid payment's receipt is for; core replaces an issued one.

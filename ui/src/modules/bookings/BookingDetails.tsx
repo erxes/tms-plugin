@@ -1,4 +1,4 @@
-import { IconHash, IconNotes, IconPercentage, IconUserStar } from '@tabler/icons-react';
+import { IconHash, IconNotes, IconPercentage, IconTicket, IconUserStar } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { PanelSection } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
@@ -50,6 +50,15 @@ export const BookingDetails = ({ booking }: { booking: BookingDetail }) => {
             currency={booking.currency}
             value={booking.price.discount}
             onSave={(discount) => save({ discount })}
+          />
+        </Editable>
+        <Editable editable={open && can('tms.booking.manage') && !booking.quotationId}>
+          <EditText
+            label="Promo code"
+            icon={IconTicket}
+            scope={`${scope}.promoCode`}
+            value={booking.price.promotion?.code ?? ''}
+            onSave={(promoCode) => save({ promoCode: promoCode.trim() || null })}
           />
         </Editable>
         <EditText

@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { ErrorText } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
+import { texts } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { ImageField, ImageForm, imageIdsOf } from './ImageField.tsx';
+import { ImageField, ImageForm } from './ImageField.tsx';
 
 export const TourImages = ({ tour }: { tour: Tour }) => {
   const { t } = useTranslation('tms');
@@ -41,7 +42,7 @@ export const TourImages = ({ tour }: { tour: Tour }) => {
       {editable ? (
         <ImageForm
           inline
-          save={(form) => save.mutate({ id: tour.id, imageIds: imageIdsOf(form, 'imageIds') })}
+          save={(form) => save.mutate({ id: tour.id, imageIds: texts(form, 'imageIds') })}
           pending={save.isPending}
           error={save.error}
           onCancel={() => setRound(round + 1)}

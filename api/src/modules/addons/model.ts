@@ -3,7 +3,8 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { type Tx, uniqueViolation } from '#/db/client.ts';
 import { addons, bookingAddons } from '#/db/schema/addons.ts';
-import { bookings, type PriceSnapshot, SEAT_TAKING } from '#/db/schema/bookings.ts';
+import { bookings, SEAT_TAKING } from '#/db/schema/bookings.ts';
+import { type PriceSnapshot } from '#/db/schema/price.ts';
 import { totalsOf } from '../pricing/quote.ts';
 import { conflict, found } from '../shared.ts';
 

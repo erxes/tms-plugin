@@ -5,16 +5,26 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { type Action, AccessFailed, AccessGuard, useAccess, type WayOut } from '~/lib/access.tsx';
 import {
+  ADDON_LIBRARY,
   BOOKING,
+  DESTINATION,
   CHANNEL,
   ENQUIRY,
   DEPARTURE,
   LIST_PATHS,
   MTO_JOB,
+  HOLD,
+  PAYMENT,
+  PRICE,
+  PROMOTION,
+  QUOTATION,
   RESOURCE,
   type RecordType,
   SUPPLIER,
   TOUR,
+  TOUR_ADDON,
+  TOUR_CATEGORY,
+  WAITLIST,
 } from '~/lib/records.ts';
 import { inMto, MTO_REGISTRATION, NAV } from '~/lib/nav.ts';
 import { PLUGIN } from '~/orpc.ts';
@@ -33,21 +43,49 @@ registerTranslations();
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(async () => ({ default: (await loader())[name] }));
 
-const recordPage = (contentType: RecordType, name: string, action: Action) => {
-  const Component = () => (
-    <RecordPage
-      contentType={contentType}
-      contentId={useParams().id ?? ''}
-      listPath={`/${PLUGIN}/${LIST_PATHS[contentType]}`}
-    />
-  );
+/** A record's own page; `list` is the page it goes back to when it has no list of its own. */
+const RecordAt = ({
+  contentType,
+  list = LIST_PATHS[contentType],
+}: {
+  contentType: RecordType;
+  list?: string;
+}) => (
+  <RecordPage
+    contentType={contentType}
+    contentId={useParams().id ?? ''}
+    listPath={`/${PLUGIN}/${list}`}
+  />
+);
 
-  return { path: `${LIST_PATHS[contentType]}/:id`, name, action, Component };
+const recordPage = (contentType: RecordType, name: string, action: Action, list?: string) => ({
+  path: `${LIST_PATHS[contentType]}/:id`,
+  name,
+  action,
+  Component: () => <RecordAt contentType={contentType} list={list} />,
+});
+
+/** Records kept in Tour settings, each opened at `/tms/settings/<page>/<id>`. */
+const SETTINGS_RECORDS = [ADDON_LIBRARY, DESTINATION, TOUR_CATEGORY] as const;
+
+const SettingsRecord = ({ contentType }: { contentType: RecordType }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <AccessGuard action="tms.tour.manage" page={t('Settings')}>
+      <RecordAt contentType={contentType} />
+    </AccessGuard>
+  );
 };
 
 const ROUTES: { path: string; name: string; action: Action; Component: ComponentType }[] = [
   recordPage(BOOKING, 'Bookings', 'tms.booking.view'),
   recordPage(DEPARTURE, 'Departures', 'tms.tour.view'),
+  recordPage(PROMOTION, 'Promo codes', 'tms.tour.view'),
+  recordPage(QUOTATION, 'Quotations', 'tms.enquiry.view'),
+  recordPage(WAITLIST, 'Waitlist', 'tms.booking.view'),
+  recordPage(HOLD, 'Seat holds', 'tms.booking.view'),
+  recordPage(PAYMENT, 'Payments', 'tms.booking.view'),
   {
     path: 'tours/:id/builder',
     name: 'Tours',
@@ -55,6 +93,8 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     Component: page(() => import('@/tours/builder/TourBuilder.tsx'), 'TourBuilder'),
   },
   recordPage(TOUR, 'Tours', 'tms.tour.view'),
+  recordPage(PRICE, 'Tours', 'tms.tour.view', LIST_PATHS[TOUR]),
+  recordPage(TOUR_ADDON, 'Tours', 'tms.tour.view', LIST_PATHS[TOUR]),
   recordPage(SUPPLIER, 'Suppliers', 'tms.tour.view'),
   recordPage(RESOURCE, 'Resources', 'tms.tour.view'),
   recordPage(CHANNEL, 'Channels', 'tms.tour.view'),
@@ -91,10 +131,40 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     Component: page(() => import('@/enquiries/EnquiriesPage.tsx'), 'EnquiriesPage'),
   },
   {
+    path: 'quotations',
+    name: 'Quotations',
+    action: 'tms.enquiry.view',
+    Component: page(() => import('@/quotations/QuotationsPage.tsx'), 'QuotationsPage'),
+  },
+  {
     path: 'bookings',
     name: 'Bookings',
     action: 'tms.booking.view',
     Component: page(() => import('@/bookings/BookingsPage.tsx'), 'BookingsPage'),
+  },
+  {
+    path: 'waitlist',
+    name: 'Waitlist',
+    action: 'tms.booking.view',
+    Component: page(() => import('@/waitlist/WaitlistPage.tsx'), 'WaitlistPage'),
+  },
+  {
+    path: 'holds',
+    name: 'Seat holds',
+    action: 'tms.booking.view',
+    Component: page(() => import('@/holds/SeatHoldsPage.tsx'), 'SeatHoldsPage'),
+  },
+  {
+    path: 'promotions',
+    name: 'Promo codes',
+    action: 'tms.tour.view',
+    Component: page(() => import('@/promotions/PromotionsPage.tsx'), 'PromotionsPage'),
+  },
+  {
+    path: 'payments',
+    name: 'Payments',
+    action: 'tms.booking.view',
+    Component: page(() => import('@/payments/PaymentsPage.tsx'), 'PaymentsPage'),
   },
   {
     path: 'operations',
@@ -181,6 +251,13 @@ const SettingsPages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
           ) : (
             <Routes>
               <Route path=":section?" element={<SettingsPage />} />
+              {SETTINGS_RECORDS.map((contentType) => (
+                <Route
+                  key={contentType}
+                  path={`${LIST_PATHS[contentType].replace('settings/', '')}/:id`}
+                  element={<SettingsRecord contentType={contentType} />}
+                />
+              ))}
               <Route path="*" element={<Navigate to={SETTINGS_HOME} replace />} />
             </Routes>
           )}

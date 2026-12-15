@@ -31,7 +31,14 @@ test('a member uploads tour photos and selects the thumbnail', async ({ page, tm
     .filter({ has: gallery })
     .getByRole('button', { name: 'Хадгалах', exact: true })
     .click();
-  await expect.poll(() => tms.tours.images({ id: tour.id })).toHaveLength(2);
+  // The uploads are saved already: wait for the chosen photo to come first.
+  await expect
+    .poll(async () => {
+      const [first] = await tms.tours.images({ id: tour.id });
+
+      return first && main?.includes(first);
+    })
+    .toBe(true);
   await page.reload();
   await expect(photos.first()).toHaveAttribute('src', main ?? '');
   await expect(photos.first()).toHaveJSProperty('naturalWidth', 1);
@@ -136,8 +143,10 @@ test('a member saves a cover and ordered day gallery, then views the published i
 
   await publish.click();
   await page.getByRole('button', { name: 'Баталгаажуулж нийтлэх' }).click();
-  await expect(cover.getByRole('button')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Бүх өдрийг дэлгэх' }).click();
+  // A published version reads as the traveller sees it: no fields, no buttons on its photos.
+  await expect(cover).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'Нүүр зураг' })).toHaveJSProperty('naturalWidth', 1);
   await expect(dayOne.getByRole('button')).toHaveCount(0);
+  await expect(dayOne.locator('img')).toHaveCount(2);
   await expect(dayOne.locator('img').first()).toHaveJSProperty('naturalWidth', 1);
 });

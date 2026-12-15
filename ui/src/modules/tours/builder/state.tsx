@@ -10,36 +10,26 @@ interface Builder {
   saved: () => void;
   /** Dropped without saving. */
   discard: () => void;
-  discardForm: () => void;
-  priceDirty: boolean;
-  editPrice: (dirty: boolean) => void;
 }
 
 const State = createContext<Builder | null>(null);
 
 export const BuilderState = ({ children }: { children: ReactNode }) => {
   const [dirty, setDirty] = useState(false);
-  const [priceDirty, editPrice] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
 
   const value = useMemo(
     () => ({
-      dirty: dirty || priceDirty,
-      priceDirty,
-      editPrice,
+      dirty,
       savedAt,
       touch: () => setDirty(true),
       saved: () => {
         setDirty(false);
         setSavedAt(new Date());
       },
-      discardForm: () => setDirty(false),
-      discard: () => {
-        setDirty(false);
-        editPrice(false);
-      },
+      discard: () => setDirty(false),
     }),
-    [dirty, priceDirty, savedAt],
+    [dirty, savedAt],
   );
 
   return <State value={value}>{children}</State>;

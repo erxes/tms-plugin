@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
 import { addCustomer } from '#/test/fake-core.ts';
-import { ALL, clientAs, eventsOf, newOrg } from '#/test/helpers.ts';
+import { ALL, clientAs, eventsOf, newOrg, where } from '#/test/helpers.ts';
 import { enquiryFor } from '#/test/sales.ts';
-
-const where = (path: string, value: string) =>
-  JSON.stringify({ match: 'all', rules: [{ path, op: 'eq', value }] });
 
 describe('enquiries', () => {
   it('numbers each enquiry and links its customer in core, finding the one with that phone', async () => {

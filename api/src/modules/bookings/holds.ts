@@ -1,19 +1,21 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, eq, getTableColumns, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { holds } from '#/db/schema/bookings.ts';
-import { reads, writes } from '#/orpc.ts';
-import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity.ts';
+import { writes } from '#/orpc.ts';
+import { assertOnSale, assertSeats, holdExpiry, lockDeparture } from '../departures/capacity.ts';
 import { assertAllocation, assertChannelSells } from '../distribution/allocation.ts';
 import { settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id } from '../shared.ts';
 import { say } from '#/sentences.ts';
 
 const { orgId, ...columns } = getTableColumns(holds);
+
+export const holdColumns = columns;
 
 export const Hold = createSelectSchema(holds).omit({ orgId: true }).extend({ live: z.boolean() });
 
@@ -23,7 +25,7 @@ export type HoldRow = Omit<typeof holds.$inferSelect, 'orgId'>;
 export const isLive = (hold: Pick<HoldRow, 'status' | 'expiresAt'>) =>
   hold.status === 'active' && hold.expiresAt.getTime() > Date.now();
 
-export const shown = (hold: HoldRow) => ({ ...hold, live: isLive(hold) });
+export const shown = <T extends HoldRow>(hold: T) => ({ ...hold, live: isLive(hold) });
 
 export const loadHold = async (tx: Tx, id: string) =>
   found((await tx.select(columns).from(holds).where(eq(holds.id, id)))[0], 'No such hold');
@@ -70,7 +72,7 @@ export const placeHold = async (tx: Tx, member: PluginMember, request: HoldReque
       departureId: departure.id,
       channelId: request.channelId,
       seats: request.seats,
-      expiresAt: sql`now() + make_interval(mins => ${minutes})`,
+      expiresAt: holdExpiry(departure, minutes),
       idempotencyKey: request.idempotencyKey,
       createdBy: member.userId,
     })
@@ -161,14 +163,6 @@ const create = writes(PERMISSIONS.bookingManage)
   .output(Hold)
   .handler(async ({ input, context: { tx, member } }) => shown(await placeHold(tx, member, input)));
 
-const get = reads(PERMISSIONS.bookingView)
-  .route({
-    summary: 'Get one seat hold by id, with whether it is still live (active and unexpired)',
-  })
-  .input(z.object({ id: Id }))
-  .output(Hold)
-  .handler(async ({ input, context: { tx } }) => shown(await loadHold(tx, input.id)));
-
 const release = writes(PERMISSIONS.bookingManage)
   .route({
     summary: 'Release an active hold and free its seats; a hold that became a booking is refused',
@@ -184,4 +178,4 @@ const release = writes(PERMISSIONS.bookingManage)
     return shown(await releaseHold(tx, member, hold.id));
   });
 
-export const holdProcedures = { create, get, release };
+export const holdProcedures = { create, release };

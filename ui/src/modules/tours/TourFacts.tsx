@@ -22,7 +22,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { PanelSection } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { Editable, EditChoice, EditList, EditNumber, EditText } from '~/components/EditFields.tsx';
+import { Editable, EditChoice, EditItems, EditNumber, EditText } from '~/components/EditFields.tsx';
 import { Field, MemberRow } from '~/components/Panel.tsx';
 import { EditTerms } from '~/components/PaymentTerms.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -158,14 +158,14 @@ export const TourDetails = ({ tour }: { tour: Tour }) => {
           fallback={t('the Settings terms')}
           onSave={(paymentTerms) => save({ paymentTerms })}
         />
-        <EditList
+        <EditItems
           label="Included"
           icon={IconCheck}
           scope={`${scope}.included`}
           value={tour.included}
           onSave={(included) => save({ included })}
         />
-        <EditList
+        <EditItems
           label="Not included"
           icon={IconX}
           scope={`${scope}.excluded`}

@@ -9,14 +9,12 @@ import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
 import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Channel } from '~/lib/api.ts';
 import { label } from '~/lib/format.ts';
 import { BOOKING_CHANNELS } from '~/lib/options.ts';
 import { CHANNEL } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-
-const stateOf = (row: Channel) => (row.active ? 'active' : 'inactive');
 
 const COLUMNS = [
   nameColumn<Channel>('Name', IconLetterCase, CHANNEL, (row) => row.name, 220),
@@ -30,7 +28,7 @@ const COLUMNS = [
     'end',
   ),
   column('status', 'Status', IconCircleCheck, (row: Channel) => (
-    <StatusBadge status={stateOf(row)} />
+    <StatusBadge status={activeState(row)} />
   )),
   memberColumn('createdBy', 'Created by', (row: Channel) => row.createdBy),
 ];
@@ -64,7 +62,7 @@ const SPEC: ListSpec<Channel, FilterPaths['channels'], SortKeys['channels']> = {
   sortable: ['name', 'kind', 'commission'],
   records: 'channels',
   columns: COLUMNS,
-  status: stateOf,
+  status: activeState,
   statuses: ['active', 'inactive'],
   rowName: (row) => row.name,
   summary: (row) => `${label(row.kind)} · ${row.commissionPercent}%`,
@@ -73,6 +71,6 @@ const SPEC: ListSpec<Channel, FilterPaths['channels'], SortKeys['channels']> = {
 export const ChannelsPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.channels.list.infiniteOptions(useListInput(SPEC.sortable)))}
+    query={useInfiniteQuery(orpc.channels.list.infiniteOptions(useListInput(SPEC)))}
   />
 );

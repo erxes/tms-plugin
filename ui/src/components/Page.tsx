@@ -1,6 +1,5 @@
 import { AppBreadcrumb, type Crumb, cn, PageContainer, PageHeader } from 'erxes-ui';
 import type { ComponentType, ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { reasonsOf } from '~/lib/mutate.ts';
 
 /** A page: breadcrumbs and actions on top, scrolling content below. */
@@ -61,65 +60,3 @@ export const ErrorText = ({ error }: { error: { message: string } | null | undef
       ))}
     </div>
   ) : null;
-
-type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-
-const TONES: Record<Tone, string> = {
-  neutral: 'bg-accent text-foreground',
-  info: 'bg-info/10 text-info',
-  success: 'bg-success/10 text-success-text',
-  warning: 'bg-warning/10 text-warning-text',
-  danger: 'bg-destructive/10 text-destructive-text',
-};
-
-// Two to a row on phones: the icon sits above the figure there.
-const STAT_BOX =
-  'flex h-full flex-col items-start gap-2 rounded-lg border bg-background p-3 sm:flex-row sm:gap-3 sm:p-4';
-
-/**
- * One figure with its name, as eCommerce's overview cards show one: a tinted icon beside it.
- * With `to`, the card opens that page.
- */
-export const Stat = ({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  tone = 'neutral',
-  to,
-}: {
-  label: string;
-  value: ReactNode;
-  hint?: ReactNode;
-  icon: ComponentType<{ className?: string }>;
-  tone?: Tone;
-  to?: string;
-}) => {
-  const body = (
-    <>
-      <span
-        className={cn('flex size-9 shrink-0 items-center justify-center rounded-md', TONES[tone])}
-      >
-        <Icon className="size-5" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <div className="mt-0.5 text-lg leading-tight font-semibold break-words tabular-nums sm:text-2xl">
-          {value}
-        </div>
-        {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
-      </div>
-    </>
-  );
-
-  return to ? (
-    <Link
-      to={to}
-      className={cn(STAT_BOX, 'transition-colors hover:border-primary/40 hover:bg-accent/50')}
-    >
-      {body}
-    </Link>
-  ) : (
-    <div className={STAT_BOX}>{body}</div>
-  );
-};

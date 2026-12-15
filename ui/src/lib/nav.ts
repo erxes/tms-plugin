@@ -5,7 +5,12 @@ import {
   IconCalendarEvent,
   IconCalendarMonth,
   IconChartBar,
+  IconCreditCard,
   IconFileCertificate,
+  IconDiscount,
+  IconFileInvoice,
+  IconHandStop,
+  IconHourglass,
   IconLayoutDashboard,
   IconMap2,
   IconMessageQuestion,
@@ -69,18 +74,10 @@ export const OVERVIEW: NavLink = {
 };
 
 /**
- * The sidebar under Overview: selling first, then what is sold, running it, the numbers, and last
- * MTO, the tourism association the company belongs to.
+ * The sidebar under Overview: what is sold, selling it, running it, then money and distribution,
+ * and last MTO, the tourism association the company belongs to.
  */
 export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
-  {
-    name: 'Sales',
-    links: [
-      listLink(ENQUIRY, 'Enquiries', IconMessageQuestion, 'tms.enquiry.view'),
-      listLink(BOOKING, 'Bookings', IconTicket, 'tms.booking.view'),
-      listLink(CHANNEL, 'Channels', IconShare, 'tms.tour.view'),
-    ],
-  },
   {
     name: 'Products',
     links: [
@@ -92,6 +89,22 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
         icon: IconCalendarMonth,
         action: 'tms.tour.view',
       },
+    ],
+  },
+  {
+    name: 'Sales',
+    links: [
+      listLink(ENQUIRY, 'Enquiries', IconMessageQuestion, 'tms.enquiry.view'),
+      {
+        name: 'Quotations',
+        path: 'quotations',
+        icon: IconFileInvoice,
+        action: 'tms.enquiry.view',
+      },
+      listLink(BOOKING, 'Bookings', IconTicket, 'tms.booking.view'),
+      { name: 'Waitlist', path: 'waitlist', icon: IconHourglass, action: 'tms.booking.view' },
+      { name: 'Seat holds', path: 'holds', icon: IconHandStop, action: 'tms.booking.view' },
+      { name: 'Promo codes', path: 'promotions', icon: IconDiscount, action: 'tms.tour.view' },
     ],
   },
   {
@@ -108,8 +121,12 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
     ],
   },
   {
-    name: 'Reports',
-    links: [{ name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' }],
+    name: 'Finance and distribution',
+    links: [
+      { name: 'Payments', path: 'payments', icon: IconCreditCard, action: 'tms.booking.view' },
+      listLink(CHANNEL, 'Channels', IconShare, 'tms.tour.view'),
+      { name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' },
+    ],
   },
   {
     name: 'MTO',

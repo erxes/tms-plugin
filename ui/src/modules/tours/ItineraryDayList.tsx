@@ -8,7 +8,6 @@ import { DayActions } from './DayActions.tsx';
 import type { DayPlan } from './dayPlan.ts';
 import { DayEntries } from './ItineraryDays.tsx';
 import { ImageField } from './ImageField.tsx';
-import { otherLanguage } from './languages.ts';
 import { DayPictures } from './pictures/DayPictures.tsx';
 
 type Version = Outputs['itineraries']['get'];
@@ -24,17 +23,9 @@ export const DayList = ({
 }) => {
   const { t } = useTranslation('tms');
   const busy = useTourWrites();
-  const translate = otherLanguage(tour.contentLanguage);
 
   return (
     <>
-      {editable && (
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'Save days saves the order, text and photos together. Include the author, source, licence and crop notice in each caption where required. Copies share the files and leave out suppliers and private notes.',
-          )}
-        </p>
-      )}
       {editable && plan.days.length !== tour.durationDays && (
         <p role="note" className="text-sm text-warning-text">
           {t(
@@ -52,15 +43,15 @@ export const DayList = ({
         add={editable && plan.days.length < 365 ? () => plan.insert(plan.days.length) : undefined}
       >
         {(day, index, open, toggle) => (
-          <div key={day.key} className="min-w-0 pt-2">
-            {editable && <DayActions plan={plan} index={index} translate={translate} busy={busy} />}
+          <div key={day.key} className="min-w-0">
             <DayEntries
+              actions={editable && <DayActions plan={plan} index={index} busy={busy} />}
               open={open}
               onOpenChange={toggle}
               dayNumber={index + 1}
               entries={day.entries}
               disabled={!editable}
-              translate={translate}
+              itinerary
               onAdd={() => plan.addEntry(day.key)}
               onRemove={(entry) => plan.removeEntry(day.key, entry)}
               onMove={(entry, direction) => plan.moveEntry(day.key, entry, direction)}
@@ -92,7 +83,7 @@ export const VersionFields = ({
   const { t } = useTranslation('tms');
 
   return (
-    <>
+    <div className="grid gap-4 sm:grid-cols-3">
       <ImageField
         name="coverImageId"
         label={t('Itinerary cover')}
@@ -101,14 +92,16 @@ export const VersionFields = ({
         disabled={!editable}
         onEdit={onEdit}
       />
-      <FormTextarea
-        icon={IconNotes}
-        label={t('Version notes')}
-        name="notes"
-        rows={2}
-        defaultValue={version.notes}
-        disabled={!editable}
-      />
-    </>
+      <div className="sm:col-span-2">
+        <FormTextarea
+          icon={IconNotes}
+          label={t('Version notes')}
+          name="notes"
+          rows={2}
+          defaultValue={version.notes}
+          disabled={!editable}
+        />
+      </div>
+    </div>
   );
 };

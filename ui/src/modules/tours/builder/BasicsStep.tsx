@@ -4,6 +4,7 @@ import {
   IconHash,
   IconLanguage,
   IconLetterCase,
+  IconMountain,
   IconPlaneArrival,
   IconReceipt2,
   IconUsers,
@@ -30,6 +31,7 @@ const fieldsOf = (form: FormData) => ({
   name: text(form, 'name'),
   code: text(form, 'code'),
   durationDays: int(form, 'durationDays'),
+  difficulty: text(form, 'difficulty'),
   scheduling: oneOf(TOUR_SCHEDULINGS, text(form, 'scheduling')) ?? undefined,
   pricingMode: oneOf(PRICING_MODES, text(form, 'pricingMode')) ?? undefined,
   market: oneOf(TOUR_MARKETS, text(form, 'market')),
@@ -70,6 +72,13 @@ const TourGroup = ({ tour }: { tour: Tour }) => {
         max={365}
         required
         defaultValue={tour.durationDays}
+      />
+      <FormInput
+        label={t('Difficulty')}
+        icon={IconMountain}
+        name="difficulty"
+        maxLength={200}
+        defaultValue={tour.difficulty}
       />
       <FormSelect
         label={t('Content language')}

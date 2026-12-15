@@ -51,7 +51,14 @@ test('a guide on the team keeps the skills typed before the member was picked', 
 
   await page.goto('/tms/resources');
   await page.getByRole('button', { name: 'Шинэ нөөц' }).first().click();
-  await page.getByRole('textbox', { name: 'Ур чадвар' }).fill('Морь, Уулын аялал');
+  const skills = page.getByRole('textbox', { name: 'Ур чадвар' });
+
+  // Each skill is a tag, added with Enter.
+  for (const skill of ['Морь', 'Уулын аялал']) {
+    await skills.fill(skill);
+    await skills.press('Enter');
+  }
+
   const member = page.getByRole('button', { name: /^Багийн гишүүн/ });
 
   await expect(member).toHaveText('Гишүүн сонгох');
@@ -59,7 +66,7 @@ test('a guide on the team keeps the skills typed before the member was picked', 
   await page.getByRole('option', { name: owner }).click();
 
   await expect(page.getByRole('textbox', { name: 'Нэр' })).toHaveValue(owner);
-  await expect(page.getByRole('textbox', { name: 'Ур чадвар' })).toHaveValue('Морь, Уулын аялал');
+  await expect(page.getByText('Уулын аялал', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Нөөц үүсгэх' }).click();
   await expect
     .poll(async () => (await tms.resources.list({ search: owner })).items)

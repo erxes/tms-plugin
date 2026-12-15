@@ -26,6 +26,7 @@ import {
 
 import { columns, loadDraft, loadItinerary, lockItinerary } from './itineraryRows.ts';
 import { saveDays } from './itinerarySave.ts';
+import { saveTranslations } from './itineraryTranslations.ts';
 
 export { daysOf } from './itineraryReview.ts';
 
@@ -255,4 +256,12 @@ const removeDraft = writes(PERMISSIONS.tourManage)
     return { id: draft.id, released: await unusedOf(tx, files) };
   });
 
-export const itineraryProcedures = { list, get, createDraft, saveDays, publish, removeDraft };
+export const itineraryProcedures = {
+  list,
+  get,
+  createDraft,
+  saveDays,
+  saveTranslations,
+  publish,
+  removeDraft,
+};

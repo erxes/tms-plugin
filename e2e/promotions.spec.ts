@@ -1,0 +1,54 @@
+import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { act } from './records.ts';
+import { openDeparture } from './tours.ts';
+
+test('a promo code made in the side panel takes its percent off a booking, counts the use and switches off', async ({
+  page,
+  tms,
+}, result) => {
+  const code = `SPRING${unique().toUpperCase()}`;
+  const departure = await openDeparture(tms, 5);
+
+  await page.goto('/tms/promotions');
+  await page.getByRole('button', { name: 'Шинэ промо код' }).first().click();
+  await page.getByRole('textbox', { name: 'Код' }).fill(code.toLowerCase());
+  await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill('Хаврын урамшуулал');
+  await page.getByRole('spinbutton', { name: 'Хувь' }).fill('10');
+  await page.getByRole('spinbutton', { name: 'Нийт захиалгын тоо' }).fill('5');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Промо код үүсгэх' }).click();
+  await expect
+    .poll(async () => (await tms.promotions.list({ search: code })).items)
+    .toMatchObject([{ code, percent: 10, usageLimit: 5, state: 'live' }]);
+
+  // The new code opens in the panel, as every record does.
+  await expect(page.getByText('Хаврын урамшуулал').last()).toBeVisible();
+  await page.screenshot({ path: result.outputPath('promotion-panel.png') });
+
+  const booking = await tms.bookings.create({
+    departureId: departure.id,
+    contactName: 'Номин',
+    contactEmail: `nomin.${unique()}@example.mn`,
+    promoCode: code.toLowerCase(),
+    passengers: [{ firstName: 'Номин' }],
+  });
+
+  expect(booking.totalAmount).toBe(Math.round(booking.price.subtotal * 0.9));
+
+  await act(page, 'Унтраах');
+  await expect
+    .poll(async () => (await tms.promotions.list({ search: code })).items)
+    .toMatchObject([{ state: 'disabled', uses: 1 }]);
+
+  await page.goto('/tms/promotions');
+
+  const row = page.getByRole('row').filter({ hasText: code });
+
+  await expect(row).toContainText('10%');
+  await expect(row).toContainText('1 / 5');
+  await expect(row).toContainText('Унтраасан');
+  await page.screenshot({ path: result.outputPath('promotions.png') });
+
+  await page.goto(`/tms/bookings/${booking.id}`);
+  await expect(page.getByText(`${code} · −`)).toBeVisible();
+});

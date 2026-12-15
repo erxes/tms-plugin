@@ -1,9 +1,9 @@
 import { IconAlertTriangle, IconCalendarEvent, IconMap2, IconUsers } from '@tabler/icons-react';
-import { cn, Skeleton, useFormat } from 'erxes-ui';
+import { cn, useFormat } from 'erxes-ui';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Stat } from '~/components/Page.tsx';
 import { SEAT_FILLS, ShareBar } from '~/components/ShareBar.tsx';
-import { Lead, percent, Row, Tile } from '~/components/Tile.tsx';
+import { Figure, Kpi, KpiStrip, percent, Tile } from '~/components/Tile.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { label, money } from '~/lib/format.ts';
@@ -11,32 +11,23 @@ import { BOOKING_STATUSES } from '~/lib/options.ts';
 
 type Overview = Outputs['reports']['overview'];
 
-/** A figure, or its placeholder while the period loads. */
-const Figure = ({ value }: { value: number | undefined }) => {
-  const fmt = useFormat();
-
-  return value === undefined ? <Skeleton className="mt-1 h-6 w-12" /> : fmt.number(value);
-};
-
-/** The period's headline figures; each opens the list behind it. */
-export const Kpis = ({ data }: { data: Overview | undefined }) => {
+/** The period's headline figures in one strip; each opens the list behind it. */
+export const OverviewKpis = ({ data }: { data: Overview | undefined }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
-  const attention = Boolean(data && (data.openIncidents > 0 || data.overdueTasks > 0));
+  const trouble = Boolean(data && (data.openIncidents > 0 || data.overdueTasks > 0));
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <Stat
+    <KpiStrip>
+      <Kpi
         icon={IconMap2}
-        tone="info"
-        label={t('Published tours')}
+        name={t('Published tours')}
         value={<Figure value={data?.activeTours} />}
         to="/tms/tours"
       />
-      <Stat
+      <Kpi
         icon={IconCalendarEvent}
-        tone="info"
-        label={t('Departures')}
+        name={t('Departures')}
         value={<Figure value={data?.departures} />}
         hint={
           data &&
@@ -44,63 +35,77 @@ export const Kpis = ({ data }: { data: Overview | undefined }) => {
         }
         to="/tms/departures"
       />
-      <Stat
+      <Kpi
         icon={IconUsers}
-        tone="success"
-        label={t('Passengers')}
+        name={t('Passengers')}
         value={<Figure value={data?.passengers} />}
         hint={data && t('{{count}} seats held', { count: data.heldSeats })}
         to={can('tms.booking.view') ? '/tms/bookings' : undefined}
       />
-      <Stat
+      <Kpi
         icon={IconAlertTriangle}
-        tone={attention ? 'danger' : 'neutral'}
-        label={t('Open incidents')}
+        name={t('Open incidents')}
         value={<Figure value={data?.openIncidents} />}
-        hint={
-          data && (
-            <span className={cn(data.overdueTasks > 0 && 'font-medium text-destructive-text')}>
-              {t('{{count}} tasks overdue', { count: data.overdueTasks })}
-            </span>
-          )
-        }
+        hint={data && t('{{count}} tasks overdue', { count: data.overdueTasks })}
+        alert={trouble && 'danger'}
         to="/tms/operations"
       />
-    </div>
+    </KpiStrip>
   );
 };
 
-const Seats = ({ data }: { data: Overview }) => {
-  const { t } = useTranslation('tms');
-  const fmt = useFormat();
-  const free = Math.max(data.capacity - data.passengers - data.heldSeats, 0);
+/** A part of a bar's legend: its colour, its name and its count, on one line with the others. */
+interface Part {
+  key: string;
+  name: string;
+  value: number;
+  fill: string;
+  /** The value as written, when it is money. */
+  shown?: string;
+}
 
-  const parts = [
-    { key: 'sold', name: t('Sold'), value: data.passengers, fill: SEAT_FILLS.sold },
-    { key: 'held', name: t('Held'), value: data.heldSeats, fill: SEAT_FILLS.held },
-    { key: 'free', name: t('Free'), value: free, fill: SEAT_FILLS.free },
-  ];
+/** One measure of the period: its name and figure on a line, its bar, and its parts in a line. */
+const Measure = ({
+  name,
+  figure,
+  parts,
+  total,
+  notes = [],
+}: {
+  name: string;
+  figure: ReactNode;
+  parts: Part[];
+  total: number;
+  /** Figures the bar does not draw, after its parts. */
+  notes?: { key: string; name: string; shown: string }[];
+}) => {
+  const fmt = useFormat();
 
   return (
-    <Tile title={t('Seats')} aside={t('{{count}} seats', { count: data.capacity })}>
-      <Lead
-        value={`${percent(data.passengers, data.capacity)}%`}
-        caption={t('{{sold}} of {{capacity}} seats sold', {
-          sold: fmt.number(data.passengers),
-          capacity: fmt.number(data.capacity),
-        })}
-      />
-      <ShareBar parts={parts} total={data.capacity} />
-      {parts.map((part) => (
-        <Row
-          key={part.key}
-          fill={part.fill}
-          name={part.name}
-          value={fmt.number(part.value)}
-          share={percent(part.value, data.capacity)}
-        />
-      ))}
-    </Tile>
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="text-muted-foreground">{name}</span>
+        <span className="font-semibold tabular-nums">{figure}</span>
+      </div>
+      <ShareBar parts={parts} total={total} />
+      <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+        {parts.map((part) => (
+          <li key={part.key} className="flex items-center gap-1">
+            <span className={cn('size-2 rounded-full', part.fill)} />
+            {part.name}
+            <span className="font-medium text-foreground tabular-nums">
+              {part.shown ?? fmt.number(part.value)}
+            </span>
+          </li>
+        ))}
+        {notes.map((note) => (
+          <li key={note.key} className="flex items-center gap-1">
+            {note.name}
+            <span className="font-medium text-foreground tabular-nums">{note.shown}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 };
 
@@ -114,86 +119,87 @@ const BOOKING_FILLS: Record<(typeof BOOKING_STATUSES)[number], string> = {
   no_show: 'bg-destructive/50',
 };
 
-const Bookings = ({ data }: { data: Overview }) => {
+/** Seats sold, bookings by status and, for members who may see costs, the margin. */
+export const PeriodSummary = ({ data }: { data: Overview }) => {
   const { t } = useTranslation('tms');
   const fmt = useFormat();
+  const free = Math.max(data.capacity - data.passengers - data.heldSeats, 0);
 
-  const parts = BOOKING_STATUSES.map((status) => ({
+  const bookings = BOOKING_STATUSES.map((status) => ({
     key: status,
+    name: label(status),
     value: data.bookingsByStatus[status] ?? 0,
     fill: BOOKING_FILLS[status],
   })).filter((part) => part.value > 0);
 
-  const total = parts.reduce((sum, part) => sum + part.value, 0);
+  const booked = bookings.reduce((sum, part) => sum + part.value, 0);
 
   return (
-    <Tile title={t('Bookings')}>
-      {total ? (
-        <>
-          <Lead value={fmt.number(total)} caption={t('Bookings in this period')} />
-          <ShareBar parts={parts} total={total} />
-          {parts.map((part) => (
-            <Row
-              key={part.key}
-              fill={part.fill}
-              name={label(part.key)}
-              value={fmt.number(part.value)}
-              share={percent(part.value, total)}
-            />
-          ))}
-        </>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t('No bookings in this period')}</p>
+    <Tile title={t('This period')}>
+      <Measure
+        name={t('Seats sold')}
+        figure={`${percent(data.passengers, data.capacity)}% · ${t('{{sold}} of {{capacity}}', {
+          sold: fmt.number(data.passengers),
+          capacity: fmt.number(data.capacity),
+        })}`}
+        total={data.capacity}
+        parts={[
+          { key: 'sold', name: t('Sold'), value: data.passengers, fill: SEAT_FILLS.sold },
+          { key: 'held', name: t('Held'), value: data.heldSeats, fill: SEAT_FILLS.held },
+          { key: 'free', name: t('Free'), value: free, fill: SEAT_FILLS.free },
+        ]}
+      />
+      <Measure name={t('Bookings')} figure={fmt.number(booked)} total={booked} parts={bookings} />
+      {data.money?.map((row) => (
+        <Measure
+          key={row.currency}
+          name={t('Margin')}
+          figure={`${money(row.margin, row.currency)} · ${percent(row.margin, row.revenue)}%`}
+          total={Math.max(row.revenue, row.cost)}
+          parts={[
+            {
+              key: 'cost',
+              name: t('Cost'),
+              value: row.cost,
+              fill: 'bg-warning',
+              shown: money(row.cost, row.currency),
+            },
+            {
+              key: 'margin',
+              name: t('Margin'),
+              value: Math.max(row.margin, 0),
+              fill: 'bg-success',
+              shown: money(row.margin, row.currency),
+            },
+          ]}
+          notes={[
+            { key: 'revenue', name: t('Revenue'), shown: money(row.revenue, row.currency) },
+            ...(row.plannedMargin === row.margin
+              ? []
+              : [
+                  {
+                    key: 'planned',
+                    name: t('Planned margin'),
+                    shown: money(row.plannedMargin, row.currency),
+                  },
+                ]),
+            ...(row.actualMargin === null
+              ? []
+              : [
+                  {
+                    key: 'actual',
+                    name: t('Actual margin'),
+                    shown: money(row.actualMargin, row.currency),
+                  },
+                ]),
+          ]}
+        />
+      ))}
+      {data.money?.some((row) => row.fxReviewCosts > 0) && (
+        <p className="text-xs text-destructive-text">
+          {t('Some totals use legacy exchange rates that need review.')}
+        </p>
       )}
     </Tile>
   );
 };
-
-/** Revenue, cost and margin per currency; only members who may see costs get `money`. */
-const Money = ({ rows }: { rows: NonNullable<Overview['money']> }) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <Tile title={t('Margin')}>
-      {rows.length ? (
-        rows.map((row) => (
-          <div key={row.currency} className="flex flex-col gap-3">
-            <Lead
-              value={money(row.margin, row.currency)}
-              caption={t('{{share}}% of revenue', { share: percent(row.margin, row.revenue) })}
-            />
-            <ShareBar
-              parts={[
-                { key: 'cost', value: row.cost, fill: 'bg-warning' },
-                { key: 'margin', value: Math.max(row.margin, 0), fill: 'bg-success' },
-              ]}
-              total={Math.max(row.revenue, row.cost)}
-            />
-            <Row name={t('Revenue')} value={money(row.revenue, row.currency)} />
-            <Row fill="bg-warning" name={t('Cost')} value={money(row.cost, row.currency)} />
-            <Row name={t('Planned margin')} value={money(row.plannedMargin, row.currency)} />
-            {row.actualMargin !== null && (
-              <Row name={t('Actual margin')} value={money(row.actualMargin, row.currency)} />
-            )}
-            {row.fxReviewCosts > 0 && (
-              <p className="text-sm text-destructive-text">
-                {t('Some totals use legacy exchange rates that need review.')}
-              </p>
-            )}
-          </div>
-        ))
-      ) : (
-        <p className="text-sm text-muted-foreground">{t('No revenue in this period')}</p>
-      )}
-    </Tile>
-  );
-};
-
-/** Where the period's seats, bookings and money stand. */
-export const Tiles = ({ data }: { data: Overview }) => (
-  <div className={cn('grid grid-cols-1 gap-3', data.money ? 'lg:grid-cols-3' : 'lg:grid-cols-2')}>
-    <Seats data={data} />
-    <Bookings data={data} />
-    {data.money && <Money rows={data.money} />}
-  </div>
-);

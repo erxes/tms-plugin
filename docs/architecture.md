@@ -109,13 +109,28 @@ change runs in one transaction, so it lands whole or not at all.
 
 ## Sidebar
 
-Overview, then Sales (bookings, channels), Products (tours, departures,
-calendar), Operations (resources, suppliers) and Reports, each page shown to
-members who may see it (`ui/src/lib/nav.ts`). The channel switcher on top sets
+Overview, then Products (tours, departures, calendar), Sales (enquiries,
+quotations, bookings, waitlist, seat holds), Operations (departure operations, resources, suppliers) and Finance
+and distribution (payments, channels, reports), each page shown to members who may see it
+(`ui/src/lib/nav.ts`). The channel switcher on top sets
 `?channel=`, kept as you move between pages: a view filter, not a partition.
 Tours list those published on the channel, bookings those sold through it and
 the sales-by-channel report only that channel (`channelId` on `tours.list`,
 `bookings.list` and `reports.channelSales`). Other pages ignore it.
+
+Quotations, like other rows that belong to a record, have a plain list
+(`PlainListPage`): every organisation's rows by status and search, each opening
+the record it belongs to (`quotations.listAll`, without superseded versions unless
+asked; `waitlist.listAll`; `holds.listAll`, live holds unless asked, with the booking, waitlist
+offer or channel keeping them; `payments.listAll`, each invoice with its paid and refunded amounts
+and how its latest refund went). Records of their own use `ListPage`, with core's views and filters.
+
+The overview's "Needs attention" counts what to act on now, each row opening the list behind
+it: bookings with an overdue payment (`subject.overdue` filter), pending cancellation requests
+(`subject.cancellationRequested`), quoted enquiries, and the next 30 days' departures sold out or
+with 3 seats or fewer (`reports.attention`), blocked, short of a resource or behind on supplier
+follow-ups (the operations dashboard's summary). A member who may not view bookings or
+enquiries gets null for those figures and no row.
 
 ## Team members
 
@@ -234,7 +249,9 @@ gives each waiting entry whose seats fit, in order, a hold for the offer window
 (24 hours by default) and publishes `tms.waitlist.offered`, which tells the traveller
 with a link to the portal. A booking that takes the hold turns the entry `converted`.
 Staff can offer, book and remove from the departure's Waitlist tab with
-`tms.booking.manage`.
+`tms.booking.manage`. The Waitlist page (`waitlist.listAll`, `tms.booking.view`) lists every
+departure's entries still in line, by status and searched by traveller, departure or tour; joining
+keeps the traveller's name and contact in `tms_customers` for that search.
 
 ## Tours
 
@@ -255,6 +272,15 @@ highlights, included, excluded, important information, terms, an SEO title (70) 
 (160), and its places as an ordered `destinations` list. `destination` keeps them joined for lists,
 filters and the v1 API; a client that sends only `destination` gets the list split from it, and
 the link job splits it for tours from before the list.
+
+Destinations and tour categories are also the organisation's own records (`tms_destinations`,
+`tms_tour_categories`, under Tour settings), each with a picture, a description and an on/off
+switch. Tours, published revisions, enquiries and the APIs keep the names themselves; a record
+ties to tours by name, ignoring case. Saving a tour adds any name the lists lack. Renaming a
+record renames it in every tour at once; a published tour's public words keep the old name until
+it is published again. A record is deleted only while no tour uses it. The portal's destination
+facets show a record's own picture (`/public/images/destinations/{org}/{destination}/{file}`) and
+description, else the newest tour's cover.
 
 - A translation (`tms_tour_translations`) holds the other language, field by field. A null field
   is not translated: readers get the tour's own text for it, and are told which (`fallback`). An
@@ -332,6 +358,17 @@ or shared) replaced the old `single_room` flag, which is left unread in the tabl
 The quote is kept on the booking. Before confirmation, passenger changes price
 the booking again; a confirmed booking keeps its price. A discount needs
 `tms.booking.price_override`; agent commission is a percent of the total.
+
+Promo codes (`tms_promotions`) take a percent, or an amount in one currency, off a booking after
+its discount; commission, the schedule and the refund follow the lower total. A code may be
+limited to dates, one tour, a minimum booking in its currency, a number of bookings and a number per
+booker. Its uses are the bookings that carry it (`promotion_id`) and are not cancelled, so a
+cancellation gives a use back and nothing counts them. Staff enter a code when booking or before
+confirmation (`bookings.update`, with `tms.booking.manage` only); a website sends `promoCode` with
+the order. The code is locked while a booking takes it, so two bookings can't take its last use.
+The booking keeps the code's terms in its price (`price.promotion`) and prices them again with its
+passengers; a confirmed booking or one from a quotation keeps its price. `tms.price.manage` makes and
+changes codes; a used code keeps its code and kind.
 
 Add-ons (`tms_addons`) are a tour's extras: an optional excursion on an
 itinerary day, a transfer, a rental. Each is priced per passenger or per

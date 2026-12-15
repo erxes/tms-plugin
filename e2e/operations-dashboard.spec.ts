@@ -5,24 +5,28 @@ import { inDays, openDeparture } from './tours.ts';
 const words = {
   en: {
     heading: 'Departure operations',
-    risk: 'Operational risk',
+    filter: 'Filter',
+    tourFilter: 'Tour',
+    ready: 'Ready',
+    blockedRisk: 'Blocked',
     blocked: 'Blocking issues',
     stale: 'This departure was signed off earlier.',
     readiness: 'Readiness, suppliers and tasks',
     task: 'Overdue tasks: 1',
     checklist: 'Checklist: 0 of 1 required tasks done',
-    tour: 'Tour All tours',
     search: 'Search',
   },
   mn: {
     heading: 'Гаралтын үйл ажиллагаа',
-    risk: 'Үйл ажиллагааны эрсдэл',
+    filter: 'Шүүлтүүр',
+    tourFilter: 'Аялал',
+    ready: 'Бэлэн',
+    blockedRisk: 'Саадтай',
     blocked: 'Гаралтыг хориглох асуудлууд',
     stale: 'Энэ хуваарийг өмнө нь',
     readiness: 'Бэлэн байдал, нийлүүлэгч, ажлууд',
     task: 'Хугацаа хэтэрсэн ажил: 1',
     checklist: 'Жагсаалт: шаардлагатай 1 даалгавраас 0 хийгдсэн',
-    tour: 'Аялал Бүх аялал',
     search: 'Хайх',
   },
 };
@@ -73,16 +77,21 @@ for (const language of ['mn', 'en'] as const) {
 
     await page.goto('/tms/operations');
     await expect(page.getByRole('heading', { level: 1, name: copy.heading })).toBeVisible();
-    const risk = page.getByLabel(copy.risk);
     const row = page.getByRole('article', { name: departure.code, exact: true });
-    await page.getByRole('button', { name: copy.tour, exact: true }).click();
+
+    const level = (name: string) =>
+      page.getByRole('button', { name: new RegExp(`^${name} `, 'u') });
+
+    await page.getByRole('button', { name: copy.filter, exact: true }).click();
+    await page.getByRole('option', { name: copy.tourFilter, exact: true }).click();
     await page.getByPlaceholder(copy.search).fill(tour.code);
     await page.getByRole('option', { name: `${tour.code} · ${tour.name}`, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`[?&]tourId=${tour.id}(?:&|$)`));
     await expect(row).toBeVisible();
-    await risk.selectOption('ready');
+    await level(copy.ready).click();
     await expect(row).toHaveCount(0);
-    await risk.selectOption('blocked');
+    await level(copy.blockedRisk).click();
+    await expect(page).toHaveURL(/[?&]risk=blocked(?:&|$)/u);
     await expect(row.getByRole('heading', { name: copy.blocked })).toBeVisible();
     await expect(row.getByText(copy.stale, { exact: false })).toBeVisible();
     await expect(row.getByText(copy.task)).toBeVisible();

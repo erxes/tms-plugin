@@ -94,7 +94,7 @@ export const Quotations = ({ enquiry }: { enquiry: Enquiry }) => {
   if (starting) {
     return (
       <NewOption
-        enquiry={enquiry}
+        enquiryId={enquiry.id}
         onDone={(id) => {
           setStarting(false);
 

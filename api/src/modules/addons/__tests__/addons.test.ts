@@ -57,6 +57,21 @@ describe('add-on catalogue', () => {
     expect(await clientAs(newOrg()).addons.list({ tourId: tour.id })).toEqual([]);
   });
 
+  it('returns one add-on as the list does, not found in another organisation, with view', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { tour, excursion } = await withAddons(client);
+    const [listed] = await client.addons.list({ tourId: tour.id });
+
+    expect(await client.addons.get({ id: excursion.id })).toEqual(listed);
+    await expect(clientAs(newOrg()).addons.get({ id: excursion.id })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(clientAs(org, []).addons.get({ id: excursion.id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  });
+
   it('needs tour manage to change the catalogue and booking manage to change a booking', async () => {
     const org = newOrg();
     const client = clientAs(org);

@@ -54,12 +54,15 @@ test('a member prices a tour, publishes it, duplicates it and archives it', asyn
 
   await openTab(page, 'Үнэ');
   await expect(page.getByText('Үнэ алга')).toBeVisible();
+  // The price is made in the side panel, which then shows it.
   await page.getByRole('button', { name: 'Шинэ үнэ' }).click();
   await page.getByRole('spinbutton', { name: 'Үнэ' }).fill('250000');
   await page.getByRole('button', { name: 'Үнэ нэмэх' }).click();
   await expect
     .poll(async () => tms.prices.list({ tourId: tour.id }))
     .toMatchObject([{ passengerType: 'adult', amount: 25_000_000 }]);
+  await expect(page.getByText('Насанд хүрэгч · MNT 250,000.00')).toBeVisible();
+  await page.goto(`/tms/tours/${tour.id}`);
 
   // Without a description the tour can't be published, and the member is told why.
   await act(page, 'Нийтлэх');
