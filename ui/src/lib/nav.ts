@@ -69,18 +69,10 @@ export const OVERVIEW: NavLink = {
 };
 
 /**
- * The sidebar under Overview: selling first, then what is sold, running it, the numbers, and last
- * MTO, the tourism association the company belongs to.
+ * The sidebar under Overview: what is sold, selling it, running it, then money and distribution,
+ * and last MTO, the tourism association the company belongs to.
  */
 export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
-  {
-    name: 'Sales',
-    links: [
-      listLink(ENQUIRY, 'Enquiries', IconMessageQuestion, 'tms.enquiry.view'),
-      listLink(BOOKING, 'Bookings', IconTicket, 'tms.booking.view'),
-      listLink(CHANNEL, 'Channels', IconShare, 'tms.tour.view'),
-    ],
-  },
   {
     name: 'Products',
     links: [
@@ -92,6 +84,13 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
         icon: IconCalendarMonth,
         action: 'tms.tour.view',
       },
+    ],
+  },
+  {
+    name: 'Sales',
+    links: [
+      listLink(ENQUIRY, 'Enquiries', IconMessageQuestion, 'tms.enquiry.view'),
+      listLink(BOOKING, 'Bookings', IconTicket, 'tms.booking.view'),
     ],
   },
   {
@@ -108,8 +107,11 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
     ],
   },
   {
-    name: 'Reports',
-    links: [{ name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' }],
+    name: 'Finance and distribution',
+    links: [
+      listLink(CHANNEL, 'Channels', IconShare, 'tms.tour.view'),
+      { name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' },
+    ],
   },
   {
     name: 'MTO',

@@ -109,9 +109,10 @@ change runs in one transaction, so it lands whole or not at all.
 
 ## Sidebar
 
-Overview, then Sales (bookings, channels), Products (tours, departures,
-calendar), Operations (resources, suppliers) and Reports, each page shown to
-members who may see it (`ui/src/lib/nav.ts`). The channel switcher on top sets
+Overview, then Products (tours, departures, calendar), Sales (enquiries,
+bookings), Operations (departure operations, resources, suppliers) and Finance
+and distribution (channels, reports), each page shown to members who may see it
+(`ui/src/lib/nav.ts`). The channel switcher on top sets
 `?channel=`, kept as you move between pages: a view filter, not a partition.
 Tours list those published on the channel, bookings those sold through it and
 the sales-by-channel report only that channel (`channelId` on `tours.list`,
