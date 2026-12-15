@@ -3,6 +3,7 @@ import { PLUGIN } from '~/orpc.ts';
 export const BOOKING = `${PLUGIN}:booking` as const;
 export const DEPARTURE = `${PLUGIN}:departure` as const;
 export const TOUR = `${PLUGIN}:tour` as const;
+export const ADDON_LIBRARY = `${PLUGIN}:addon_library` as const;
 export const SUPPLIER = `${PLUGIN}:supplier` as const;
 export const RESOURCE = `${PLUGIN}:resource` as const;
 export const CHANNEL = `${PLUGIN}:channel` as const;
@@ -18,6 +19,7 @@ export const LIST_PATHS = {
   [BOOKING]: 'bookings',
   [DEPARTURE]: 'departures',
   [TOUR]: 'tours',
+  [ADDON_LIBRARY]: 'addon-library',
   [SUPPLIER]: 'suppliers',
   [RESOURCE]: 'resources',
   [CHANNEL]: 'channels',

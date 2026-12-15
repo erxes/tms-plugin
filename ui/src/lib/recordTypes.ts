@@ -26,12 +26,14 @@ import {
   dataFieldsOf,
   departure,
   later,
+  libraryAddon,
   mtoJob,
   resource,
   supplier,
   tour,
 } from '~/lib/configSlots.ts';
 import {
+  ADDON_LIBRARY,
   DEPARTURE,
   detailPath,
   MTO_JOB,
@@ -148,6 +150,16 @@ export const RECORD_TYPES: IUIConfig['recordTypes'] = [
     New: later(async () => (await import('@/tours/TourForm.tsx')).TourNew),
     activity: timelineOf(TOUR),
     dataFields: dataFieldsOf('tour'),
+  },
+  {
+    contentType: ADDON_LIBRARY,
+    title: 'Library add-on',
+    icon: IconPuzzle,
+    detailPath: detailPath(ADDON_LIBRARY),
+    Title: later(async () => (await libraryAddon()).LibraryAddonTitle),
+    Actions: later(async () => (await libraryAddon()).LibraryAddonActions),
+    Detail: later(async () => (await libraryAddon()).LibraryAddonDetail),
+    New: later(async () => (await import('@/addonLibrary/LibraryAddonForm.tsx')).LibraryAddonNew),
   },
   {
     contentType: SUPPLIER,

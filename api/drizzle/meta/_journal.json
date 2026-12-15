@@ -316,6 +316,13 @@
       "when": 1797314330678,
       "tag": "0044_promotions",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797320090917,
+      "tag": "0045_addon_library",
+      "breakpoints": true
     }
   ]
 }

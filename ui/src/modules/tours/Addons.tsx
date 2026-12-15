@@ -26,6 +26,7 @@ import { label, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { ADDON_UNITS, oneOf } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
+import { AddFromLibrary } from './AddFromLibrary.tsx';
 
 type Addon = Outputs['addons']['list'][number];
 
@@ -190,10 +191,13 @@ export const Addons = ({ tour }: { tour: Tour }) => {
       title={t('Add-ons')}
       actions={
         manage && (
-          <Button variant="outline" onClick={() => setEditing('new')}>
-            <IconPlus />
-            {t('New add-on')}
-          </Button>
+          <div className="flex items-center gap-2">
+            <AddFromLibrary tour={tour} />
+            <Button variant="outline" onClick={() => setEditing('new')}>
+              <IconPlus />
+              {t('New add-on')}
+            </Button>
+          </div>
         )
       }
     >

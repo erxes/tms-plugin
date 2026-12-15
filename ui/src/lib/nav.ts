@@ -14,12 +14,14 @@ import {
   IconLayoutDashboard,
   IconMap2,
   IconMessageQuestion,
+  IconPuzzle,
   IconShare,
   IconTicket,
   IconUsersGroup,
 } from '@tabler/icons-react';
 import type { Action } from './access.tsx';
 import {
+  ADDON_LIBRARY,
   BOOKING,
   CHANNEL,
   DEPARTURE,
@@ -82,6 +84,7 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
     name: 'Products',
     links: [
       listLink(TOUR, 'Tours', IconMap2, 'tms.tour.view'),
+      listLink(ADDON_LIBRARY, 'Add-ons library', IconPuzzle, 'tms.tour.view'),
       listLink(DEPARTURE, 'Departures', IconCalendarEvent, 'tms.tour.view'),
       {
         name: 'Departure calendar',

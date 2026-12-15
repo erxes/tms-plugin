@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { type Action, AccessFailed, AccessGuard, useAccess, type WayOut } from '~/lib/access.tsx';
 import {
+  ADDON_LIBRARY,
   BOOKING,
   CHANNEL,
   ENQUIRY,
@@ -65,6 +66,7 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     Component: page(() => import('@/tours/builder/TourBuilder.tsx'), 'TourBuilder'),
   },
   recordPage(TOUR, 'Tours', 'tms.tour.view'),
+  recordPage(ADDON_LIBRARY, 'Add-ons library', 'tms.tour.view'),
   recordPage(SUPPLIER, 'Suppliers', 'tms.tour.view'),
   recordPage(RESOURCE, 'Resources', 'tms.tour.view'),
   recordPage(CHANNEL, 'Channels', 'tms.tour.view'),
@@ -81,6 +83,12 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     name: 'Tours',
     action: 'tms.tour.view',
     Component: page(() => import('@/tours/ToursPage.tsx'), 'ToursPage'),
+  },
+  {
+    path: 'addon-library',
+    name: 'Add-ons library',
+    action: 'tms.tour.view',
+    Component: page(() => import('@/addonLibrary/AddonLibraryPage.tsx'), 'AddonLibraryPage'),
   },
   {
     path: 'departures',

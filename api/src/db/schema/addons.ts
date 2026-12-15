@@ -10,6 +10,31 @@ export const ADDON_UNITS = ['per_passenger', 'per_booking'] as const;
 export type AddonUnit = (typeof ADDON_UNITS)[number];
 
 /**
+ * The organisation's reusable add-ons: an extra written once (a horse ride, an airport transfer)
+ * and copied into any tour that sells it. A tour's copy is its own; changing or deleting the
+ * library item leaves it alone.
+ */
+export const addonLibrary = table(
+  'addon_library',
+  {
+    ...base(),
+    name: text().notNull(),
+    description: text().notNull().default(''),
+    unit: text({ enum: ADDON_UNITS }).notNull().default('per_passenger'),
+    /** In minor units of `currency`; a tour in another currency can't take it. */
+    price: money().notNull(),
+    currency: text().notNull(),
+    active: boolean().notNull().default(true),
+    createdBy: text().notNull(),
+  },
+  (t) => [
+    unique('tms_addon_library_org_id_key').on(t.orgId, t.id),
+    index('tms_addon_library_org_created_idx').on(t.orgId, t.createdAt, t.id),
+    check('tms_addon_library_price_check', sql`${t.price} >= 0`),
+  ],
+);
+
+/**
  * An extra a tour sells beside its seats: an optional excursion on one
  * itinerary day, a transfer, gear rental. Priced in the tour's currency and
  * invoiced under the tour's core product.

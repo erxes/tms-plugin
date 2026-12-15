@@ -1,6 +1,11 @@
 import { departureSeats } from '#/modules/departures/seats.ts';
 import type { RouterClient } from '@orpc/server';
 import { addonProcedures } from '#/modules/addons/catalogue.ts';
+import {
+  type ADDON_LIBRARY_FILTER,
+  type ADDON_LIBRARY_SORTABLE,
+  addonLibraryProcedures,
+} from '#/modules/addons/library.ts';
 import { bookingAddonProcedures } from '#/modules/addons/taken.ts';
 import type { BOOKING_FILTER, BOOKING_SORTABLE } from '#/modules/bookings/bookings.ts';
 import type { publicRouter } from '#/public/router.ts';
@@ -107,6 +112,7 @@ export const router = {
   },
   prices: priceProcedures,
   addons: addonProcedures,
+  addonLibrary: addonLibraryProcedures,
   holds: { ...holdProcedures, ...holdList },
   waitlist: { ...waitlistProcedures, ...waitlistList },
   bookings: {
@@ -176,6 +182,7 @@ export type FilterPaths = {
   channels: keyof typeof CHANNEL_FILTER;
   enquiries: keyof typeof ENQUIRY_FILTER;
   promotions: keyof ReturnType<typeof promotionFilter>;
+  addonLibrary: keyof typeof ADDON_LIBRARY_FILTER;
   quotations: keyof typeof QUOTATION_FILTER;
   waitlist: keyof typeof WAITLIST_FILTER;
   holds: keyof typeof HOLD_FILTER;
@@ -193,6 +200,7 @@ export type SortKeys = {
   quotations: (typeof QUOTATION_SORTABLE)[number];
   payments: (typeof PAYMENT_SORTABLE)[number];
   promotions: (typeof PROMOTION_SORTABLE)[number];
+  addonLibrary: (typeof ADDON_LIBRARY_SORTABLE)[number];
   waitlist: (typeof WAITLIST_SORTABLE)[number];
   holds: (typeof HOLD_SORTABLE)[number];
 };

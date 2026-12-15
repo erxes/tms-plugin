@@ -15,6 +15,7 @@ export const dataFieldsOf = (type: PropertyType): TRecordDataFields => ({
 export const booking = () => import('@/bookings/BookingPanel.tsx');
 export const departure = () => import('@/departures/DeparturePanel.tsx');
 export const tour = () => import('@/tours/TourPanel.tsx');
+export const libraryAddon = () => import('@/addonLibrary/LibraryAddonPanel.tsx');
 export const supplier = () => import('@/suppliers/SupplierPanel.tsx');
 export const resource = () => import('@/resources/ResourcePanel.tsx');
 export const channel = () => import('@/channels/ChannelPanel.tsx');

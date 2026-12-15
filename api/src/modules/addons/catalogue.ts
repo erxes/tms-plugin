@@ -1,4 +1,4 @@
-import { and, asc, count, countDistinct, eq, inArray, sum } from 'drizzle-orm';
+import { and, asc, count, countDistinct, eq, inArray, max, sum } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
@@ -7,6 +7,7 @@ import { bookings, SEAT_TAKING } from '#/db/schema/bookings.ts';
 import { reads, writes } from '#/orpc.ts';
 import { conflict, found, Id, Money, Name, Text } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
+import { libraryAddonsOf } from './library.ts';
 import { Addon, addonColumns, loadAddon } from './model.ts';
 
 const Fields = z.object({
@@ -67,6 +68,60 @@ const create = writes(PERMISSIONS.tourManage)
       .returning(addonColumns);
 
     return found(addon, 'The add-on was not saved');
+  });
+
+const addFromLibrary = writes(PERMISSIONS.tourManage)
+  .route({
+    summary:
+      "Copy library add-ons into a tour, after its own, on sale; each must be in the tour's currency",
+  })
+  .input(
+    z.object({
+      tourId: Id,
+      /** In the order the tour lists them; an item named twice is copied once. */
+      ids: z
+        .array(Id)
+        .min(1)
+        .max(100)
+        .transform((ids) => [...new Set(ids)]),
+    }),
+  )
+  .output(z.array(Addon))
+  .handler(async ({ input, context: { tx, member } }) => {
+    const tour = await loadTour(tx, input.tourId);
+    const picked = await libraryAddonsOf(tx, input.ids);
+    const other = picked.find((item) => item.currency !== tour.currency);
+
+    if (other) {
+      throw conflict('{{name}} is priced in {{currency}}, the tour in {{tourCurrency}}', {
+        name: other.name,
+        currency: other.currency,
+        tourCurrency: tour.currency,
+      });
+    }
+
+    const [last] = await tx
+      .select({ position: max(addons.position) })
+      .from(addons)
+      .where(eq(addons.tourId, tour.id));
+
+    const next = (last?.position ?? -1) + 1;
+
+    return tx
+      .insert(addons)
+      .values(
+        picked.map((item, index) => ({
+          orgId: member.orgId,
+          tourId: tour.id,
+          name: item.name,
+          description: item.description,
+          unit: item.unit,
+          price: item.price,
+          active: true,
+          position: next + index,
+        })),
+      )
+      .returning(addonColumns);
   });
 
 const update = writes(PERMISSIONS.tourManage)
@@ -153,4 +208,4 @@ const summary = reads(PERMISSIONS.bookingView)
       .orderBy(asc(addons.position), asc(addons.name)),
   );
 
-export const addonProcedures = { list, create, update, remove, summary };
+export const addonProcedures = { list, create, addFromLibrary, update, remove, summary };

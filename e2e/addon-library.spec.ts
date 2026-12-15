@@ -1,0 +1,52 @@
+import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { openTab } from './records.ts';
+import { openDeparture } from './tours.ts';
+
+test('a member writes an add-on into the library once and adds it to a tour from its Add-ons tab', async ({
+  page,
+  tms,
+  errors,
+}, result) => {
+  const tag = unique();
+  const name = `Морь унах ${tag}`;
+  const departure = await openDeparture(tms, 4);
+
+  // A library item in dollars, which the tögrög tour can't take.
+  await tms.addonLibrary.create({ name: `Хөтөчийн шагнал ${tag}`, price: 1_000, currency: 'USD' });
+
+  await page.goto('/tms/addon-library');
+  await page.getByRole('button', { name: 'Сангийн шинэ нэмэлт үйлчилгээ' }).first().click();
+  await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill(name);
+  await page.getByRole('textbox', { name: 'Тайлбар' }).fill('Малчинтай хоёр цаг.');
+  await page.getByRole('spinbutton', { name: 'Үнэ' }).fill('45');
+  await page.getByRole('button', { name: /^Валют/ }).click();
+  await page.getByPlaceholder('Хайх').fill('MNT');
+  await page.getByRole('option', { name: /MNT/ }).click();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Санд нэмэх' }).click();
+  await expect
+    .poll(async () => (await tms.addonLibrary.list({ search: name })).items)
+    .toMatchObject([{ name, price: 4_500, currency: 'MNT', unit: 'per_passenger', active: true }]);
+
+  await page.goto('/tms/addon-library');
+  await expect(page.getByRole('row').filter({ hasText: name })).toContainText('MNT 45.00');
+  await page.screenshot({ path: result.outputPath('addon-library.png') });
+
+  await page.goto(`/tms/tours/${departure.tourId}`);
+  await openTab(page, 'Нэмэлт үйлчилгээ');
+  await page.getByRole('button', { name: 'Сангаас нэмэх' }).click();
+  await page.getByRole('textbox', { name: 'Сангаас хайх' }).fill(tag);
+  await expect(page.getByRole('checkbox', { name: /Хөтөчийн шагнал/u })).toBeDisabled();
+  await expect(page.getByText('USD валютаар, аяллын валют биш')).toBeVisible();
+  await page.getByRole('checkbox', { name: new RegExp(name, 'u') }).click();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Аялалд нэмэх' }).click();
+
+  await expect(
+    page.getByRole('row', { name: new RegExp(`^${name} MNT 45\\.00 Аялагч тус бүрд`, 'u') }),
+  ).toBeVisible();
+  await expect
+    .poll(async () => tms.addons.list({ tourId: departure.tourId }))
+    .toMatchObject([{ name, description: 'Малчинтай хоёр цаг.', price: 4_500, active: true }]);
+  expect(errors).toEqual([]);
+});
