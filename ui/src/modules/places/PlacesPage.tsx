@@ -63,9 +63,7 @@ export const DestinationsPage = () => (
   <ListPage
     spec={DESTINATION_SPEC}
     parent={useSettingsCrumb()}
-    query={useInfiniteQuery(
-      DESTINATIONS.api.list.infiniteOptions(useListInput(DESTINATION_SPEC.sortable)),
-    )}
+    query={useInfiniteQuery(DESTINATIONS.api.list.infiniteOptions(useListInput(DESTINATION_SPEC)))}
   />
 );
 
@@ -74,8 +72,6 @@ export const TourCategoriesPage = () => (
   <ListPage
     spec={CATEGORY_SPEC}
     parent={useSettingsCrumb()}
-    query={useInfiniteQuery(
-      CATEGORIES.api.list.infiniteOptions(useListInput(CATEGORY_SPEC.sortable)),
-    )}
+    query={useInfiniteQuery(CATEGORIES.api.list.infiniteOptions(useListInput(CATEGORY_SPEC)))}
   />
 );

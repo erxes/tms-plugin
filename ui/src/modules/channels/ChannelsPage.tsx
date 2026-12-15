@@ -71,6 +71,6 @@ const SPEC: ListSpec<Channel, FilterPaths['channels'], SortKeys['channels']> = {
 export const ChannelsPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.channels.list.infiniteOptions(useListInput(SPEC.sortable)))}
+    query={useInfiniteQuery(orpc.channels.list.infiniteOptions(useListInput(SPEC)))}
   />
 );

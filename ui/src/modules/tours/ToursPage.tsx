@@ -105,7 +105,7 @@ const SPEC: ListSpec<Tour, FilterPaths['tours'], SortKeys['tours']> = {
 
 export const ToursPage = () => {
   const [channel] = useChannel();
-  const input = pagesOf({ ...useListParams(SPEC.sortable), channelId: channel ?? undefined });
+  const input = pagesOf({ ...useListParams(SPEC), channelId: channel ?? undefined });
 
   return (
     <ListPage

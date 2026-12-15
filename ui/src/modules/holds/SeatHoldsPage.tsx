@@ -111,6 +111,6 @@ const SPEC: ListSpec<Listed, FilterPaths['holds'], SortKeys['holds']> = {
 export const SeatHoldsPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.holds.listAll.infiniteOptions(useListInput(SPEC.sortable)))}
+    query={useInfiniteQuery(orpc.holds.listAll.infiniteOptions(useListInput(SPEC)))}
   />
 );

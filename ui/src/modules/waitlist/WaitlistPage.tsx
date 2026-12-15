@@ -99,6 +99,6 @@ const SPEC: ListSpec<Listed, FilterPaths['waitlist'], SortKeys['waitlist']> = {
 export const WaitlistPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.waitlist.listAll.infiniteOptions(useListInput(SPEC.sortable)))}
+    query={useInfiniteQuery(orpc.waitlist.listAll.infiniteOptions(useListInput(SPEC)))}
   />
 );

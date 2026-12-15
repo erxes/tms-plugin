@@ -136,6 +136,6 @@ const SPEC: ListSpec<Listed, FilterPaths['payments'], SortKeys['payments']> = {
 export const PaymentsPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.payments.listAll.infiniteOptions(useListInput(SPEC.sortable)))}
+    query={useInfiniteQuery(orpc.payments.listAll.infiniteOptions(useListInput(SPEC)))}
   />
 );

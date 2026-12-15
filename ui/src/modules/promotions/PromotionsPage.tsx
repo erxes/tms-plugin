@@ -112,6 +112,6 @@ const SPEC: ListSpec<Promotion, FilterPaths['promotions'], SortKeys['promotions'
 export const PromotionsPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.promotions.list.infiniteOptions(useListInput(SPEC.sortable)))}
+    query={useInfiniteQuery(orpc.promotions.list.infiniteOptions(useListInput(SPEC)))}
   />
 );

@@ -72,6 +72,6 @@ export const AddonLibraryPage = () => (
   <ListPage
     spec={SPEC}
     parent={useSettingsCrumb()}
-    query={useInfiniteQuery(orpc.addonLibrary.list.infiniteOptions(useListInput(SPEC.sortable)))}
+    query={useInfiniteQuery(orpc.addonLibrary.list.infiniteOptions(useListInput(SPEC)))}
   />
 );

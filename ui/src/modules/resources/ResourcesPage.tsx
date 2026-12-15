@@ -83,7 +83,7 @@ const SPEC: ListSpec<Resource, FilterPaths['resources'], SortKeys['resources']> 
 
 export const ResourcesPage = () => {
   const { t } = useTranslation('tms');
-  const query = useInfiniteQuery(orpc.resources.list.infiniteOptions(useListInput(SPEC.sortable)));
+  const query = useInfiniteQuery(orpc.resources.list.infiniteOptions(useListInput(SPEC)));
 
   return (
     <ListPage

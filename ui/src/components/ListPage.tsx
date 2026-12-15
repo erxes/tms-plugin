@@ -15,7 +15,6 @@ import {
   type TListFilterField,
   type TRecordTableSort,
   useListDisplay,
-  useListFilterParams,
   useOpenRecord,
   ViewBar,
 } from 'erxes-ui';
@@ -24,6 +23,7 @@ import { type ComponentType, type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Action, useAccess } from '~/lib/access.tsx';
 import { label } from '~/lib/format.ts';
+import { useListFilter } from '~/lib/listFilter.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
@@ -61,8 +61,14 @@ const sortParser = createParser<TRecordTableSort>({
 const useListSort = () => useQueryState('sort', sortParser);
 
 /** The list's search, filters and sort from the URL, for a list API's input. */
-export const useListParams = <S extends string>(sortable: readonly S[]) => {
-  const params = useListFilterParams();
+export const useListParams = <S extends string>({
+  sortable,
+  fields,
+}: {
+  sortable: readonly S[];
+  fields: readonly { path: string }[];
+}) => {
+  const params = useListFilter(fields);
   const [sort] = useListSort();
   const by = oneOf(sortable, sort?.by ?? null);
   const sorted = sort && by ? { by, direction: sort.direction } : undefined;
@@ -70,8 +76,10 @@ export const useListParams = <S extends string>(sortable: readonly S[]) => {
   return { ...params, sort: sorted };
 };
 
-export const useListInput = <S extends string>(sortable: readonly S[]) =>
-  pagesOf(useListParams(sortable));
+export const useListInput = <S extends string>(spec: {
+  sortable: readonly S[];
+  fields: readonly { path: string }[];
+}) => pagesOf(useListParams(spec));
 
 const DISPLAYS = ['table', 'list'] as const;
 

@@ -61,3 +61,15 @@ test('a saved departure view appears in the sidebar and reopens its filters', as
     if (saved) await api.views.remove({ id: saved.id });
   }
 });
+
+test('a list leaves out the filter of the list it hands over to', async ({ page }) => {
+  const advanced = JSON.stringify({
+    match: 'all',
+    rules: [{ path: 'subject.capacity', op: 'eq', value: 4 }],
+  });
+
+  const listed = page.waitForResponse((response) => response.url().includes('/tours/list'));
+
+  await page.goto(`/tms/tours?${new URLSearchParams({ advanced })}`);
+  expect((await listed).status()).toBe(200);
+});

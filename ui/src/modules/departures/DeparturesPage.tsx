@@ -56,7 +56,7 @@ const SPEC: ListSpec<DepartureListed, FilterPaths['departures'], SortKeys['depar
 export const DeparturesPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.departures.list.infiniteOptions(useListInput(SPEC.sortable)))}
+    query={useInfiniteQuery(orpc.departures.list.infiniteOptions(useListInput(SPEC)))}
     bulk={DepartureBulk}
   />
 );

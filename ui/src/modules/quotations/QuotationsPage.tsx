@@ -113,6 +113,6 @@ const SPEC: ListSpec<Listed, FilterPaths['quotations'], SortKeys['quotations']> 
 export const QuotationsPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.quotations.listAll.infiniteOptions(useListInput(SPEC.sortable)))}
+    query={useInfiniteQuery(orpc.quotations.listAll.infiniteOptions(useListInput(SPEC)))}
   />
 );

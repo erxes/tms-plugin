@@ -79,7 +79,7 @@ const SPEC: ListSpec<BookingListed, FilterPaths['bookings'], SortKeys['bookings'
 
 export const BookingsPage = () => {
   const [channel] = useChannel();
-  const input = pagesOf({ ...useListParams(SPEC.sortable), channelId: channel ?? undefined });
+  const input = pagesOf({ ...useListParams(SPEC), channelId: channel ?? undefined });
 
   return (
     <ListPage
