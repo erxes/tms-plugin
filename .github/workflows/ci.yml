@@ -22,7 +22,7 @@ concurrency:
 
 env:
   # deploy/docker-compose.yml runs this tag; the images job builds it.
-TMS_IMAGE: tms-plugin:ci-${{ github.run_id }}
+  TMS_IMAGE: tms-plugin:ci-${{ github.run_id }}
 jobs:
   static:
     name: Static checks and build
@@ -153,14 +153,11 @@ jobs:
       - name: Keep the tested image for the push
         run: docker save "$TMS_IMAGE" | gzip > tms-plugin.tar.gz
       - uses: actions/upload-artifact@v7
-        if: (runner.environment == 'github-hosted') && runner.environment == 'github-hosted'
+        if: runner.environment == 'github-hosted'
         with:
           name: tms-image
           path: tms-plugin.tar.gz
           retention-days: 3
-      - name: Keep the image on this server for the next jobs
-        if: (runner.environment == 'github-hosted') && runner.environment == 'self-hosted'
-        run: mkdir -p /var/tmp/ci-images && cp tms-plugin.tar.gz "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz"
       - name: Keep the image on this server for the next jobs
         if: runner.environment == 'self-hosted'
         run: mkdir -p /var/tmp/ci-images && cp tms-plugin.tar.gz "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz"
@@ -194,12 +191,9 @@ jobs:
           } >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        if: (runner.environment == 'github-hosted') && runner.environment == 'github-hosted'
+        if: runner.environment == 'github-hosted'
         with:
           name: tms-image
-      - name: The image kept on this server
-        if: (runner.environment == 'github-hosted') && runner.environment == 'self-hosted'
-        run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz" tms-plugin.tar.gz
       - name: The image kept on this server
         if: runner.environment == 'self-hosted'
         run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz" tms-plugin.tar.gz
@@ -257,12 +251,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/download-artifact@v8
-        if: (runner.environment == 'github-hosted') && runner.environment == 'github-hosted'
+        if: runner.environment == 'github-hosted'
         with:
           name: tms-image
-      - name: The image kept on this server
-        if: (runner.environment == 'github-hosted') && runner.environment == 'self-hosted'
-        run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz" tms-plugin.tar.gz
       - name: The image kept on this server
         if: runner.environment == 'self-hosted'
         run: cp "/var/tmp/ci-images/${{ github.repository_id }}-${{ github.run_id }}-tms-image.tar.gz" tms-plugin.tar.gz
