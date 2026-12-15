@@ -25,7 +25,8 @@ test('the overview lists what needs attention and opens the overdue bookings beh
   const attention = page.getByRole('region', { name: 'Анхаарах зүйлс' });
 
   await expect(attention).toBeVisible();
-  await expect(attention.getByRole('link', { name: /Нөөцийн давхцал/ })).toBeVisible();
+  // Only what has something to act on is listed; the clear checks are counted.
+  await expect(attention.getByText(/төрлийн ажил хүлээгдэж байна/)).toBeVisible();
   await expectAccessible(page);
   await attention.screenshot({ path: result.outputPath('attention.png') });
 
@@ -94,7 +95,7 @@ test('a tour viewer sees no booking or enquiry figures among what needs attentio
 
     const attention = page.getByRole('region', { name: 'Анхаарах зүйлс' });
 
-    await expect(attention.getByRole('link', { name: /Дүүрсэн хуваарь/ })).toBeVisible();
+    await expect(attention.getByText(/төрлийн ажил хүлээгдэж байна/)).toBeVisible();
     await expect(attention.getByRole('link', { name: /Төлбөр хэтэрсэн захиалга/ })).toHaveCount(0);
     await expect(attention.getByRole('link', { name: /Цуцлах хүсэлт/ })).toHaveCount(0);
     await expect(attention.getByRole('link', { name: /Хариу хүлээж буй үнийн санал/ })).toHaveCount(

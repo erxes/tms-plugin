@@ -32,14 +32,6 @@ export const Tile = ({
 export const percent = (part: number, whole: number) =>
   whole ? Math.round((part / whole) * 100) : 0;
 
-/** The tile's lead figure, large, with what it measures below. */
-export const Lead = ({ value, caption }: { value: ReactNode; caption: ReactNode }) => (
-  <div className="flex flex-col">
-    <span className="text-2xl leading-tight font-semibold tabular-nums">{value}</span>
-    <span className="text-xs text-muted-foreground">{caption}</span>
-  </div>
-);
-
 const ROW = 'flex items-center gap-2 text-sm';
 
 /**

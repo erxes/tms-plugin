@@ -1239,7 +1239,6 @@
   "Sold": "Зарагдсан",
   "Free": "Сул",
   "Cost": "Зардал",
-  "No revenue in this period": "Энэ хугацаанд орлого алга",
   "View all": "Бүгдийг харах",
   "A quotation is for at least one traveller": "Үнийн санал дор хаяж нэг аялагчид зориулагдана",
   "Accept": "Зөвшөөрөх",
@@ -2098,8 +2097,6 @@
   "Record payment only against the unpaid balance of an approved supplier payable.": "Зөвхөн баталсан өглөгийн төлөгдөөгүй үлдэгдэлд төлбөр бүртгэнэ үү.",
   "A recorded supplier payment cannot be dated in the future.": "Нийлүүлэгчийн төлбөрийг ирээдүйн огноогоор бүртгэх боломжгүй.",
   "This supplier payment is already recorded.": "Нийлүүлэгчийн төлбөр аль хэдийн бүртгэгдсэн.",
-  "{{sold}} of {{capacity}} seats sold": "{{capacity}} суудлаас {{sold}} нь зарагдсан",
-  "Bookings in this period": "Энэ хугацааны захиалга",
   "{{share}}% of revenue": "Орлогын {{share}}%",
   "{{sold}} sold, {{held}} held, {{capacity}} seats": "{{sold}} зарагдсан, {{held}} түр барьсан, нийт {{capacity}} суудал",
   "Pick dates": "Огноо сонгох",
@@ -2303,5 +2300,10 @@
   "No destination": "Очих газаргүй",
   "No category": "Ангилалгүй",
   "Search the library": "Сангаас хайх",
-  "Add {{count}} to tour": "Аялалд {{count}}-г нэмэх"
+  "Add {{count}} to tour": "Аялалд {{count}}-г нэмэх",
+  "This period": "Энэ хугацаанд",
+  "Seats sold": "Зарагдсан суудал",
+  "{{sold}} of {{capacity}}": "{{capacity}}-с {{sold}}",
+  "Nothing needs attention": "Анхаарах зүйл алга",
+  "{{count}} other checks are clear": "Бусад {{count}} шалгалт хэвийн"
 }

@@ -1,4 +1,4 @@
-import { IconChevronRight } from '@tabler/icons-react';
+import { IconChevronRight, IconCircleCheck } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { cn, listFilterQuery, Skeleton, type TConditionRule, useFormat } from 'erxes-ui';
 import { createSerializer } from 'nuqs';
@@ -157,23 +157,39 @@ export const Attention = () => {
   const operations = useQuery(orpc.operations.dashboard.queryOptions({ input: { limit: 1 } }));
   const readiness = operations.data?.summary;
 
-  const shown = [...salesItems(t, now.data), ...departureItems(t, now.data, readiness)].filter(
+  const items = [...salesItems(t, now.data), ...departureItems(t, now.data, readiness)].filter(
     (item) => item.count !== null,
   );
 
-  const open = shown.filter((item) => item.count).length;
+  const loading = !now.data || !readiness;
+  // Only what has something to act on; the rest are counted as clear.
+  const open = items.filter((item) => item.count);
 
   return (
     <Tile
       title={t('Needs attention')}
-      aside={now.data && readiness && t('{{count}} kinds to act on', { count: open })}
+      aside={!loading && t('{{count}} kinds to act on', { count: open.length })}
     >
       <ErrorText error={now.error ?? operations.error} />
-      <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2">
-        {shown.map((item) => (
-          <AttentionRow key={item.key} item={item} />
-        ))}
-      </div>
+      {loading ? (
+        <Skeleton className="h-20 w-full" />
+      ) : open.length ? (
+        <div className="flex flex-col">
+          {open.map((item) => (
+            <AttentionRow key={item.key} item={item} />
+          ))}
+        </div>
+      ) : (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <IconCircleCheck className="size-4 text-success" />
+          {t('Nothing needs attention')}
+        </p>
+      )}
+      {!loading && open.length > 0 && open.length < items.length && (
+        <p className="text-xs text-muted-foreground">
+          {t('{{count}} other checks are clear', { count: items.length - open.length })}
+        </p>
+      )}
     </Tile>
   );
 };
