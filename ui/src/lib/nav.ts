@@ -5,6 +5,7 @@ import {
   IconCalendarEvent,
   IconCalendarMonth,
   IconChartBar,
+  IconCreditCard,
   IconFileCertificate,
   IconFileInvoice,
   IconHourglass,
@@ -118,6 +119,7 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
   {
     name: 'Finance and distribution',
     links: [
+      { name: 'Payments', path: 'payments', icon: IconCreditCard, action: 'tms.booking.view' },
       listLink(CHANNEL, 'Channels', IconShare, 'tms.tour.view'),
       { name: 'Reports', path: 'reports', icon: IconChartBar, action: 'tms.cost.view' },
     ],

@@ -1,8 +1,7 @@
 import type { Customer } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
-import { type AnyColumn, and, desc, eq, getTableColumns, isNull, or, sql } from 'drizzle-orm';
-import { createSelectSchema } from 'drizzle-zod';
+import { type AnyColumn, and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
@@ -38,16 +37,14 @@ import {
   lockBooking,
   Passenger,
   passengersOf,
+  Payment,
+  paymentColumns,
   reprice,
   visible,
 } from './model.ts';
 import { bookedTourName } from '../tours/revisions.ts';
 import { sayChanged } from '#/sentences.ts';
 import { overdueAmount, PaymentDue, scheduleOf } from './schedule.ts';
-
-const { orgId, ...paymentColumns } = getTableColumns(payments);
-
-const Payment = createSelectSchema(payments).omit({ orgId: true });
 
 export const Listed = Booking.extend({
   customerName: z.string(),
@@ -63,9 +60,12 @@ export const Listed = Booking.extend({
   refundDue: z.int(),
 });
 
+/** The booker's name: the CRM customer's, joined as `customers`, else the typed contact's. */
+export const bookerName = sql<string>`case when ${customers.customerId} is null then coalesce(${bookings.typedName}, '') else trim(concat(${customers.firstName}, ' ', ${customers.lastName})) end`;
+
 const listedColumns = {
   ...bookingColumns,
-  customerName: sql<string>`case when ${customers.customerId} is null then coalesce(${bookings.typedName}, '') else trim(concat(${customers.firstName}, ' ', ${customers.lastName})) end`,
+  customerName: bookerName,
   customerPhone: sql<string>`coalesce(${customers.phone}, ${bookings.typedPhone}, '')`,
   customerEmail: sql<string>`coalesce(${customers.email}, ${bookings.typedEmail}, '')`,
   // As sold: later revisions of the tour never change a booking's name for it.

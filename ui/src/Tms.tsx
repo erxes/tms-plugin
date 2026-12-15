@@ -109,6 +109,12 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     Component: page(() => import('@/waitlist/WaitlistPage.tsx'), 'WaitlistPage'),
   },
   {
+    path: 'payments',
+    name: 'Payments',
+    action: 'tms.booking.view',
+    Component: page(() => import('@/payments/PaymentsPage.tsx'), 'PaymentsPage'),
+  },
+  {
     path: 'operations',
     name: 'Departure operations',
     action: 'tms.tour.view',

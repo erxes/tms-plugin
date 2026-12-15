@@ -13,6 +13,7 @@ const PAGES = [
   'waitlist',
   'resources',
   'suppliers',
+  'payments',
   'channels',
   'reports',
   'settings',

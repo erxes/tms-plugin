@@ -1,16 +1,14 @@
 import { createHash } from 'node:crypto';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/client';
-import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { core, PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
-import { payments } from '#/db/schema/bookings.ts';
 import { logger } from '#/logger.ts';
 import { callsCore, readsCore } from '#/orpc.ts';
 import { conflict, Id, Money } from '../shared.ts';
 import { whilePaying } from './claim.ts';
-import { lockBooking } from './model.ts';
+import { lockBooking, Payment } from './model.ts';
 import { toInvoice } from './invoiceFx.ts';
 import { syncInvoice } from './payments.ts';
 import {
@@ -36,8 +34,6 @@ import {
 } from './refundAttempts.ts';
 
 import { loadActive, recover, refundRecovery } from './refundRecovery.ts';
-
-const Payment = createSelectSchema(payments).omit({ orgId: true });
 
 const permissions = [PERMISSIONS.paymentManage, PERMISSIONS.bookingManage] as const;
 

@@ -1,6 +1,6 @@
 import type { Invoice } from '@erxes/core-contract';
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { eq, getTableColumns } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { core } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
@@ -8,12 +8,10 @@ import { payments, bookings } from '#/db/schema/bookings.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { conflict, found, Id } from '../shared.ts';
 import { inBookingCurrency, inInvoiceCurrency } from './invoiceFx.ts';
-import { bookingColumns } from './model.ts';
+import { bookingColumns, paymentColumns } from './model.ts';
 import { INVOICE_REFERENCE } from './payments.ts';
 import type { RefundAttempt } from './refundAttempts.ts';
 import { refundAuthorized } from './refunds.ts';
-
-const { orgId, ...paymentColumns } = getTableColumns(payments);
 
 export const RefundSelection = z.object({ paymentId: Id, bookingId: Id.optional() });
 

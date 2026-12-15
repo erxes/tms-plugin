@@ -2175,5 +2175,11 @@
   "Created": "Үүсгэсэн",
   "Joined": "Нэгдсэн",
   "In line": "Дараалалд байгаа",
-  "Travellers waiting for seats on a full departure show here.": "Дүүрсэн хуваарьт суудал хүлээж буй аялагчид энд харагдана."
+  "Travellers waiting for seats on a full departure show here.": "Дүүрсэн хуваарьт суудал хүлээж буй аялагчид энд харагдана.",
+  "Refund sent": "Буцаалт илгээсэн",
+  "Refund unconfirmed": "Буцаалт баталгаажаагүй",
+  "Refund done": "Буцаалт хийгдсэн",
+  "Refund refused": "Буцаалт татгалзсан",
+  "All payments": "Бүх төлбөр",
+  "Invoices asked for bookings show here.": "Захиалгад үүсгэсэн нэхэмжлэхүүд энд харагдана."
 }

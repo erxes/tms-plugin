@@ -15,6 +15,8 @@ import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { cancellationRequestProcedures } from '#/modules/bookings/cancellationRequests.ts';
 import { reinstateProcedures } from '#/modules/bookings/reinstate.ts';
 import { scheduleProcedures } from '#/modules/bookings/scheduleEdit.ts';
+import type { PAYMENT_SORTABLE } from '#/modules/bookings/paymentList.ts';
+import { paymentList } from '#/modules/bookings/paymentList.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
 import { refundProcedures } from '#/modules/bookings/refundPayment.ts';
 import { recordPayment } from '#/modules/bookings/record.ts';
@@ -112,6 +114,7 @@ export const router = {
   customers: travelProcedures,
   payments: {
     ...paymentProcedures,
+    ...paymentList,
     ...refundProcedures,
     gateways: bookingGateways,
     record: recordPayment,
@@ -171,4 +174,5 @@ export type SortKeys = {
   channels: (typeof CHANNEL_SORTABLE)[number];
   enquiries: (typeof ENQUIRY_SORTABLE)[number];
   quotations: (typeof QUOTATION_SORTABLE)[number];
+  payments: (typeof PAYMENT_SORTABLE)[number];
 };

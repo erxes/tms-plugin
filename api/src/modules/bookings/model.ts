@@ -6,7 +6,13 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { PASSENGER_TYPES } from '#/db/schema/catalog.ts';
-import { bookings, passengers, PriceSnapshot, ROOM_PREFERENCES } from '#/db/schema/bookings.ts';
+import {
+  bookings,
+  passengers,
+  payments,
+  PriceSnapshot,
+  ROOM_PREFERENCES,
+} from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
 
 import { repricedAddons } from '../addons/model.ts';
@@ -53,6 +59,13 @@ export const Booking = createSelectSchema(bookings, {
   payingSince: true,
   depositAmount: true,
 });
+
+const { orgId: paymentOrgId, ...paymentFields } = getTableColumns(payments);
+
+/** A booking's core invoice as TMS keeps it. */
+export const paymentColumns = paymentFields;
+
+export const Payment = createSelectSchema(payments).omit({ orgId: true });
 
 const text = (column: AnyPgColumn, typed: AnyPgColumn) =>
   sql<string>`coalesce(${column}, ${typed}, '')`;

@@ -1,4 +1,3 @@
-import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { core, PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
@@ -10,6 +9,7 @@ import { conflict, found, Id, Money, Short } from '../shared.ts';
 import { whilePaying } from './claim.ts';
 import { switchTo } from './close.ts';
 import { linesOf } from './invoiceLines.ts';
+import { Payment } from './model.ts';
 import { dueOf, INVOICE_REFERENCE, loadToPay, syncInvoiceIn } from './payments.ts';
 
 // Erxes moves no money for a bank transfer: the traveller sends it to the seller's account
@@ -31,7 +31,7 @@ export const recordPayment = callsCore(PERMISSIONS.paymentRecord)
       note: Short.default(''),
     }),
   )
-  .output(createSelectSchema(payments).omit({ orgId: true }))
+  .output(Payment)
   .handler(async ({ input, context: { member } }) =>
     whilePaying(member.orgId, input.bookingId, async () => {
       // The transfer pays what an open online invoice asked for: that invoice is cancelled in core
