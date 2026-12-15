@@ -48,7 +48,7 @@ const StepLacks = ({ lacks: { required, recommended } }: { lacks: Lacks }) => {
   if (!required.length && !recommended.length) return null;
 
   return (
-    <Alert variant={required.length ? 'warning' : 'default'}>
+    <Alert>
       {required.length ? <IconAlertTriangle /> : <IconInfoCircle />}
       <Alert.Title>{required.length ? t('Needed to publish') : t('Recommended')}</Alert.Title>
       <Alert.Description>

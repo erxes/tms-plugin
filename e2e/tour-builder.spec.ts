@@ -64,7 +64,7 @@ const places = async (page: Page, tms: Client, tour: Tour) => {
   await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill(kind);
   await page.getByRole('button', { name: 'Аяллын ангилал нэмэх' }).click();
   await expect.poll(async () => (await tms.tours.get({ id: tour.id })).category).toBe(kind);
-  await expect(page.getByRole('button', { name: /^Аяллын ангилал/u })).toContainText(kind);
+  await expect(page.getByRole('button', { name: `Аяллын ангилал ${kind}` })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Хаах', exact: true }).click();
 };

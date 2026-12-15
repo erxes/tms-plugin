@@ -26,7 +26,7 @@ test('the sidebar lists every page the owner may open', async ({ page, errors })
   await page.locator('a[href="/tms/overview"]').first().waitFor({ state: 'visible' });
 
   const listed = await page
-    .locator('a[href^="/tms/"]')
+    .locator('aside a[href^="/tms/"]')
     .evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href') ?? ''));
 
   expect(new Set(listed)).toEqual(new Set(PAGES.map((path) => `/tms/${path}`)));

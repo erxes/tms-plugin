@@ -105,7 +105,7 @@ export const StepNav = ({
                 onClick={() => onPick(each)}
                 className={cn(
                   'flex w-full items-start gap-2.5 rounded-md px-2 py-2 text-start text-sm hover:bg-accent',
-                  current && 'bg-primary/10 text-primary hover:bg-primary/10',
+                  current && 'bg-primary/10 text-primary-text hover:bg-primary/10',
                 )}
               >
                 <span
