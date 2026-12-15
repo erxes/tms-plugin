@@ -10,10 +10,11 @@ const png = Buffer.from(
 const names = (mn: boolean) => ({
   day: (n: number) => (mn ? `${n}-р өдөр` : `Day ${n}`),
   title: mn ? 'Гарчиг' : 'Title',
-  duplicate: mn ? '2-р өдрийг хувилах' : 'Duplicate day 2',
-  move: mn ? '3-р өдрийг шилжүүлэх' : 'Move day 3',
-  insert: mn ? '3-р өдрийн араас өдөр оруулах' : 'Insert day after day 3',
-  remove: mn ? '8-р өдрийг устгах' : 'Delete day 8',
+  actions: (n: number) => (mn ? `${n}-р өдрийн үйлдлүүд` : `Day ${n} actions`),
+  duplicate: mn ? 'Өдрийг хувилах' : 'Duplicate day',
+  down: mn ? 'Доош зөөх' : 'Move down',
+  insert: mn ? 'Араас нь өдөр нэмэх' : 'Insert day after',
+  remove: mn ? 'Өдрийг устгах' : 'Delete day',
   confirmDelete: mn ? 'Өдрийг устгах' : 'Delete day',
   addPhotos: mn ? 'Зураг нэмэх' : 'Add pictures',
   caption: mn ? 'Тайлбар ба зургийн эх сурвалж' : 'Caption and credits',
@@ -24,7 +25,6 @@ const names = (mn: boolean) => ({
   confirm: mn ? 'Баталгаажуулж нийтлэх' : 'Confirm publication',
   expand: mn ? 'Бүх өдрийг дэлгэх' : 'Expand all days',
   dirty: mn ? 'Хадгалаагүй өөрчлөлт' : 'Unsaved changes',
-  translation: mn ? 'Англи орчуулга' : 'English translation',
 });
 
 const editor = (page: Page, mn: boolean) => {
@@ -80,18 +80,25 @@ const upload = async (page: Page, view: Editor) => {
 const arrange = async (page: Page, view: Editor) => {
   const { button, copy, title } = view;
 
-  await button(copy.duplicate).press('Enter');
-  await page.getByRole('combobox', { name: copy.move, exact: true }).selectOption('4');
+  // Each day's changes sit behind the "…" on its header.
+  const act = async (day: number, action: string) => {
+    await button(copy.actions(day)).click();
+    await page.getByRole('menuitem', { name: action, exact: true }).click();
+  };
+
+  await act(2, copy.duplicate);
+  await act(3, copy.down);
+  await act(4, copy.down);
   await expect(title(5)).toHaveValue('Camp before saved');
   await expect(title(2)).toHaveValue('Camp before saved');
 
-  await button(copy.insert).click();
+  await act(3, copy.insert);
   await expect(title(4)).toHaveValue('');
   await button(copy.save).click();
   await expect(title(2)).toHaveValue('Camp before saved');
   await expect(button(copy.publish)).toBeDisabled();
   await title(4).fill('Inserted river crossing');
-  await button(copy.remove).click();
+  await act(8, copy.remove);
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page
     .getByRole('alertdialog')
@@ -137,7 +144,6 @@ const checkSavedPlan = async (tms: Client, id: string) => {
   expect(saved.days[5]).toMatchObject({
     accommodation: 'Ger camp',
     meals: ['Breakfast'],
-    translations: { en: { title: 'Translated camp' } },
   });
   expect(saved.pictures.map(({ dayNumber, altMn }) => [dayNumber, altMn])).toEqual([
     [2, 'Lake'],
@@ -179,12 +185,6 @@ test('authors a seven-day tour, carries pending entries and photos through the n
     .day(2)
     .getByRole('textbox', { name: mn ? 'Хоол' : 'Meals', exact: true })
     .fill('Breakfast');
-  await view.day(2).locator('summary').getByText(view.copy.translation, { exact: true }).click();
-  await view
-    .day(2)
-    .getByRole('group', { name: view.copy.translation, exact: true })
-    .getByRole('textbox', { name: view.copy.title, exact: true })
-    .fill('Translated camp');
   await upload(page, view);
   await arrange(page, view);
   expect(await tms.dayMedia.list({ itineraryId: draft.id })).toEqual([]);

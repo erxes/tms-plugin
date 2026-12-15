@@ -6,9 +6,8 @@ import {
   entriesOf,
   moveEntry,
   newEntry,
-  translatedEntryOf,
+  itineraryEntryOf,
 } from './entries.ts';
-import type { Language } from './languages.ts';
 import type { Picture } from './pictures/Pictures.tsx';
 import { fileUrl } from './pictures/upload.tsx';
 
@@ -69,8 +68,8 @@ const blankDay = (): PlanDay => ({
   pictures: [],
 });
 
-const copyEntry = (form: FormData, entry: Entry, language: Language): Entry => {
-  const words = translatedEntryOf(form, entry, language);
+const copyEntry = (form: FormData, entry: Entry): Entry => {
+  const words = itineraryEntryOf(form, entry);
   const fresh = newEntry(entry.dayNumber);
 
   const day: Day = {
@@ -80,6 +79,7 @@ const copyEntry = (form: FormData, entry: Entry, language: Language): Entry => {
     supplierId: null,
     supplierName: null,
     notes: '',
+    translations: entry.day?.translations,
   };
 
   return { ...fresh, day, copiedFromId: words.copiedFromId ?? words.id };
@@ -102,13 +102,13 @@ export const useDayPlan = (version: Version, durationDays: number, edited: () =>
   return {
     days,
     insert: (at: number) => insert(at, blankDay()),
-    duplicate: (index: number, form: FormData, language: Language) => {
+    duplicate: (index: number, form: FormData) => {
       const day = days[index];
 
       if (day)
         insert(index + 1, {
           key: crypto.randomUUID(),
-          entries: day.entries.map((entry) => copyEntry(form, entry, language)),
+          entries: day.entries.map((entry) => copyEntry(form, entry)),
           pictures: day.pictures.map((picture) => ({
             ...picture,
             id: crypto.randomUUID(),
@@ -155,18 +155,9 @@ type DayPlan = ReturnType<typeof useDayPlan>;
 
 export type { DayPlan, PlanDay };
 
-export const itineraryOf = (form: FormData, plan: DayPlan, language: Language) =>
+export const itineraryOf = (form: FormData, plan: DayPlan) =>
   plan.days.flatMap((day, index) =>
-    day.entries.map((entry) =>
-      translatedEntryOf(
-        form,
-        {
-          ...entry,
-          dayNumber: index + 1,
-        },
-        language,
-      ),
-    ),
+    day.entries.map((entry) => itineraryEntryOf(form, { ...entry, dayNumber: index + 1 })),
   );
 
 export const galleryOf = (plan: DayPlan) =>

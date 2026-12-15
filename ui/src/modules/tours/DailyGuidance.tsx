@@ -20,11 +20,9 @@ const details = [
 interface Fields {
   name: (key: string) => string;
   values?: Guidance;
-  original?: Guidance;
-  localTime?: boolean;
 }
 
-export const GuidanceFields = ({ name, values, original, localTime }: Fields) => {
+const GuidanceFields = ({ name, values }: Fields) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -35,17 +33,14 @@ export const GuidanceFields = ({ name, values, original, localTime }: Fields) =>
         name={name('meetingPoint')}
         maxLength={200}
         defaultValue={values?.meetingPoint}
-        placeholder={original?.meetingPoint}
       />
-      {localTime && (
-        <FormTime
-          icon={IconClock}
-          label={t('Meeting time')}
-          name={name('meetingTime')}
-          defaultValue={values?.meetingTime ?? ''}
-          hint={t('Local time at the meeting point.')}
-        />
-      )}
+      <FormTime
+        icon={IconClock}
+        label={t('Meeting time')}
+        name={name('meetingTime')}
+        defaultValue={values?.meetingTime ?? ''}
+        hint={t('Local time at the meeting point.')}
+      />
       {details.map(({ key, label, icon }) => (
         <FormTextarea
           key={key}
@@ -55,7 +50,6 @@ export const GuidanceFields = ({ name, values, original, localTime }: Fields) =>
           rows={2}
           maxLength={5000}
           defaultValue={values?.[key]}
-          placeholder={original?.[key]}
         />
       ))}
     </>
@@ -74,7 +68,7 @@ export const DailyGuidance = ({ name, values }: Fields) => {
         <p className="text-xs text-muted-foreground">
           {t('Travellers see these details. Keep supplier instructions in Private staff notes.')}
         </p>
-        <GuidanceFields name={name} values={values} localTime />
+        <GuidanceFields name={name} values={values} />
       </div>
     </details>
   );

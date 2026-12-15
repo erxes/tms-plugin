@@ -31,7 +31,7 @@ const DAY_WORDS = [
 ] as const;
 
 /** A day's words in one language; each has the limit of the day's own field. */
-const DayWords = z.object({
+export const DayWords = z.object({
   title: z.string().trim().max(200).optional(),
   description: Text.optional(),
   location: Short.optional(),

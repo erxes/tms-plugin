@@ -4688,6 +4688,570 @@
         ]
       }
     },
+    "/itineraries/saveTranslations": {
+      "post": {
+        "operationId": "itineraries.saveTranslations",
+        "summary": "Set a draft itinerary's day words in the tour's other language; each day's own fields stay as saved",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "language": {
+                    "enum": [
+                      "mn",
+                      "en"
+                    ],
+                    "type": "string"
+                  },
+                  "daysToken": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "The saved day content the editor started from"
+                  },
+                  "days": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "words": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            },
+                            "location": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "activities": {
+                              "type": "array",
+                              "maxItems": 50,
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              }
+                            },
+                            "accommodation": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "transport": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "meals": {
+                              "type": "array",
+                              "maxItems": 50,
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              }
+                            },
+                            "meetingPoint": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "preparation": {
+                              "type": "string",
+                              "maxLength": 5000
+                            },
+                            "safety": {
+                              "type": "string",
+                              "maxLength": 5000
+                            },
+                            "optionalActivities": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "words"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "language",
+                  "days"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "tourId": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "status": {
+                      "enum": [
+                        "draft",
+                        "published"
+                      ],
+                      "type": "string"
+                    },
+                    "coverImageId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "publishedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "imageIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "location": {
+                            "type": "string"
+                          },
+                          "startTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "endTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "activities": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "meals": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "accommodation": {
+                            "type": "string"
+                          },
+                          "transport": {
+                            "type": "string"
+                          },
+                          "meetingPoint": {
+                            "type": "string"
+                          },
+                          "meetingTime": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparation": {
+                            "type": "string"
+                          },
+                          "safety": {
+                            "type": "string"
+                          },
+                          "optionalActivities": {
+                            "type": "string"
+                          },
+                          "supplierId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "notes": {
+                            "type": "string"
+                          },
+                          "translations": {
+                            "type": "object",
+                            "properties": {
+                              "mn": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "description": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "location": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "activities": {
+                                    "type": "array",
+                                    "maxItems": 50,
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100
+                                    }
+                                  },
+                                  "accommodation": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "transport": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "meals": {
+                                    "type": "array",
+                                    "maxItems": 50,
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100
+                                    }
+                                  },
+                                  "meetingPoint": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "preparation": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "safety": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "optionalActivities": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  }
+                                }
+                              },
+                              "en": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "description": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "location": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "activities": {
+                                    "type": "array",
+                                    "maxItems": 50,
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100
+                                    }
+                                  },
+                                  "accommodation": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "transport": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "meals": {
+                                    "type": "array",
+                                    "maxItems": 50,
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 100
+                                    }
+                                  },
+                                  "meetingPoint": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "preparation": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "safety": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "optionalActivities": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "supplierName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "dayNumber",
+                          "imageIds",
+                          "position",
+                          "title",
+                          "description",
+                          "location",
+                          "startTime",
+                          "endTime",
+                          "activities",
+                          "meals",
+                          "accommodation",
+                          "transport",
+                          "meetingPoint",
+                          "meetingTime",
+                          "preparation",
+                          "safety",
+                          "optionalActivities",
+                          "supplierId",
+                          "notes",
+                          "translations",
+                          "supplierName"
+                        ]
+                      }
+                    },
+                    "daysToken": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "reviewToken": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "pictureCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "pictures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "itineraryId": {
+                            "type": "string"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "fileId": {
+                            "type": "string"
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "contentType": {
+                            "type": "string"
+                          },
+                          "altMn": {
+                            "type": "string"
+                          },
+                          "altEn": {
+                            "type": "string"
+                          },
+                          "captionMn": {
+                            "type": "string"
+                          },
+                          "captionEn": {
+                            "type": "string"
+                          },
+                          "decorative": {
+                            "type": "boolean"
+                          },
+                          "createdBy": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "itineraryId",
+                          "dayNumber",
+                          "fileId",
+                          "position",
+                          "name",
+                          "contentType",
+                          "altMn",
+                          "altEn",
+                          "captionMn",
+                          "captionEn",
+                          "decorative",
+                          "createdBy",
+                          "url"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "tourId",
+                    "version",
+                    "status",
+                    "coverImageId",
+                    "notes",
+                    "publishedAt",
+                    "days",
+                    "daysToken",
+                    "reviewToken",
+                    "pictureCount",
+                    "pictures"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
+      }
+    },
     "/itineraries/publish": {
       "post": {
         "operationId": "itineraries.publish",

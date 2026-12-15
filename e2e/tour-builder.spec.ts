@@ -145,7 +145,7 @@ const pictures = async (page: Page, tms: Client, tour: Tour) => {
 const itinerary = async (page: Page, tms: Client, tour: Tour) => {
   // The itinerary: two entries on day 1, the second moved first, then published.
   await step(page, 'Өдөр бүрийн маршрут');
-  await page.getByRole('button', { name: 'Шинэ хувилбар' }).click();
+  await page.getByRole('button', { name: 'Маршрут эхлүүлэх' }).click();
   await page.getByRole('textbox', { name: 'Гарчиг' }).first().fill('Нисэх');
   await page.getByRole('button', { name: 'Хөтөлбөр нэмэх' }).first().click();
   await page.getByRole('textbox', { name: 'Гарчиг' }).nth(1).fill('Хонгор элс');

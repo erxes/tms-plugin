@@ -20,9 +20,7 @@ import { FormTime } from '~/components/DateFields.tsx';
 import { FormGroup, FormInput, FormTextarea, useErrors } from '~/components/Forms.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
 import { DailyGuidance } from './DailyGuidance.tsx';
-import { TranslatedFields } from './DayTranslation.tsx';
 import { type Day, type Entry, NO_SUPPLIER } from './entries.ts';
-import type { Language } from './languages.ts';
 
 const DayExtras = ({ day, name }: { day?: Day; name: (field: string) => string }) => {
   const { t } = useTranslation('tms');
@@ -55,10 +53,10 @@ const DayExtras = ({ day, name }: { day?: Day; name: (field: string) => string }
 interface EntryFieldsProps {
   entry: Entry;
   disabled: boolean;
-  translate?: Language;
+  itinerary?: boolean;
 }
 
-const EntryFields = ({ entry, disabled, translate }: EntryFieldsProps) => {
+const EntryFields = ({ entry, disabled, itinerary }: EntryFieldsProps) => {
   const { t } = useTranslation('tms');
   const { key, day } = entry;
   const name = (field: string) => `${field}-${key}`;
@@ -72,7 +70,7 @@ const EntryFields = ({ entry, disabled, translate }: EntryFieldsProps) => {
         required
         defaultValue={day?.title}
       />
-      {translate && <DailyGuidance name={name} values={day} />}
+      {itinerary && <DailyGuidance name={name} values={day} />}
       <FormTextarea
         icon={IconNotes}
         label={t('Description')}
@@ -113,12 +111,11 @@ const EntryFields = ({ entry, disabled, translate }: EntryFieldsProps) => {
       <DayExtras day={day} name={name} />
       <FormTextarea
         icon={IconNotes}
-        label={translate ? t('Private staff notes') : t('Notes')}
+        label={itinerary ? t('Private staff notes') : t('Notes')}
         name={name('notes')}
         rows={2}
         defaultValue={day?.notes}
       />
-      {translate && <TranslatedFields entry={entry} language={translate} />}
     </fieldset>
   );
 };
@@ -203,12 +200,14 @@ type DayEntriesProps = {
   dayNumber: number;
   entries: Entry[];
   disabled: boolean;
-  /** The tour's other language, when the entries take words in it too. */
-  translate?: Language;
+  /** An itinerary's entries, which take traveller guidance; a quotation's don't. */
+  itinerary?: boolean;
   /** What else the day shows under its entries: its pictures. */
   children?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** The day's own menu, on the right of its folded header. */
+  actions?: ReactNode;
 } & Changes;
 
 /** One day's entries in order, each movable and removable, with "Add entry" under them. */
@@ -216,11 +215,12 @@ export const DayEntries = ({
   dayNumber,
   entries,
   disabled,
-  translate,
+  itinerary,
   onAdd,
   children,
   open,
   onOpenChange,
+  actions,
   ...changes
 }: DayEntriesProps) => {
   const { t } = useTranslation('tms');
@@ -244,7 +244,7 @@ export const DayEntries = ({
               {...changes}
             />
           )}
-          <EntryFields entry={entry} disabled={disabled} translate={translate} />
+          <EntryFields entry={entry} disabled={disabled} itinerary={itinerary} />
         </div>
       ))}
       {!entries.length && (
@@ -265,26 +265,29 @@ export const DayEntries = ({
   const titles = entries.flatMap((entry) => (entry.day?.title ? [entry.day.title] : []));
 
   return (
-    <details
-      open={invalid || (open ?? false)}
-      onToggle={(event) => {
-        if (event.currentTarget.open !== open) onOpenChange(event.currentTarget.open);
-      }}
-      className="group border-b py-1"
-    >
-      <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded px-1 text-sm hover:bg-accent [&::-webkit-details-marker]:hidden">
-        <IconChevronRight
-          aria-hidden
-          className="size-3.5 flex-none text-muted-foreground transition-transform group-open:rotate-90"
-        />
-        <span className="flex-none font-medium">{t('Day {{n}}', { n: dayNumber })}</span>
-        <span className="truncate text-muted-foreground">
-          {titles.length ? titles.join(' · ') : t('No plan for this day')}
-        </span>
-      </summary>
-      <div className="@container mx-1 mt-1 mb-3 flex flex-col gap-3 rounded-lg border bg-card p-3">
-        {fields}
-      </div>
-    </details>
+    <div className="relative">
+      <details
+        open={invalid || (open ?? false)}
+        onToggle={(event) => {
+          if (event.currentTarget.open !== open) onOpenChange(event.currentTarget.open);
+        }}
+        className="group border-b py-1"
+      >
+        <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded px-1 pr-10 text-sm hover:bg-accent [&::-webkit-details-marker]:hidden">
+          <IconChevronRight
+            aria-hidden
+            className="size-3.5 flex-none text-muted-foreground transition-transform group-open:rotate-90"
+          />
+          <span className="flex-none font-medium">{t('Day {{n}}', { n: dayNumber })}</span>
+          <span className="truncate text-muted-foreground">
+            {titles.length ? titles.join(' · ') : t('No plan for this day')}
+          </span>
+        </summary>
+        <div className="@container mx-1 mt-1 mb-3 flex flex-col gap-3 rounded-lg border bg-card p-3">
+          {fields}
+        </div>
+      </details>
+      {actions && <div className="absolute top-1 right-1">{actions}</div>}
+    </div>
   );
 };

@@ -170,3 +170,41 @@ describe('itinerary days in the other language', () => {
     expect(quotation.days[0]).not.toHaveProperty('translations');
   });
 });
+
+describe('translating a draft without its editor', () => {
+  it("sets each day's words and leaves the day's own fields as saved", async () => {
+    const client = clientAs(newOrg());
+    const { draft, saved } = await translatedDraft(client);
+    const [first, second] = saved.days;
+
+    const after = await client.itineraries.saveTranslations({
+      id: draft.id,
+      language: 'en',
+      daysToken: saved.daysToken,
+      days: [
+        { id: first?.id ?? '', words: { title: 'Khongor sand dunes', transport: 'Jeep' } },
+        { id: second?.id ?? '', words: {} },
+      ],
+    });
+
+    expect(after.days.map(({ title, translations }) => ({ title, translations }))).toEqual([
+      {
+        title: 'Хонгор элс',
+        translations: { en: { title: 'Khongor sand dunes', transport: 'Jeep' } },
+      },
+      { title: 'Ёлын ам', translations: {} },
+    ]);
+
+    await expect(
+      client.itineraries.saveTranslations({
+        id: draft.id,
+        language: 'en',
+        daysToken: saved.daysToken,
+        days: [],
+      }),
+    ).rejects.toThrow('The saved itinerary changed');
+    await expect(
+      client.itineraries.saveTranslations({ id: draft.id, language: 'mn', days: [] }),
+    ).rejects.toThrow('change its own text instead');
+  });
+});

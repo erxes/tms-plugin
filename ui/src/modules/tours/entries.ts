@@ -1,6 +1,5 @@
 import type { Outputs } from '~/lib/api.ts';
 import { itemsOf, text } from '~/lib/form.ts';
-import type { Language } from './languages.ts';
 
 type Saved = Outputs['itineraries']['get']['days'][number];
 
@@ -76,23 +75,12 @@ export const entryOf = (form: FormData, { key, dayNumber }: Entry) => {
   };
 };
 
-/** An itinerary's entry: its own words, and its words in the tour's other language. */
-export const translatedEntryOf = (form: FormData, entry: Entry, language: Language) => {
-  const field = (name: string) => text(form, `${language}-${name}-${entry.key}`);
-
-  const words = {
-    title: field('title'),
-    description: field('description'),
-    location: field('location'),
-    activities: itemsOf(field('activities')),
-    accommodation: field('accommodation'),
-    transport: field('transport'),
-    meals: itemsOf(field('meals')),
-    meetingPoint: field('meetingPoint'),
-    preparation: field('preparation'),
-    safety: field('safety'),
-    optionalActivities: field('optionalActivities'),
-  };
+/**
+ * An itinerary's entry from the form. A saved entry keeps its translations on the server; a copy
+ * brings the words of the entry it copies.
+ */
+export const itineraryEntryOf = (form: FormData, entry: Entry) => {
+  const id = entry.day?.id === entry.key && !entry.key.startsWith('new-') ? entry.key : undefined;
 
   return {
     ...entryOf(form, entry),
@@ -101,9 +89,9 @@ export const translatedEntryOf = (form: FormData, entry: Entry, language: Langua
     preparation: text(form, `preparation-${entry.key}`),
     safety: text(form, `safety-${entry.key}`),
     optionalActivities: text(form, `optionalActivities-${entry.key}`),
-    id: entry.day?.id === entry.key && !entry.key.startsWith('new-') ? entry.key : undefined,
+    id,
     copiedFromId: entry.copiedFromId,
-    translations: language === 'en' ? { en: words } : { mn: words },
+    translations: id ? undefined : entry.day?.translations,
   };
 };
 

@@ -78,32 +78,31 @@ test('a member writes a day’s English words beside its own', async ({ page, tm
 
   const draft = await tms.itineraries.createDraft({ tourId: tour.id });
 
+  await tms.itineraries.saveDays({
+    id: draft.id,
+    days: [
+      {
+        dayNumber: 1,
+        title: 'Хонгорын элс',
+        location: 'Сэврэй',
+        meetingPoint: 'Зүүн хаалга',
+        preparation: 'Ус аваарай.',
+      },
+    ],
+  });
+
   await page.goto(`/tms/tours/${tour.id}`);
-  await page.getByRole('tab', { name: 'Маршрут' }).click();
-  await page.getByRole('textbox', { name: /^Гарчиг/ }).fill('Хонгорын элс');
+  await page.getByRole('tab', { name: 'Орчуулга' }).click();
 
-  const guidance = page
-    .locator('details')
-    .filter({
-      has: page.locator('summary', { hasText: 'Аялагчийн мэдээлэл (заавал биш)' }),
-    })
-    .filter({ has: page.getByText('Аюулгүй байдал ба хүртээмж', { exact: true }) })
-    .last();
+  // The draft's days, each word beside its own, in the Translations tab.
+  const days = page.locator('form').filter({ hasText: '1-р өдөр · Хонгорын элс' });
 
-  await guidance.locator(':scope > summary').click();
-  await guidance.getByRole('textbox', { name: 'Уулзах газар' }).fill('Зүүн хаалга');
-  await guidance.getByRole('textbox', { name: 'Авах зүйлс ба хувцас' }).fill('Ус аваарай.');
-
-  // Closed until the day has English words.
-  const english = page.getByRole('group', { name: 'Англи орчуулга' });
-
-  await expect(english).toBeHidden();
-  await page.locator('summary', { hasText: 'Англи орчуулга' }).click();
-  await english.getByRole('textbox', { name: /^Гарчиг/ }).fill('Khongor dunes');
-  await english.getByRole('textbox', { name: /^Байршил/ }).fill('Sevrei');
-  await english.getByRole('textbox', { name: 'Уулзах газар' }).fill('East gate');
+  await expect(page.getByText('4-с 0 нь орчуулагдсан')).toBeVisible();
+  await days.getByRole('textbox', { name: /^Гарчиг/ }).fill('Khongor dunes');
+  await days.getByRole('textbox', { name: /^Байршил/ }).fill('Sevrei');
+  await days.getByRole('textbox', { name: /^Уулзах газар/ }).fill('East gate');
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Өдрүүдийг хадгалах' }).click();
+  await days.getByRole('button', { name: 'Хадгалах' }).click();
 
   await expect
     .poll(async () => (await tms.itineraries.get({ id: draft.id })).days)
@@ -119,16 +118,10 @@ test('a member writes a day’s English words beside its own', async ({ page, tm
       },
     ]);
 
-  // Expand the saved day and check that its translation opens with the saved words.
   await page.reload();
-  await page.getByRole('tab', { name: 'Маршрут' }).click();
-  await page.getByRole('button', { name: 'Бүх өдрийг дэлгэх' }).click();
-  await expect(english.getByRole('textbox', { name: /^Гарчиг/ })).toHaveValue('Khongor dunes');
-  await expect(english.getByRole('textbox', { name: 'Уулзах газар' })).toHaveValue('East gate');
-  await expect(english.getByRole('textbox', { name: /^Гарчиг/ })).toHaveAttribute(
-    'placeholder',
-    'Хонгорын элс',
-  );
+  await page.getByRole('tab', { name: 'Орчуулга' }).click();
+  await expect(days.getByRole('textbox', { name: /^Гарчиг/ })).toHaveValue('Khongor dunes');
+  await expect(page.getByText('4-с 3 нь орчуулагдсан')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
