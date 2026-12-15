@@ -1,5 +1,5 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
-import { and, eq, getTableColumns, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -7,7 +7,7 @@ import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { holds } from '#/db/schema/bookings.ts';
 import { writes } from '#/orpc.ts';
-import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity.ts';
+import { assertOnSale, assertSeats, holdExpiry, lockDeparture } from '../departures/capacity.ts';
 import { assertAllocation, assertChannelSells } from '../distribution/allocation.ts';
 import { settingsOf } from '../settings/settings.ts';
 import { conflict, found, Id } from '../shared.ts';
@@ -72,7 +72,7 @@ export const placeHold = async (tx: Tx, member: PluginMember, request: HoldReque
       departureId: departure.id,
       channelId: request.channelId,
       seats: request.seats,
-      expiresAt: sql`now() + make_interval(mins => ${minutes})`,
+      expiresAt: holdExpiry(departure, minutes),
       idempotencyKey: request.idempotencyKey,
       createdBy: member.userId,
     })

@@ -145,7 +145,7 @@ export const SalesSection = () => {
             name="confirmNeedsDeposit"
             label={t('Deposit before confirming')}
             description={t(
-              "Staff can't confirm a booking until its deposit is paid. Bookings from sales channels aren't affected.",
+              "Staff can't confirm a booking until its deposit is paid, partner and website bookings included. A booking a sales channel confirms through its API skips this check.",
             )}
           />
           <SwitchField

@@ -63,6 +63,9 @@ export const PAYMENT_STATUSES = [
 /** Booking statuses whose passengers take seats. drizzle/0013's seat trigger lists them too. */
 export const SEAT_TAKING = ['confirmed', 'in_progress', 'completed', 'no_show'] as const;
 
+/** Bookings that haven't left yet, so they can still be cancelled or reminded to pay. */
+export const CANCELLABLE_STATUSES = ['pending', 'on_hold', 'confirmed'] as const;
+
 /**
  * Seats kept for a while: a booking being made here, or a cart in another
  * plugin. Only TMS creates, confirms and releases holds. A hold past

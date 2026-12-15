@@ -20,7 +20,7 @@ export const settings = table(
     /** Retired: `payment_terms` holds the deposit. Nothing reads or writes it. */
     depositPercent: integer().notNull().default(0),
     paymentTerms: paymentTerms().notNull().default(NO_DEPOSIT),
-    /** Cancel a confirmed booking this many days after a payment it missed; null: never. */
+    /** Cancel a booking that hasn't left this many days after a payment it missed; null: never. */
     cancelUnpaidAfterDays: integer(),
     confirmNeedsDeposit: boolean().notNull().default(false),
     /** Whether a new infant passenger takes a departure seat. Existing passengers keep theirs. */

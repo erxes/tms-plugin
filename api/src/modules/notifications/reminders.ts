@@ -2,7 +2,7 @@ import { enqueueJob } from '@erxes/plugin-sdk';
 import { and, between, eq, inArray, lte, sql } from 'drizzle-orm';
 import { NOTIFY_JOB } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
-import { bookings, paymentDues } from '#/db/schema/bookings.ts';
+import { bookings, CANCELLABLE_STATUSES, paymentDues } from '#/db/schema/bookings.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { remindersSent } from '#/db/schema/notifications.ts';
 import { addDays, dayIn, hourIn } from '#/lib/days.ts';
@@ -36,7 +36,7 @@ const departuresBetween = (tx: Tx, from: string, to: string) =>
     .where(and(inArray(departures.status, AHEAD), between(departures.startDate, from, to)));
 
 /**
- * Each payment of a confirmed booking that falls due within the window and is not covered yet, and
+ * Each payment of a booking not yet under way (pending, held or confirmed) that falls due within the window and is not covered yet, and
  * once more each one already past due: the booking's payments cover its rows oldest due first.
  */
 const owing = async (tx: Tx, from: string, to: string): Promise<Due[]> => {
@@ -58,7 +58,7 @@ const owing = async (tx: Tx, from: string, to: string): Promise<Due[]> => {
     .innerJoin(departures, eq(departures.id, bookings.departureId))
     .where(
       and(
-        eq(bookings.status, 'confirmed'),
+        inArray(bookings.status, CANCELLABLE_STATUSES),
         inArray(departures.status, AHEAD),
         lte(paymentDues.dueDate, to),
       ),

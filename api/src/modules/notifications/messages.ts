@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { departures, tours } from '#/db/schema/catalog.ts';
-import { bookings } from '#/db/schema/bookings.ts';
+import { bookings, CANCELLABLE_STATUSES } from '#/db/schema/bookings.ts';
 import { owedBy } from '../bookings/schedule.ts';
 import { seatsOf } from '../departures/capacity.ts';
 import type { NoticeKey } from './notices.ts';
@@ -98,7 +98,9 @@ export const AHEAD = ['open', 'closed'] as const;
 export const ahead = (departure: Departure) => AHEAD.some((status) => status === departure.status);
 
 export const owes = (booking: Booking) =>
-  booking.status === 'confirmed' && booking.paid < booking.total && ahead(booking.departure);
+  CANCELLABLE_STATUSES.some((status) => status === booking.status) &&
+  booking.paid < booking.total &&
+  ahead(booking.departure);
 
 /**
  * What is left to pay of the payments due by the reminder's due date, or null once they are paid:

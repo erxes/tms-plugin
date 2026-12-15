@@ -78,3 +78,27 @@ describe('payment reminders', () => {
     expect(await remind(org)).toEqual(late);
   });
 });
+
+describe('payment reminders before a booking is confirmed', () => {
+  it('reminds an unconfirmed booking of its late deposit, as the unpaid-cancel job may cancel it', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+
+    addMember(org, `owner-${org}`, 'owner');
+    await client.settings.update({
+      paymentTerms: { depositKind: 'percent', deposit: 20, balanceDaysBefore: 10, installments: 0 },
+    });
+
+    const { departure } = await openDeparture(client, 10, 40);
+
+    await client.bookings.create({
+      departureId: departure.id,
+      customerId: addCustomer(org, { firstName: 'Bold' }).id,
+      passengers: people(1),
+    });
+
+    on(3);
+
+    expect(await remind(org)).toEqual([expect.stringContaining('хугацаа хэтэрсэн')]);
+  });
+});

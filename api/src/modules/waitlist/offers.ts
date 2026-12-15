@@ -8,7 +8,7 @@ import { departures } from '#/db/schema/catalog.ts';
 import { waitlist } from '#/db/schema/waitlist.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { say } from '#/sentences.ts';
-import { type DepartureRow, lockDeparture, seatsOf } from '../departures/capacity.ts';
+import { type DepartureRow, holdExpiry, lockDeparture, seatsOf } from '../departures/capacity.ts';
 import { assertChannelSells } from '../distribution/allocation.ts';
 import { settingsOf } from '../settings/settings.ts';
 import { found } from '../shared.ts';
@@ -85,7 +85,7 @@ export const offer = async (
       departureId: departure.id,
       channelId: entry.channelId,
       seats: entry.seats,
-      expiresAt: sql`now() + make_interval(hours => ${hours})`,
+      expiresAt: holdExpiry(departure, hours * 60),
       createdBy: userId,
     })
     .returning({ id: holds.id, expiresAt: holds.expiresAt });

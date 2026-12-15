@@ -1,5 +1,5 @@
 import type { Tx } from '#/db/client.ts';
-import { hoursBefore, shiftDays } from '#/lib/days.ts';
+import { hoursBefore } from '#/lib/days.ts';
 import { settingsOf, timezoneOf } from '../settings/settings.ts';
 
 export const cutoffFor = async (
@@ -19,12 +19,28 @@ export const cutoffFor = async (
 const sameMinute = (a: Date | null, b: Date) =>
   a !== null && Math.floor(a.getTime() / 60_000) === Math.floor(b.getTime() / 60_000);
 
+interface Leaves {
+  startDate: string;
+  departureTime: string | null;
+}
+
+/**
+ * The cutoff after a reschedule keeps its distance before the departure, so a new day or time
+ * moves it too. A new cutoff given with the change is kept as given.
+ */
 export const movedCutoff = async (
   tx: Tx,
-  { bookingCutoff: current }: { bookingCutoff: Date | null },
+  current: Leaves & { bookingCutoff: Date | null },
   given: Date | null | undefined,
-  shift: number,
-) =>
-  shift && current && (given === undefined || sameMinute(given, current))
-    ? shiftDays(current, shift, await timezoneOf(tx))
-    : given;
+  next: Leaves,
+) => {
+  const kept = current.bookingCutoff;
+
+  if (!kept || (given !== undefined && !sameMinute(given, kept))) return given;
+
+  const zone = await timezoneOf(tx);
+  const from = hoursBefore(current.startDate, current.departureTime, zone, 0).getTime();
+  const to = hoursBefore(next.startDate, next.departureTime, zone, 0).getTime();
+
+  return from === to ? given : new Date(kept.getTime() + to - from);
+};
