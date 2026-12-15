@@ -23113,7 +23113,7 @@
     "/promotions/list": {
       "post": {
         "operationId": "promotions.list",
-        "summary": "List the organisation's promo codes with their uses and state today, newest first, by state or searched",
+        "summary": "List the organisation's promo codes with their uses and state today, searched, filtered and sorted, newest first",
         "requestBody": {
           "required": true,
           "content": {
@@ -23130,19 +23130,37 @@
                     "maximum": 200,
                     "default": 50
                   },
-                  "state": {
-                    "enum": [
-                      "live",
-                      "scheduled",
-                      "expired",
-                      "used_up",
-                      "disabled"
-                    ],
+                  "filter": {
                     "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "code",
+                          "validUntil",
+                          "uses",
+                          "createdAt"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   }
                 }
               }
@@ -23302,7 +23320,7 @@
                           "state": {
                             "enum": [
                               "live",
-                              "scheduled",
+                              "upcoming",
                               "expired",
                               "used_up",
                               "disabled"
@@ -23531,7 +23549,7 @@
                     "state": {
                       "enum": [
                         "live",
-                        "scheduled",
+                        "upcoming",
                         "expired",
                         "used_up",
                         "disabled"
@@ -23588,8 +23606,7 @@
                   },
                   "name": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "kind": {
                     "enum": [
@@ -23608,8 +23625,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "amount": {
                     "anyOf": [
@@ -23621,8 +23637,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "currency": {
                     "anyOf": [
@@ -23633,8 +23648,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "validFrom": {
                     "anyOf": [
@@ -23645,8 +23659,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "validUntil": {
                     "anyOf": [
@@ -23657,8 +23670,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "usageLimit": {
                     "anyOf": [
@@ -23670,8 +23682,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "perCustomerLimit": {
                     "anyOf": [
@@ -23683,8 +23694,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "minSubtotal": {
                     "anyOf": [
@@ -23696,8 +23706,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "tourId": {
                     "anyOf": [
@@ -23709,12 +23718,10 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "active": {
-                    "type": "boolean",
-                    "default": true
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -23873,7 +23880,7 @@
                     "state": {
                       "enum": [
                         "live",
-                        "scheduled",
+                        "upcoming",
                         "expired",
                         "used_up",
                         "disabled"
@@ -23929,8 +23936,7 @@
                   },
                   "name": {
                     "type": "string",
-                    "maxLength": 200,
-                    "default": ""
+                    "maxLength": 200
                   },
                   "kind": {
                     "enum": [
@@ -23949,8 +23955,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "amount": {
                     "anyOf": [
@@ -23962,8 +23967,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "currency": {
                     "anyOf": [
@@ -23974,8 +23978,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "validFrom": {
                     "anyOf": [
@@ -23986,8 +23989,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "validUntil": {
                     "anyOf": [
@@ -23998,8 +24000,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "usageLimit": {
                     "anyOf": [
@@ -24011,8 +24012,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "perCustomerLimit": {
                     "anyOf": [
@@ -24024,8 +24024,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "minSubtotal": {
                     "anyOf": [
@@ -24037,8 +24036,7 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "tourId": {
                     "anyOf": [
@@ -24050,12 +24048,10 @@
                       {
                         "type": "null"
                       }
-                    ],
-                    "default": null
+                    ]
                   },
                   "active": {
-                    "type": "boolean",
-                    "default": true
+                    "type": "boolean"
                   },
                   "id": {
                     "type": "string",
@@ -24064,8 +24060,6 @@
                   }
                 },
                 "required": [
-                  "code",
-                  "kind",
                   "id"
                 ]
               }
@@ -24220,7 +24214,7 @@
                     "state": {
                       "enum": [
                         "live",
-                        "scheduled",
+                        "upcoming",
                         "expired",
                         "used_up",
                         "disabled"

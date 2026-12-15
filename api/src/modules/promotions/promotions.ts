@@ -1,4 +1,5 @@
-import { and, eq, ilike, or, sql } from 'drizzle-orm';
+import { compileFilter } from '@erxes/plugin-sdk/filter';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, uniqueViolation } from '#/db/client.ts';
@@ -12,38 +13,57 @@ import {
   Day,
   found,
   Id,
+  listQuery,
   Money,
   Page,
   pageOf,
+  searchSql,
   Short,
   sortedKeyset,
 } from '../shared.ts';
 import {
   loadPromotion,
   Promotion,
-  PROMOTION_STATES,
+  PROMOTION_SORTABLE,
+  PROMOTION_SORTS,
   PromoCode,
+  promotionFilter,
   shownColumns,
   todayOf,
 } from './model.ts';
 
 const Terms = z.object({
   code: PromoCode,
-  name: Short.default(''),
+  name: Short,
   kind: z.enum(PROMOTION_KINDS),
-  percent: z.int().min(1).max(100).nullable().default(null),
-  amount: Money.min(1).nullable().default(null),
-  currency: Currency.nullable().default(null),
-  validFrom: Day.nullable().default(null),
-  validUntil: Day.nullable().default(null),
-  usageLimit: z.int().min(1).max(1_000_000).nullable().default(null),
-  perCustomerLimit: z.int().min(1).max(1000).nullable().default(null),
-  minSubtotal: Money.min(1).nullable().default(null),
-  tourId: Id.nullable().default(null),
-  active: z.boolean().default(true),
+  percent: z.int().min(1).max(100).nullable(),
+  amount: Money.min(1).nullable(),
+  currency: Currency.nullable(),
+  validFrom: Day.nullable(),
+  validUntil: Day.nullable(),
+  usageLimit: z.int().min(1).max(1_000_000).nullable(),
+  perCustomerLimit: z.int().min(1).max(1000).nullable(),
+  minSubtotal: Money.min(1).nullable(),
+  tourId: Id.nullable(),
+  active: z.boolean(),
 });
 
 type Terms = z.infer<typeof Terms>;
+
+/** What a new code has unless it says otherwise: every tour, any day, no limits, on. */
+const BLANK = {
+  name: '',
+  percent: null,
+  amount: null,
+  currency: null,
+  validFrom: null,
+  validUntil: null,
+  usageLimit: null,
+  perCustomerLimit: null,
+  minSubtotal: null,
+  tourId: null,
+  active: true,
+} satisfies Omit<Terms, 'code' | 'kind'>;
 
 /** The terms with only what their kind uses, refused when they don't add up. */
 const checked = async (tx: Tx, terms: Terms) => {
@@ -90,31 +110,30 @@ const codeTaken = (code: string) => (error: unknown) => {
 const list = reads(PERMISSIONS.view)
   .route({
     summary:
-      "List the organisation's promo codes with their uses and state today, newest first, by state or searched",
+      "List the organisation's promo codes with their uses and state today, searched, filtered and sorted, newest first",
   })
-  .input(Page.extend({ state: z.enum(PROMOTION_STATES).optional(), search: Short.optional() }))
+  .input(Page.extend(listQuery(PROMOTION_SORTABLE)))
   .output(z.object({ items: z.array(Promotion), nextCursor: z.string().nullable() }))
-  .handler(async ({ input, context: { tx } }) => {
-    const shown = shownColumns(await todayOf(tx));
+  .handler(async ({ input, context: { tx, member } }) => {
+    const today = await todayOf(tx);
+    const shown = shownColumns(today);
 
     const page = sortedKeyset(
       promotions,
       promotions.id,
-      {},
-      undefined,
+      PROMOTION_SORTS,
+      input.sort,
       { keys: [promotions.createdAt], order: 'desc' },
       input.cursor,
     );
-
-    const term = input.search && `%${input.search}%`;
 
     const rows = await tx
       .select(shown)
       .from(promotions)
       .where(
         and(
-          input.state ? sql`${shown.state} = ${input.state}` : undefined,
-          term ? or(ilike(promotions.code, term), ilike(promotions.name, term)) : undefined,
+          searchSql(input.search, promotions.code, promotions.name),
+          compileFilter(promotionFilter(today), input.filter, { me: member.userId }),
           page.after,
         ),
       )
@@ -135,10 +154,10 @@ const create = writes(PERMISSIONS.priceManage)
     summary:
       'Make a promo code: a percent off, or an amount off in one currency, with optional dates, tours, minimum and use limits; writes audit',
   })
-  .input(Terms)
+  .input(Terms.partial().required({ code: true, kind: true }))
   .output(Promotion)
   .handler(async ({ input, context: { tx, member } }) => {
-    const terms = await checked(tx, input);
+    const terms = await checked(tx, { ...BLANK, ...input });
 
     const [saved] = await tx
       .insert(promotions)
@@ -166,11 +185,12 @@ const update = writes(PERMISSIONS.priceManage)
     summary:
       "Change a promo code's terms or switch it off; a used code keeps its code and kind; bookings priced with it keep their price; writes audit",
   })
-  .input(Terms.extend({ id: Id }))
+  .input(Terms.partial().extend({ id: Id }))
   .output(Promotion)
   .handler(async ({ input: { id, ...input }, context: { tx, member } }) => {
     const before = await loadPromotion(tx, id);
-    const terms = await checked(tx, input);
+    const { uses: _uses, state: _state, ...kept } = before;
+    const terms = await checked(tx, Terms.parse({ ...kept, ...input }));
 
     if (before.uses && (terms.code !== before.code || terms.kind !== before.kind)) {
       throw conflict('A used promo code keeps its code and kind');
@@ -181,8 +201,6 @@ const update = writes(PERMISSIONS.priceManage)
       .set(terms)
       .where(eq(promotions.id, id))
       .catch(codeTaken(terms.code));
-
-    const { uses: _uses, state: _state, ...kept } = before;
 
     if (changedFields(kept, terms).length) {
       await recordAudit(tx, {

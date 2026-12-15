@@ -6,6 +6,7 @@ import {
   IconPercentage,
   IconPhone,
   IconPlus,
+  IconTicket,
   IconTrash,
   IconUser,
   IconUserOff,
@@ -166,6 +167,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
       channelId: channelOf(form),
       commissionPercent: optionalNumber(form, 'commissionPercent') ?? undefined,
       notes: text(form, 'notes'),
+      promoCode: text(form, 'promoCode') || undefined,
       passengers: rows.map((id) => passengerOf(form, id)),
       addons: chosenAddons(form, rows),
       values,
@@ -202,6 +204,13 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
         </Button>
       </div>
       <NewBookingAddons departureId={departureId ?? picked} rows={rows} />
+      <FormInput
+        label={t('Promo code')}
+        icon={IconTicket}
+        name="promoCode"
+        hint={t('Its terms come off the price after any discount.')}
+        maxLength={40}
+      />
       <FormTextarea label={t('Notes')} icon={IconNotes} name="notes" rows={2} />
       <FieldRows recordType="tms.booking" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>

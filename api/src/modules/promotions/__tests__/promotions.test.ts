@@ -8,6 +8,7 @@ import {
   newOrg,
   openDeparture,
   people,
+  where,
 } from '#/test/helpers.ts';
 
 serveApi();
@@ -149,13 +150,18 @@ describe('promo codes', () => {
 
     expect(Object.fromEntries(states.items.map((row) => [row.code, row.state]))).toMatchObject({
       OFF: 'disabled',
-      LATER: 'scheduled',
+      LATER: 'upcoming',
       PAST: 'expired',
       MINE: 'live',
     });
-    expect((await client.promotions.list({ state: 'expired' })).items).toEqual([
-      expect.objectContaining({ code: 'PAST' }),
-    ]);
+    expect(
+      (await client.promotions.list({ filter: where('subject.state', 'expired') })).items,
+    ).toEqual([expect.objectContaining({ code: 'PAST' })]);
+    expect(
+      (await client.promotions.list({ sort: { by: 'code', direction: 'asc' } })).items
+        .map((row) => row.code)
+        .slice(0, 2),
+    ).toEqual(['BIG', 'LATER']);
     expect((await client.promotions.list({ search: 'tour' })).items).toEqual([
       expect.objectContaining({ code: 'OTHERTOUR' }),
     ]);
@@ -176,15 +182,10 @@ describe('promo codes', () => {
     await expect(
       client.promotions.update({ id: code.id, code: 'SUMMER', kind: 'percent', percent: 20 }),
     ).rejects.toThrow('A used promo code keeps its code and kind');
-    await expect(
-      client.promotions.update({
-        id: code.id,
-        code: 'SPRING',
-        kind: 'percent',
-        percent: 20,
-        active: false,
-      }),
-    ).resolves.toMatchObject({ state: 'disabled', uses: 1 });
+    await expect(client.promotions.update({ id: code.id, active: false })).resolves.toMatchObject({
+      state: 'disabled',
+      uses: 1,
+    });
     expect((await client.bookings.get({ id: booking.id })).totalAmount).toBe(1_600_000);
   });
 

@@ -12,6 +12,7 @@ const PAGES = [
   'bookings',
   'waitlist',
   'holds',
+  'promotions',
   'resources',
   'suppliers',
   'payments',

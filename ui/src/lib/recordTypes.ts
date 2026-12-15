@@ -7,31 +7,24 @@ import {
   IconChecklist,
   IconClipboardList,
   IconCoins,
-  IconFileInvoice,
   IconHourglass,
   IconLanguage,
   IconList,
   IconMap2,
-  IconMessageQuestion,
   IconPlane,
   IconPuzzle,
   IconRoute,
-  IconShare,
   IconTag,
   IconTicket,
   IconTool,
   IconUsers,
   IconUsersGroup,
-  IconWallet,
 } from '@tabler/icons-react';
 import type { IUIConfig } from 'erxes-ui';
 import { RECORD_CONTACTS } from '~/lib/recordContacts.ts';
 import {
-  booking,
-  channel,
   dataFieldsOf,
   departure,
-  enquiry,
   later,
   mtoJob,
   resource,
@@ -39,10 +32,7 @@ import {
   tour,
 } from '~/lib/configSlots.ts';
 import {
-  BOOKING,
-  CHANNEL,
   DEPARTURE,
-  ENQUIRY,
   detailPath,
   MTO_JOB,
   RESOURCE,
@@ -50,56 +40,11 @@ import {
   timelineOf,
   TOUR,
 } from '~/lib/records.ts';
+import { SALES_RECORD_TYPES } from '~/lib/salesRecordTypes.ts';
 
 /** TMS's records in erxes: each one's title, panel, tabs, new form, contacts and activity. */
 export const RECORD_TYPES: IUIConfig['recordTypes'] = [
-  {
-    contentType: ENQUIRY,
-    title: 'Enquiry',
-    icon: IconMessageQuestion,
-    detailPath: detailPath(ENQUIRY),
-    Title: later(async () => (await enquiry()).EnquiryTitle),
-    Actions: later(async () => (await enquiry()).EnquiryActions),
-    Detail: later(async () => (await enquiry()).EnquiryDetail),
-    tabs: [
-      {
-        value: 'quotations',
-        label: 'Quotations',
-        icon: IconFileInvoice,
-        component: later(async () => (await enquiry()).EnquiryQuotationsTab),
-      },
-    ],
-    New: later(async () => (await import('@/enquiries/EnquiryForm.tsx')).EnquiryNew),
-    contacts: RECORD_CONTACTS.enquiry,
-    activity: timelineOf(ENQUIRY),
-  },
-  {
-    contentType: BOOKING,
-    title: 'Booking',
-    icon: IconTicket,
-    detailPath: detailPath(BOOKING),
-    Title: later(async () => (await booking()).BookingTitle),
-    Actions: later(async () => (await import('@/bookings/BookingActions.tsx')).BookingActions),
-    Detail: later(async () => (await booking()).BookingDetail),
-    tabs: [
-      {
-        value: 'passengers',
-        label: 'Passengers',
-        icon: IconUsers,
-        component: later(async () => (await booking()).BookingPassengers),
-      },
-      {
-        value: 'payments',
-        label: 'Payments',
-        icon: IconWallet,
-        component: later(async () => (await booking()).BookingPayments),
-      },
-    ],
-    New: later(async () => (await import('@/bookings/NewBooking.tsx')).BookingNew),
-    contacts: RECORD_CONTACTS.booking,
-    activity: timelineOf(BOOKING),
-    dataFields: dataFieldsOf('booking'),
-  },
+  ...SALES_RECORD_TYPES,
   {
     contentType: DEPARTURE,
     title: 'Departure',
@@ -251,26 +196,6 @@ export const RECORD_TYPES: IUIConfig['recordTypes'] = [
     New: later(async () => (await import('@/resources/ResourceForm.tsx')).ResourceNew),
     activity: timelineOf(RESOURCE),
     dataFields: dataFieldsOf('resource'),
-  },
-  {
-    contentType: CHANNEL,
-    title: 'Channel',
-    icon: IconShare,
-    detailPath: detailPath(CHANNEL),
-    Title: later(async () => (await channel()).ChannelTitle),
-    Actions: later(async () => (await channel()).ChannelActions),
-    Detail: later(async () => (await channel()).ChannelDetail),
-    tabs: [
-      {
-        value: 'listings',
-        label: 'Listings',
-        icon: IconList,
-        component: later(async () => (await channel()).ChannelListingsTab),
-      },
-    ],
-    New: later(async () => (await import('@/channels/ChannelForm.tsx')).ChannelNew),
-    activity: timelineOf(CHANNEL),
-    dataFields: dataFieldsOf('channel'),
   },
   {
     contentType: MTO_JOB,

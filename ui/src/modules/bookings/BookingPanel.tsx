@@ -9,6 +9,7 @@ import {
   IconPercentage,
   IconReceipt,
   IconReceiptRefund,
+  IconTicket,
   IconUser,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
@@ -99,6 +100,11 @@ const Money = ({ booking }: { booking: Booking }) => {
       {price.discount > 0 && (
         <Field label="Discount" icon={IconPercentage}>
           {amount(price.discount)}
+        </Field>
+      )}
+      {price.promotion && (
+        <Field label="Promo code" icon={IconTicket}>
+          {`${price.promotion.code} · −${amount(price.promotion.amount)}`}
         </Field>
       )}
       {price.commission > 0 && (

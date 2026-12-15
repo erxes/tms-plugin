@@ -11,6 +11,7 @@ import {
   DEPARTURE,
   LIST_PATHS,
   MTO_JOB,
+  PROMOTION,
   RESOURCE,
   type RecordType,
   SUPPLIER,
@@ -48,6 +49,7 @@ const recordPage = (contentType: RecordType, name: string, action: Action) => {
 const ROUTES: { path: string; name: string; action: Action; Component: ComponentType }[] = [
   recordPage(BOOKING, 'Bookings', 'tms.booking.view'),
   recordPage(DEPARTURE, 'Departures', 'tms.tour.view'),
+  recordPage(PROMOTION, 'Promo codes', 'tms.tour.view'),
   {
     path: 'tours/:id/builder',
     name: 'Tours',
@@ -113,6 +115,12 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     name: 'Seat holds',
     action: 'tms.booking.view',
     Component: page(() => import('@/holds/SeatHoldsPage.tsx'), 'SeatHoldsPage'),
+  },
+  {
+    path: 'promotions',
+    name: 'Promo codes',
+    action: 'tms.tour.view',
+    Component: page(() => import('@/promotions/PromotionsPage.tsx'), 'PromotionsPage'),
   },
   {
     path: 'payments',

@@ -12,6 +12,7 @@ import { guestKeyProcedures } from '#/modules/bookings/guestKeys.ts';
 import { holdProcedures } from '#/modules/bookings/holds.ts';
 import { holdList } from '#/modules/bookings/holdList.ts';
 import { promotionProcedures } from '#/modules/promotions/promotions.ts';
+import type { PROMOTION_SORTABLE, promotionFilter } from '#/modules/promotions/model.ts';
 import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
 import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { cancellationRequestProcedures } from '#/modules/bookings/cancellationRequests.ts';
@@ -166,6 +167,7 @@ export type FilterPaths = {
   resources: keyof typeof RESOURCE_FILTER;
   channels: keyof typeof CHANNEL_FILTER;
   enquiries: keyof typeof ENQUIRY_FILTER;
+  promotions: keyof ReturnType<typeof promotionFilter>;
 };
 
 export type SortKeys = {
@@ -178,4 +180,5 @@ export type SortKeys = {
   enquiries: (typeof ENQUIRY_SORTABLE)[number];
   quotations: (typeof QUOTATION_SORTABLE)[number];
   payments: (typeof PAYMENT_SORTABLE)[number];
+  promotions: (typeof PROMOTION_SORTABLE)[number];
 };

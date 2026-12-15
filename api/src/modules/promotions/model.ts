@@ -1,4 +1,5 @@
-import { and, eq, getTableColumns, ne, sql } from 'drizzle-orm';
+import type { FilterFields } from '@erxes/plugin-sdk/filter';
+import { type AnyColumn, type SQL, and, eq, getTableColumns, ne, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
@@ -16,7 +17,7 @@ export const PromoCode = z
   .regex(/^[A-Z0-9][A-Z0-9_-]{2,39}$/, 'A code is 3 to 40 letters, digits, - or _');
 
 /** Live takes bookings; the others say why a code takes none. */
-export const PROMOTION_STATES = ['live', 'scheduled', 'expired', 'used_up', 'disabled'] as const;
+export const PROMOTION_STATES = ['live', 'upcoming', 'expired', 'used_up', 'disabled'] as const;
 
 const { orgId, ...columns } = getTableColumns(promotions);
 
@@ -33,9 +34,32 @@ const stateAt = (today: string) =>
   sql<(typeof PROMOTION_STATES)[number]>`case
     when not ${promotions.active} then 'disabled'
     when ${promotions.validUntil} < ${today} then 'expired'
-    when ${promotions.validFrom} > ${today} then 'scheduled'
+    when ${promotions.validFrom} > ${today} then 'upcoming'
     when ${promotions.usageLimit} is not null and ${usesOf} >= ${promotions.usageLimit} then 'used_up'
     else 'live' end`;
+
+/** The fields the list's filter bar offers; the state is by the organisation's `today`. */
+export const promotionFilter = (today: string) =>
+  ({
+    'subject.code': { type: 'text', expr: promotions.code },
+    'subject.name': { type: 'text', expr: promotions.name },
+    'subject.state': { type: 'select', expr: stateAt(today) },
+    'subject.kind': { type: 'select', expr: promotions.kind },
+    'subject.validFrom': { type: 'date', expr: promotions.validFrom, dateOnly: true },
+    'subject.validUntil': { type: 'date', expr: promotions.validUntil, dateOnly: true },
+    'subject.uses': { type: 'number', expr: usesOf },
+    'subject.createdAt': { type: 'date', expr: promotions.createdAt },
+    'subject.createdBy': { type: 'member', expr: promotions.createdBy },
+  }) satisfies FilterFields;
+
+export const PROMOTION_SORTABLE = ['code', 'validUntil', 'uses', 'createdAt'] as const;
+
+export const PROMOTION_SORTS = {
+  code: promotions.code,
+  validUntil: promotions.validUntil,
+  uses: usesOf,
+  createdAt: promotions.createdAt,
+} satisfies Record<(typeof PROMOTION_SORTABLE)[number], AnyColumn | SQL>;
 
 export const Promotion = createSelectSchema(promotions)
   .omit({ orgId: true })
