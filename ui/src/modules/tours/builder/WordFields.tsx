@@ -12,7 +12,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import type { Tour } from '~/lib/api.ts';
-import { lines, text } from '~/lib/form.ts';
+import { ListField } from '~/components/ListField.tsx';
+import { items, text } from '~/lib/form.ts';
+import { useBuilder } from './state.tsx';
 
 export type Words = Pick<
   Tour,
@@ -34,7 +36,7 @@ interface Spec {
   field: Field;
   label: string;
   icon: typeof IconCheck;
-  /** One line, a text, or a list typed one item per line. */
+  /** One line, a text, or a list of items. */
   kind: 'line' | 'text' | 'list';
   rows?: number;
   max?: number;
@@ -72,14 +74,14 @@ const GROUPS: { title: string; specs: Spec[] }[] = [
         rows: 6,
         max: 5000,
       },
-      { field: 'highlights', label: 'Highlights', icon: IconSparkles, kind: 'list', rows: 3 },
+      { field: 'highlights', label: 'Highlights', icon: IconSparkles, kind: 'list' },
     ],
   },
   {
     title: 'What is included',
     specs: [
-      { field: 'included', label: 'Included', icon: IconCheck, kind: 'list', rows: 3 },
-      { field: 'excluded', label: 'Not included', icon: IconX, kind: 'list', rows: 3 },
+      { field: 'included', label: 'Included', icon: IconCheck, kind: 'list' },
+      { field: 'excluded', label: 'Not included', icon: IconX, kind: 'list' },
     ],
   },
   {
@@ -127,13 +129,13 @@ const GROUPS: { title: string; specs: Spec[] }[] = [
   },
 ];
 
-/** The words a content form sends: a list field one item per line. */
+/** The words a content form sends: a list one box per item. */
 export const wordsOf = (form: FormData) => ({
   summary: text(form, 'summary'),
   description: text(form, 'description'),
-  highlights: lines(form, 'highlights'),
-  included: lines(form, 'included'),
-  excluded: lines(form, 'excluded'),
+  highlights: items(form, 'highlights'),
+  included: items(form, 'included'),
+  excluded: items(form, 'excluded'),
   importantInfo: text(form, 'importantInfo'),
   terms: text(form, 'terms'),
   seoTitle: text(form, 'seoTitle'),
@@ -157,6 +159,7 @@ const WordField = ({
   ownName?: string;
 }) => {
   const { t } = useTranslation('tms');
+  const { touch } = useBuilder();
   const value = shown(values[spec.field]);
 
   // In a translation an empty field is not translated: readers get the tour's own words.
@@ -165,9 +168,24 @@ const WordField = ({
       ? t('Not translated: readers get the {{language}} text.', { language: ownName })
       : spec.hint
         ? t(spec.hint)
-        : spec.kind === 'list'
-          ? t('One per line.')
-          : undefined;
+        : undefined;
+
+  if (spec.kind === 'list') {
+    const listed = values[spec.field];
+    const original = own?.[spec.field];
+
+    return (
+      <ListField
+        label={t(spec.label)}
+        icon={spec.icon}
+        name={spec.field}
+        hint={hint}
+        defaultValue={Array.isArray(listed) ? listed : []}
+        placeholders={Array.isArray(original) ? original : []}
+        onEdit={touch}
+      />
+    );
+  }
 
   const props = {
     label: t(spec.label),

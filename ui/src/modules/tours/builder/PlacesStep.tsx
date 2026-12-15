@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -23,7 +24,18 @@ export const PlacesStep = ({ tour }: { tour: Tour }) => {
     ),
   );
 
-  const setPlaces = (destinations: string[]) => update.mutate({ id: tour.id, destinations });
+  // The places as last saved: a record made in the panel joins them, not those of the click.
+  const latest = useRef(tour.destinations);
+
+  useEffect(() => {
+    latest.current = tour.destinations;
+  }, [tour.destinations]);
+
+  const setPlaces = (destinations: string[]) => {
+    latest.current = destinations;
+    update.mutate({ id: tour.id, destinations });
+  };
+
   const setCategory = (names: string[]) => update.mutate({ id: tour.id, category: names[0] ?? '' });
   const categories = tour.category ? [tour.category] : [];
 
@@ -43,7 +55,7 @@ export const PlacesStep = ({ tour }: { tour: Tour }) => {
               />
               <NewPlaceButton
                 kind={DESTINATIONS}
-                onMade={(name) => setPlaces([...tour.destinations, name])}
+                onMade={(name) => setPlaces([...latest.current, name])}
               />
             </>
           )

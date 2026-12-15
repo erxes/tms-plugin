@@ -1393,7 +1393,6 @@
   "No published itinerary yet": "Нийтэлсэн маршрут алга",
   "Not translated": "Орчуулаагүй",
   "Not translated: readers get the {{language}} text.": "Орчуулаагүй: уншигчид {{language}} бичвэрийг харна.",
-  "One per line.": "Мөр бүрт нэгийг.",
   "Open tour": "Аяллыг нээх",
   "Open tour builder": "Аялал бүтээгчийг нээх",
   "Pictures": "Зургууд",
@@ -2300,5 +2299,7 @@
   "Tours: {{count}}": "Аялал: {{count}}",
   "Apply selection": "Сонголтыг хэрэглэх",
   "No category picked": "Ангилал сонгоогүй",
-  "Pick from library": "Сангаас сонгох"
+  "Pick from library": "Сангаас сонгох",
+  "Remove item {{n}} of {{field}}": "{{field}}-с {{n}}-р зүйлийг хасах",
+  "Add item": "Зүйл нэмэх"
 }

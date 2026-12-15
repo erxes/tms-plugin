@@ -8,6 +8,12 @@ export const text = (form: FormData, name: string) => {
 export const texts = (form: FormData, name: string) =>
   form.getAll(name).filter((value) => typeof value === 'string');
 
+/** A list sent one box per item: each trimmed, the empty ones dropped. */
+export const items = (form: FormData, name: string) =>
+  texts(form, name)
+    .map((item) => item.trim())
+    .filter(Boolean);
+
 /** Empty → null. */
 export const optional = (form: FormData, name: string) => text(form, name) || null;
 
