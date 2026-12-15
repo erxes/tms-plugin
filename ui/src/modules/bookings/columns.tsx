@@ -1,4 +1,5 @@
 import {
+  IconAlertTriangle,
   IconBuildingStore,
   IconCalendarEvent,
   IconCash,
@@ -8,7 +9,6 @@ import {
   IconTicket,
   IconUser,
 } from '@tabler/icons-react';
-import { Badge } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { column, nameColumn } from '~/components/Columns.tsx';
 import { ContactName } from '~/components/ContactName.tsx';
@@ -26,14 +26,18 @@ const ToPay = ({ row }: { row: BookingListed }) => {
     return t('Refund due {{amount}}', { amount: money(row.refundDue, row.currency) });
   }
 
+  const owed = money(row.toPay, row.currency);
+
+  if (row.overdue <= 0) return <span className="truncate tabular-nums">{owed}</span>;
+
+  const overdue = t('{{amount}} overdue', { amount: money(row.overdue, row.currency) });
+
+  // A narrow column: the amount turns red with a mark, the overdue part is its hint.
   return (
-    <span className="flex items-center gap-2">
-      {money(row.toPay, row.currency)}
-      {row.overdue > 0 && (
-        <Badge variant="destructive">
-          {t('{{amount}} overdue', { amount: money(row.overdue, row.currency) })}
-        </Badge>
-      )}
+    <span className="flex min-w-0 items-center gap-1 text-destructive-text" title={overdue}>
+      <IconAlertTriangle className="size-4 shrink-0" aria-hidden />
+      <span className="truncate font-medium tabular-nums">{owed}</span>
+      <span className="sr-only">{overdue}</span>
     </span>
   );
 };

@@ -37,6 +37,19 @@ test('the overview lists what needs attention and opens the overdue bookings beh
   // The filter lives in the address, so a reload keeps it.
   await page.reload();
   await expect(page.getByText(booking.number, { exact: true }).first()).toBeVisible();
+
+  // The overdue amount fits its narrow column, its overdue part a hint.
+  const owed = page.getByTitle(/3,000\.00 хугацаа хэтэрсэн/).first();
+
+  await expect(owed).toBeVisible();
+  expect(
+    await owed.evaluate((element) => {
+      const cell = element.parentElement?.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+
+      return Boolean(cell && box.left >= cell.left && box.right <= cell.right);
+    }),
+  ).toBe(true);
   await page.screenshot({ path: result.outputPath('overdue-bookings.png') });
 });
 
