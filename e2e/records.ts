@@ -88,14 +88,15 @@ export const pickDay = async (page: Page, label: string, day: string) => {
 };
 
 /**
- * Opens a new record in core's side panel with its button and names it there. The panel is found
- * by its title: the record saved before may still show while the new draft opens.
+ * Opens a new record in core's side panel with its button, which the panel takes as its title, and
+ * names it there. The panel is found by that title: the record saved before may still show while
+ * the new draft opens.
  */
-export const nameNew = async (page: Page, button: string, panel: string, name: string) => {
-  await page.getByRole('button', { name: button }).click();
+export const nameNew = async (page: Page, title: string, name: string) => {
+  await page.getByRole('button', { name: title }).click();
   await page
     .getByRole('complementary')
-    .filter({ has: page.getByRole('heading', { name: panel }) })
+    .filter({ has: page.getByRole('heading', { name: title }) })
     .getByRole('textbox', { name: 'Нэр', exact: true })
     .fill(name);
 };

@@ -25,7 +25,7 @@ const basics = async (page: Page, tms: Client, tour: Tour) => {
   await page.getByRole('combobox', { name: 'Жуулчны урсгал' }).click();
   await page.getByRole('option', { name: 'Дотоодын' }).click();
   await expect(page.getByText('Хадгалаагүй өөрчлөлт')).toBeVisible();
-  await step(page, 'Чиглэл ба ангилал');
+  await step(page, 'Очих газар ба ангилал');
   await expect(page.getByRole('alertdialog')).toContainText('Хадгалахгүйгээр гарах уу?');
   await page.getByRole('button', { name: 'Үлдэх' }).click();
   await page.getByRole('button', { name: 'Үндсэн мэдээлэл хадгалах' }).click();
@@ -46,21 +46,21 @@ const places = async (page: Page, tms: Client, tour: Tour) => {
   await tms.destinations.create({ name: gobi });
   await page
     .getByRole('navigation', { name: 'Өмнөх ба дараагийн алхам' })
-    .getByRole('button', { name: 'Дараах: Чиглэл ба ангилал' })
+    .getByRole('button', { name: 'Дараах: Очих газар ба ангилал' })
     .click();
-  await expect(page.getByRole('heading', { name: 'Чиглэл ба ангилал' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Очих газар ба ангилал' })).toBeVisible();
   await page.getByRole('button', { name: 'Сангаас нэмэх' }).click();
   await page.getByPlaceholder('Очих газар хайх').fill(tag);
   await page.getByRole('option', { name: new RegExp(gobi, 'u') }).click();
   await page.keyboard.press('Escape');
 
-  await nameNew(page, 'Шинэ очих газар', 'Шинэ чиглэл', town);
+  await nameNew(page, 'Шинэ очих газар', town);
   await page.getByRole('button', { name: 'Очих газар нэмэх' }).click();
   await expect
     .poll(async () => (await tms.tours.get({ id: tour.id })).destinations)
     .toEqual([gobi, town]);
 
-  await nameNew(page, 'Шинэ аяллын ангилал', 'Шинэ аяллын ангилал', kind);
+  await nameNew(page, 'Шинэ аяллын ангилал', kind);
   await page.getByRole('button', { name: 'Аяллын ангилал нэмэх' }).click();
   await expect.poll(async () => (await tms.tours.get({ id: tour.id })).category).toBe(kind);
   await expect(page.getByRole('button', { name: `Аяллын ангилал ${kind}` })).toBeVisible();

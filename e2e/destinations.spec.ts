@@ -40,7 +40,7 @@ test('a member adds a destination with a picture in settings, then picks it in t
   await page.goto(`/tms/tours/${tour.id}/builder`);
   await page
     .getByRole('navigation', { name: 'Аялал бүтээх алхмууд' })
-    .getByRole('button', { name: /Чиглэл ба ангилал/ })
+    .getByRole('button', { name: /Очих газар ба ангилал/ })
     .click();
   await page.getByRole('button', { name: 'Сангаас нэмэх' }).click();
   await page.getByPlaceholder('Очих газар хайх').fill(tag);
