@@ -110,7 +110,7 @@ change runs in one transaction, so it lands whole or not at all.
 ## Sidebar
 
 Overview, then Products (tours, departures, calendar), Sales (enquiries,
-quotations, bookings), Operations (departure operations, resources, suppliers) and Finance
+quotations, bookings, waitlist), Operations (departure operations, resources, suppliers) and Finance
 and distribution (channels, reports), each page shown to members who may see it
 (`ui/src/lib/nav.ts`). The channel switcher on top sets
 `?channel=`, kept as you move between pages: a view filter, not a partition.
@@ -121,7 +121,7 @@ the sales-by-channel report only that channel (`channelId` on `tours.list`,
 Quotations, like other rows that belong to a record, have a plain list
 (`PlainListPage`): every organisation's rows by status and search, each opening
 the record it belongs to (`quotations.listAll`, without superseded versions unless
-asked). Records of their own use `ListPage`, with core's views and filters.
+asked; `waitlist.listAll`). Records of their own use `ListPage`, with core's views and filters.
 
 The overview's "Needs attention" counts what to act on now, each row opening the list behind
 it: bookings with an overdue payment (`subject.overdue` filter), pending cancellation requests
@@ -247,7 +247,9 @@ gives each waiting entry whose seats fit, in order, a hold for the offer window
 (24 hours by default) and publishes `tms.waitlist.offered`, which tells the traveller
 with a link to the portal. A booking that takes the hold turns the entry `converted`.
 Staff can offer, book and remove from the departure's Waitlist tab with
-`tms.booking.manage`.
+`tms.booking.manage`. The Waitlist page (`waitlist.listAll`, `tms.booking.view`) lists every
+departure's entries still in line, by status and searched by traveller, departure or tour; joining
+keeps the traveller's name and contact in `tms_customers` for that search.
 
 ## Tours
 

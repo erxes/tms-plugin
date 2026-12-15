@@ -2172,5 +2172,8 @@
   "Current quotations": "Одоогийн үнийн санал",
   "Quotations made for enquiries show here.": "Хүсэлтэд зориулж гаргасан үнийн санал энд харагдана.",
   "Nothing here yet": "Одоогоор хоосон байна",
-  "Created": "Үүсгэсэн"
+  "Created": "Үүсгэсэн",
+  "Joined": "Нэгдсэн",
+  "In line": "Дараалалд байгаа",
+  "Travellers waiting for seats on a full departure show here.": "Дүүрсэн хуваарьт суудал хүлээж буй аялагчид энд харагдана."
 }

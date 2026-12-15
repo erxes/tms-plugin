@@ -93,6 +93,7 @@ export const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'bookingAddons.add': change(P.bookingManage),
   'bookingAddons.remove': change(P.bookingManage),
   'waitlist.list': read(P.bookingView),
+  'waitlist.listAll': read(P.bookingView),
   'waitlist.add': change(P.bookingManage),
   'waitlist.offer': change(P.bookingManage),
   'waitlist.remove': change(P.bookingManage),

@@ -61,3 +61,39 @@ test('a traveller waits on a full departure without a seat, then books the seat 
   await expect(page.getByText('Номин Дорж').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('the waitlist page lists who waits on every departure and opens the departure of one', async ({
+  page,
+  tms,
+}, result) => {
+  const departure = await openDeparture(tms, 1);
+  const name = `Сараа ${unique()}`;
+
+  await tms.bookings.create({ departureId: departure.id, passengers: [{ firstName: 'Болд' }] });
+  await tms.waitlist.add({
+    departureId: departure.id,
+    contactName: name,
+    contactEmail: `saraa.${unique()}@example.mn`,
+    seats: 2,
+  });
+
+  await page.goto('/tms/waitlist');
+  await page.getByRole('searchbox', { name: 'Хайх' }).fill(name);
+
+  const row = page.getByRole('row').filter({ hasText: departure.code });
+
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Хүлээж буй');
+  await expectAccessible(page);
+  await page.screenshot({ path: result.outputPath('waitlist.png') });
+
+  // Out of line only when asked: the status stays in the address.
+  await page.getByRole('combobox', { name: 'Төлөв' }).selectOption('removed');
+  await expect(row).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Төлөв' })).toHaveValue('removed');
+  await page.getByRole('combobox', { name: 'Төлөв' }).selectOption('');
+
+  await row.getByText(departure.code, { exact: false }).click();
+  await expect(page.getByRole('tablist', { name: 'Бичлэгийн навигаци' }).last()).toBeVisible();
+});

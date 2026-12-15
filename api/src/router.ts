@@ -70,6 +70,7 @@ import { type QUOTATION_SORTABLE, quotationList } from '#/modules/quotations/lis
 import { websiteProcedures } from '#/modules/website/website.ts';
 import { translationProcedures } from '#/modules/translations/translations.ts';
 import { waitlistProcedures } from '#/modules/waitlist/waitlist.ts';
+import { waitlistList } from '#/modules/waitlist/listAll.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
@@ -94,7 +95,7 @@ export const router = {
   prices: priceProcedures,
   addons: addonProcedures,
   holds: holdProcedures,
-  waitlist: waitlistProcedures,
+  waitlist: { ...waitlistProcedures, ...waitlistList },
   bookings: {
     ...bookingProcedures,
     ...createProcedures,

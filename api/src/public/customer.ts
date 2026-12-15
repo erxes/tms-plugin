@@ -274,18 +274,19 @@ const join = writable
     }),
   )
   .output(TravellerEntry)
-  .handler(({ input, context: { customer, channelId, member } }) =>
-    withOrg(customer.orgId, async (tx) => {
+  .handler(async ({ input, context: { customer, channelId, member } }) => {
+    const traveller = await resolveCustomer(customer.orgId, { customerId: customer.customerId });
+
+    return withOrg(customer.orgId, async (tx) => {
       await offeredOne(tx, channelId, input.departureId);
 
-      return joinWaitlist(tx, member, {
+      return joinWaitlist(tx, member, traveller, {
         ...input,
-        customerId: customer.customerId,
         channelId,
         idempotencyKey: keyed(channelId, input.idempotencyKey),
       });
-    }),
-  );
+    });
+  });
 
 const waiting = base
   .route({

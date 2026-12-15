@@ -10,6 +10,7 @@ const PAGES = [
   'quotations',
   'calendar',
   'bookings',
+  'waitlist',
   'resources',
   'suppliers',
   'channels',
