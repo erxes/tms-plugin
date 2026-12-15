@@ -1,16 +1,8 @@
-import {
-  IconAlertCircle,
-  IconArrowLeft,
-  IconArrowRight,
-  IconCircleCheck,
-  IconCircleDashed,
-  IconExternalLink,
-  IconMap2,
-} from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowRight, IconExternalLink, IconMap2 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Badge, Button, buttonVariants, cn, oneOf, Spinner } from 'erxes-ui';
+import { Badge, Button, buttonVariants, oneOf, Spinner } from 'erxes-ui';
 import { useQueryState } from 'nuqs';
-import { type ReactNode, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
@@ -19,6 +11,8 @@ import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { dateTime } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
+import { TourDepartures } from '@/departures/TourDepartures.tsx';
+import { Addons } from '@/tours/Addons.tsx';
 import { Itinerary } from '@/tours/Itinerary.tsx';
 import { BasicsStep } from './BasicsStep.tsx';
 import { ContentStep } from './ContentStep.tsx';
@@ -28,99 +22,16 @@ import { PricingStep } from './PricingStep.tsx';
 import { PublishStep } from './PublishStep.tsx';
 import { useTourWrites } from './writes.ts';
 import { BuilderState, useBuilder } from './state.tsx';
+import { StepNav } from './StepNav.tsx';
 import {
   type Facts,
   type Lacks,
   lacksOf,
   type Step,
+  STEP_HINTS,
   STEP_NAMES,
-  type StepState,
   STEPS,
-  stateOf,
 } from './steps.ts';
-
-const STATE_ICONS = {
-  done: IconCircleCheck,
-  partial: IconAlertCircle,
-  todo: IconCircleDashed,
-} as const;
-
-const STATE_NAMES: Record<StepState, string> = {
-  done: 'Complete',
-  partial: 'Could be better',
-  todo: 'Needed to publish',
-};
-
-const StateIcon = ({ state }: { state: StepState }) => {
-  const Icon = STATE_ICONS[state];
-
-  return (
-    <Icon
-      aria-hidden
-      className={cn(
-        'size-4 shrink-0',
-        state === 'done' && 'text-success-text',
-        state === 'partial' && 'text-warning-text',
-        state === 'todo' && 'text-muted-foreground',
-      )}
-    />
-  );
-};
-
-/** The steps in order, each with how complete it is; a step with unsaved changes asks first. */
-const StepNav = ({
-  facts,
-  step,
-  onPick,
-}: {
-  facts: Facts;
-  step: Step;
-  onPick: (step: Step) => void;
-}) => {
-  const { t } = useTranslation('tms');
-  const nav = useRef<HTMLElement>(null);
-
-  // On a narrow screen the steps scroll sideways: keep the current one in sight.
-  useEffect(() => {
-    const current = nav.current?.querySelector<HTMLElement>(`[data-step="${step}"]`);
-    const list = nav.current;
-
-    if (current && list && list.scrollWidth > list.clientWidth) {
-      list.scrollTo({ left: current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2 });
-    }
-  }, [step]);
-
-  return (
-    <nav
-      ref={nav}
-      aria-label={t('Tour builder steps')}
-      className="-mx-4 shrink-0 self-stretch overflow-x-auto px-4 md:mx-0 md:w-64 md:self-start md:px-0"
-    >
-      <ol className="flex gap-1 md:flex-col">
-        {STEPS.map((each, index) => {
-          const state = stateOf(lacksOf(each, facts));
-
-          return (
-            <li key={each} className="shrink-0">
-              <Button
-                type="button"
-                variant="nav"
-                className="justify-start md:w-full"
-                data-step={each}
-                aria-current={each === step ? 'step' : undefined}
-                onClick={() => onPick(each)}
-              >
-                <StateIcon state={state} />
-                {index + 1}. {t(STEP_NAMES[each])}
-                <span className="sr-only">: {t(STATE_NAMES[state])}</span>
-              </Button>
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
-  );
-};
 
 /** What the step still needs to publish, and what would make it better. */
 const StepLacks = ({ lacks }: { lacks: Lacks }) => {
@@ -214,6 +125,8 @@ const StepBody = ({ step, facts }: { step: Step; facts: Facts }) => {
     media: () => <MediaStep tour={tour} pictures={facts.pictures} />,
     itinerary: () => <Itinerary tour={tour} onEdit={touch} onSaved={saved} onDiscard={discard} />,
     pricing: () => <PricingStep tour={tour} />,
+    addons: () => <Addons tour={tour} />,
+    departures: () => <TourDepartures tour={tour} />,
     publish: () => <PublishStep facts={facts} />,
   };
 
@@ -231,6 +144,10 @@ const useFacts = (id: string) => {
 
   const state = useQuery(orpc.tours.revisionState.queryOptions({ input: { id } }));
 
+  const departures = useQuery(
+    orpc.departures.list.queryOptions({ input: { tourId: id, limit: 1 } }),
+  );
+
   const facts: Facts | null = tour.data
     ? {
         tour: tour.data,
@@ -238,6 +155,7 @@ const useFacts = (id: string) => {
         pictures: pictures.data ?? [],
         translations: translations.data ?? [],
         state: state.data ?? { published: null, changed: [] },
+        hasDeparture: (departures.data?.items.length ?? 0) > 0,
       }
     : null;
 
@@ -269,11 +187,17 @@ const Builder = ({ facts }: { facts: Facts }) => {
   };
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:flex-row md:items-start">
+    <div className="flex flex-col gap-6 p-4 md:flex-row md:items-start md:p-6">
       <StepNav facts={facts} step={step} onPick={(next) => void pick(next)} />
-      <main className="flex min-w-0 flex-1 flex-col gap-4">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-base font-semibold">{t(STEP_NAMES[step])}</h1>
+      <main className="flex w-full max-w-4xl min-w-0 flex-1 flex-col gap-4">
+        <header className="flex flex-wrap items-start justify-between gap-2 border-b pb-3">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs text-muted-foreground">
+              {t('Step {{n}} of {{total}}', { n: STEPS.indexOf(step) + 1, total: STEPS.length })}
+            </span>
+            <h1 className="text-lg font-semibold">{t(STEP_NAMES[step])}</h1>
+            <p className="text-sm text-muted-foreground">{t(STEP_HINTS[step])}</p>
+          </div>
           <SaveState />
         </header>
         {!can('tms.tour.manage') && (

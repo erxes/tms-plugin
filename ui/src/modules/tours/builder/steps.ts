@@ -9,6 +9,8 @@ export const STEPS = [
   'media',
   'itinerary',
   'pricing',
+  'addons',
+  'departures',
   'publish',
 ] as const;
 
@@ -21,7 +23,22 @@ export const STEP_NAMES: Record<Step, string> = {
   media: 'Images and media',
   itinerary: 'Day-by-day itinerary',
   pricing: 'Pricing and policies',
+  addons: 'Add-ons',
+  departures: 'Departures',
   publish: 'Preview and publishing',
+};
+
+/** What each step is for, in a line under its name. */
+export const STEP_HINTS: Record<Step, string> = {
+  basics: 'Name, code, length and how it sells',
+  places: 'Where it goes and what kind of tour it is',
+  content: 'What travellers read about it',
+  media: 'Cover, gallery and alt text',
+  itinerary: 'Each day: places, meals, stay and transport',
+  pricing: 'Prices by traveller, season and group, and policies',
+  addons: 'Extras travellers can add to a booking',
+  departures: 'Dates, seats and booking cutoffs',
+  publish: 'Check what is missing, then publish',
 };
 
 type Check = Outputs['tours']['publishCheck'][number];
@@ -39,6 +56,8 @@ export interface Facts {
   translations: Translation[];
   /** The published version, and what staff changed since. */
   state: RevisionState;
+  /** Whether the tour has a departure yet. */
+  hasDeparture: boolean;
 }
 
 /** Each kind of change, named as the builder's fields are. */
@@ -80,7 +99,7 @@ const when = (missing: boolean, name: string) => (missing ? [name] : []);
  */
 export const lacksOf = (
   step: Step,
-  { tour, checks, pictures, translations, state }: Facts,
+  { tour, checks, pictures, translations, state, hasDeparture }: Facts,
 ): Lacks => {
   const translation = translations.find(
     (row) => row.language === otherLanguage(tour.contentLanguage),
@@ -128,6 +147,16 @@ export const lacksOf = (
       };
     case 'pricing':
       return { required: when(unmet(checks, 'price'), 'A price'), recommended: [] };
+    case 'addons':
+      return { required: [], recommended: [] };
+    case 'departures':
+      return {
+        required: [],
+        recommended: when(
+          tour.scheduling === 'scheduled' && !hasDeparture,
+          'At least one departure',
+        ),
+      };
     case 'publish':
       return {
         required: when(

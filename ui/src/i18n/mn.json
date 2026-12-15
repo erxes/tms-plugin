@@ -2269,5 +2269,17 @@
   "In {{currency}}, not the tour’s currency": "{{currency}} валютаар, аяллын валют биш",
   "No such library add-on": "Санд ийм нэмэлт үйлчилгээ алга",
   "The library add-on was not saved": "Сангийн нэмэлт үйлчилгээ хадгалагдсангүй",
-  "{{name}} is priced in {{currency}}, the tour in {{tourCurrency}}": "{{name}} {{currency}} валютаар үнэлэгдсэн, аялал {{tourCurrency}} валютаар"
+  "{{name}} is priced in {{currency}}, the tour in {{tourCurrency}}": "{{name}} {{currency}} валютаар үнэлэгдсэн, аялал {{tourCurrency}} валютаар",
+  "Name, code, length and how it sells": "Нэр, код, хугацаа, борлуулалтын хэлбэр",
+  "Where it goes and what kind of tour it is": "Хаашаа явах, ямар төрлийн аялал вэ",
+  "What travellers read about it": "Аялагчдын унших танилцуулга",
+  "Cover, gallery and alt text": "Нүүр зураг, цомог, орлуулах текст",
+  "Each day: places, meals, stay and transport": "Өдөр бүрийн газар, хоол, байр, тээвэр",
+  "Prices by traveller, season and group, and policies": "Аялагч, улирал, бүлгээр үнэ ба нөхцөл",
+  "Extras travellers can add to a booking": "Захиалгад нэмж авах үйлчилгээ",
+  "Dates, seats and booking cutoffs": "Огноо, суудал, захиалга хаах хугацаа",
+  "Check what is missing, then publish": "Дутууг шалгаад нийтлэх",
+  "{{done}} of {{total}} steps complete": "{{total}}-с {{done}} алхам бүрэн",
+  "Step {{n}} of {{total}}": "{{total}}-с {{n}}-р алхам",
+  "At least one departure": "Дор хаяж нэг хуваарь"
 }
