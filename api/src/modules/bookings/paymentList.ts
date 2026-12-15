@@ -1,12 +1,14 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
-import { bookings, PAYMENT_STATUSES, payments } from '#/db/schema/bookings.ts';
+import { bookings, payments } from '#/db/schema/bookings.ts';
 import { departures, tours } from '#/db/schema/catalog.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { refundAttempts } from '#/db/schema/refunds.ts';
 import { reads } from '#/orpc.ts';
-import { Direction, Page, pageOf, searchSql, Short, sortedKeyset } from '../shared.ts';
+import type { Tx } from '#/db/client.ts';
+import { found, Id, listQuery, Page, pageOf, searchSql, sortedKeyset } from '../shared.ts';
 import { bookedTourName } from '../tours/revisions.ts';
 import { bookerName } from './bookings.ts';
 import { Payment, paymentColumns } from './model.ts';
@@ -37,6 +39,37 @@ const Listed = Payment.extend({
   refundStatus: z.enum(REFUND_STATUSES).nullable(),
 });
 
+export const PAYMENT_FILTER = {
+  'subject.status': { type: 'select', expr: payments.status },
+  'subject.bookingNumber': { type: 'text', expr: bookings.number },
+  'subject.customerName': { type: 'text', expr: bookerName },
+  'subject.departureCode': { type: 'text', expr: departures.code },
+  'subject.amount': { type: 'number', expr: payments.amount },
+  'subject.paidAmount': { type: 'number', expr: payments.paidAmount },
+  'subject.refundedAmount': { type: 'number', expr: payments.refundedAmount },
+  'subject.createdAt': { type: 'date', expr: payments.createdAt },
+} satisfies FilterFields;
+
+/** Invoices with their booking, traveller, departure and latest refund, where `where` says. */
+const paymentsWhere = (tx: Tx, where: SQL | undefined) =>
+  tx
+    .select({
+      ...paymentColumns,
+      bookingNumber: bookings.number,
+      currency: bookings.currency,
+      customerName: bookerName,
+      departureCode: departures.code,
+      startDate: departures.startDate,
+      tourName: bookedTourName,
+      refundStatus,
+    })
+    .from(payments)
+    .innerJoin(bookings, eq(bookings.id, payments.bookingId))
+    .innerJoin(departures, eq(departures.id, bookings.departureId))
+    .innerJoin(tours, eq(tours.id, bookings.tourId))
+    .leftJoin(customers, eq(customers.customerId, bookings.customerId))
+    .where(where);
+
 /**
  * Every booking's invoices in one list, newest first, with what was paid and refunded on each and
  * how its latest refund went. Amounts are in the booking's currency.
@@ -44,17 +77,11 @@ const Listed = Payment.extend({
 const listAll = reads(PERMISSIONS.bookingView)
   .route({
     summary:
-      "List the organisation's booking invoices with their booking, traveller, paid and refunded amounts and latest refund, newest first, by status or searched",
+      "List the organisation's booking invoices with their booking, traveller, paid and refunded amounts and latest refund, newest first, searched, filtered and sorted",
   })
-  .input(
-    Page.extend({
-      status: z.enum(PAYMENT_STATUSES).optional(),
-      search: Short.optional(),
-      sort: z.object({ by: z.enum(PAYMENT_SORTABLE), direction: Direction }).optional(),
-    }),
-  )
+  .input(Page.extend(listQuery(PAYMENT_SORTABLE)))
   .output(z.object({ items: z.array(Listed), nextCursor: z.string().nullable() }))
-  .handler(async ({ input, context: { tx } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
     const page = sortedKeyset(
       payments,
       payments.id,
@@ -64,41 +91,37 @@ const listAll = reads(PERMISSIONS.bookingView)
       input.cursor,
     );
 
-    const rows = await tx
-      .select({
-        ...paymentColumns,
-        bookingNumber: bookings.number,
-        currency: bookings.currency,
-        customerName: bookerName,
-        departureCode: departures.code,
-        startDate: departures.startDate,
-        tourName: bookedTourName,
-        refundStatus,
-      })
-      .from(payments)
-      .innerJoin(bookings, eq(bookings.id, payments.bookingId))
-      .innerJoin(departures, eq(departures.id, bookings.departureId))
-      .innerJoin(tours, eq(tours.id, bookings.tourId))
-      .leftJoin(customers, eq(customers.customerId, bookings.customerId))
-      .where(
-        and(
-          input.status ? eq(payments.status, input.status) : undefined,
-          searchSql(
-            input.search,
-            bookings.number,
-            bookerName,
-            customers.phone,
-            customers.email,
-            departures.code,
-            payments.invoiceId,
-          ),
-          page.after,
+    const rows = await paymentsWhere(
+      tx,
+      and(
+        compileFilter(PAYMENT_FILTER, input.filter, { me: member.userId }),
+        searchSql(
+          input.search,
+          bookings.number,
+          bookerName,
+          customers.phone,
+          customers.email,
+          departures.code,
+          payments.invoiceId,
         ),
-      )
+        page.after,
+      ),
+    )
       .orderBy(...page.orderBy)
       .limit(input.limit + 1);
 
     return pageOf(rows, input.limit);
   });
 
-export const paymentList = { listAll };
+const get = reads(PERMISSIONS.bookingView)
+  .route({
+    summary:
+      'Get one booking invoice with its booking, traveller, paid and refunded amounts and latest refund',
+  })
+  .input(z.object({ id: Id }))
+  .output(Listed)
+  .handler(async ({ input, context: { tx } }) =>
+    found((await paymentsWhere(tx, eq(payments.id, input.id)))[0], 'No such payment'),
+  );
+
+export const paymentList = { listAll, get };

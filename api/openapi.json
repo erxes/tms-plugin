@@ -12473,123 +12473,6 @@
         ]
       }
     },
-    "/holds/get": {
-      "post": {
-        "operationId": "holds.get",
-        "summary": "Get one seat hold by id, with whether it is still live (active and unexpired)",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  }
-                },
-                "required": [
-                  "id"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "departureId": {
-                      "type": "string"
-                    },
-                    "channelId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "seats": {
-                      "type": "integer",
-                      "minimum": -2147483648,
-                      "maximum": 2147483647
-                    },
-                    "expiresAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "x-native-type": "date"
-                    },
-                    "status": {
-                      "enum": [
-                        "active",
-                        "confirmed",
-                        "released"
-                      ],
-                      "type": "string"
-                    },
-                    "idempotencyKey": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdBy": {
-                      "type": "string"
-                    },
-                    "live": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "createdAt",
-                    "updatedAt",
-                    "departureId",
-                    "channelId",
-                    "seats",
-                    "expiresAt",
-                    "status",
-                    "idempotencyKey",
-                    "createdBy",
-                    "live"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "x-erxes-permissions": [
-          "tms.booking.view"
-        ],
-        "x-erxes-reads": true
-      }
-    },
     "/holds/release": {
       "post": {
         "operationId": "holds.release",
@@ -12709,7 +12592,7 @@
     "/holds/listAll": {
       "post": {
         "operationId": "holds.listAll",
-        "summary": "List the organisation's seat holds with their departure and the booking, waitlist offer or channel keeping them, newest first, live unless a state is asked, searched",
+        "summary": "List the organisation's seat holds with their departure and the booking, waitlist offer or channel keeping them, newest first, searched, filtered and sorted",
         "requestBody": {
           "required": true,
           "content": {
@@ -12726,19 +12609,36 @@
                     "maximum": 200,
                     "default": 50
                   },
-                  "state": {
-                    "enum": [
-                      "live",
-                      "lapsed",
-                      "confirmed",
-                      "released"
-                    ],
-                    "type": "string",
-                    "default": "live"
+                  "filter": {
+                    "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "createdAt",
+                          "expiresAt",
+                          "seats"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   }
                 }
               }
@@ -12904,6 +12804,179 @@
                   "required": [
                     "items",
                     "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/holds/get": {
+      "post": {
+        "operationId": "holds.get",
+        "summary": "Get one seat hold with its departure, whether it is still live, and the booking, waitlist offer or channel keeping it",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "departureId": {
+                      "type": "string"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "seats": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "confirmed",
+                        "released"
+                      ],
+                      "type": "string"
+                    },
+                    "idempotencyKey": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    },
+                    "live": {
+                      "type": "boolean"
+                    },
+                    "departureCode": {
+                      "type": "string"
+                    },
+                    "startDate": {
+                      "type": "string"
+                    },
+                    "tourName": {
+                      "type": "string"
+                    },
+                    "channelName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bookingId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bookingNumber": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "waitlistId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "departureId",
+                    "channelId",
+                    "seats",
+                    "expiresAt",
+                    "status",
+                    "idempotencyKey",
+                    "createdBy",
+                    "live",
+                    "departureCode",
+                    "startDate",
+                    "tourName",
+                    "channelName",
+                    "bookingId",
+                    "bookingNumber",
+                    "waitlistId"
                   ]
                 }
               }
@@ -14144,7 +14217,7 @@
     "/waitlist/listAll": {
       "post": {
         "operationId": "waitlist.listAll",
-        "summary": "List the organisation's waitlist entries with traveller, departure and place in line, newest first, in line unless a status is asked, searched",
+        "summary": "List the organisation's waitlist entries with traveller, departure and place in line, newest first, searched, filtered and sorted",
         "requestBody": {
           "required": true,
           "content": {
@@ -14161,19 +14234,36 @@
                     "maximum": 200,
                     "default": 50
                   },
-                  "status": {
-                    "enum": [
-                      "waiting",
-                      "offered",
-                      "converted",
-                      "expired",
-                      "removed"
-                    ],
+                  "filter": {
                     "type": "string"
                   },
                   "search": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "createdAt",
+                          "startDate",
+                          "seats"
+                        ],
+                        "type": "string"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "direction"
+                    ]
                   }
                 }
               }
@@ -14336,6 +14426,176 @@
                   "required": [
                     "items",
                     "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/waitlist/get": {
+      "post": {
+        "operationId": "waitlist.get",
+        "summary": "Get one waitlist entry with its traveller, departure and place in line",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "departureId": {
+                      "type": "string"
+                    },
+                    "customerId": {
+                      "type": "string"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "seats": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "waiting",
+                        "offered",
+                        "converted",
+                        "expired",
+                        "removed"
+                      ],
+                      "type": "string"
+                    },
+                    "holdId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bookingId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "offerExpiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "customerName": {
+                      "type": "string"
+                    },
+                    "departureCode": {
+                      "type": "string"
+                    },
+                    "startDate": {
+                      "type": "string"
+                    },
+                    "tourName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "departureId",
+                    "customerId",
+                    "channelId",
+                    "seats",
+                    "note",
+                    "status",
+                    "holdId",
+                    "bookingId",
+                    "createdBy",
+                    "position",
+                    "offerExpiresAt",
+                    "customerName",
+                    "departureCode",
+                    "startDate",
+                    "tourName"
                   ]
                 }
               }
@@ -21768,7 +22028,7 @@
     "/payments/listAll": {
       "post": {
         "operationId": "payments.listAll",
-        "summary": "List the organisation's booking invoices with their booking, traveller, paid and refunded amounts and latest refund, newest first, by status or searched",
+        "summary": "List the organisation's booking invoices with their booking, traveller, paid and refunded amounts and latest refund, newest first, searched, filtered and sorted",
         "requestBody": {
           "required": true,
           "content": {
@@ -21785,15 +22045,7 @@
                     "maximum": 200,
                     "default": 50
                   },
-                  "status": {
-                    "enum": [
-                      "pending",
-                      "paid",
-                      "refunded",
-                      "cancelled",
-                      "expired",
-                      "failed"
-                    ],
+                  "filter": {
                     "type": "string"
                   },
                   "search": {
@@ -21998,6 +22250,188 @@
                   "required": [
                     "items",
                     "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.booking.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/payments/get": {
+      "post": {
+        "operationId": "payments.get",
+        "summary": "Get one booking invoice with its booking, traveller, paid and refunded amounts and latest refund",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "bookingId": {
+                      "type": "string"
+                    },
+                    "invoiceId": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paidAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "refundedAmount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "status": {
+                      "enum": [
+                        "pending",
+                        "paid",
+                        "refunded",
+                        "cancelled",
+                        "expired",
+                        "failed"
+                      ],
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    },
+                    "invoiceCurrency": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "invoiceAmount": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "exchangeRate": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bookingNumber": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "customerName": {
+                      "type": "string"
+                    },
+                    "departureCode": {
+                      "type": "string"
+                    },
+                    "startDate": {
+                      "type": "string"
+                    },
+                    "tourName": {
+                      "type": "string"
+                    },
+                    "refundStatus": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "pending",
+                            "uncertain",
+                            "succeeded",
+                            "rejected"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "bookingId",
+                    "invoiceId",
+                    "amount",
+                    "paidAmount",
+                    "refundedAmount",
+                    "status",
+                    "createdBy",
+                    "invoiceCurrency",
+                    "invoiceAmount",
+                    "exchangeRate",
+                    "bookingNumber",
+                    "currency",
+                    "customerName",
+                    "departureCode",
+                    "startDate",
+                    "tourName",
+                    "refundStatus"
                   ]
                 }
               }
@@ -48103,7 +48537,7 @@
     "/quotations/listAll": {
       "post": {
         "operationId": "quotations.listAll",
-        "summary": "List the organisation's quotations with their enquiry, status, price and validity, newest first, by status or searched",
+        "summary": "List the organisation's quotations with their enquiry, status, price and validity, newest first, searched, filtered and sorted",
         "requestBody": {
           "required": true,
           "content": {
@@ -48120,16 +48554,7 @@
                     "maximum": 200,
                     "default": 50
                   },
-                  "status": {
-                    "enum": [
-                      "draft",
-                      "issued",
-                      "accepted",
-                      "declined",
-                      "expired",
-                      "superseded",
-                      "not_selected"
-                    ],
+                  "filter": {
                     "type": "string"
                   },
                   "search": {

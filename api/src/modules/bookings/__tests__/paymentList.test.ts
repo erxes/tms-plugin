@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
-import { clientAs, newOrg } from '#/test/helpers.ts';
+import { clientAs, newOrg, where } from '#/test/helpers.ts';
 import { paidBooking } from './refundFixture.ts';
 
 describe("the organisation's payments", () => {
@@ -32,10 +32,14 @@ describe("the organisation's payments", () => {
     });
     expect(all.items[2]?.refundedAmount).toBeGreaterThan(0);
     expect(all.items[0]?.refundStatus).toBeNull();
+    await expect(staff.payments.get({ id: payment.id })).resolves.toEqual(all.items[2]);
+    await expect(clientAs(newOrg()).payments.get({ id: payment.id })).rejects.toMatchObject({
+      status: 404,
+    });
 
-    expect((await staff.payments.listAll({ status: 'pending' })).items).toEqual([
-      expect.objectContaining({ id: asked.id }),
-    ]);
+    expect(
+      (await staff.payments.listAll({ filter: where('subject.status', 'pending') })).items,
+    ).toEqual([expect.objectContaining({ id: asked.id })]);
     expect((await staff.payments.listAll({ search: booking.number })).items).toHaveLength(3);
     expect((await staff.payments.listAll({ search: 'nobody' })).items).toEqual([]);
     expect(

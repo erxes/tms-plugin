@@ -24,9 +24,11 @@ test('a traveller waits on a full departure without a seat, then books the seat 
   await page.getByRole('textbox', { name: 'Имэйл' }).fill(`nomin.${unique()}@example.mn`);
   await page.getByRole('button', { name: 'Хүлээлгийн жагсаалтад нэмэх' }).last().click();
 
-  const entry = page.getByRole('row').filter({ hasText: 'Номин' });
+  // The new entry opens in the side panel, as every record does.
+  const entry = page.getByRole('tabpanel').last();
 
   await expect(entry).toContainText('Хүлээж буй');
+  await expect(entry).toContainText(departure.code);
   await expectAccessible(page);
 
   // Waiting takes no seat: the departure stays full, with nothing held.
@@ -49,6 +51,7 @@ test('a traveller waits on a full departure without a seat, then books the seat 
   await expect.poll(async () => (await tms.departures.get({ id: departure.id })).heldSeats).toBe(1);
 
   await entry.getByRole('button', { name: 'Захиалга болгох' }).click();
+  await expect(page.getByText('Захиалга болгох').first()).toBeVisible();
   await page.getByRole('button', { name: 'Захиалга үүсгэх' }).click();
 
   await expect
@@ -62,7 +65,7 @@ test('a traveller waits on a full departure without a seat, then books the seat 
   expect(errors).toEqual([]);
 });
 
-test('the waitlist page lists who waits on every departure and opens the departure of one', async ({
+test('the waitlist page lists who waits on every departure and opens one in the side panel', async ({
   page,
   tms,
 }, result) => {
@@ -78,22 +81,45 @@ test('the waitlist page lists who waits on every departure and opens the departu
   });
 
   await page.goto('/tms/waitlist');
-  await page.getByRole('searchbox', { name: 'Хайх' }).fill(name);
 
-  const row = page.getByRole('row').filter({ hasText: departure.code });
+  const row = page.getByRole('row').filter({ hasText: name });
 
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Хүлээж буй');
   await expectAccessible(page);
   await page.screenshot({ path: result.outputPath('waitlist.png') });
 
-  // Out of line only when asked: the status stays in the address.
-  await page.getByRole('combobox', { name: 'Төлөв' }).selectOption('removed');
-  await expect(row).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Төлөв' })).toHaveValue('removed');
-  await page.getByRole('combobox', { name: 'Төлөв' }).selectOption('');
-
-  await row.getByText(departure.code, { exact: false }).click();
+  await row.getByText(name).click();
   await expect(page.getByRole('tablist', { name: 'Бичлэгийн навигаци' }).last()).toBeVisible();
+  await expect(page.getByRole('tabpanel').last()).toContainText(departure.code);
+});
+
+test('a member puts a traveller in line from the waitlist page, picking the full departure', async ({
+  page,
+  tms,
+}, result) => {
+  const departure = await openDeparture(tms, 1);
+  const name = `Тэмүүлэн ${unique()}`;
+
+  await tms.bookings.create({ departureId: departure.id, passengers: [{ firstName: 'Болд' }] });
+
+  await page.goto('/tms/waitlist');
+  await page.getByRole('button', { name: 'Хүлээлгийн жагсаалтад нэмэх' }).first().click();
+  await page.getByRole('button', { name: /^Хуваарь/ }).click();
+  await page.getByPlaceholder('Хайх').fill(departure.code);
+  await page.getByRole('option', { name: new RegExp(departure.code) }).click();
+  await page.getByRole('textbox', { name: 'Аялагч' }).fill(name);
+  await page.getByRole('textbox', { name: 'Имэйл' }).fill(`temuulen.${unique()}@example.mn`);
+  await page.getByRole('spinbutton', { name: 'Суудал' }).fill('2');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Хүлээлгийн жагсаалтад нэмэх' }).last().click();
+
+  const panel = page.getByRole('tabpanel').last();
+
+  await expect(panel).toContainText(name);
+  await expect(panel).toContainText('Хүлээж буй');
+  await page.screenshot({ path: result.outputPath('waitlist-panel.png') });
+  await expect
+    .poll(async () => (await tms.waitlist.list({ departureId: departure.id })).length)
+    .toBe(1);
 });

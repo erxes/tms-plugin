@@ -11,11 +11,15 @@ import {
   DEPARTURE,
   LIST_PATHS,
   MTO_JOB,
+  HOLD,
+  PAYMENT,
   PROMOTION,
+  QUOTATION,
   RESOURCE,
   type RecordType,
   SUPPLIER,
   TOUR,
+  WAITLIST,
 } from '~/lib/records.ts';
 import { inMto, MTO_REGISTRATION, NAV } from '~/lib/nav.ts';
 import { PLUGIN } from '~/orpc.ts';
@@ -50,6 +54,10 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
   recordPage(BOOKING, 'Bookings', 'tms.booking.view'),
   recordPage(DEPARTURE, 'Departures', 'tms.tour.view'),
   recordPage(PROMOTION, 'Promo codes', 'tms.tour.view'),
+  recordPage(QUOTATION, 'Quotations', 'tms.enquiry.view'),
+  recordPage(WAITLIST, 'Waitlist', 'tms.booking.view'),
+  recordPage(HOLD, 'Seat holds', 'tms.booking.view'),
+  recordPage(PAYMENT, 'Payments', 'tms.booking.view'),
   {
     path: 'tours/:id/builder',
     name: 'Tours',

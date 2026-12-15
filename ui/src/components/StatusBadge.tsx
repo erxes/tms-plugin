@@ -46,6 +46,8 @@ const VARIANTS: Record<string, Variant> = {
   converted: 'success',
   removed: 'muted',
   live: 'success',
+  lapsed: 'warning',
+  released: 'secondary',
   upcoming: 'info',
   used_up: 'secondary',
   disabled: 'muted',

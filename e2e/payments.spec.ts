@@ -1,7 +1,7 @@
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
 import { openDeparture } from './tours.ts';
 
-test('the payments page lists every booking’s invoices and opens the booking of one', async ({
+test('the payments page lists every booking’s invoices and opens one in the side panel, with its booking', async ({
   page,
   tms,
 }, result) => {
@@ -16,7 +16,6 @@ test('the payments page lists every booking’s invoices and opens the booking o
   await tms.payments.record({ bookingId: booking.id, amount: 100_000, note: 'Хаан банк' });
 
   await page.goto('/tms/payments');
-  await page.getByRole('searchbox', { name: 'Хайх' }).fill(booking.number);
 
   const row = page.getByRole('row').filter({ hasText: booking.number });
 
@@ -26,13 +25,12 @@ test('the payments page lists every booking’s invoices and opens the booking o
   await expectAccessible(page);
   await page.screenshot({ path: result.outputPath('payments.png') });
 
-  // A status the invoice lacks hides it; the choice stays in the address.
-  await page.getByRole('combobox', { name: 'Төлөв' }).selectOption('pending');
-  await expect(row).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Төлөв' })).toHaveValue('pending');
-  await page.getByRole('combobox', { name: 'Төлөв' }).selectOption('paid');
-
   await row.getByText(booking.number, { exact: true }).click();
+
+  const panel = page.getByRole('tabpanel').last();
+
+  await expect(panel).toContainText(departure.code);
+  await expect(panel).toContainText('Төлсөн');
+  await panel.getByRole('button', { name: booking.number }).click();
   await expect(page.getByRole('tablist', { name: 'Бичлэгийн навигаци' }).last()).toBeVisible();
 });

@@ -6,28 +6,25 @@ import {
   IconHandStop,
   IconLink,
   IconMap,
+  IconTicket,
   IconUsers,
 } from '@tabler/icons-react';
-import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
-import { Button, RecordTableInlineCell, useConfirm, useOpenRecord } from 'erxes-ui';
+import type { FilterPaths, SortKeys } from '@tms/api';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { RecordTableInlineCell, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { column, nameColumn } from '~/components/Columns.tsx';
-import { PlainListPage, usePlainListParams } from '~/components/PlainListPage.tsx';
+import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
+import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
-import { useAccess } from '~/lib/access.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { dateTime, day } from '~/lib/format.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
-import { pagesOf } from '~/lib/paging.ts';
-import { BOOKING, DEPARTURE } from '~/lib/records.ts';
+import { BOOKING, HOLD } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
+import { holdState, Release } from './HoldPanel.tsx';
 
 type Listed = Outputs['holds']['listAll']['items'][number];
 
-/** The states besides live, which the list shows unless another is chosen. */
-const STATES = ['lapsed', 'confirmed', 'released'] as const;
-
-const keys = [orpc.holds.key(), orpc.departures.key(), orpc.bookings.key(), orpc.waitlist.key()];
+const STATES = ['live', 'lapsed', 'confirmed', 'released'] as const;
 
 /** What keeps the seats: a booking being made, a waitlist offer or a channel's cart. */
 const KeptBy = ({ hold }: { hold: Listed }) => {
@@ -50,40 +47,10 @@ const KeptBy = ({ hold }: { hold: Listed }) => {
   return hold.channelName ?? '';
 };
 
-const Release = ({ hold }: { hold: Listed }) => {
-  const { t } = useTranslation('tms');
-  const { can, readOnly } = useAccess();
-  const { confirm } = useConfirm();
-  const release = useMutation(orpc.holds.release.mutationOptions(useAfterChange(keys)));
-
-  if (!hold.live || !can('tms.booking.manage') || readOnly) return null;
-
-  const ask = () =>
-    void confirm({
-      message: t('Release these seats?'),
-      options: {
-        description: t('They go back on sale now.'),
-        okLabel: t('Release'),
-        variants: { ok: 'destructive' },
-      },
-    }).then(() => release.mutate({ id: hold.id }));
-
-  return (
-    <Button size="sm" variant="ghost" disabled={release.isPending} onClick={ask}>
-      {t('Release')}
-    </Button>
-  );
-};
+const departureOf = (row: Listed) => `${row.departureCode} · ${day(row.startDate)}`;
 
 const COLUMNS = [
-  nameColumn<Listed>(
-    'Departure',
-    IconCalendarEvent,
-    DEPARTURE,
-    (row) => `${row.departureCode} · ${day(row.startDate)}`,
-    280,
-    (row) => row.departureId,
-  ),
+  nameColumn<Listed>('Departure', IconCalendarEvent, HOLD, departureOf, 240),
   column('tour', 'Tour', IconMap, (row: Listed) => row.tourName, 200),
   column('seats', 'Seats', IconUsers, (row: Listed) => row.seats, 80, 'end'),
   column('keptBy', 'Kept by', IconLink, (row: Listed) => <KeptBy hold={row} />, 160),
@@ -91,38 +58,59 @@ const COLUMNS = [
     'status',
     'Status',
     IconCircleCheck,
-    (row: Listed) => <StatusBadge status={row.live ? 'active' : row.status} />,
-    110,
+    (row: Listed) => <StatusBadge status={holdState(row)} />,
+    120,
   ),
   column('expiresAt', 'Expires', IconClockHour4, (row: Listed) => dateTime(row.expiresAt), 150),
   column('release', 'Actions', IconHandStop, (row: Listed) => <Release hold={row} />, 100),
   column('createdAt', 'Created', IconCalendar, (row: Listed) => dateTime(row.createdAt), 150),
+  memberColumn('createdBy', 'Created by', (row: Listed) => row.createdBy),
 ];
+
+const FIELDS: ListField<FilterPaths['holds']>[] = [
+  {
+    path: 'subject.state',
+    label: 'Status',
+    type: 'select',
+    icon: IconCircleCheck,
+    options: STATES,
+  },
+  { path: 'subject.departureCode', label: 'Departure', type: 'text', icon: IconCalendarEvent },
+  { path: 'subject.tourName', label: 'Tour', type: 'text', icon: IconMap },
+  { path: 'subject.bookingNumber', label: 'Booking', type: 'text', icon: IconTicket },
+  { path: 'subject.seats', label: 'Seats', type: 'number', icon: IconUsers },
+  { path: 'subject.expiresAt', label: 'Expires', type: 'date', icon: IconClockHour4 },
+  { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
+  { path: 'subject.createdBy', label: 'Created by', type: 'member' },
+];
+
+const SPEC: ListSpec<Listed, FilterPaths['holds'], SortKeys['holds']> = {
+  name: 'hold',
+  recordType: HOLD,
+  icon: IconHandStop,
+  title: 'Seat holds',
+  allLabel: 'All holds',
+  newLabel: 'Hold seats',
+  permission: 'tms.booking.manage',
+  emptyTitle: 'No seat holds',
+  emptyText: "Seats kept for a booking being made, a waitlist offer or a channel's cart show here.",
+  fields: FIELDS,
+  sortable: ['createdAt', 'expiresAt', 'seats'],
+  records: 'seat holds',
+  columns: COLUMNS,
+  status: holdState,
+  statuses: STATES,
+  rowName: departureOf,
+  summary: (row) => `${row.tourName} · ${row.seats}`,
+};
 
 /**
  * Every departure's seat holds in one place: seats kept for a booking being made, a waitlist offer
- * or a channel's cart, and until when. Staff release a live one to put its seats back on sale.
+ * or a channel's cart, and until when. Staff hold seats themselves or release a live hold.
  */
-export const SeatHoldsPage = () => {
-  const params = usePlainListParams(STATES, []);
-
-  const query = useInfiniteQuery(
-    orpc.holds.listAll.infiniteOptions(
-      pagesOf({ state: params.input.status, search: params.input.search, limit: 50 }),
-    ),
-  );
-
-  return (
-    <PlainListPage
-      name="holds"
-      icon={IconHandStop}
-      title="Seat holds"
-      allLabel="Live holds"
-      statuses={STATES}
-      params={params}
-      columns={COLUMNS}
-      query={query}
-      emptyText="Seats kept for a booking being made, a waitlist offer or a channel's cart show here."
-    />
-  );
-};
+export const SeatHoldsPage = () => (
+  <ListPage
+    spec={SPEC}
+    query={useInfiniteQuery(orpc.holds.listAll.infiniteOptions(useListInput(SPEC.sortable)))}
+  />
+);

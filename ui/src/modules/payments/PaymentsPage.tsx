@@ -9,17 +9,16 @@ import {
   IconTicket,
   IconUser,
 } from '@tabler/icons-react';
-import type { SortKeys } from '@tms/api';
+import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Badge } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { column, nameColumn } from '~/components/Columns.tsx';
-import { PlainListPage, usePlainListParams } from '~/components/PlainListPage.tsx';
+import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { dateTime, day, money } from '~/lib/format.ts';
-import { pagesOf } from '~/lib/paging.ts';
-import { BOOKING } from '~/lib/records.ts';
+import { PAYMENT } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
 type Listed = Outputs['payments']['listAll']['items'][number];
@@ -33,13 +32,6 @@ const STATUSES = [
   'failed',
 ] as const satisfies readonly Listed['status'][];
 
-const SORTABLE = [
-  'createdAt',
-  'amount',
-  'paidAmount',
-  'refundedAmount',
-] as const satisfies readonly SortKeys['payments'][];
-
 /** How the payment's latest refund went, in staff's words. */
 const REFUNDS = {
   pending: { text: 'Refund sent', variant: 'info' },
@@ -48,7 +40,7 @@ const REFUNDS = {
   rejected: { text: 'Refund refused', variant: 'destructive' },
 } as const satisfies Record<NonNullable<Listed['refundStatus']>, object>;
 
-const LatestRefund = ({ status }: { status: Listed['refundStatus'] }) => {
+export const LatestRefund = ({ status }: { status: Listed['refundStatus'] }) => {
   const { t } = useTranslation('tms');
 
   if (!status) return null;
@@ -71,14 +63,7 @@ const amountColumn = (
   );
 
 const COLUMNS = [
-  nameColumn<Listed>(
-    'Booking',
-    IconTicket,
-    BOOKING,
-    (row) => row.bookingNumber,
-    150,
-    (row) => row.bookingId,
-  ),
+  nameColumn<Listed>('Booking', IconTicket, PAYMENT, (row) => row.bookingNumber, 150),
   column('traveller', 'Traveller', IconUser, (row: Listed) => row.customerName, 180),
   column(
     'departure',
@@ -107,28 +92,50 @@ const COLUMNS = [
   column('createdAt', 'Created', IconCalendar, (row: Listed) => dateTime(row.createdAt), 150),
 ];
 
+const FIELDS: ListField<FilterPaths['payments']>[] = [
+  {
+    path: 'subject.status',
+    label: 'Status',
+    type: 'select',
+    icon: IconCircleCheck,
+    options: STATUSES,
+  },
+  { path: 'subject.bookingNumber', label: 'Booking', type: 'text', icon: IconTicket },
+  { path: 'subject.customerName', label: 'Traveller', type: 'text', icon: IconUser },
+  { path: 'subject.departureCode', label: 'Departure', type: 'text', icon: IconCalendarEvent },
+  { path: 'subject.amount', label: 'Amount', type: 'number', icon: IconCoins },
+  { path: 'subject.paidAmount', label: 'Paid', type: 'number', icon: IconCreditCard },
+  { path: 'subject.refundedAmount', label: 'Refunded', type: 'number', icon: IconArrowBackUp },
+  { path: 'subject.createdAt', label: 'Created', type: 'date', icon: IconCalendar },
+];
+
+const SPEC: ListSpec<Listed, FilterPaths['payments'], SortKeys['payments']> = {
+  name: 'payment',
+  recordType: PAYMENT,
+  icon: IconCreditCard,
+  title: 'Payments',
+  allLabel: 'All payments',
+  permission: 'tms.booking.view',
+  emptyTitle: 'No payments yet',
+  emptyText: 'Invoices asked for bookings show here.',
+  fields: FIELDS,
+  sortable: ['createdAt', 'amount', 'paidAmount', 'refundedAmount'],
+  records: 'payments',
+  columns: COLUMNS,
+  status: (row) => row.status,
+  statuses: STATUSES,
+  rowName: (row) => row.bookingNumber,
+  summary: (row) => `${row.customerName} · ${money(row.amount, row.currency)}`,
+};
+
 /**
  * Every booking's invoices in one place, to follow what is paid, what is still out and how
- * refunds went: each opens its booking, where staff ask to pay, record a transfer or refund.
+ * refunds went: each opens in the side panel, with the way to its booking, where staff ask to
+ * pay, record a transfer or refund.
  */
-export const PaymentsPage = () => {
-  const params = usePlainListParams(STATUSES, SORTABLE);
-
-  const query = useInfiniteQuery(
-    orpc.payments.listAll.infiniteOptions(pagesOf({ ...params.input, limit: 50 })),
-  );
-
-  return (
-    <PlainListPage
-      name="payments"
-      icon={IconCreditCard}
-      title="Payments"
-      allLabel="All payments"
-      statuses={STATUSES}
-      params={params}
-      columns={COLUMNS}
-      query={query}
-      emptyText="Invoices asked for bookings show here."
-    />
-  );
-};
+export const PaymentsPage = () => (
+  <ListPage
+    spec={SPEC}
+    query={useInfiniteQuery(orpc.payments.listAll.infiniteOptions(useListInput(SPEC.sortable)))}
+  />
+);

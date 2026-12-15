@@ -57,7 +57,7 @@ const sortParser = createParser<TRecordTableSort>({
   eq: (a, b) => a.by === b.by && a.direction === b.direction,
 });
 
-export const useListSort = () => useQueryState('sort', sortParser);
+const useListSort = () => useQueryState('sort', sortParser);
 
 /** The list's search, filters and sort from the URL, for a list API's input. */
 export const useListParams = <S extends string>(sortable: readonly S[]) => {
@@ -80,7 +80,8 @@ export interface ListSpec<T extends { id: string }, P extends string, S extends 
   icon: Icon;
   title: string;
   allLabel: string;
-  newLabel: string;
+  /** The New button's words; a list of records made elsewhere has none. */
+  newLabel?: string;
   permission: Action;
   emptyTitle: string;
   emptyText: string;
@@ -209,7 +210,7 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
   const { openNew } = useOpenRecord();
   const rows = rowsOf(query.data);
 
-  const add = can(spec.permission) && (
+  const add = spec.newLabel && can(spec.permission) && (
     <Button onClick={() => openNew(spec.recordType)}>
       <IconPlus />
       {t(spec.newLabel)}

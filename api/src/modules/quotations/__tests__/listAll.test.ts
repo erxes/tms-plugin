@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
-import { clientAs, newOrg } from '#/test/helpers.ts';
+import { clientAs, newOrg, where } from '#/test/helpers.ts';
 import { enquiryFor, pricedDraft } from '#/test/sales.ts';
 
 describe("the organisation's quotations", () => {
@@ -23,7 +23,9 @@ describe("the organisation's quotations", () => {
 
     const draft = await client.quotations.create({ enquiryId: bold.id, label: 'Steppe' });
 
-    const all = await client.quotations.listAll({});
+    const all = await client.quotations.listAll({
+      filter: where('subject.status', 'superseded', 'neq'),
+    });
 
     expect(all.items.map((row) => [row.contactName, row.version, row.status])).toEqual([
       ['Bold Bat', 1, 'draft'],
@@ -36,18 +38,24 @@ describe("the organisation's quotations", () => {
       currency: draft.currency,
     });
 
-    expect((await client.quotations.listAll({ status: 'issued' })).items).toEqual([
-      expect.objectContaining({ id: revised.id }),
-    ]);
-    expect((await client.quotations.listAll({ status: 'superseded' })).items).toEqual([
-      expect.objectContaining({ id: replaced.id }),
-    ]);
+    expect(
+      (await client.quotations.listAll({ filter: where('subject.status', 'issued') })).items,
+    ).toEqual([expect.objectContaining({ id: revised.id })]);
+    expect(
+      (await client.quotations.listAll({ filter: where('subject.status', 'superseded') })).items,
+    ).toEqual([expect.objectContaining({ id: replaced.id })]);
     expect((await client.quotations.listAll({ search: 'bat' })).items).toEqual([
       expect.objectContaining({ id: draft.id }),
     ]);
 
-    const first = await client.quotations.listAll({ limit: 1 });
-    const next = await client.quotations.listAll({ limit: 1, cursor: first.nextCursor ?? '' });
+    const filter = where('subject.status', 'superseded', 'neq');
+    const first = await client.quotations.listAll({ limit: 1, filter });
+
+    const next = await client.quotations.listAll({
+      limit: 1,
+      filter,
+      cursor: first.nextCursor ?? '',
+    });
 
     expect([...first.items, ...next.items].map((row) => row.id)).toEqual([draft.id, revised.id]);
     expect(next.nextCursor).toBeNull();

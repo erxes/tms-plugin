@@ -1,6 +1,9 @@
 import {
   IconDiscount,
+  IconCreditCard,
   IconFileInvoice,
+  IconHandStop,
+  IconHourglass,
   IconList,
   IconMessageQuestion,
   IconShare,
@@ -10,10 +13,32 @@ import {
 } from '@tabler/icons-react';
 import type { IUIConfig } from 'erxes-ui';
 import { RECORD_CONTACTS } from '~/lib/recordContacts.ts';
-import { booking, channel, dataFieldsOf, enquiry, later, promotion } from '~/lib/configSlots.ts';
-import { BOOKING, CHANNEL, ENQUIRY, detailPath, PROMOTION, timelineOf } from '~/lib/records.ts';
+import {
+  booking,
+  channel,
+  dataFieldsOf,
+  enquiry,
+  hold,
+  later,
+  payment,
+  promotion,
+  quotation,
+  waitlistEntry,
+} from '~/lib/configSlots.ts';
+import {
+  BOOKING,
+  CHANNEL,
+  ENQUIRY,
+  detailPath,
+  HOLD,
+  PAYMENT,
+  PROMOTION,
+  QUOTATION,
+  timelineOf,
+  WAITLIST,
+} from '~/lib/records.ts';
 
-/** The records TMS sells through: enquiries, bookings, channels and promo codes. */
+/** The records of selling: enquiries, quotations, bookings, waitlist, holds, payments, channels and promo codes. */
 export const SALES_RECORD_TYPES: NonNullable<IUIConfig['recordTypes']> = [
   {
     contentType: ENQUIRY,
@@ -91,5 +116,41 @@ export const SALES_RECORD_TYPES: NonNullable<IUIConfig['recordTypes']> = [
     Actions: later(async () => (await promotion()).PromotionActions),
     Detail: later(async () => (await promotion()).PromotionDetail),
     New: later(async () => (await import('@/promotions/PromotionForm.tsx')).PromotionNew),
+  },
+  {
+    contentType: QUOTATION,
+    title: 'Quotation',
+    icon: IconFileInvoice,
+    detailPath: detailPath(QUOTATION),
+    Title: later(async () => (await quotation()).QuotationTitle),
+    Detail: later(async () => (await quotation()).QuotationDetail),
+    New: later(async () => (await import('@/quotations/NewOption.tsx')).QuotationNew),
+  },
+  {
+    contentType: WAITLIST,
+    title: 'Waitlist',
+    icon: IconHourglass,
+    detailPath: detailPath(WAITLIST),
+    Title: later(async () => (await waitlistEntry()).WaitlistTitle),
+    Detail: later(async () => (await waitlistEntry()).WaitlistDetail),
+    New: later(async () => (await waitlistEntry()).WaitlistNew),
+  },
+  {
+    contentType: HOLD,
+    title: 'Seat hold',
+    icon: IconHandStop,
+    detailPath: detailPath(HOLD),
+    Title: later(async () => (await hold()).HoldTitle),
+    Actions: later(async () => (await hold()).HoldActions),
+    Detail: later(async () => (await hold()).HoldDetail),
+    New: later(async () => (await hold()).HoldNew),
+  },
+  {
+    contentType: PAYMENT,
+    title: 'Payment',
+    icon: IconCreditCard,
+    detailPath: detailPath(PAYMENT),
+    Title: later(async () => (await payment()).PaymentTitle),
+    Detail: later(async () => (await payment()).PaymentDetail),
   },
 ];

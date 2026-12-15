@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { holds } from '#/db/schema/bookings.ts';
-import { clientAs, newOrg, openDeparture, people } from '#/test/helpers.ts';
+import { clientAs, newOrg, openDeparture, people, where } from '#/test/helpers.ts';
 
 describe("the organisation's seat holds", () => {
   it('lists the live holds newest first with what keeps them, by state or searched', async () => {
@@ -31,7 +31,7 @@ describe("the organisation's seat holds", () => {
         .where(eq(holds.id, lapsed.id)),
     );
 
-    const live = await client.holds.listAll({});
+    const live = await client.holds.listAll({ filter: where('subject.state', 'live') });
 
     expect(live.items.map((row) => [row.id, row.seats, row.live])).toEqual([
       [making.id, 1, true],
@@ -45,19 +45,31 @@ describe("the organisation's seat holds", () => {
       waitlistId: null,
     });
     expect(live.items[1]).toMatchObject({ bookingId: null, channelName: null });
+    await expect(client.holds.get({ id: making.id })).resolves.toEqual(live.items[0]);
+    await expect(client.holds.get({ id: freed.id })).resolves.toMatchObject({
+      status: 'released',
+      live: false,
+      tourName: live.items[0]?.tourName,
+    });
 
-    expect((await client.holds.listAll({ state: 'lapsed' })).items).toEqual([
-      expect.objectContaining({ id: lapsed.id, live: false }),
-    ]);
-    expect((await client.holds.listAll({ state: 'released' })).items).toEqual([
-      expect.objectContaining({ id: freed.id, status: 'released' }),
-    ]);
+    expect(
+      (await client.holds.listAll({ filter: where('subject.state', 'lapsed') })).items,
+    ).toEqual([expect.objectContaining({ id: lapsed.id, live: false })]);
+    expect(
+      (await client.holds.listAll({ filter: where('subject.state', 'released') })).items,
+    ).toEqual([expect.objectContaining({ id: freed.id, status: 'released' })]);
     expect((await client.holds.listAll({ search: booking.number })).items).toEqual([
       expect.objectContaining({ id: making.id }),
     ]);
 
-    const first = await client.holds.listAll({ limit: 1 });
-    const next = await client.holds.listAll({ limit: 1, cursor: first.nextCursor ?? '' });
+    const filter = where('subject.state', 'live');
+    const first = await client.holds.listAll({ limit: 1, filter });
+
+    const next = await client.holds.listAll({
+      limit: 1,
+      filter,
+      cursor: first.nextCursor ?? '',
+    });
 
     expect([...first.items, ...next.items].map((row) => row.id)).toEqual([making.id, cart.id]);
     expect(next.nextCursor).toBeNull();
@@ -65,6 +77,9 @@ describe("the organisation's seat holds", () => {
     await expect(clientAs(newOrg()).holds.listAll({})).resolves.toEqual({
       items: [],
       nextCursor: null,
+    });
+    await expect(clientAs(newOrg()).holds.get({ id: cart.id })).rejects.toMatchObject({
+      status: 404,
     });
     await expect(clientAs(org, [PERMISSIONS.view]).holds.listAll({})).rejects.toMatchObject({
       status: 403,

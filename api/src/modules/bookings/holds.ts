@@ -6,7 +6,7 @@ import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { holds } from '#/db/schema/bookings.ts';
-import { reads, writes } from '#/orpc.ts';
+import { writes } from '#/orpc.ts';
 import { assertOnSale, assertSeats, lockDeparture } from '../departures/capacity.ts';
 import { assertAllocation, assertChannelSells } from '../distribution/allocation.ts';
 import { settingsOf } from '../settings/settings.ts';
@@ -163,14 +163,6 @@ const create = writes(PERMISSIONS.bookingManage)
   .output(Hold)
   .handler(async ({ input, context: { tx, member } }) => shown(await placeHold(tx, member, input)));
 
-const get = reads(PERMISSIONS.bookingView)
-  .route({
-    summary: 'Get one seat hold by id, with whether it is still live (active and unexpired)',
-  })
-  .input(z.object({ id: Id }))
-  .output(Hold)
-  .handler(async ({ input, context: { tx } }) => shown(await loadHold(tx, input.id)));
-
 const release = writes(PERMISSIONS.bookingManage)
   .route({
     summary: 'Release an active hold and free its seats; a hold that became a booking is refused',
@@ -186,4 +178,4 @@ const release = writes(PERMISSIONS.bookingManage)
     return shown(await releaseHold(tx, member, hold.id));
   });
 
-export const holdProcedures = { create, get, release };
+export const holdProcedures = { create, release };

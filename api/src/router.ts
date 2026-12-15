@@ -10,7 +10,7 @@ import { createProcedures } from '#/modules/bookings/create.ts';
 import { recoveryProcedures } from '#/modules/bookings/recovery.ts';
 import { guestKeyProcedures } from '#/modules/bookings/guestKeys.ts';
 import { holdProcedures } from '#/modules/bookings/holds.ts';
-import { holdList } from '#/modules/bookings/holdList.ts';
+import { type HOLD_FILTER, type HOLD_SORTABLE, holdList } from '#/modules/bookings/holdList.ts';
 import { promotionProcedures } from '#/modules/promotions/promotions.ts';
 import type { PROMOTION_SORTABLE, promotionFilter } from '#/modules/promotions/model.ts';
 import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
@@ -18,7 +18,7 @@ import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { cancellationRequestProcedures } from '#/modules/bookings/cancellationRequests.ts';
 import { reinstateProcedures } from '#/modules/bookings/reinstate.ts';
 import { scheduleProcedures } from '#/modules/bookings/scheduleEdit.ts';
-import type { PAYMENT_SORTABLE } from '#/modules/bookings/paymentList.ts';
+import type { PAYMENT_FILTER, PAYMENT_SORTABLE } from '#/modules/bookings/paymentList.ts';
 import { paymentList } from '#/modules/bookings/paymentList.ts';
 import { paymentProcedures } from '#/modules/bookings/payments.ts';
 import { refundProcedures } from '#/modules/bookings/refundPayment.ts';
@@ -71,11 +71,19 @@ import { quotationDrafts } from '#/modules/quotations/drafts.ts';
 import { quotationLifecycle } from '#/modules/quotations/lifecycle.ts';
 import { quotationLineProcedures } from '#/modules/quotations/lines.ts';
 import { quotationReads } from '#/modules/quotations/model.ts';
-import { type QUOTATION_SORTABLE, quotationList } from '#/modules/quotations/listAll.ts';
+import {
+  type QUOTATION_FILTER,
+  type QUOTATION_SORTABLE,
+  quotationList,
+} from '#/modules/quotations/listAll.ts';
 import { websiteProcedures } from '#/modules/website/website.ts';
 import { translationProcedures } from '#/modules/translations/translations.ts';
 import { waitlistProcedures } from '#/modules/waitlist/waitlist.ts';
-import { waitlistList } from '#/modules/waitlist/listAll.ts';
+import {
+  type WAITLIST_FILTER,
+  type WAITLIST_SORTABLE,
+  waitlistList,
+} from '#/modules/waitlist/listAll.ts';
 
 /** Every procedure, served at `/api/rpc/<group>/<name>`. */
 export const router = {
@@ -168,6 +176,10 @@ export type FilterPaths = {
   channels: keyof typeof CHANNEL_FILTER;
   enquiries: keyof typeof ENQUIRY_FILTER;
   promotions: keyof ReturnType<typeof promotionFilter>;
+  quotations: keyof typeof QUOTATION_FILTER;
+  waitlist: keyof typeof WAITLIST_FILTER;
+  holds: keyof typeof HOLD_FILTER;
+  payments: keyof typeof PAYMENT_FILTER;
 };
 
 export type SortKeys = {
@@ -181,4 +193,6 @@ export type SortKeys = {
   quotations: (typeof QUOTATION_SORTABLE)[number];
   payments: (typeof PAYMENT_SORTABLE)[number];
   promotions: (typeof PROMOTION_SORTABLE)[number];
+  waitlist: (typeof WAITLIST_SORTABLE)[number];
+  holds: (typeof HOLD_SORTABLE)[number];
 };

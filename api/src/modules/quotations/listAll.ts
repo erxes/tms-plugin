@@ -1,9 +1,10 @@
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { enquiries, QUOTATION_STATUSES, quotations } from '#/db/schema/sales.ts';
 import { reads } from '#/orpc.ts';
-import { Direction, Page, pageOf, searchSql, Short, sortedKeyset } from '../shared.ts';
+import { listQuery, Page, pageOf, searchSql, sortedKeyset } from '../shared.ts';
 
 export const QUOTATION_SORTABLE = ['createdAt', 'validUntil', 'total'] as const;
 
@@ -12,6 +13,16 @@ const SORTS = {
   validUntil: quotations.validUntil,
   total: quotations.sellingTotal,
 };
+
+export const QUOTATION_FILTER = {
+  'subject.status': { type: 'select', expr: quotations.status },
+  'subject.label': { type: 'text', expr: quotations.label },
+  'subject.contactName': { type: 'text', expr: enquiries.contactName },
+  'subject.enquiryNumber': { type: 'number', expr: enquiries.number },
+  'subject.sellingTotal': { type: 'number', expr: quotations.sellingTotal },
+  'subject.validUntil': { type: 'date', expr: quotations.validUntil, dateOnly: true },
+  'subject.createdAt': { type: 'date', expr: quotations.createdAt },
+} satisfies FilterFields;
 
 const listedColumns = {
   id: quotations.id,
@@ -53,22 +64,16 @@ const Listed = z.object({
 
 /**
  * Every enquiry's quotations in one list, newest first: the price and status of each, without its
- * programme or costs, which its enquiry shows. A version another replaced is left out unless asked.
+ * programme or costs, which its enquiry shows.
  */
 const listAll = reads(PERMISSIONS.enquiryView)
   .route({
     summary:
-      "List the organisation's quotations with their enquiry, status, price and validity, newest first, by status or searched",
+      "List the organisation's quotations with their enquiry, status, price and validity, newest first, searched, filtered and sorted",
   })
-  .input(
-    Page.extend({
-      status: z.enum(QUOTATION_STATUSES).optional(),
-      search: Short.optional(),
-      sort: z.object({ by: z.enum(QUOTATION_SORTABLE), direction: Direction }).optional(),
-    }),
-  )
+  .input(Page.extend(listQuery(QUOTATION_SORTABLE)))
   .output(z.object({ items: z.array(Listed), nextCursor: z.string().nullable() }))
-  .handler(async ({ input, context: { tx } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
     const page = sortedKeyset(
       quotations,
       quotations.id,
@@ -84,7 +89,7 @@ const listAll = reads(PERMISSIONS.enquiryView)
       .innerJoin(enquiries, eq(enquiries.id, quotations.enquiryId))
       .where(
         and(
-          input.status ? eq(quotations.status, input.status) : ne(quotations.status, 'superseded'),
+          compileFilter(QUOTATION_FILTER, input.filter, { me: member.userId }),
           searchSql(
             input.search,
             enquiries.contactName,
