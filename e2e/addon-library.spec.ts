@@ -35,15 +35,14 @@ test('a member writes an add-on into the library once and adds it to a tour from
   await page.goto(`/tms/tours/${departure.tourId}`);
   await openTab(page, 'Нэмэлт үйлчилгээ');
   await page.getByRole('button', { name: 'Сангаас нэмэх' }).click();
-  await page
-    .getByRole('dialog', { name: 'Сангаас нэмэх' })
-    .getByRole('textbox', { name: 'Хайх' })
-    .fill(tag);
-  await expect(page.getByRole('checkbox', { name: /Хөтөчийн шагнал/u })).toBeDisabled();
+  await page.getByPlaceholder('Сангаас хайх').fill(tag);
+  // One in another currency says so, and a click leaves it unticked.
+  await page.getByRole('option', { name: /Хөтөчийн шагнал/u }).click();
   await expect(page.getByText('USD валютаар, аяллын валют биш')).toBeVisible();
-  await page.getByRole('checkbox', { name: new RegExp(name, 'u') }).click();
+  await expect(page.getByRole('button', { name: 'Аялалд нэмэх' })).toBeDisabled();
+  await page.getByRole('option', { name: new RegExp(name, 'u') }).click();
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Аялалд нэмэх' }).click();
+  await page.getByRole('button', { name: 'Аялалд 1-г нэмэх' }).click();
 
   await expect(
     page.getByRole('row', { name: new RegExp(`^${name} MNT 45\\.00 Аялагч тус бүрд`, 'u') }),

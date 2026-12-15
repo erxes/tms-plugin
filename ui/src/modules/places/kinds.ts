@@ -17,6 +17,10 @@ export interface PlaceKind {
   one: string;
   allLabel: string;
   newLabel: string;
+  /** A picker's search box. */
+  search: string;
+  /** A single picker's first row, which picks none. */
+  none: string;
   create: string;
   emptyTitle: string;
   emptyText: string;
@@ -32,6 +36,8 @@ export const DESTINATIONS: PlaceKind = {
   one: 'Destination',
   allLabel: 'All destinations',
   newLabel: 'New destination',
+  search: 'Search destinations',
+  none: 'No destination',
   create: 'Create destination',
   emptyTitle: 'No destinations yet',
   emptyText: 'Add the places your tours go, with a picture and a few words for your website.',
@@ -47,6 +53,8 @@ export const CATEGORIES: PlaceKind = {
   one: 'Tour category',
   allLabel: 'All tour categories',
   newLabel: 'New tour category',
+  search: 'Search categories',
+  none: 'No category',
   create: 'Create tour category',
   emptyTitle: 'No tour categories yet',
   emptyText: 'Add the kinds of tour you sell, with a picture and a few words for your website.',

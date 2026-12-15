@@ -1,5 +1,6 @@
-import { useMutation } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { PanelFormRow } from 'erxes-ui';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -7,37 +8,86 @@ import type { Tour } from '~/lib/api.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { CATEGORIES, DESTINATIONS } from '@/places/kinds.ts';
-import { NewPlaceButton, PlacePicker } from '@/places/PlacePicker.tsx';
+import { NewPlaceButton, PlaceCombobox, PlaceLibrary } from '@/places/PlacePicker.tsx';
 import { PlaceTable } from '@/places/PlaceTable.tsx';
 
+/** The tour's one category, picked as core picks a product's, or made new in the panel. */
+const CategorySection = ({
+  category,
+  editable,
+  onChange,
+}: {
+  category: string;
+  editable: boolean;
+  onChange: (category: string) => void;
+}) => {
+  const { t } = useTranslation('tms');
+  const id = useId();
+
+  return (
+    <Section
+      title={t('Category')}
+      actions={editable && <NewPlaceButton kind={CATEGORIES} onMade={onChange} />}
+    >
+      <div className="max-w-xl">
+        <PanelFormRow
+          label={t(CATEGORIES.one)}
+          icon={CATEGORIES.icon}
+          htmlFor={editable ? id : undefined}
+        >
+          {editable ? (
+            <PlaceCombobox kind={CATEGORIES} id={id} value={category} onChange={onChange} />
+          ) : (
+            <span className="text-sm">{category || t(CATEGORIES.none)}</span>
+          )}
+        </PanelFormRow>
+      </div>
+    </Section>
+  );
+};
+
 /**
- * Where the tour goes, in order, and its category, kept as its add-ons are: picked from the
- * library or made new in core's panel, each change saved at once.
+ * Where the tour goes, in order, and its category: picked in core's picker from the library or
+ * made new in core's panel, as the add-ons are, each change saved at once.
  */
 export const PlacesStep = ({ tour }: { tour: Tour }) => {
   const { t } = useTranslation('tms');
   const editable = useAccess().can('tms.tour.manage');
+  const client = useQueryClient();
+  const tourKey = orpc.tours.get.queryKey({ input: { id: tour.id } });
+
+  const after = useAfterChange([
+    orpc.tours.key(),
+    orpc.destinations.key(),
+    orpc.tourCategories.key(),
+  ]);
 
   const update = useMutation(
-    orpc.tours.update.mutationOptions(
-      useAfterChange([orpc.tours.key(), orpc.destinations.key(), orpc.tourCategories.key()]),
-    ),
+    orpc.tours.update.mutationOptions({
+      // A later pick still on its way keeps what the step shows; the last save refreshes it.
+      onSuccess: (saved) => {
+        if (client.isMutating({ mutationKey: orpc.tours.update.mutationKey() }) === 1) {
+          after.onSuccess(saved);
+        }
+      },
+      onError: (error) => {
+        after.onError(error);
+        void client.invalidateQueries({ queryKey: tourKey });
+      },
+    }),
   );
 
-  // The places as last saved: a record made in the panel joins them, not those of the click.
-  const latest = useRef(tour.destinations);
-
-  useEffect(() => {
-    latest.current = tour.destinations;
-  }, [tour.destinations]);
-
-  const setPlaces = (destinations: string[]) => {
-    latest.current = destinations;
-    update.mutate({ id: tour.id, destinations });
+  // Shown at once, then saved: each pick sends the whole list.
+  const change = (fields: { destinations: string[] } | { category: string }) => {
+    void client.cancelQueries({ queryKey: tourKey });
+    client.setQueryData(tourKey, (old) => old && { ...old, ...fields });
+    update.mutate({ id: tour.id, ...fields });
   };
 
-  const setCategory = (names: string[]) => update.mutate({ id: tour.id, category: names[0] ?? '' });
-  const categories = tour.category ? [tour.category] : [];
+  const setPlaces = (destinations: string[]) => change({ destinations });
+  const setCategory = (category: string) => change({ category });
+  const places = tour.destinations;
+  const category = tour.category;
 
   return (
     <div className="flex flex-col gap-8">
@@ -47,15 +97,12 @@ export const PlacesStep = ({ tour }: { tour: Tour }) => {
         actions={
           editable && (
             <>
-              <PlacePicker
-                kind={DESTINATIONS}
-                picked={tour.destinations}
-                multiple
-                onApply={setPlaces}
-              />
+              <PlaceLibrary kind={DESTINATIONS} picked={places} onChange={setPlaces} />
               <NewPlaceButton
                 kind={DESTINATIONS}
-                onMade={(name) => setPlaces([...latest.current, name])}
+                onMade={(name) =>
+                  setPlaces([...(client.getQueryData(tourKey)?.destinations ?? places), name])
+                }
               />
             </>
           )
@@ -63,38 +110,14 @@ export const PlacesStep = ({ tour }: { tour: Tour }) => {
       >
         <PlaceTable
           kind={DESTINATIONS}
-          names={tour.destinations}
+          names={places}
           empty={t('No destinations yet')}
           onRemove={
-            editable
-              ? (name) => setPlaces(tour.destinations.filter((one) => one !== name))
-              : undefined
+            editable ? (name) => setPlaces(places.filter((one) => one !== name)) : undefined
           }
         />
       </Section>
-      <Section
-        title={t('Category')}
-        actions={
-          editable && (
-            <>
-              <PlacePicker
-                kind={CATEGORIES}
-                picked={categories}
-                multiple={false}
-                onApply={setCategory}
-              />
-              <NewPlaceButton kind={CATEGORIES} onMade={(name) => setCategory([name])} />
-            </>
-          )
-        }
-      >
-        <PlaceTable
-          kind={CATEGORIES}
-          names={categories}
-          empty={t('No category picked')}
-          onRemove={editable ? () => setCategory([]) : undefined}
-        />
-      </Section>
+      <CategorySection category={category} editable={editable} onChange={setCategory} />
     </div>
   );
 };

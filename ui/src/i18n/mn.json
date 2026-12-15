@@ -2256,7 +2256,6 @@
   "Only tours in this currency can take it.": "Зөвхөн энэ валюттай аялалд нэмэгдэнэ.",
   "Tours that took it keep their own copy.": "Үүнийг авсан аяллууд өөрийн хуулбараа хадгална.",
   "Add from library": "Сангаас нэмэх",
-  "No library add-ons on sale": "Санд идэвхтэй нэмэлт үйлчилгээ алга",
   "Add to tour": "Аялалд нэмэх",
   "In {{currency}}, not the tour’s currency": "{{currency}} валютаар, аяллын валют биш",
   "No such library add-on": "Санд ийм нэмэлт үйлчилгээ алга",
@@ -2297,9 +2296,12 @@
   "Another tour category has this name": "Ийм нэртэй өөр аяллын ангилал байна",
   "Tours using {{name}}: {{count}}. Take it off them, or switch it off instead": "{{name}}-г ашиглаж буй аялал: {{count}}. Тэдгээрээс хасах эсвэл унтраана уу",
   "Tours: {{count}}": "Аялал: {{count}}",
-  "Apply selection": "Сонголтыг хэрэглэх",
-  "No category picked": "Ангилал сонгоогүй",
-  "Pick from library": "Сангаас сонгох",
   "Remove item {{n}} of {{field}}": "{{field}}-с {{n}}-р зүйлийг хасах",
-  "Add item": "Зүйл нэмэх"
+  "Add item": "Зүйл нэмэх",
+  "Search destinations": "Очих газар хайх",
+  "Search categories": "Ангилал хайх",
+  "No destination": "Очих газаргүй",
+  "No category": "Ангилалгүй",
+  "Search the library": "Сангаас хайх",
+  "Add {{count}} to tour": "Аялалд {{count}}-г нэмэх"
 }

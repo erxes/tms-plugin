@@ -38,6 +38,7 @@ export const usePlaces = (kind: PlaceKind) => {
   return {
     all,
     pending: list.isPending,
+    error: list.error,
     named: (name: string) => all.find((place) => place.name.toLowerCase() === name.toLowerCase()),
   };
 };

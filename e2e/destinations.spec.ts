@@ -43,12 +43,13 @@ test('a member adds a destination with a picture in settings, then picks it in t
     .getByRole('button', { name: /Чиглэл ба ангилал/ })
     .click();
   await page.getByRole('button', { name: 'Сангаас нэмэх' }).click();
-  const picker = page.getByRole('dialog', { name: 'Сангаас нэмэх' });
+  await page.getByPlaceholder('Очих газар хайх').fill(tag);
 
-  await picker.getByRole('textbox', { name: 'Хайх' }).fill(tag);
-  await expect(picker.locator('label').filter({ hasText: name }).locator('img')).toHaveCount(1);
-  await picker.getByRole('checkbox', { name: new RegExp(name, 'u') }).check();
-  await picker.getByRole('button', { name: 'Сонголтыг хэрэглэх' }).click();
+  const offered = page.getByRole('option', { name: new RegExp(name, 'u') });
+
+  await expect(offered.locator('img')).toHaveCount(1);
+  await offered.click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('row').filter({ hasText: name }).locator('img')).toHaveCount(1);
   await expectAccessible(page);
   await expect

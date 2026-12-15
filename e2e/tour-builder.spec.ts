@@ -37,6 +37,7 @@ const places = async (page: Page, tms: Client, tour: Tour) => {
   // On to places with the button below the step: one picked from the library, one made new in
   // core's panel, each saved at once, in order.
   const tag = unique();
+
   const gobi = `Говь ${tag}`;
   const town = `Даланзадгад ${tag}`;
   const kind = `Адал явдал ${tag}`;
@@ -48,11 +49,9 @@ const places = async (page: Page, tms: Client, tour: Tour) => {
     .click();
   await expect(page.getByRole('heading', { name: 'Чиглэл ба ангилал' })).toBeVisible();
   await page.getByRole('button', { name: 'Сангаас нэмэх' }).click();
-  const picker = page.getByRole('dialog', { name: 'Сангаас нэмэх' });
-
-  await picker.getByRole('textbox', { name: 'Хайх' }).fill(tag);
-  await picker.getByRole('checkbox', { name: new RegExp(gobi, 'u') }).check();
-  await picker.getByRole('button', { name: 'Сонголтыг хэрэглэх' }).click();
+  await page.getByPlaceholder('Очих газар хайх').fill(tag);
+  await page.getByRole('option', { name: new RegExp(gobi, 'u') }).click();
+  await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Шинэ очих газар' }).click();
   await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill(town);
@@ -65,6 +64,7 @@ const places = async (page: Page, tms: Client, tour: Tour) => {
   await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill(kind);
   await page.getByRole('button', { name: 'Аяллын ангилал нэмэх' }).click();
   await expect.poll(async () => (await tms.tours.get({ id: tour.id })).category).toBe(kind);
+  await expect(page.getByRole('button', { name: /^Аяллын ангилал/u })).toContainText(kind);
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Хаах', exact: true }).click();
 };
