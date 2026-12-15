@@ -34,34 +34,41 @@ const basics = async (page: Page, tms: Client, tour: Tour) => {
 };
 
 const places = async (page: Page, tms: Client, tour: Tour) => {
-  // On to places with the button below the step; picked or typed, in order.
+  // On to places with the button below the step: one picked from the library, one made new in
+  // core's panel, each saved at once, in order.
+  const tag = unique();
+  const gobi = `Говь ${tag}`;
+  const town = `Даланзадгад ${tag}`;
+  const kind = `Адал явдал ${tag}`;
+
+  await tms.destinations.create({ name: gobi });
   await page
     .getByRole('navigation', { name: 'Өмнөх ба дараагийн алхам' })
     .getByRole('button', { name: 'Дараах: Чиглэл ба ангилал' })
     .click();
   await expect(page.getByRole('heading', { name: 'Чиглэл ба ангилал' })).toBeVisible();
-  await page.getByRole('button', { name: 'Очих газар сонгох' }).click();
-  const picker = page.getByRole('dialog', { name: 'Очих газар сонгох' });
-  const search = picker.getByRole('textbox', { name: 'Хайх' });
+  await page.getByRole('button', { name: 'Сангаас нэмэх' }).click();
+  const picker = page.getByRole('dialog', { name: 'Сангаас нэмэх' });
 
-  await search.fill('Говь');
-  await search.press('Enter');
-  await search.fill('Даланзадгад');
-  await picker.getByRole('button', { name: '“Даланзадгад” нэмэх' }).click();
-  await expect(picker.getByRole('checkbox', { name: /Даланзадгад/ })).toBeChecked();
+  await picker.getByRole('textbox', { name: 'Хайх' }).fill(tag);
+  await picker.getByRole('checkbox', { name: new RegExp(gobi, 'u') }).check();
   await picker.getByRole('button', { name: 'Сонголтыг хэрэглэх' }).click();
-  await expect(page.getByRole('list', { name: 'Очих газрууд' })).toContainText('Даланзадгад');
+  await expect(page.getByRole('row').filter({ hasText: gobi })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Ангилал сонгох' }).click();
-  const category = page.getByRole('dialog', { name: 'Ангилал сонгох' });
-
-  await category.getByRole('textbox', { name: 'Хайх' }).fill('Адал явдал');
-  await category.getByRole('button', { name: '“Адал явдал” нэмэх' }).click();
-  await expect(category).toBeHidden();
-  await page.getByRole('button', { name: 'Чиглэл хадгалах' }).click();
+  await page.getByRole('button', { name: 'Шинэ очих газар' }).click();
+  await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill(town);
+  await page.getByRole('button', { name: 'Очих газар нэмэх' }).click();
   await expect
-    .poll(async () => tms.tours.get({ id: tour.id }))
-    .toMatchObject({ destinations: ['Говь', 'Даланзадгад'], category: 'Адал явдал' });
+    .poll(async () => (await tms.tours.get({ id: tour.id })).destinations)
+    .toEqual([gobi, town]);
+
+  await page.getByRole('button', { name: 'Шинэ аяллын ангилал' }).click();
+  await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill(kind);
+  await page.getByRole('button', { name: 'Аяллын ангилал нэмэх' }).click();
+  await expect.poll(async () => (await tms.tours.get({ id: tour.id })).category).toBe(kind);
+  await expect(page.getByRole('row').filter({ hasText: kind })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Хаах', exact: true }).click();
 };
 
 const content = async (page: Page, tms: Client, tour: Tour) => {

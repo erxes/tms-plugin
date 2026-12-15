@@ -32,10 +32,12 @@ export const PlaceThumb = ({
 
 /** The organisation's records of one kind, each found by its name in any case. */
 export const usePlaces = (kind: PlaceKind) => {
-  const all = useQuery(kind.api.list.queryOptions({ input: { limit: 200 } })).data?.items ?? [];
+  const list = useQuery(kind.api.list.queryOptions({ input: { limit: 200 } }));
+  const all = list.data?.items ?? [];
 
   return {
     all,
+    pending: list.isPending,
     named: (name: string) => all.find((place) => place.name.toLowerCase() === name.toLowerCase()),
   };
 };

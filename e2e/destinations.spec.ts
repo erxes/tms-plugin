@@ -42,16 +42,15 @@ test('a member adds a destination with a picture in settings, then picks it in t
     .getByRole('navigation', { name: 'Аялал бүтээх алхмууд' })
     .getByRole('button', { name: /Чиглэл ба ангилал/ })
     .click();
-  await page.getByRole('button', { name: 'Очих газар сонгох' }).click();
-  const picker = page.getByRole('dialog', { name: 'Очих газар сонгох' });
+  await page.getByRole('button', { name: 'Сангаас нэмэх' }).click();
+  const picker = page.getByRole('dialog', { name: 'Сангаас нэмэх' });
 
   await picker.getByRole('textbox', { name: 'Хайх' }).fill(tag);
   await expect(picker.locator('label').filter({ hasText: name }).locator('img')).toHaveCount(1);
-  await picker.getByRole('checkbox', { name }).check();
+  await picker.getByRole('checkbox', { name: new RegExp(name, 'u') }).check();
   await picker.getByRole('button', { name: 'Сонголтыг хэрэглэх' }).click();
-  await expect(page.getByRole('list', { name: 'Очих газрууд' })).toContainText(name);
+  await expect(page.getByRole('row').filter({ hasText: name }).locator('img')).toHaveCount(1);
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Чиглэл хадгалах' }).click();
   await expect
     .poll(async () => (await tms.tours.get({ id: tour.id })).destinations)
     .toEqual([name]);

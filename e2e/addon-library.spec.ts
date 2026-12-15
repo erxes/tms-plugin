@@ -35,7 +35,10 @@ test('a member writes an add-on into the library once and adds it to a tour from
   await page.goto(`/tms/tours/${departure.tourId}`);
   await openTab(page, 'Нэмэлт үйлчилгээ');
   await page.getByRole('button', { name: 'Сангаас нэмэх' }).click();
-  await page.getByRole('textbox', { name: 'Сангаас хайх' }).fill(tag);
+  await page
+    .getByRole('dialog', { name: 'Сангаас нэмэх' })
+    .getByRole('textbox', { name: 'Хайх' })
+    .fill(tag);
   await expect(page.getByRole('checkbox', { name: /Хөтөчийн шагнал/u })).toBeDisabled();
   await expect(page.getByText('USD валютаар, аяллын валют биш')).toBeVisible();
   await page.getByRole('checkbox', { name: new RegExp(name, 'u') }).click();

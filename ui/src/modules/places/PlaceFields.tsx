@@ -59,8 +59,8 @@ const PlaceChips = ({
 };
 
 /**
- * The tour's places in order, ticked from the destinations list or added new (the list gets it on
- * save). With `name`, the form sends each place under it.
+ * The tour's places in order, ticked from the destinations library. With `name`, the form sends
+ * each place under it.
  */
 export const DestinationsPicker = ({
   places,
@@ -88,13 +88,7 @@ export const DestinationsPicker = ({
           onChange={onChange}
         />
         {!disabled && (
-          <PlacePicker
-            kind={DESTINATIONS}
-            label={t('Pick a destination')}
-            picked={places}
-            multiple
-            onApply={onChange}
-          />
+          <PlacePicker kind={DESTINATIONS} picked={places} multiple onApply={onChange} />
         )}
       </div>
     </PanelFormRow>
@@ -102,8 +96,8 @@ export const DestinationsPicker = ({
 };
 
 /**
- * The tour's category, picked from the list or added new (the list gets it on save). `onPick`
- * hears a change, which the hidden input does not report.
+ * The tour's category, picked from the categories library. `onPick` hears a change, which the
+ * hidden input does not report.
  */
 export const CategoryField = ({
   defaultValue,
@@ -133,7 +127,6 @@ export const CategoryField = ({
         />
         <PlacePicker
           kind={CATEGORIES}
-          label={t('Pick a category')}
           picked={category ? [category] : []}
           multiple={false}
           onApply={pick}

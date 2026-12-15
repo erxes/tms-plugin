@@ -1375,7 +1375,6 @@
   "Base": "Үндсэн",
   "Cancellation policy": "Цуцлалтын нөхцөл",
   "Caption": "Тайлбар бичвэр",
-  "Classification": "Ангилал",
   "Content language": "Агуулгын хэл",
   "Cover": "Нүүр зураг",
   "Customer preview": "Харилцагчид харагдах байдал",
@@ -1411,7 +1410,6 @@
   "SEO title": "SEO гарчиг",
   "Save basics": "Үндсэн мэдээлэл хадгалах",
   "Save content": "Агуулга хадгалах",
-  "Save destinations": "Чиглэл хадгалах",
   "Save {{language}} translation": "{{language}} орчуулга хадгалах",
   "Saved {{at}}": "{{at}}-д хадгалсан",
   "Selling": "Борлуулалт",
@@ -2259,7 +2257,6 @@
   "Only tours in this currency can take it.": "Зөвхөн энэ валюттай аялалд нэмэгдэнэ.",
   "Tours that took it keep their own copy.": "Үүнийг авсан аяллууд өөрийн хуулбараа хадгална.",
   "Add from library": "Сангаас нэмэх",
-  "Search the library": "Сангаас хайх",
   "No library add-ons on sale": "Санд идэвхтэй нэмэлт үйлчилгээ алга",
   "Add to tour": "Аялалд нэмэх",
   "In {{currency}}, not the tour’s currency": "{{currency}} валютаар, аяллын валют биш",
@@ -2278,8 +2275,6 @@
   "{{done}} of {{total}} steps complete": "{{total}}-с {{done}} алхам бүрэн",
   "Step {{n}} of {{total}}": "{{total}}-с {{n}}-р алхам",
   "At least one departure": "Дор хаяж нэг хуваарь",
-  "Pick a destination": "Очих газар сонгох",
-  "Pick a category": "Ангилал сонгох",
   "Picture": "Зураг",
   "Save picture": "Зураг хадгалах",
   "Tour categories": "Аяллын ангилал",
@@ -2303,7 +2298,7 @@
   "Another tour category has this name": "Ийм нэртэй өөр аяллын ангилал байна",
   "Tours using {{name}}: {{count}}. Take it off them, or switch it off instead": "{{name}}-г ашиглаж буй аялал: {{count}}. Тэдгээрээс хасах эсвэл унтраана уу",
   "Tours: {{count}}": "Аялал: {{count}}",
-  "Add “{{name}}”": "“{{name}}” нэмэх",
   "Apply selection": "Сонголтыг хэрэглэх",
-  "No category picked": "Ангилал сонгоогүй"
+  "No category picked": "Ангилал сонгоогүй",
+  "Pick from library": "Сангаас сонгох"
 }
