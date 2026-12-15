@@ -1397,8 +1397,6 @@
   "One per line.": "Мөр бүрт нэгийг.",
   "Open tour": "Аяллыг нээх",
   "Open tour builder": "Аялал бүтээгчийг нээх",
-  "Pick one in use or type a new one": "Ашиглагдаж буйгаас сонгох эсвэл шинээр бичих",
-  "Pick or type a place": "Газар сонгох эсвэл бичих",
   "Pictures": "Зургууд",
   "Pictures ({{count}})": "Зургууд ({{count}})",
   "Preview language": "Урьдчилан харах хэл",
@@ -2303,5 +2301,9 @@
   "No such tour category": "Ийм аяллын ангилал алга",
   "Another destination has this name": "Ийм нэртэй өөр очих газар байна",
   "Another tour category has this name": "Ийм нэртэй өөр аяллын ангилал байна",
-  "Tours using {{name}}: {{count}}. Take it off them, or switch it off instead": "{{name}}-г ашиглаж буй аялал: {{count}}. Тэдгээрээс хасах эсвэл унтраана уу"
+  "Tours using {{name}}: {{count}}. Take it off them, or switch it off instead": "{{name}}-г ашиглаж буй аялал: {{count}}. Тэдгээрээс хасах эсвэл унтраана уу",
+  "Tours: {{count}}": "Аялал: {{count}}",
+  "Add “{{name}}”": "“{{name}}” нэмэх",
+  "Apply selection": "Сонголтыг хэрэглэх",
+  "No category picked": "Ангилал сонгоогүй"
 }

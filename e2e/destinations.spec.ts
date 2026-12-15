@@ -34,7 +34,7 @@ test('a member adds a destination with a picture in settings, then picks it in t
     ]);
   await expect(page.getByRole('row').filter({ hasText: name }).locator('img')).toHaveCount(1);
 
-  // The tour builder offers it, with its picture, as the member types.
+  // The tour builder's picker offers it, with its picture, as the member searches.
   const tour = await tms.tours.create({ name: `Говь ${tag}`, durationDays: 2, currency: 'MNT' });
 
   await page.goto(`/tms/tours/${tour.id}/builder`);
@@ -42,14 +42,13 @@ test('a member adds a destination with a picture in settings, then picks it in t
     .getByRole('navigation', { name: 'Аялал бүтээх алхмууд' })
     .getByRole('button', { name: /Чиглэл ба ангилал/ })
     .click();
-  await page.getByPlaceholder('Газар сонгох эсвэл бичих').fill(tag);
+  await page.getByRole('button', { name: 'Очих газар сонгох' }).click();
+  const picker = page.getByRole('dialog', { name: 'Очих газар сонгох' });
 
-  const offered = page.getByRole('list', { name: 'Очих газар сонгох' }).getByRole('button', {
-    name,
-  });
-
-  await expect(offered.locator('img')).toHaveCount(1);
-  await offered.click();
+  await picker.getByRole('textbox', { name: 'Хайх' }).fill(tag);
+  await expect(picker.locator('label').filter({ hasText: name }).locator('img')).toHaveCount(1);
+  await picker.getByRole('checkbox', { name }).check();
+  await picker.getByRole('button', { name: 'Сонголтыг хэрэглэх' }).click();
   await expect(page.getByRole('list', { name: 'Очих газрууд' })).toContainText(name);
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Чиглэл хадгалах' }).click();
