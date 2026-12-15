@@ -12,8 +12,9 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { z } from 'zod';
 import { base, money, rate, table } from '../table.ts';
+import type { PriceSnapshot } from './price.ts';
+import { promotions } from './promotions.ts';
 import { quotations } from './sales.ts';
 import {
   BOOKING_CHANNELS,
@@ -21,7 +22,6 @@ import {
   channels,
   departures,
   PASSENGER_TYPES,
-  PRICING_MODES,
   tours,
 } from './catalog.ts';
 
@@ -62,39 +62,6 @@ export const PAYMENT_STATUSES = [
 
 /** Booking statuses whose passengers take seats. drizzle/0013's seat trigger lists them too. */
 export const SEAT_TAKING = ['confirmed', 'in_progress', 'completed', 'no_show'] as const;
-
-/** What a priced line is when its label is not a rule's own: the UI words it in the member's language. */
-export const PRICE_LINE_KEYS = ['agreed_price'] as const;
-
-export const PriceLine = z.object({
-  /** In English, for whoever reads the snapshot as text; `labelKey` says what it is. */
-  label: z.string(),
-  labelKey: z.enum(PRICE_LINE_KEYS).optional(),
-  /** What the line refers to, in no language: `E-10 · #1 · v2` for a quotation. */
-  reference: z.string().optional(),
-  passengerType: z.string(),
-  quantity: z.int(),
-  unitPrice: z.int(),
-  amount: z.int(),
-  ruleId: z.string(),
-  /** Set on an add-on's line; the tour's own lines have none. */
-  addonId: z.string().optional(),
-});
-
-/** What a booking's price was made of when it was quoted. */
-export const PriceSnapshot = z.object({
-  /** How the tour was priced; missing on bookings priced before pricing modes, all per person. */
-  pricingMode: z.enum(PRICING_MODES).optional(),
-  lines: z.array(PriceLine),
-  subtotal: z.int(),
-  discount: z.int(),
-  total: z.int(),
-  commissionPercent: z.number(),
-  commission: z.int(),
-  quotedAt: z.string(),
-});
-
-export type PriceSnapshot = z.infer<typeof PriceSnapshot>;
 
 /**
  * Seats kept for a while: a booking being made here, or a cart in another
@@ -177,6 +144,8 @@ export const bookings = table(
     payingSince: timestamp({ withTimezone: true }),
     /** Booked from this accepted quotation, at its agreed price; one booking per quotation. */
     quotationId: text(),
+    /** The promo code on its price (`price.promotion`); its uses are such bookings not cancelled. */
+    promotionId: text(),
     createdBy: text().notNull(),
   },
   (t) => [
@@ -205,6 +174,14 @@ export const bookings = table(
       foreignColumns: [quotations.orgId, quotations.id],
     }),
     unique('tms_bookings_org_id_key').on(t.orgId, t.id),
+    index('tms_bookings_org_promotion_idx')
+      .on(t.orgId, t.promotionId)
+      .where(sql`${t.promotionId} is not null`),
+    foreignKey({
+      name: 'tms_bookings_promotion_fk',
+      columns: [t.orgId, t.promotionId],
+      foreignColumns: [promotions.orgId, promotions.id],
+    }),
     foreignKey({
       name: 'tms_bookings_tour_fk',
       columns: [t.orgId, t.tourId],

@@ -11,6 +11,7 @@ import { recoveryProcedures } from '#/modules/bookings/recovery.ts';
 import { guestKeyProcedures } from '#/modules/bookings/guestKeys.ts';
 import { holdProcedures } from '#/modules/bookings/holds.ts';
 import { holdList } from '#/modules/bookings/holdList.ts';
+import { promotionProcedures } from '#/modules/promotions/promotions.ts';
 import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
 import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { cancellationRequestProcedures } from '#/modules/bookings/cancellationRequests.ts';
@@ -121,6 +122,7 @@ export const router = {
     record: recordPayment,
   },
   receipts: receiptProcedures,
+  promotions: promotionProcedures,
   operations: operationProcedures,
   rooming: roomingProcedures,
   tasks: taskProcedures,

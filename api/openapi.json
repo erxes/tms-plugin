@@ -11628,6 +11628,53 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "promotion": {
+                      "type": "object",
+                      "properties": {
+                        "promotionId": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "percent": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "faceAmount": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "promotionId",
+                        "code",
+                        "percent",
+                        "faceAmount",
+                        "amount"
+                      ]
+                    },
                     "total": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -13880,6 +13927,53 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "promotionId": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "faceAmount": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "promotionId",
+                            "code",
+                            "percent",
+                            "faceAmount",
+                            "amount"
+                          ]
+                        },
                         "total": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -13992,6 +14086,16 @@
                         }
                       ]
                     },
+                    "promotionId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -14024,6 +14128,7 @@
                     "cancelReason",
                     "refundPercent",
                     "quotationId",
+                    "promotionId",
                     "createdBy"
                   ]
                 }
@@ -14523,6 +14628,53 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "promotion": {
+                                "type": "object",
+                                "properties": {
+                                  "promotionId": {
+                                    "type": "string"
+                                  },
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "percent": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "faceAmount": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "amount": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "promotionId",
+                                  "code",
+                                  "percent",
+                                  "faceAmount",
+                                  "amount"
+                                ]
+                              },
                               "total": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
@@ -14635,6 +14787,16 @@
                               }
                             ]
                           },
+                          "promotionId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "createdBy": {
                             "type": "string"
                           },
@@ -14710,6 +14872,7 @@
                           "cancelReason",
                           "refundPercent",
                           "quotationId",
+                          "promotionId",
                           "createdBy",
                           "customerName",
                           "customerPhone",
@@ -14966,6 +15129,53 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "promotionId": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "faceAmount": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "promotionId",
+                            "code",
+                            "percent",
+                            "faceAmount",
+                            "amount"
+                          ]
+                        },
                         "total": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -15069,6 +15279,16 @@
                       ]
                     },
                     "quotationId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "promotionId": {
                       "anyOf": [
                         {
                           "type": "string"
@@ -15580,6 +15800,7 @@
                     "cancelReason",
                     "refundPercent",
                     "quotationId",
+                    "promotionId",
                     "createdBy",
                     "customerName",
                     "customerPhone",
@@ -15611,7 +15832,7 @@
     "/bookings/update": {
       "post": {
         "operationId": "bookings.update",
-        "summary": "Change a booking's booker, agent, reference, notes or discount (minor units); a new discount reprices it",
+        "summary": "Change a booking's booker, agent, reference, notes, discount (minor units) or promo code; a new discount or code reprices it",
         "requestBody": {
           "required": true,
           "content": {
@@ -15671,6 +15892,17 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 100000000000
+                  },
+                  "promoCode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9][A-Z0-9_-]{2,39}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -15872,6 +16104,53 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "promotionId": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "faceAmount": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "promotionId",
+                            "code",
+                            "percent",
+                            "faceAmount",
+                            "amount"
+                          ]
+                        },
                         "total": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -15984,6 +16263,16 @@
                         }
                       ]
                     },
+                    "promotionId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -16016,6 +16305,7 @@
                     "cancelReason",
                     "refundPercent",
                     "quotationId",
+                    "promotionId",
                     "createdBy"
                   ]
                 }
@@ -16117,6 +16407,10 @@
                     "minimum": 0,
                     "maximum": 100000000000,
                     "default": 0
+                  },
+                  "promoCode": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9][A-Z0-9_-]{2,39}$"
                   },
                   "passengers": {
                     "type": "array",
@@ -16594,6 +16888,53 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "promotionId": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "faceAmount": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "promotionId",
+                            "code",
+                            "percent",
+                            "faceAmount",
+                            "amount"
+                          ]
+                        },
                         "total": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -16706,6 +17047,16 @@
                         }
                       ]
                     },
+                    "promotionId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -16738,6 +17089,7 @@
                     "cancelReason",
                     "refundPercent",
                     "quotationId",
+                    "promotionId",
                     "createdBy"
                   ]
                 }
@@ -16966,6 +17318,53 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "promotionId": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "faceAmount": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "promotionId",
+                            "code",
+                            "percent",
+                            "faceAmount",
+                            "amount"
+                          ]
+                        },
                         "total": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -17078,6 +17477,16 @@
                         }
                       ]
                     },
+                    "promotionId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -17110,6 +17519,7 @@
                     "cancelReason",
                     "refundPercent",
                     "quotationId",
+                    "promotionId",
                     "createdBy"
                   ]
                 }
@@ -17344,6 +17754,53 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "promotionId": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "faceAmount": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "promotionId",
+                            "code",
+                            "percent",
+                            "faceAmount",
+                            "amount"
+                          ]
+                        },
                         "total": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -17456,6 +17913,16 @@
                         }
                       ]
                     },
+                    "promotionId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     },
@@ -17493,6 +17960,7 @@
                     "cancelReason",
                     "refundPercent",
                     "quotationId",
+                    "promotionId",
                     "createdBy",
                     "refundDue"
                   ]
@@ -17728,6 +18196,53 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "promotionId": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "faceAmount": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "promotionId",
+                            "code",
+                            "percent",
+                            "faceAmount",
+                            "amount"
+                          ]
+                        },
                         "total": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -17840,6 +18355,16 @@
                         }
                       ]
                     },
+                    "promotionId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -17872,6 +18397,7 @@
                     "cancelReason",
                     "refundPercent",
                     "quotationId",
+                    "promotionId",
                     "createdBy"
                   ]
                 }
@@ -18100,6 +18626,53 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "promotionId": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "faceAmount": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "promotionId",
+                            "code",
+                            "percent",
+                            "faceAmount",
+                            "amount"
+                          ]
+                        },
                         "total": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -18212,6 +18785,16 @@
                         }
                       ]
                     },
+                    "promotionId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -18244,6 +18827,7 @@
                     "cancelReason",
                     "refundPercent",
                     "quotationId",
+                    "promotionId",
                     "createdBy"
                   ]
                 }
@@ -18831,6 +19415,53 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "promotion": {
+                            "type": "object",
+                            "properties": {
+                              "promotionId": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "percent": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "faceAmount": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "amount": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "promotionId",
+                              "code",
+                              "percent",
+                              "faceAmount",
+                              "amount"
+                            ]
+                          },
                           "total": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -18943,6 +19574,16 @@
                           }
                         ]
                       },
+                      "promotionId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "createdBy": {
                         "type": "string"
                       },
@@ -18980,6 +19621,7 @@
                       "cancelReason",
                       "refundPercent",
                       "quotationId",
+                      "promotionId",
                       "createdBy",
                       "refundDue"
                     ]
@@ -20188,6 +20830,53 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "promotionId": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "faceAmount": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "promotionId",
+                            "code",
+                            "percent",
+                            "faceAmount",
+                            "amount"
+                          ]
+                        },
                         "total": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -20300,6 +20989,16 @@
                         }
                       ]
                     },
+                    "promotionId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     },
@@ -20337,6 +21036,7 @@
                     "cancelReason",
                     "refundPercent",
                     "quotationId",
+                    "promotionId",
                     "createdBy",
                     "refundDue"
                   ]
@@ -22407,6 +23107,1155 @@
         },
         "x-erxes-permissions": [
           "tms.payment.manage"
+        ]
+      }
+    },
+    "/promotions/list": {
+      "post": {
+        "operationId": "promotions.list",
+        "summary": "List the organisation's promo codes with their uses and state today, newest first, by state or searched",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 50
+                  },
+                  "state": {
+                    "enum": [
+                      "live",
+                      "scheduled",
+                      "expired",
+                      "used_up",
+                      "disabled"
+                    ],
+                    "type": "string"
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "percent",
+                              "amount"
+                            ],
+                            "type": "string"
+                          },
+                          "percent": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "currency": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "validFrom": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "validUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "usageLimit": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "perCustomerLimit": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -2147483648,
+                                "maximum": 2147483647
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "minSubtotal": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "tourId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "createdBy": {
+                            "type": "string"
+                          },
+                          "uses": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "state": {
+                            "enum": [
+                              "live",
+                              "scheduled",
+                              "expired",
+                              "used_up",
+                              "disabled"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "code",
+                          "name",
+                          "kind",
+                          "percent",
+                          "amount",
+                          "currency",
+                          "validFrom",
+                          "validUntil",
+                          "usageLimit",
+                          "perCustomerLimit",
+                          "minSubtotal",
+                          "tourId",
+                          "active",
+                          "createdBy",
+                          "uses",
+                          "state"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/promotions/get": {
+      "post": {
+        "operationId": "promotions.get",
+        "summary": "Get one promo code with its uses and state today",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "percent",
+                        "amount"
+                      ],
+                      "type": "string"
+                    },
+                    "percent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "amount": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "currency": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "validFrom": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "validUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "usageLimit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "perCustomerLimit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "minSubtotal": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tourId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    },
+                    "uses": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "state": {
+                      "enum": [
+                        "live",
+                        "scheduled",
+                        "expired",
+                        "used_up",
+                        "disabled"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "code",
+                    "name",
+                    "kind",
+                    "percent",
+                    "amount",
+                    "currency",
+                    "validFrom",
+                    "validUntil",
+                    "usageLimit",
+                    "perCustomerLimit",
+                    "minSubtotal",
+                    "tourId",
+                    "active",
+                    "createdBy",
+                    "uses",
+                    "state"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/promotions/create": {
+      "post": {
+        "operationId": "promotions.create",
+        "summary": "Make a promo code: a percent off, or an amount off in one currency, with optional dates, tours, minimum and use limits; writes audit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9][A-Z0-9_-]{2,39}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "default": ""
+                  },
+                  "kind": {
+                    "enum": [
+                      "percent",
+                      "amount"
+                    ],
+                    "type": "string"
+                  },
+                  "percent": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "currency": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "validFrom": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "validUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "usageLimit": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "perCustomerLimit": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "minSubtotal": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "tourId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "active": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                },
+                "required": [
+                  "code",
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "percent",
+                        "amount"
+                      ],
+                      "type": "string"
+                    },
+                    "percent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "amount": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "currency": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "validFrom": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "validUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "usageLimit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "perCustomerLimit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "minSubtotal": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tourId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    },
+                    "uses": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "state": {
+                      "enum": [
+                        "live",
+                        "scheduled",
+                        "expired",
+                        "used_up",
+                        "disabled"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "code",
+                    "name",
+                    "kind",
+                    "percent",
+                    "amount",
+                    "currency",
+                    "validFrom",
+                    "validUntil",
+                    "usageLimit",
+                    "perCustomerLimit",
+                    "minSubtotal",
+                    "tourId",
+                    "active",
+                    "createdBy",
+                    "uses",
+                    "state"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.price.manage"
+        ]
+      }
+    },
+    "/promotions/update": {
+      "post": {
+        "operationId": "promotions.update",
+        "summary": "Change a promo code's terms or switch it off; a used code keeps its code and kind; bookings priced with it keep their price; writes audit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9][A-Z0-9_-]{2,39}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "default": ""
+                  },
+                  "kind": {
+                    "enum": [
+                      "percent",
+                      "amount"
+                    ],
+                    "type": "string"
+                  },
+                  "percent": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "currency": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "validFrom": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "validUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "usageLimit": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "perCustomerLimit": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "minSubtotal": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "tourId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "active": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "code",
+                  "kind",
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "percent",
+                        "amount"
+                      ],
+                      "type": "string"
+                    },
+                    "percent": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "amount": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "currency": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "validFrom": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "validUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "usageLimit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "perCustomerLimit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "minSubtotal": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tourId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    },
+                    "uses": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "state": {
+                      "enum": [
+                        "live",
+                        "scheduled",
+                        "expired",
+                        "used_up",
+                        "disabled"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "code",
+                    "name",
+                    "kind",
+                    "percent",
+                    "amount",
+                    "currency",
+                    "validFrom",
+                    "validUntil",
+                    "usageLimit",
+                    "perCustomerLimit",
+                    "minSubtotal",
+                    "tourId",
+                    "active",
+                    "createdBy",
+                    "uses",
+                    "state"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.price.manage"
         ]
       }
     },
@@ -50604,6 +52453,53 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "promotionId": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "faceAmount": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "promotionId",
+                            "code",
+                            "percent",
+                            "faceAmount",
+                            "amount"
+                          ]
+                        },
                         "total": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -50716,6 +52612,16 @@
                         }
                       ]
                     },
+                    "promotionId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -50748,6 +52654,7 @@
                     "cancelReason",
                     "refundPercent",
                     "quotationId",
+                    "promotionId",
                     "createdBy"
                   ]
                 }
@@ -51331,6 +53238,53 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "promotionId": {
+                              "type": "string"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "percent": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "faceAmount": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "promotionId",
+                            "code",
+                            "percent",
+                            "faceAmount",
+                            "amount"
+                          ]
+                        },
                         "total": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -51443,6 +53397,16 @@
                         }
                       ]
                     },
+                    "promotionId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "createdBy": {
                       "type": "string"
                     }
@@ -51475,6 +53439,7 @@
                     "cancelReason",
                     "refundPercent",
                     "quotationId",
+                    "promotionId",
                     "createdBy"
                   ]
                 }

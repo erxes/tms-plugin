@@ -309,6 +309,13 @@
       "when": 1796955461427,
       "tag": "0043_payment_invoice_fx",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797314330678,
+      "tag": "0044_promotions",
+      "breakpoints": true
     }
   ]
 }

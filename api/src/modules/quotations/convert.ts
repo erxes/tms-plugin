@@ -5,7 +5,7 @@ import { publishEvent, recordAudit } from '#/db/outbox.ts';
 import { ContentToken } from '../tours/review.ts';
 import { planReviewToken } from './plan.ts';
 import { privateDeparture, tailorMade } from './private-trip.ts';
-import type { PriceSnapshot } from '#/db/schema/bookings.ts';
+import type { PriceSnapshot } from '#/db/schema/price.ts';
 import { callsCore } from '#/orpc.ts';
 import { CreateInput, createBooking } from '../bookings/create.ts';
 import type { BookingPeople } from '../bookings/people.ts';

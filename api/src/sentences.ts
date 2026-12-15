@@ -195,6 +195,7 @@ export const FIELD_LABELS: Record<string, readonly [string, string]> = {
   externalReference: ['reference', 'Лавлах дугаар'],
   notes: ['notes', 'Тэмдэглэл'],
   discount: ['discount', 'Хөнгөлөлт'],
+  promoCode: ['promo code', 'Промо код'],
   type: ['type', 'Төрөл'],
   serviceArea: ['service area', 'Үйлчилгээний бүс'],
   contractReference: ['contract reference', 'Гэрээний дугаар'],

@@ -6,13 +6,8 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { PASSENGER_TYPES } from '#/db/schema/catalog.ts';
-import {
-  bookings,
-  passengers,
-  payments,
-  PriceSnapshot,
-  ROOM_PREFERENCES,
-} from '#/db/schema/bookings.ts';
+import { bookings, passengers, payments, ROOM_PREFERENCES } from '#/db/schema/bookings.ts';
+import { PriceSnapshot } from '#/db/schema/price.ts';
 import { customers } from '#/db/schema/customers.ts';
 
 import { repricedAddons } from '../addons/model.ts';
@@ -278,6 +273,7 @@ export const reprice = async (
           passengers: people,
           discount: booking.price.discount,
           commissionPercent: booking.price.commissionPercent,
+          promotion: booking.price.promotion,
         })
       : booking.price;
 

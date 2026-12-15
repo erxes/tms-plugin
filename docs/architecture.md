@@ -350,6 +350,17 @@ The quote is kept on the booking. Before confirmation, passenger changes price
 the booking again; a confirmed booking keeps its price. A discount needs
 `tms.booking.price_override`; agent commission is a percent of the total.
 
+Promo codes (`tms_promotions`) take a percent, or an amount in one currency, off a booking after
+its discount; commission, the schedule and the refund follow the lower total. A code may be
+limited to dates, one tour, a minimum booking in its currency, a number of bookings and a number per
+booker. Its uses are the bookings that carry it (`promotion_id`) and are not cancelled, so a
+cancellation gives a use back and nothing counts them. Staff enter a code when booking or before
+confirmation (`bookings.update`, with `tms.booking.manage` only); a website sends `promoCode` with
+the order. The code is locked while a booking takes it, so two bookings can't take its last use.
+The booking keeps the code's terms in its price (`price.promotion`) and prices them again with its
+passengers; a confirmed booking or one from a quotation keeps its price. `tms.price.manage` makes and
+changes codes; a used code keeps its code and kind.
+
 Add-ons (`tms_addons`) are a tour's extras: an optional excursion on an
 itinerary day, a transfer, a rental. Each is priced per passenger or per
 booking in the tour's currency, with an optional most-per-booking. A booking's

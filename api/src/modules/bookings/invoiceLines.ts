@@ -1,4 +1,4 @@
-import type { PriceSnapshot } from '#/db/schema/bookings.ts';
+import type { PriceSnapshot } from '#/db/schema/price.ts';
 
 const LINE_NAME_MAX = 200;
 

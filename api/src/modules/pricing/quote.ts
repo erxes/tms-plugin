@@ -2,7 +2,8 @@ import { and, eq, isNull, or } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { PASSENGER_TYPES, type PRICING_MODES, tours } from '#/db/schema/catalog.ts';
 import { priceRules } from '#/db/schema/pricing.ts';
-import type { PriceSnapshot, RoomPreference } from '#/db/schema/bookings.ts';
+import type { RoomPreference } from '#/db/schema/bookings.ts';
+import type { PriceSnapshot } from '#/db/schema/price.ts';
 import { conflict } from '../shared.ts';
 
 type PassengerType = (typeof PASSENGER_TYPES)[number];
@@ -19,11 +20,24 @@ export interface QuoteRequest {
   passengers: { passengerType: PassengerType; roomType: RoomPreference }[];
   discount: number;
   commissionPercent: number;
+  /** A promo code's terms, priced again with the lines. */
+  promotion?: PriceSnapshot['promotion'];
 }
 
+type Promotion = NonNullable<PriceSnapshot['promotion']>;
+
+/** What a promo code takes off `left`, the subtotal after the discount. */
+export const promotionOn = (terms: Promotion, left: number): Promotion => ({
+  ...terms,
+  amount:
+    terms.percent === null
+      ? Math.min(terms.faceAmount ?? 0, left)
+      : Math.round((left * terms.percent) / 100),
+});
+
 /**
- * A price from its lines: the discount comes off the subtotal of every line,
- * add-ons too, and commission is on what is left. It keeps the tour's pricing mode.
+ * A price from its lines: the discount comes off the subtotal of every line, add-ons too, then
+ * the promo code off what is left, and commission is on the rest. It keeps the tour's pricing mode.
  */
 export const totalsOf = (
   lines: PriceSnapshot['lines'],
@@ -31,19 +45,23 @@ export const totalsOf = (
     discount,
     commissionPercent,
     pricingMode,
-  }: Pick<QuoteRequest, 'discount' | 'commissionPercent'> & Pick<PriceSnapshot, 'pricingMode'>,
+    promotion,
+  }: Pick<QuoteRequest, 'discount' | 'commissionPercent'> &
+    Pick<PriceSnapshot, 'pricingMode' | 'promotion'>,
 ): PriceSnapshot => {
   const subtotal = lines.reduce((total, line) => total + line.amount, 0);
 
   if (discount > subtotal) throw conflict('The discount is more than the price');
 
-  const total = subtotal - discount;
+  const promoted = promotion && promotionOn(promotion, subtotal - discount);
+  const total = subtotal - discount - (promoted?.amount ?? 0);
 
   return {
     pricingMode,
     lines,
     subtotal,
     discount,
+    ...(promoted && { promotion: promoted }),
     total,
     commissionPercent,
     commission: Math.round((total * commissionPercent) / 100),
