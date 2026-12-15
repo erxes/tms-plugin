@@ -13,6 +13,7 @@ import {
 import { DEPARTURE_GLANCE } from '@/departures/columns.tsx';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import { PLUGIN, orpc } from '~/orpc.ts';
+import { Attention } from './Attention.tsx';
 import { Kpis, Tiles } from './Figures.tsx';
 
 const PRESETS = [7, 30, 90];
@@ -81,6 +82,7 @@ export const OverviewPage = () => {
         <div className="flex flex-col gap-3 px-3">
           <ErrorText error={overview.error} />
           <Kpis data={overview.data} />
+          <Attention />
           {overview.data && <Tiles data={overview.data} />}
         </div>
         <Departures range={period.range} />

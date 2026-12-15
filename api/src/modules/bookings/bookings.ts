@@ -10,6 +10,7 @@ import { changedFields, publishEvent } from '#/db/outbox.ts';
 import { channels, departures, tours } from '#/db/schema/catalog.ts';
 import { BOOKING_STATUSES, bookings, passengers, payments } from '#/db/schema/bookings.ts';
 import { customers } from '#/db/schema/customers.ts';
+import { cancellationRequests } from '#/db/schema/requests.ts';
 import { callsCore, reads } from '#/orpc.ts';
 import { TakenAddon, takenOf } from '../addons/model.ts';
 import { linkCustomer, resolveCustomer, splitName } from '../customers/link.ts';
@@ -75,13 +76,12 @@ const listedColumns = {
   overdue: overdueAmount,
 };
 
-const withAmounts = <T extends BookingRow & { startDate: string; overdue: number }>(row: T) => ({
+const withAmounts = <T extends BookingRow & { startDate: string }>(row: T) => ({
   ...row,
   toPay:
     row.status === 'cancelled'
       ? 0
       : Math.max(row.totalAmount - row.paidAmount + row.refundedAmount, 0),
-  overdue: row.status === 'cancelled' ? 0 : row.overdue,
   refundDue: refundDue(row, row.startDate),
 });
 
@@ -114,6 +114,9 @@ export const bookedBy = async (tx: Tx, customerId: string, channelId: string) =>
       .limit(200)
   ).map(withAmounts);
 
+/** Whether the booking's traveller asked to cancel it and the office has not decided yet. */
+const cancellationRequested = sql<boolean>`exists (select 1 from ${cancellationRequests} where ${cancellationRequests.bookingId} = ${bookings.id} and ${cancellationRequests.status} = 'pending')`;
+
 const onBooking = (customerId: string) =>
   or(
     eq(bookings.customerId, customerId),
@@ -133,6 +136,8 @@ export const BOOKING_FILTER = {
   'subject.startDate': { type: 'date', expr: departures.startDate, dateOnly: true },
   'subject.createdAt': { type: 'date', expr: bookings.createdAt },
   'subject.createdBy': { type: 'member', expr: bookings.createdBy },
+  'subject.overdue': { type: 'number', expr: overdueAmount },
+  'subject.cancellationRequested': { type: 'boolean', expr: cancellationRequested },
 } satisfies FilterFields;
 
 export const BOOKING_SORTABLE = ['name', 'total', 'createdAt'] as const;

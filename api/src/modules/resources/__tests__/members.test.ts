@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { changedFields } from '#/db/outbox.ts';
-import { ALL, clientAs, eventsOf, newOrg, openDeparture } from '#/test/helpers.ts';
+import { ALL, clientAs, eventsOf, newOrg, openDeparture, where } from '#/test/helpers.ts';
 
 describe('team members are core members', () => {
   it('links a guide to one team member, and only people to members', async () => {
@@ -33,10 +33,7 @@ describe('team members are core members', () => {
     const bold = clientAs(org, ALL, 'user-bold');
 
     const mine = await bold.resources.list({
-      filter: JSON.stringify({
-        match: 'all',
-        rules: [{ path: 'subject.userId', op: 'eq', value: 'me' }],
-      }),
+      filter: where('subject.userId', 'me'),
     });
 
     expect(mine.items.map((row) => row.id)).toEqual([guide.id]);

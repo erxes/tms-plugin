@@ -171,6 +171,7 @@ export const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'reports.profitability': read(P.costView),
   'reports.departureProfitability': read(P.costView),
   'reports.overview': read(P.view),
+  'reports.attention': read(P.view),
   'reports.channelSales': read(P.costView),
   'channels.list': read(P.view),
   'channels.get': read(P.view),

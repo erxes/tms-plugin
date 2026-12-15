@@ -117,6 +117,13 @@ Tours list those published on the channel, bookings those sold through it and
 the sales-by-channel report only that channel (`channelId` on `tours.list`,
 `bookings.list` and `reports.channelSales`). Other pages ignore it.
 
+The overview's "Needs attention" counts what to act on now, each row opening the list behind
+it: bookings with an overdue payment (`subject.overdue` filter), pending cancellation requests
+(`subject.cancellationRequested`), quoted enquiries, and the next 30 days' departures sold out or
+with 3 seats or fewer (`reports.attention`), blocked, short of a resource or behind on supplier
+follow-ups (the operations dashboard's summary). A member who may not view bookings or
+enquiries gets null for those figures and no row.
+
 ## Team members
 
 Who created a record, who a task is assigned to and who marked a departure

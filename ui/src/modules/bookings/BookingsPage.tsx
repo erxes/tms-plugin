@@ -1,10 +1,12 @@
 import {
+  IconAlertTriangle,
   IconBuildingStore,
   IconCalendar,
   IconCalendarEvent,
   IconCircleCheck,
   IconHash,
   IconMap2,
+  IconMessageCircleX,
   IconTicket,
   IconUser,
   IconUserStar,
@@ -46,6 +48,13 @@ const FIELDS: ListField<FilterPaths['bookings']>[] = [
   { path: 'subject.startDate', label: 'Starts', type: 'date', icon: IconCalendarEvent },
   { path: 'subject.createdAt', label: 'Booked', type: 'date', icon: IconCalendar },
   { path: 'subject.createdBy', label: 'Created by', type: 'member' },
+  { path: 'subject.overdue', label: 'Overdue amount', type: 'number', icon: IconAlertTriangle },
+  {
+    path: 'subject.cancellationRequested',
+    label: 'Cancellation requested',
+    type: 'boolean',
+    icon: IconMessageCircleX,
+  },
 ];
 
 const SPEC: ListSpec<BookingListed, FilterPaths['bookings'], SortKeys['bookings']> = {

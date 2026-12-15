@@ -1,0 +1,94 @@
+import { coreClient, expect, expectAccessible, test, unique } from './fixtures.ts';
+import { inDays, openDeparture } from './tours.ts';
+
+test('the overview lists what needs attention and opens the overdue bookings behind it', async ({
+  page,
+  tms,
+}, result) => {
+  const departure = await openDeparture(tms, 5, inDays(10));
+
+  const booking = await tms.bookings.create({
+    departureId: departure.id,
+    passengers: [{ firstName: `Хоцорсон ${unique()}`, passengerType: 'adult' }],
+  });
+
+  await tms.bookings.setSchedule({
+    id: booking.id,
+    rows: [
+      { kind: 'deposit', dueDate: inDays(-2), amount: 300_000 },
+      { kind: 'balance', dueDate: departure.startDate, amount: 700_000 },
+    ],
+  });
+
+  await page.goto('/tms/overview');
+
+  const attention = page.getByRole('region', { name: 'Анхаарах зүйлс' });
+
+  await expect(attention).toBeVisible();
+  await expect(attention.getByRole('link', { name: /Нөөцийн давхцал/ })).toBeVisible();
+  await expectAccessible(page);
+  await attention.screenshot({ path: result.outputPath('attention.png') });
+
+  await attention.getByRole('link', { name: /Төлбөр хэтэрсэн захиалга/ }).click();
+
+  await expect(page).toHaveURL(/\/tms\/bookings\?advanced=/);
+  await expect(page.getByText(booking.number, { exact: true }).first()).toBeVisible();
+
+  // The filter lives in the address, so a reload keeps it.
+  await page.reload();
+  await expect(page.getByText(booking.number, { exact: true }).first()).toBeVisible();
+  await page.screenshot({ path: result.outputPath('overdue-bookings.png') });
+});
+
+test('a tour viewer sees no booking or enquiry figures among what needs attention', async ({
+  api,
+  baseURL,
+  browser,
+}, result) => {
+  const suffix = unique();
+
+  const { key: role } = await api.roles.create({
+    name: `Overview reader ${suffix}`,
+    permissions: ['tms.tour.view'],
+  });
+
+  const credentials = {
+    email: `overview-${suffix}@example.test`,
+    password: 'E2E-overview-reader-1',
+  };
+
+  await api.users.invite({ ...credentials, fullName: 'Overview reader', role });
+
+  const context = await browser.newContext({
+    baseURL,
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: baseURL ?? '', localStorage: [{ name: 'erxes:ui:language', value: '"mn"' }] },
+      ],
+    },
+  });
+
+  try {
+    const staff = coreClient(context.request, baseURL);
+
+    await staff.auth.signIn(credentials);
+    await staff.auth.onboarded({ language: 'mn' });
+
+    const page = await context.newPage();
+
+    await page.goto('/tms/overview');
+
+    const attention = page.getByRole('region', { name: 'Анхаарах зүйлс' });
+
+    await expect(attention.getByRole('link', { name: /Дүүрсэн хуваарь/ })).toBeVisible();
+    await expect(attention.getByRole('link', { name: /Төлбөр хэтэрсэн захиалга/ })).toHaveCount(0);
+    await expect(attention.getByRole('link', { name: /Цуцлах хүсэлт/ })).toHaveCount(0);
+    await expect(attention.getByRole('link', { name: /Хариу хүлээж буй үнийн санал/ })).toHaveCount(
+      0,
+    );
+    await attention.screenshot({ path: result.outputPath('attention-viewer.png') });
+  } finally {
+    await context.close();
+  }
+});

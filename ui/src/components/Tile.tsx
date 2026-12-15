@@ -1,5 +1,5 @@
 import { cn } from 'erxes-ui';
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 
 /** A dashboard tile, framed as core's home dashboard frames one. */
 export const Tile = ({
@@ -10,15 +10,24 @@ export const Tile = ({
   title: string;
   aside?: ReactNode;
   children: ReactNode;
-}) => (
-  <section className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-background">
-    <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b px-4">
-      <h2 className="truncate text-sm font-semibold">{title}</h2>
-      {aside && <span className="text-sm text-muted-foreground tabular-nums">{aside}</span>}
-    </header>
-    <div className="flex flex-1 flex-col gap-3 p-4">{children}</div>
-  </section>
-);
+}) => {
+  const heading = useId();
+
+  return (
+    <section
+      aria-labelledby={heading}
+      className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-background"
+    >
+      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b px-4">
+        <h2 id={heading} className="truncate text-sm font-semibold">
+          {title}
+        </h2>
+        {aside && <span className="text-sm text-muted-foreground tabular-nums">{aside}</span>}
+      </header>
+      <div className="flex flex-1 flex-col gap-3 p-4">{children}</div>
+    </section>
+  );
+};
 
 export const percent = (part: number, whole: number) =>
   whole ? Math.round((part / whole) * 100) : 0;
