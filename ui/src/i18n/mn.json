@@ -698,7 +698,6 @@
   "Seats taken": "Захиалсан суудал",
   "Send": "Илгээх",
   "Send by email": "И-мэйлээр илгээх",
-  "Separate with commas.": "Таслалаар тусгаарлана.",
   "Service": "Үйлчилгээ",
   "Service area": "Үйлчилгээний бүс",
   "Services": "Үйлчилгээ",
@@ -1191,7 +1190,6 @@
   "Collapse all days": "Бүх өдрийг хураах",
   "Expand all days": "Бүх өдрийг дэлгэх",
   "Translation languages": "Орчуулгын хэлүүд",
-  "Language codes separated by commas, such as zh, de": "Хэлний кодыг таслалаар тусгаарлана, жишээ нь zh, de",
   "Tours are written in one language. List the others they are translated into for your website, such as zh, de.": "Аяллыг нэг хэлээр бичнэ. Вэбсайтад зориулж орчуулах бусад хэлийг жагсаана уу, жишээ нь zh, de.",
   "Remove translation": "Орчуулга устгах",
   "An empty field shows the original text on the website.": "Хоосон талбарт вэбсайт эх бичвэрийг харуулна.",
@@ -2112,7 +2110,6 @@
   "Salary": "Цалин",
   "Salary from": "Цалин (доод)",
   "Salary to": "Цалин (дээд)",
-  "One per line": "Мөр бүрт нэгийг",
   "Applications": "Анкетууд",
   "Published on": "Нийтэлсэн огноо",
   "This job offer is no longer on MTO.": "Энэ ажлын байр МТО-д байхгүй болсон байна.",
@@ -2298,5 +2295,6 @@
   "{{count}} other checks are clear": "Бусад {{count}} шалгалт хэвийн",
   "Totals in {{currency}}": "{{currency}}-ийн нийт дүн",
   "Tasks overdue": "Хоцорсон ажил",
-  "Suppliers to confirm": "Хариугүй нийлүүлэгч"
+  "Suppliers to confirm": "Хариугүй нийлүүлэгч",
+  "Language codes, such as zh and de": "zh, de гэх мэт хэлний код"
 }

@@ -33,22 +33,12 @@ export const optionalNumber = (form: FormData, name: string) => {
 
 export const checked = (form: FormData, name: string) => form.get(name) === 'on';
 
-/** `a, b ,c` → `['a', 'b', 'c']`. */
-export const itemsOf = (value: string) =>
-  value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-
 /** A one-per-line field as its lines, blank lines dropped. */
 export const lines = (form: FormData, name: string) =>
   text(form, name)
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-
-/** A comma-separated field as its items. */
-export const list = (form: FormData, name: string) => itemsOf(text(form, name));
 
 /** A `datetime-local` field (the member's clock) as an ISO instant; empty → null. */
 export const optionalInstant = (form: FormData, name: string) => {

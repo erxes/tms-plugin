@@ -19,8 +19,9 @@ import { FormCheck } from '~/components/CheckFields.tsx';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
 import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { ListField } from '~/components/ListField.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
-import { checked, lines, optional, optionalNumber, text } from '~/lib/form.ts';
+import { checked, items, optional, optionalNumber, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { EMPLOYMENT_TYPES, MTO_JOB_STATUSES, oneOf } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
@@ -38,27 +39,12 @@ const jobOf = (form: FormData) => ({
   salaryNegotiable: checked(form, 'salaryNegotiable'),
   summary: text(form, 'summary'),
   description: text(form, 'description'),
-  responsibilities: lines(form, 'responsibilities'),
-  requirements: lines(form, 'requirements'),
-  benefits: lines(form, 'benefits'),
+  responsibilities: items(form, 'responsibilities'),
+  requirements: items(form, 'requirements'),
+  benefits: items(form, 'benefits'),
   contactEmail: text(form, 'contactEmail'),
   contactPhone: text(form, 'contactPhone'),
 });
-
-const LineField = ({ label, name, value }: { label: string; name: string; value?: string[] }) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <FormTextarea
-      icon={IconList}
-      label={label}
-      name={name}
-      hint={t('One per line')}
-      rows={3}
-      defaultValue={value?.join('\n')}
-    />
-  );
-};
 
 const OfferFields = ({ job }: { job?: Job }) => {
   const { t } = useTranslation('tms');
@@ -162,13 +148,24 @@ const JobFields = ({ job }: { job?: Job }) => {
           maxLength={20_000}
           defaultValue={job?.description}
         />
-        <LineField
+        <ListField
+          icon={IconList}
           label={t('Responsibilities')}
           name="responsibilities"
-          value={job?.responsibilities}
+          defaultValue={job?.responsibilities ?? []}
         />
-        <LineField label={t('Requirements')} name="requirements" value={job?.requirements} />
-        <LineField label={t('Benefits')} name="benefits" value={job?.benefits} />
+        <ListField
+          icon={IconList}
+          label={t('Requirements')}
+          name="requirements"
+          defaultValue={job?.requirements ?? []}
+        />
+        <ListField
+          icon={IconList}
+          label={t('Benefits')}
+          name="benefits"
+          defaultValue={job?.benefits ?? []}
+        />
       </FormGroup>
       <FormGroup title={t('Contact')}>
         <FormInput

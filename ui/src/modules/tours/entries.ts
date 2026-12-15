@@ -1,5 +1,5 @@
 import type { Outputs } from '~/lib/api.ts';
-import { itemsOf, text } from '~/lib/form.ts';
+import { items, text } from '~/lib/form.ts';
 
 type Saved = Outputs['itineraries']['get']['days'][number];
 
@@ -69,8 +69,8 @@ export const entryOf = (form: FormData, { key, dayNumber }: Entry) => {
     accommodation: field('accommodation'),
     transport: field('transport'),
     supplierId: field('supplierId') === NO_SUPPLIER ? null : field('supplierId') || null,
-    activities: itemsOf(field('activities')),
-    meals: itemsOf(field('meals')),
+    activities: items(form, `activities-${key}`),
+    meals: items(form, `meals-${key}`),
     notes: field('notes'),
   };
 };

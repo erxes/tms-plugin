@@ -25,7 +25,7 @@ import {
   Editable,
   EditChoice,
   EditDay,
-  EditList,
+  EditTags,
   EditMember,
   EditNumber,
   EditText,
@@ -104,10 +104,9 @@ const EnquiryFacts = ({ enquiry }: { enquiry: Enquiry }) => {
           options={TOUR_MARKETS}
           onSave={(market) => save({ market })}
         />
-        <EditList
+        <EditTags
           label="Destinations"
           icon={IconMapPin}
-          scope={at('destinations')}
           value={enquiry.destinations}
           onSave={(destinations) => save({ destinations })}
         />
@@ -170,10 +169,9 @@ const EnquiryNeeds = ({ enquiry }: { enquiry: Enquiry }) => {
       <Editable editable={can('tms.enquiry.manage')}>
         {text('accommodation', 'Accommodation', IconBed)}
         {text('transport', 'Transport', IconBus)}
-        <EditList
+        <EditTags
           label="Guide languages"
           icon={IconLanguage}
-          scope={at('guideLanguages')}
           value={enquiry.guideLanguages}
           onSave={(guideLanguages) => save({ guideLanguages, guideNeeded: true })}
         />

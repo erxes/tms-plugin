@@ -22,9 +22,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { TagsField } from '~/components/TagsField.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import { list, optionalInt, text } from '~/lib/form.ts';
+import { items, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { isPerson, oneOf, RESOURCE_TYPES } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
@@ -45,8 +46,8 @@ const fieldsOf = (form: FormData) => {
     type: oneOf(RESOURCE_TYPES, text(form, 'type')),
     name: text(form, 'name'),
     capacity: optionalInt(form, 'capacity'),
-    skills: list(form, 'skills'),
-    languages: list(form, 'languages'),
+    skills: items(form, 'skills'),
+    languages: items(form, 'languages'),
     license: text(form, 'license'),
     currency,
     costRate: minorRate(rate, currency),
@@ -84,18 +85,8 @@ const ResourceFields = ({
       )}
       {isPerson(type) && (
         <>
-          <FormInput
-            icon={IconSparkles}
-            label={t('Skills')}
-            hint={t('Separate with commas.')}
-            name="skills"
-          />
-          <FormInput
-            icon={IconLanguage}
-            label={t('Languages')}
-            hint={t('Separate with commas.')}
-            name="languages"
-          />
+          <TagsField icon={IconSparkles} label={t('Skills')} name="skills" />
+          <TagsField icon={IconLanguage} label={t('Languages')} name="languages" />
         </>
       )}
       {rates && (

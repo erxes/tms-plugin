@@ -18,6 +18,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormTime } from '~/components/DateFields.tsx';
 import { FormGroup, FormInput, FormTextarea, useErrors } from '~/components/Forms.tsx';
+import { TagsField } from '~/components/TagsField.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
 import { DailyGuidance } from './DailyGuidance.tsx';
 import { type Day, type Entry, NO_SUPPLIER } from './entries.ts';
@@ -27,19 +28,17 @@ const DayExtras = ({ day, name }: { day?: Day; name: (field: string) => string }
 
   return (
     <>
-      <FormInput
+      <TagsField
         icon={IconToolsKitchen2}
         label={t('Meals')}
-        hint={t('Separate with commas.')}
         name={name('meals')}
-        defaultValue={day?.meals.join(', ')}
+        defaultValue={day?.meals}
       />
-      <FormInput
+      <TagsField
         icon={IconActivity}
         label={t('Activities')}
-        hint={t('Separate with commas.')}
         name={name('activities')}
-        defaultValue={day?.activities.join(', ')}
+        defaultValue={day?.activities}
       />
       <SupplierPicker
         name={name('supplierId')}

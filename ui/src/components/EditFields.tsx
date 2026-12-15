@@ -1,6 +1,7 @@
 import { memberQueries } from '@erxes/core-contract/client';
 import { type Icon, IconUserCircle } from '@tabler/icons-react';
 import {
+  Button,
   Combobox,
   Command,
   DatePicker,
@@ -10,14 +11,16 @@ import {
   PopoverScoped,
   RecordTableInlineCell,
   SelectMember,
+  StringArrayInput,
   TextField,
   toIsoDay,
   fromAmountInput,
   toAmountInput,
 } from 'erxes-ui';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { itemsOf } from '~/lib/form.ts';
+import { items } from '~/lib/form.ts';
+import { ListField } from './ListField.tsx';
 import { day, label as labelOf, money } from '~/lib/format.ts';
 
 interface Row<T> {
@@ -58,9 +61,51 @@ export const EditText = ({ label, icon, scope, value, onSave }: Row<string>) => 
   );
 };
 
-export const EditList = ({ value, onSave, ...row }: Row<string[]>) => (
-  <EditText {...row} value={value.join(', ')} onSave={(next) => onSave(itemsOf(next))} />
-);
+/** Short words as core's tags, each added or taken off saved at once. */
+export const EditTags = ({ label, icon, value, onSave }: Omit<Row<string[]>, 'scope'>) => {
+  const { t } = useTranslation('tms');
+  const id = useId();
+
+  return (
+    <PanelField label={t(label)} icon={icon} htmlFor={id} cell={false}>
+      <StringArrayInput id={id} value={value} placeholder={t('Add')} onValueChange={onSave} />
+    </PanelField>
+  );
+};
+
+/** Sentences, one to a box, saved together; the row shows them numbered. */
+export const EditItems = ({ label, icon, scope, value, onSave }: Row<string[]>) => {
+  const { t } = useTranslation('tms');
+  const empty = useEmpty();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <PanelField label={t(label)} icon={icon} placeholder={value.length ? undefined : empty}>
+      <PopoverScoped scope={scope} open={open} onOpenChange={setOpen}>
+        <PanelFieldTrigger>
+          {value.map((item, index) => `${index + 1}. ${item}`).join('  ')}
+        </PanelFieldTrigger>
+        <RecordTableInlineCell.Content className="w-lg">
+          <form
+            className="flex flex-col gap-2 p-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const next = items(new FormData(event.currentTarget), 'items');
+
+              if (next.join('\n') !== value.join('\n')) onSave(next);
+              setOpen(false);
+            }}
+          >
+            <ListField label={t(label)} icon={icon} name="items" defaultValue={value} />
+            <Button type="submit" size="sm" className="self-end">
+              {t('Save')}
+            </Button>
+          </form>
+        </RecordTableInlineCell.Content>
+      </PopoverScoped>
+    </PanelField>
+  );
+};
 
 export const EditNumber = ({
   label,

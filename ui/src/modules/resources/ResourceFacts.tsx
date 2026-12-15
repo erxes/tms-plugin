@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Editable,
   EditChoice,
-  EditList,
+  EditTags,
   EditMember,
   EditNumber,
   EditText,
@@ -121,17 +121,15 @@ export const ResourceDetails = ({ resource }: { resource: Resource }) => {
         )}
         {isPerson(resource.type) && (
           <>
-            <EditList
+            <EditTags
               label="Skills"
               icon={IconSparkles}
-              scope={`${scope}.skills`}
               value={resource.skills}
               onSave={(skills) => save({ skills })}
             />
-            <EditList
+            <EditTags
               label="Languages"
               icon={IconLanguage}
-              scope={`${scope}.languages`}
               value={resource.languages}
               onSave={(languages) => save({ languages })}
             />
