@@ -86,3 +86,16 @@ export const pickDay = async (page: Page, label: string, day: string) => {
   await dateField(page, label).fill(day);
   await dateField(page, label).press('Tab');
 };
+
+/**
+ * Opens a new record in core's side panel with its button and names it there. The panel is found
+ * by its title: the record saved before may still show while the new draft opens.
+ */
+export const nameNew = async (page: Page, button: string, panel: string, name: string) => {
+  await page.getByRole('button', { name: button }).click();
+  await page
+    .getByRole('complementary')
+    .filter({ has: page.getByRole('heading', { name: panel }) })
+    .getByRole('textbox', { name: 'Нэр', exact: true })
+    .fill(name);
+};

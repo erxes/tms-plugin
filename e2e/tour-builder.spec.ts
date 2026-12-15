@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Client } from '@tms/api';
 import { coreClient, expect, expectAccessible, test, unique } from './fixtures.ts';
+import { nameNew } from './records.ts';
 
 /** A 1×1 PNG: core takes it as a picture. */
 const PIXEL = Buffer.from(
@@ -53,15 +54,13 @@ const places = async (page: Page, tms: Client, tour: Tour) => {
   await page.getByRole('option', { name: new RegExp(gobi, 'u') }).click();
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'Шинэ очих газар' }).click();
-  await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill(town);
+  await nameNew(page, 'Шинэ очих газар', 'Шинэ чиглэл', town);
   await page.getByRole('button', { name: 'Очих газар нэмэх' }).click();
   await expect
     .poll(async () => (await tms.tours.get({ id: tour.id })).destinations)
     .toEqual([gobi, town]);
 
-  await page.getByRole('button', { name: 'Шинэ аяллын ангилал' }).click();
-  await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill(kind);
+  await nameNew(page, 'Шинэ аяллын ангилал', 'Шинэ аяллын ангилал', kind);
   await page.getByRole('button', { name: 'Аяллын ангилал нэмэх' }).click();
   await expect.poll(async () => (await tms.tours.get({ id: tour.id })).category).toBe(kind);
   await expect(page.getByRole('button', { name: `Аяллын ангилал ${kind}` })).toBeVisible();
