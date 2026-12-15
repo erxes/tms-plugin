@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   CONTENT_LANGUAGES,
@@ -7,12 +7,14 @@ import {
   tours,
   channels,
 } from '#/db/schema/catalog.ts';
+import { destinations } from '#/db/schema/places.ts';
 import { settings } from '#/db/schema/settings.ts';
+import type { Tx } from '#/db/client.ts';
 import { dayIn } from '#/lib/days.ts';
 import { canBookOnline } from '#/modules/distribution/portals.ts';
 import { publishedList, publishedPictures, publishedText } from '#/modules/tours/revisions.ts';
 import { sold } from './catalog.ts';
-import { imageUrl } from './images.ts';
+import { destinationImageUrl, imageUrl } from './images.ts';
 import { offered } from './onSale.ts';
 import { fetches } from './orpc.ts';
 import { acceptsEnquiries } from './enquiries.ts';
@@ -93,18 +95,46 @@ const counted = (values: string[]) =>
     .map(([value, count]) => ({ value, count }))
     .toSorted((a, b) => b.count - a.count || a.value.localeCompare(b.value));
 
+/** The organisation's own records of these destinations, by name in lower case. */
+const listedPlaces = async (tx: Tx, names: string[]) => {
+  const rows = names.length
+    ? await tx
+        .select({
+          id: destinations.id,
+          name: destinations.name,
+          description: destinations.description,
+          imageId: destinations.imageId,
+        })
+        .from(destinations)
+        .where(
+          inArray(
+            sql`lower(${destinations.name})`,
+            names.map((name) => name.toLowerCase()),
+          ),
+        )
+    : [];
+
+  return new Map(rows.map((row) => [row.name.toLowerCase(), row]));
+};
+
 const facets = fetches('catalog:read')
   .route({
     method: 'GET',
     path: '/tours/facets',
     summary:
-      'What the channel’s tours can be filtered by, each value with its number of tours; destinations with a picture from their newest tour',
+      'What the channel’s tours can be filtered by, each value with its number of tours; destinations with their own picture (else one from their newest tour) and description',
     tags: ['Tours'],
   })
   .output(
     z.object({
       total: z.int(),
-      destinations: z.array(Facet.extend({ picture: z.string().nullable() })),
+      destinations: z.array(
+        Facet.extend({
+          picture: z.string().nullable(),
+          /** The destination's own words; empty when it has none. */
+          description: z.string(),
+        }),
+      ),
       categories: z.array(Facet),
       markets: z.array(Facet.extend({ value: z.enum(TOUR_MARKETS) })),
       /** Months (YYYY-MM) with a departure on sale, soonest first. */
@@ -132,7 +162,18 @@ const facets = fetches('catalog:read')
       pictures: Pictures.parse(row.pictures),
     }));
 
+    const places = counted(read.flatMap((tour) => [...new Set(tour.destinations)]));
+
+    const own = await listedPlaces(
+      tx,
+      places.map((place) => place.value),
+    );
+
     const pictureOf = (destination: string) => {
+      const listed = own.get(destination.toLowerCase());
+
+      if (listed?.imageId) return destinationImageUrl(member.orgId, listed.id, listed.imageId);
+
       for (const tour of read) {
         const cover = tour.pictures.find((picture) => picture.role === 'cover') ?? tour.pictures[0];
 
@@ -157,9 +198,11 @@ const facets = fetches('catalog:read')
 
     return {
       total: read.length,
-      destinations: counted(read.flatMap((tour) => [...new Set(tour.destinations)])).map(
-        (facet) => ({ ...facet, picture: pictureOf(facet.value) }),
-      ),
+      destinations: places.map((facet) => ({
+        ...facet,
+        picture: pictureOf(facet.value),
+        description: own.get(facet.value.toLowerCase())?.description ?? '',
+      })),
       categories: counted(read.map((tour) => tour.category).filter(Boolean)),
       markets: counted(read.flatMap((tour) => (tour.market ? [tour.market] : []))).flatMap(
         (facet) => {

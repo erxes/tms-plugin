@@ -3,9 +3,6 @@ import { type Tx, withOrg } from '#/db/client.ts';
 import type { CONTENT_LANGUAGES } from '#/db/schema/catalog.ts';
 import { tourTranslations } from '#/db/schema/content.ts';
 import { itineraries, itineraryDays, tours } from '#/db/schema/catalog.ts';
-import { enquiries } from '#/db/schema/sales.ts';
-import { PERMISSIONS } from '#/core.ts';
-import { reads } from '#/orpc.ts';
 import { z } from 'zod';
 import { conflict, say, Short } from '../shared.ts';
 
@@ -96,37 +93,6 @@ export const assertUntranslated = async (
 };
 
 /**
- * The places and categories the organisation already uses, for pickers that offer them before a
- * new one is typed. Places come from its tours and its enquiries.
- */
-const vocabulary = reads(PERMISSIONS.view)
-  .route({
-    summary:
-      'The places and categories the organisation already uses in its tours and enquiries, for pickers',
-  })
-  .input(z.object({}).optional())
-  .output(z.object({ destinations: z.array(z.string()), categories: z.array(z.string()) }))
-  .handler(async ({ context: { tx } }) => {
-    const places = await tx.execute<{ place: string }>(sql`
-      select distinct trim(place) as place from (
-        select unnest(${tours.destinations}) as place from ${tours}
-        union all select unnest(${enquiries.destinations}) from ${enquiries}
-      ) used where trim(place) <> '' order by 1 limit 500`);
-
-    const categories = await tx
-      .selectDistinct({ category: tours.category })
-      .from(tours)
-      .where(sql`${tours.category} <> ''`)
-      .orderBy(tours.category)
-      .limit(200);
-
-    return {
-      destinations: places.rows.map((row) => row.place),
-      categories: categories.map((row) => row.category),
-    };
-  });
-
-/**
  * Tours from before the list (migration 0025) get their places split from the joined text they
  * kept. One run does it; a tour given its list since is left alone.
  */
@@ -139,5 +105,3 @@ export const listPlaces = (orgId: string) =>
       })
       .where(and(sql`${tours.destinations} = '{}'::text[]`, ne(tours.destination, ''))),
   );
-
-export const wordProcedures = { vocabulary };

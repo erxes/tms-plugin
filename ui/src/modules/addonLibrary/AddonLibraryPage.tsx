@@ -15,6 +15,7 @@ import { label, money } from '~/lib/format.ts';
 import { ADDON_UNITS } from '~/lib/options.ts';
 import { ADDON_LIBRARY } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
+import { useSettingsCrumb } from '@/settings/sections.ts';
 import { type LibraryAddon, stateOf } from './LibraryAddonPanel.tsx';
 
 const priceOf = (row: LibraryAddon) => money(row.price, row.currency);
@@ -65,11 +66,12 @@ const SPEC: ListSpec<LibraryAddon, FilterPaths['addonLibrary'], SortKeys['addonL
 
 /**
  * The organisation's reusable add-ons: horse rides, transfers, gear rental, each written once
- * and copied into any tour from its Add-ons tab.
+ * and copied into any tour from its Add-ons tab. Kept in Tour settings.
  */
 export const AddonLibraryPage = () => (
   <ListPage
     spec={SPEC}
+    parent={useSettingsCrumb()}
     query={useInfiniteQuery(orpc.addonLibrary.list.infiniteOptions(useListInput(SPEC.sortable)))}
   />
 );

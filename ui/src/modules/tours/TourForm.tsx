@@ -4,7 +4,6 @@ import {
   IconCalendarRepeat,
   IconHash,
   IconLetterCase,
-  IconMapPin,
   IconNotes,
   IconPlaneArrival,
   IconReceipt2,
@@ -15,29 +14,32 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
-import { int, optional, optionalInt, text } from '~/lib/form.ts';
+import { int, optional, optionalInt, text, texts } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
-import { ImageField, ImageForm, imageIdsOf } from './ImageField.tsx';
+import { ImageField, ImageForm } from './ImageField.tsx';
 import { FieldRows } from '@/fields/FieldRows.tsx';
+import { CategoryField, DestinationsPicker } from '@/places/PlaceFields.tsx';
 
 const fieldsOf = (form: FormData) => ({
   name: text(form, 'name'),
-  imageIds: imageIdsOf(form, 'imageIds'),
+  imageIds: texts(form, 'imageIds'),
   code: optional(form, 'code') ?? undefined,
   durationDays: int(form, 'durationDays'),
   scheduling: oneOf(TOUR_SCHEDULINGS, text(form, 'scheduling')) ?? undefined,
   market: oneOf(TOUR_MARKETS, text(form, 'market')),
   pricingMode: oneOf(PRICING_MODES, text(form, 'pricingMode')) ?? undefined,
   currency: text(form, 'currency').toUpperCase(),
-  destination: text(form, 'destination'),
+  destinations: texts(form, 'destinations'),
+  category: text(form, 'category'),
   maxGroupSize: optionalInt(form, 'maxGroupSize'),
   description: text(form, 'description'),
 });
 
 const TourFields = ({ currency }: { currency?: string }) => {
   const { t } = useTranslation('tms');
+  const [places, setPlaces] = useState<string[]>([]);
 
   return (
     <>
@@ -84,7 +86,8 @@ const TourFields = ({ currency }: { currency?: string }) => {
         hint={t('Needed to publish')}
       />
       <CurrencySelect required defaultValue={currency} />
-      <FormInput label={t('Destination')} icon={IconMapPin} name="destination" />
+      <DestinationsPicker places={places} name="destinations" onChange={setPlaces} />
+      <CategoryField defaultValue="" />
       <FormInput
         label={t('Max group')}
         icon={IconUsers}
@@ -105,7 +108,10 @@ export const TourNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
 
   const create = useMutation(
     orpc.tours.create.mutationOptions(
-      useAfterChange([orpc.tours.key()], (saved: { id: string }) => onCreated(saved.id)),
+      useAfterChange(
+        [orpc.tours.key(), orpc.destinations.key(), orpc.tourCategories.key()],
+        (saved: { id: string }) => onCreated(saved.id),
+      ),
     ),
   );
 

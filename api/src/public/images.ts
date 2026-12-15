@@ -11,6 +11,7 @@ import { logger } from '#/logger.ts';
 import { latestRevisions } from '#/modules/tours/revisions.ts';
 import { publishedItinerary } from '#/modules/tours/itineraries.ts';
 import { Id } from '#/modules/shared.ts';
+import { destinationShows } from '#/modules/places/uses.ts';
 import { shows as websiteShows } from '#/modules/website/store.ts';
 
 /**
@@ -73,6 +74,10 @@ export const withProductPhotos = async <
         },
   );
 };
+
+/** A destination's own picture for a channel's website: the one its record holds now. */
+export const destinationImageUrl = (orgId: string, destinationId: string, fileId: string) =>
+  `${config.publicUrl}/public/images/destinations/${[orgId, destinationId, fileId].map(encodeURIComponent).join('/')}`;
 
 const Params = z.object({ orgId: Id, tourId: Id, fileId: Id });
 
@@ -185,7 +190,9 @@ const send = async (
     res
       .set(
         'cache-control',
-        key?.startsWith('website/') ? `public, max-age=${REUSE_MS / 1000}` : 'private, no-store',
+        key?.startsWith('website/') || key?.startsWith('destinations/')
+          ? `public, max-age=${REUSE_MS / 1000}`
+          : 'private, no-store',
       )
       .redirect(302, url);
   } catch (error) {
@@ -196,11 +203,14 @@ const send = async (
 
 const WebsiteParams = z.object({ orgId: Id, channelId: Id, fileId: Id });
 
+const DestinationParams = z.object({ orgId: Id, destinationId: Id, fileId: Id });
+
 const Preview = z.object({ preview: z.string().max(200).optional() });
 
 /**
  * `GET /public/images/{orgId}/{tourId}/{fileId}` (a tour's photo) and
- * `GET /public/images/website/{orgId}/{channelId}/{fileId}` (a website's picture): each redirects to
+ * `GET /public/images/website/{orgId}/{channelId}/{fileId}` (a website's picture) and
+ * `GET /public/images/destinations/{orgId}/{destinationId}/{fileId}` (a destination's): each redirects to
  * the file's short-lived storage link, only for a picture the public may see.
  */
 export const imagesRouter = (): Router => {
@@ -231,6 +241,23 @@ export const imagesRouter = (): Router => {
 
     await send(res, preview ? null : `website/${orgId}/${channelId}/${fileId}`, {
       shows: () => withOrg(orgId, (tx) => websiteShows(tx, channelId, fileId, preview)),
+      orgId,
+      fileId,
+    });
+  });
+  router.get('/destinations/:orgId/:destinationId/:fileId', async (req, res) => {
+    const params = DestinationParams.safeParse(req.params);
+
+    if (!params.success) {
+      res.sendStatus(404);
+
+      return;
+    }
+
+    const { orgId, destinationId, fileId } = params.data;
+
+    await send(res, `destinations/${orgId}/${destinationId}/${fileId}`, {
+      shows: () => withOrg(orgId, (tx) => destinationShows(tx, destinationId, fileId)),
       orgId,
       fileId,
     });

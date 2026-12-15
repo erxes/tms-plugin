@@ -138,7 +138,7 @@ them expire.
 | `/mn`, `/en`                  | Hero with a tour search, featured tours, next departures, destinations   |
 | `/{lang}/tours`               | The catalogue: search, filters in the address, 12 a page                 |
 | `/{lang}/tours/{id}`          | A tour: pictures, facts, day by day, inclusions, dates, terms, its price |
-| `/{lang}/destinations`        | Every destination with a picture from its newest tour                    |
+| `/{lang}/destinations`        | Every destination with its own picture and words, else its newest tour's |
 | `/{lang}/contact`             | The company's contact, only when its website gives one                   |
 | `/{lang}/account`             | Signed out: the bookings made in this browser, and signing in            |
 | `/sitemap.xml`, `/robots.txt` | Every page in both languages; tours on sale only                         |

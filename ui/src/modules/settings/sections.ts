@@ -2,6 +2,7 @@ import {
   IconAdjustmentsHorizontal,
   IconBrowser,
   IconBell,
+  IconCategory,
   IconCash,
   IconCircleX,
   IconClockPause,
@@ -9,17 +10,21 @@ import {
   IconHash,
   IconHourglass,
   IconListCheck,
+  IconMapPin,
+  IconPuzzle,
   IconReceipt,
   IconReceiptRefund,
   IconUserCheck,
   IconWorld,
   type Icon,
 } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
 import type { Action } from '~/lib/access.tsx';
 
 /** The sidebar's groups of settings pages, in order. The English name is the translation key. */
 const SETTINGS_GROUPS = [
   'General',
+  'Tours',
   'Bookings',
   'Money',
   'Operations',
@@ -27,6 +32,13 @@ const SETTINGS_GROUPS = [
 ] as const;
 
 export const SETTINGS_HOME = '/tms/settings';
+
+/** The breadcrumb a settings page that lists records starts with. */
+export const useSettingsCrumb = () => {
+  const { t } = useTranslation('tms');
+
+  return { label: t('Settings'), to: SETTINGS_HOME };
+};
 
 interface SettingsSection {
   id: string;
@@ -43,13 +55,20 @@ interface SettingsSection {
   action: Action;
   /** An editor with a preview needs more room than a column of fields. */
   wide?: boolean;
+  /** A list of records with core's side panel, as the other list pages show one. */
+  list?: boolean;
 }
 
 const FORM = { saves: 'form', action: 'tms.settings.manage' } as const;
 
+const LIST = { group: 'Tours', saves: 'instant', action: 'tms.tour.manage', list: true } as const;
+
 /** The settings pages in the sidebar's order, group by group: `/tms/settings/<id>`. */
 const SETTINGS_SECTIONS = [
   { id: 'general', group: 'General', name: 'General', icon: IconAdjustmentsHorizontal, ...FORM },
+  { id: 'addons', name: 'Add-ons library', icon: IconPuzzle, ...LIST },
+  { id: 'destinations', name: 'Destinations', icon: IconMapPin, ...LIST },
+  { id: 'categories', name: 'Tour categories', icon: IconCategory, ...LIST },
   { id: 'bookings', group: 'Bookings', name: 'Booking numbers', icon: IconHash, ...FORM },
   { id: 'holds', group: 'Bookings', name: 'Seat holds', icon: IconClockPause, ...FORM },
   { id: 'details', group: 'Bookings', name: 'Passenger details', icon: IconUserCheck, ...FORM },

@@ -20,6 +20,8 @@ import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSection
 import { WaitlistSection } from './WaitlistSection.tsx';
 import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
 import { SiteSettings } from './site/SiteSettings.tsx';
+import { AddonLibraryPage } from '@/addonLibrary/AddonLibraryPage.tsx';
+import { DestinationsPage, TourCategoriesPage } from '@/places/PlacesPage.tsx';
 import { WebsiteApi } from './website/WebsiteApi.tsx';
 
 /** Asks before leaving settings with changes; moving between settings pages keeps them. */
@@ -147,6 +149,18 @@ export const SettingsPage = () => {
   if (!section || !can(section.action)) return <Navigate to={SETTINGS_HOME} replace />;
 
   const crumbs = [{ label: t('Settings'), to: SETTINGS_HOME }, { label: t(section.name) }];
+
+  // A list page brings its own header; the form stays mounted, so a change waiting elsewhere is kept.
+  if (section.list) {
+    return (
+      <>
+        {section.id === 'addons' && <AddonLibraryPage />}
+        {section.id === 'destinations' && <DestinationsPage />}
+        {section.id === 'categories' && <TourCategoriesPage />}
+        {ofForm && settings.data && <SettingsForm settings={settings.data} readOnly={readOnly} />}
+      </>
+    );
+  }
 
   // The form pages need the settings; the pages that save at once don't.
   const failure = section?.saves === 'instant' || settings.data ? null : settings.error;

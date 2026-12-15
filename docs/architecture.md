@@ -273,6 +273,15 @@ highlights, included, excluded, important information, terms, an SEO title (70) 
 filters and the v1 API; a client that sends only `destination` gets the list split from it, and
 the link job splits it for tours from before the list.
 
+Destinations and tour categories are also the organisation's own records (`tms_destinations`,
+`tms_tour_categories`, under Tour settings), each with a picture, a description and an on/off
+switch. Tours, published revisions, enquiries and the APIs keep the names themselves; a record
+ties to tours by name, ignoring case. Saving a tour adds any name the lists lack. Renaming a
+record renames it in every tour at once; a published tour's public words keep the old name until
+it is published again. A record is deleted only while no tour uses it. The portal's destination
+facets show a record's own picture (`/public/images/destinations/{org}/{destination}/{file}`) and
+description, else the newest tour's cover.
+
 - A translation (`tms_tour_translations`) holds the other language, field by field. A null field
   is not translated: readers get the tour's own text for it, and are told which (`fallback`). An
   empty field is saved as null. A tour's own text is never a translation, and its language changes

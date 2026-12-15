@@ -250,8 +250,8 @@ describe('filters and facets', () => {
     expect(facets.total).toBe(3);
     expect(facets.destinations).toEqual(
       expect.arrayContaining([
-        { value: 'Khuvsgul', count: 1, picture: null },
-        { value: 'Bayan-Ulgii', count: 1, picture: null },
+        { value: 'Khuvsgul', count: 1, picture: null, description: '' },
+        { value: 'Bayan-Ulgii', count: 1, picture: null, description: '' },
       ]),
     );
     expect(facets.categories).toEqual([

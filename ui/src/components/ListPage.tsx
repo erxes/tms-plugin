@@ -3,6 +3,7 @@ import { type Icon, IconPlus } from '@tabler/icons-react';
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
 import {
   Button,
+  type Crumb,
   DisplayMenu,
   Empty,
   ListFilter,
@@ -194,16 +195,52 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
   );
 };
 
+/** The saved views, the filter bar with the count, and the display menu. */
+const Bar = <T extends { id: string }, P extends string, S extends string>({
+  spec,
+  count,
+  capped,
+}: {
+  spec: ListSpec<T, P, S>;
+  count: number | undefined;
+  capped: boolean;
+}) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <ViewBar recordType={spec.recordType} allLabel={t(spec.allLabel)}>
+      <ListFilter
+        id={`${PLUGIN}-${spec.name}`}
+        recordType={spec.recordType}
+        fields={spec.fields.map((field) => ({
+          ...field,
+          label: t(field.label),
+          options: field.options?.map((value) => ({ value, label: label(value) })),
+        }))}
+        members={memberQueries}
+        contacts={contactSearchQueries}
+        totalCount={count}
+        totalCapped={capped}
+      >
+        <DisplayMenu list={`${PLUGIN}-${spec.name}`} displays={DISPLAYS} />
+      </ListFilter>
+    </ViewBar>
+  );
+};
+
 export const ListPage = <T extends { id: string }, P extends string, S extends string>({
   spec,
   query,
   bulk,
   actions,
+  parent,
 }: {
   spec: ListSpec<T, P, S>;
   query: UseInfiniteQueryResult<InfiniteData<Paged<T>>>;
   bulk?: Bulk<T>;
   actions?: ReactNode;
+  /** The page the list sits under, such as Settings, first in the breadcrumbs. */
+  parent?: Crumb;
 }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
@@ -220,7 +257,7 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
   return (
     <Page
       icon={spec.icon}
-      crumbs={[{ label: t(spec.title) }]}
+      crumbs={[...(parent ? [parent] : []), { label: t(spec.title) }]}
       bodyClassName="flex flex-col overflow-hidden"
       actions={
         actions ? (
@@ -233,23 +270,11 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
         )
       }
       bar={
-        <ViewBar recordType={spec.recordType} allLabel={t(spec.allLabel)}>
-          <ListFilter
-            id={`${PLUGIN}-${spec.name}`}
-            recordType={spec.recordType}
-            fields={spec.fields.map((field) => ({
-              ...field,
-              label: t(field.label),
-              options: field.options?.map((value) => ({ value, label: label(value) })),
-            }))}
-            members={memberQueries}
-            contacts={contactSearchQueries}
-            totalCount={query.isPending ? undefined : rows.length}
-            totalCapped={query.hasNextPage}
-          >
-            <DisplayMenu list={`${PLUGIN}-${spec.name}`} displays={DISPLAYS} />
-          </ListFilter>
-        </ViewBar>
+        <Bar
+          spec={spec}
+          count={query.isPending ? undefined : rows.length}
+          capped={query.hasNextPage}
+        />
       }
     >
       {(!query.error || query.isFetchNextPageError) && (

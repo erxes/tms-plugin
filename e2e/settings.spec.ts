@@ -61,7 +61,14 @@ test('settings open their first section, with grouped sidebar links and the way 
     '/tms/settings/website',
   );
 
-  for (const group of ['Ерөнхий', 'Захиалга', 'Мөнгө', 'Үйл ажиллагаа', 'Хандалт ба холболт']) {
+  for (const group of [
+    'Ерөнхий',
+    'Аялал',
+    'Захиалга',
+    'Мөнгө',
+    'Үйл ажиллагаа',
+    'Хандалт ба холболт',
+  ]) {
     await expect(page.getByText(group, { exact: true }).first()).toBeVisible();
   }
 

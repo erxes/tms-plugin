@@ -54,7 +54,9 @@ const TOUR = {
   itinerary: [day(1, 'Day 1'), day(2, '2-р өдөр'), day(3, 'Into the dunes', 'Camels at sunset.')],
 };
 
-const facets = (destinations: { value: string; count: number; picture: null }[]) => ({
+const facets = (
+  destinations: { value: string; count: number; picture: null; description: string }[],
+) => ({
   total: 1,
   destinations,
   categories: [],
@@ -68,7 +70,10 @@ const routes = ({ path, company }: Call) => {
   if (path === `/portal/v1/tours/${TOUR.id}`) return { status: 200, body: TOUR };
 
   if (path === '/portal/v1/tours/facets') {
-    const places = company === GOBI ? [{ value: 'Gobi', count: 1, picture: null }] : [];
+    const places =
+      company === GOBI
+        ? [{ value: 'Gobi', count: 1, picture: null, description: 'Dunes and canyons.' }]
+        : [];
 
     return { status: 200, body: facets(places) };
   }
@@ -87,6 +92,12 @@ describe('the menus', () => {
     expect(steppe.text).not.toContain('href="/en/destinations"');
     // The page itself still answers, for an old link.
     expect((await visit(at.direct, STEPPE_HOST, '/en/destinations')).status).toBe(200);
+  });
+
+  it('show each destination with its own words', async () => {
+    const page = await visit(at.direct, GOBI_HOST, '/en/destinations');
+
+    expect(page.text).toContain('Dunes and canyons.');
   });
 });
 

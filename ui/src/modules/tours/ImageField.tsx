@@ -47,9 +47,6 @@ export const ImageForm = ({
   );
 };
 
-export const imageIdsOf = (form: FormData, name: string) =>
-  form.getAll(name).filter((value) => typeof value === 'string');
-
 interface ImageFieldProps {
   label: string;
   name: string;

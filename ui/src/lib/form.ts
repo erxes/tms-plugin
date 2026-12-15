@@ -4,6 +4,10 @@ export const text = (form: FormData, name: string) => {
   return typeof value === 'string' ? value.trim() : '';
 };
 
+/** Every value the form sends under `name`, in order: hidden inputs of a picker or an upload. */
+export const texts = (form: FormData, name: string) =>
+  form.getAll(name).filter((value) => typeof value === 'string');
+
 /** Empty → null. */
 export const optional = (form: FormData, name: string) => text(form, name) || null;
 

@@ -1567,7 +1567,7 @@
     "/portal/v1/tours/facets": {
       "get": {
         "operationId": "tours.facets",
-        "summary": "What the channel’s tours can be filtered by, each value with its number of tours; destinations with a picture from their newest tour",
+        "summary": "What the channel’s tours can be filtered by, each value with its number of tours; destinations with their own picture (else one from their newest tour) and description",
         "tags": [
           "Tours"
         ],
@@ -1606,12 +1606,16 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "description": {
+                            "type": "string"
                           }
                         },
                         "required": [
                           "value",
                           "count",
-                          "picture"
+                          "picture",
+                          "description"
                         ]
                       }
                     },

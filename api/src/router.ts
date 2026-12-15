@@ -18,6 +18,8 @@ import { holdProcedures } from '#/modules/bookings/holds.ts';
 import { type HOLD_FILTER, type HOLD_SORTABLE, holdList } from '#/modules/bookings/holdList.ts';
 import { promotionProcedures } from '#/modules/promotions/promotions.ts';
 import type { PROMOTION_SORTABLE, promotionFilter } from '#/modules/promotions/model.ts';
+import type { PLACE_SORTABLE, placeFilter } from '#/modules/places/model.ts';
+import { destinationProcedures, tourCategoryProcedures } from '#/modules/places/places.ts';
 import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
 import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { cancellationRequestProcedures } from '#/modules/bookings/cancellationRequests.ts';
@@ -62,7 +64,6 @@ import { mediaProcedures } from '#/modules/tours/media.ts';
 import { productPhotoProcedures } from '#/modules/tours/productPhotos.ts';
 import { dayMediaProcedures } from '#/modules/tours/dayMedia.ts';
 import { publicationProcedures } from '#/modules/tours/publication.ts';
-import { wordProcedures } from '#/modules/tours/words.ts';
 import { tourLifecycle } from '#/modules/tours/lifecycle.ts';
 import type { TOUR_FILTER, TOUR_SORTABLE } from '#/modules/tours/list.ts';
 import { tourList } from '#/modules/tours/list.ts';
@@ -96,7 +97,6 @@ export const router = {
     ...tourList,
     ...tourProcedures,
     ...tourLifecycle,
-    ...wordProcedures,
     ...publicationProcedures,
   },
   itineraries: itineraryProcedures,
@@ -113,6 +113,8 @@ export const router = {
   prices: priceProcedures,
   addons: addonProcedures,
   addonLibrary: addonLibraryProcedures,
+  destinations: destinationProcedures,
+  tourCategories: tourCategoryProcedures,
   holds: { ...holdProcedures, ...holdList },
   waitlist: { ...waitlistProcedures, ...waitlistList },
   bookings: {
@@ -183,6 +185,8 @@ export type FilterPaths = {
   enquiries: keyof typeof ENQUIRY_FILTER;
   promotions: keyof ReturnType<typeof promotionFilter>;
   addonLibrary: keyof typeof ADDON_LIBRARY_FILTER;
+  destinations: keyof ReturnType<typeof placeFilter>;
+  tourCategories: keyof ReturnType<typeof placeFilter>;
   quotations: keyof typeof QUOTATION_FILTER;
   waitlist: keyof typeof WAITLIST_FILTER;
   holds: keyof typeof HOLD_FILTER;
@@ -201,6 +205,8 @@ export type SortKeys = {
   payments: (typeof PAYMENT_SORTABLE)[number];
   promotions: (typeof PROMOTION_SORTABLE)[number];
   addonLibrary: (typeof ADDON_LIBRARY_SORTABLE)[number];
+  destinations: (typeof PLACE_SORTABLE)[number];
+  tourCategories: (typeof PLACE_SORTABLE)[number];
   waitlist: (typeof WAITLIST_SORTABLE)[number];
   holds: (typeof HOLD_SORTABLE)[number];
 };

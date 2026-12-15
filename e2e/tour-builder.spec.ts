@@ -46,7 +46,7 @@ const places = async (page: Page, tms: Client, tour: Tour) => {
   await place.press('Enter');
   await place.fill('Даланзадгад');
   await page.getByRole('button', { name: 'Нэмэх', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Ангилал' }).fill('Адал явдал');
+  await page.getByRole('textbox', { name: 'Ангилал' }).fill('Адал явдал');
   await page.getByRole('button', { name: 'Чиглэл хадгалах' }).click();
   await expect
     .poll(async () => tms.tours.get({ id: tour.id }))

@@ -49,6 +49,7 @@ import { assertStillPublishable } from './publishing.ts';
 import { contentLanguageOf } from '../settings/settings.ts';
 import { assertUntranslated, Places, placesOf } from './words.ts';
 import { keepPublished } from './revisions.ts';
+import { keepListed } from '../places/uses.ts';
 
 // `tourType` is retired: nothing here reads or writes it.
 const {
@@ -205,6 +206,7 @@ const create = callsCore(PERMISSIONS.tourManage)
           const tour = found(saved, 'The tour was not saved');
 
           await announce(tx, member, 'tms.tour.created', tour);
+          await keepListed(tx, member, tour);
           await storeNew(tx, member, 'tour', tour.id, values);
 
           return tour;
@@ -294,6 +296,8 @@ const update = callsCore(PERMISSIONS.tourManage)
         .catch(savedTaken(fields.code ?? ''));
 
       const tour = found(saved, 'No such tour');
+
+      await keepListed(tx, member, tour);
 
       // Prices and itineraries may have changed since the check above.
       if (current.status === 'published') await assertStillPublishable(tx, current, tour);

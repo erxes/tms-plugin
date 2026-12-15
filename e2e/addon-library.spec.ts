@@ -14,7 +14,7 @@ test('a member writes an add-on into the library once and adds it to a tour from
   // A library item in dollars, which the tögrög tour can't take.
   await tms.addonLibrary.create({ name: `Хөтөчийн шагнал ${tag}`, price: 1_000, currency: 'USD' });
 
-  await page.goto('/tms/addon-library');
+  await page.goto('/tms/settings/addons');
   await page.getByRole('button', { name: 'Сангийн шинэ нэмэлт үйлчилгээ' }).first().click();
   await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill(name);
   await page.getByRole('textbox', { name: 'Тайлбар' }).fill('Малчинтай хоёр цаг.');
@@ -28,7 +28,7 @@ test('a member writes an add-on into the library once and adds it to a tour from
     .poll(async () => (await tms.addonLibrary.list({ search: name })).items)
     .toMatchObject([{ name, price: 4_500, currency: 'MNT', unit: 'per_passenger', active: true }]);
 
-  await page.goto('/tms/addon-library');
+  await page.goto('/tms/settings/addons');
   await expect(page.getByRole('row').filter({ hasText: name })).toContainText('MNT 45.00');
   await page.screenshot({ path: result.outputPath('addon-library.png') });
 

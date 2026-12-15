@@ -4,7 +4,6 @@ import { expect, expectAccessible, test } from './fixtures.ts';
 const PAGES = [
   'overview',
   'tours',
-  'addon-library',
   'departures',
   'operations',
   'enquiries',
