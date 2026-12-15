@@ -2181,5 +2181,12 @@
   "Refund done": "Буцаалт хийгдсэн",
   "Refund refused": "Буцаалт татгалзсан",
   "All payments": "Бүх төлбөр",
-  "Invoices asked for bookings show here.": "Захиалгад үүсгэсэн нэхэмжлэхүүд энд харагдана."
+  "Invoices asked for bookings show here.": "Захиалгад үүсгэсэн нэхэмжлэхүүд энд харагдана.",
+  "Waitlist offer": "Хүлээлгийн санал",
+  "Kept by": "Барьсан",
+  "Release these seats?": "Эдгээр суудлыг чөлөөлөх үү?",
+  "They go back on sale now.": "Суудлууд шууд борлуулалтад буцна.",
+  "Live holds": "Идэвхтэй барилт",
+  "Seats kept for a booking being made, a waitlist offer or a channel's cart show here.": "Үүсч буй захиалга, хүлээлгийн санал эсвэл сувгийн сагсанд барьсан суудал энд харагдана.",
+  "Lapsed": "Хугацаа дууссан"
 }

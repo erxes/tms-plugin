@@ -10,6 +10,7 @@ import { createProcedures } from '#/modules/bookings/create.ts';
 import { recoveryProcedures } from '#/modules/bookings/recovery.ts';
 import { guestKeyProcedures } from '#/modules/bookings/guestKeys.ts';
 import { holdProcedures } from '#/modules/bookings/holds.ts';
+import { holdList } from '#/modules/bookings/holdList.ts';
 import { lifecycleProcedures } from '#/modules/bookings/lifecycle.ts';
 import { passengerProcedures } from '#/modules/bookings/passengers.ts';
 import { cancellationRequestProcedures } from '#/modules/bookings/cancellationRequests.ts';
@@ -96,7 +97,7 @@ export const router = {
   },
   prices: priceProcedures,
   addons: addonProcedures,
-  holds: holdProcedures,
+  holds: { ...holdProcedures, ...holdList },
   waitlist: { ...waitlistProcedures, ...waitlistList },
   bookings: {
     ...bookingProcedures,

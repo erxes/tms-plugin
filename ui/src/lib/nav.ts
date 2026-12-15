@@ -8,6 +8,7 @@ import {
   IconCreditCard,
   IconFileCertificate,
   IconFileInvoice,
+  IconHandStop,
   IconHourglass,
   IconLayoutDashboard,
   IconMap2,
@@ -101,6 +102,7 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
       },
       listLink(BOOKING, 'Bookings', IconTicket, 'tms.booking.view'),
       { name: 'Waitlist', path: 'waitlist', icon: IconHourglass, action: 'tms.booking.view' },
+      { name: 'Seat holds', path: 'holds', icon: IconHandStop, action: 'tms.booking.view' },
     ],
   },
   {

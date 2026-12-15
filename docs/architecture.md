@@ -110,7 +110,7 @@ change runs in one transaction, so it lands whole or not at all.
 ## Sidebar
 
 Overview, then Products (tours, departures, calendar), Sales (enquiries,
-quotations, bookings, waitlist), Operations (departure operations, resources, suppliers) and Finance
+quotations, bookings, waitlist, seat holds), Operations (departure operations, resources, suppliers) and Finance
 and distribution (payments, channels, reports), each page shown to members who may see it
 (`ui/src/lib/nav.ts`). The channel switcher on top sets
 `?channel=`, kept as you move between pages: a view filter, not a partition.
@@ -121,7 +121,8 @@ the sales-by-channel report only that channel (`channelId` on `tours.list`,
 Quotations, like other rows that belong to a record, have a plain list
 (`PlainListPage`): every organisation's rows by status and search, each opening
 the record it belongs to (`quotations.listAll`, without superseded versions unless
-asked; `waitlist.listAll`; `payments.listAll`, each invoice with its paid and refunded amounts
+asked; `waitlist.listAll`; `holds.listAll`, live holds unless asked, with the booking, waitlist
+offer or channel keeping them; `payments.listAll`, each invoice with its paid and refunded amounts
 and how its latest refund went). Records of their own use `ListPage`, with core's views and filters.
 
 The overview's "Needs attention" counts what to act on now, each row opening the list behind
