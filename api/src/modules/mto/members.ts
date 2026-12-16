@@ -37,6 +37,17 @@ const registration = read
     askMto(member.orgId, errors, async (code) => mtoCalls.registration(code, language)),
   );
 
+const startRegistration = write
+  .route({
+    summary:
+      "Start the company's MTO registration as a draft when it has none, of the membership type MTO gave the company, and get its page",
+  })
+  .input(z.object({ language: z.enum(LANGUAGES).default('mn') }).prefault({}))
+  .output(RegistrationPage)
+  .handler(async ({ input: { language }, context: { member }, errors }) =>
+    askMto(member.orgId, errors, async (code) => mtoCalls.startRegistration(code, language)),
+  );
+
 const submitRegistration = write
   .route({
     summary:
@@ -117,6 +128,7 @@ const jobApplications = read
 
 export const memberProcedures = {
   registration,
+  startRegistration,
   submitRegistration,
   submitRenewal,
   uploadFile,

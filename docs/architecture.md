@@ -810,6 +810,10 @@ phone, an email and a website address, and up to three branch associations
 when the company joins them. `mto.uploadFile` takes one file (a PDF or an
 image, at most 5 MB) and sends MTO its bytes, the name URI-encoded in
 `X-MTO-Filename`; the answer holds the key MTO gives back.
+A company MTO connected by hand has no registration yet (`NO_REGISTRATION`):
+the page offers Start registration, and `mto.startRegistration({ language })`
+has MTO start it as a draft, of the membership type MTO gave the company, and
+answers its page.
 `mto.submitRegistration` sends the answers and branches, and
 `mto.submitRenewal` the yearly renewal form while MTO says it is due. MTO's
 refusals keep their codes: `NOT_CONNECTED` (also when TMS has no link),

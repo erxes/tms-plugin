@@ -159,6 +159,12 @@ export const memberAnswer = (state: MtoState, request: Omit<Received, 'authoriza
 
   if (state.status !== 'connected') return notConnected;
 
+  if (method === 'POST' && path === '/registration') {
+    state.registered = true;
+
+    return registrationPage(state, query);
+  }
+
   if (!state.registered) return noRegistration;
 
   if (method === 'GET' && path === '/registration') return registrationPage(state, query);

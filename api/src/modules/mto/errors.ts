@@ -19,7 +19,7 @@ export const memberErrors = {
   ...mtoErrors,
   NO_REGISTRATION: {
     status: 404,
-    message: 'Register your company on the MTO website first',
+    message: 'Your company has no MTO registration yet: start it here',
   },
   INVALID_CODE: {
     status: 409,

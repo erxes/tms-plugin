@@ -261,6 +261,7 @@ export const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'mto.sync': change(P.settingsManage),
   'mto.remove': change(P.settingsManage),
   'mto.registration': read(P.mtoRegister),
+  'mto.startRegistration': change(P.mtoRegister),
   'mto.submitRegistration': change(P.mtoRegister),
   'mto.submitRenewal': change(P.mtoRegister),
   'mto.uploadFile': change(P.mtoRegister),

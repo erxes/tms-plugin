@@ -103,6 +103,21 @@ describe("MTO members' pages", () => {
     expect(mto.received).toHaveLength(before);
   });
 
+  it('starts the registration in the workspace when the company has none', async () => {
+    const { client, mto } = await linked();
+
+    mto.state.registered = false;
+
+    const page = await client.mto.startRegistration({ language: 'en' });
+
+    expect(page.registration).toMatchObject({ id: 'registration-1', status: 'draft' });
+    expect(mto.calls().at(-1)).toBe('POST /registration');
+    expect(mto.received.at(-1)?.query.get('language')).toBe('en');
+    await expect(client.mto.registration()).resolves.toMatchObject({
+      registration: { status: 'draft' },
+    });
+  });
+
   it('refuses before calling MTO when the organisation has no link', async () => {
     await expect(clientAs(newOrg()).mto.registration()).rejects.toMatchObject({
       code: 'NOT_CONNECTED',
@@ -115,7 +130,7 @@ describe("MTO members' pages", () => {
     mto.state.registered = false;
     await expect(client.mto.registration()).rejects.toMatchObject({
       code: 'NO_REGISTRATION',
-      message: 'Register your company on the MTO website first',
+      message: 'Your company has no MTO registration yet: start it here',
     });
 
     mto.state.registered = true;

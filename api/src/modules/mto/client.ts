@@ -120,6 +120,11 @@ export const mtoCalls = {
       await call(code, 'GET', `/registration?${new URLSearchParams({ language }).toString()}`),
       RegistrationPage,
     ),
+  startRegistration: async (code: string, language: string) =>
+    answer(
+      await call(code, 'POST', `/registration?${new URLSearchParams({ language }).toString()}`),
+      RegistrationPage,
+    ),
   submitRegistration: async (code: string, body: RegistrationBody) =>
     answer(await call(code, 'PATCH', '/registration', { json: body }), SentAnswer),
   submitRenewal: async (code: string, body: RegistrationBody) =>

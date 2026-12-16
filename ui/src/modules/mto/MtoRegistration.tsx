@@ -5,14 +5,14 @@ import {
   IconUserPlus,
   IconFileCertificate,
 } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, buttonVariants, Empty, Spinner } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Page } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import { reasonsOf } from '~/lib/mutate.ts';
+import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { RegistrationView } from './RegistrationView.tsx';
 
@@ -80,6 +80,25 @@ const NotConnected = () => {
   );
 };
 
+/** A company MTO connected by hand has no registration: MTO starts it here, as a draft. */
+const StartRegistration = () => {
+  const { t, i18n } = useTranslation('tms');
+
+  const start = useMutation(
+    orpc.mto.startRegistration.mutationOptions(useAfterChange([orpc.mto.key()])),
+  );
+
+  return (
+    <Button
+      disabled={start.isPending}
+      onClick={() => start.mutate({ language: mtoLanguage(i18n.language) })}
+    >
+      {start.isPending ? <Spinner size="sm" /> : <IconUserPlus />}
+      {t('Start registration')}
+    </Button>
+  );
+};
+
 export const Refused = ({ error, retry }: { error: Error; retry: () => void }) => {
   const { t } = useTranslation('tms');
   const code = codeOf(error);
@@ -103,10 +122,12 @@ export const Refused = ({ error, retry }: { error: Error; retry: () => void }) =
         icon={<IconUserPlus />}
         title={t('No MTO registration yet')}
         description={t(
-          'mto-form-register',
-          'Register your company on the MTO website first. Your registration form then opens here.',
+          'mto-form-start',
+          'Your company is connected to MTO but has not registered yet. Start the registration and fill MTO’s form here.',
         )}
-      />
+      >
+        <StartRegistration />
+      </Notice>
     );
   }
 
