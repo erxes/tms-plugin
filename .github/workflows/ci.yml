@@ -130,7 +130,7 @@ jobs:
       - name: Build the image
         run: |
           pnpm image:context
-          docker build --build-arg VERSION=${{ github.sha }} -t "$TMS_IMAGE" .
+          docker build --pull --no-cache --build-arg VERSION=${{ github.sha }} -t "$TMS_IMAGE" .
       - name: No HIGH or CRITICAL vulnerabilities that have a fix
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$TRIVY_CACHE":/root/.cache/trivy \
