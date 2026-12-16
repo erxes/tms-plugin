@@ -844,8 +844,8 @@ asks again after a new or removed code. No link, or MTO answering that it no
 longer knows the code, is not a member; while MTO does not answer, the last
 answer stands, or not a member before one. The UI asks every five minutes.
 
-On erxes.io (`saas`) with TMS on the Starter tier (`tier` `free` or null),
-everything outside the МТО group is locked until the membership is active; a
+On SaaS (`saas`) with TMS on the lowest tier (`tier` `free` on erxes.io,
+`starter` on new.erxes.io, or null), everything outside the МТО group is locked until the membership is active; a
 paid tier (`plus`, `pro`) or self-hosting never locks. `mto.membership` answers
 `locked`, and any member may call it. The base of every member procedure
 (`orpc.ts`) refuses a locked company with `402 MEMBERSHIP_REQUIRED`, except

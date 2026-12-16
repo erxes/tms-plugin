@@ -11,7 +11,7 @@
     "typegen": "react-router typegen"
   },
   "dependencies": {
-    "@erxes/core-contract": "0.1.0-v2.52",
+    "@erxes/core-contract": "0.1.0-v2.62",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/lora": "^5.3.0",
     "@orpc/client": "1.16.2",

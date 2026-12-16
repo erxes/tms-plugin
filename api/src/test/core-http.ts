@@ -78,6 +78,7 @@ export const deliver = (
         entityId: recordId,
         actorType: 'user',
         actorId: 'someone',
+        agentKeyId: null,
         occurredAt: at,
         createdAt: at,
       },

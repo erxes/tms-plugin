@@ -14,8 +14,8 @@ const openWhenLocked = (path: readonly string[]) =>
 const base = os.$context<{ member: PluginMember }>();
 
 /**
- * Every procedure: a company on erxes.io's Starter tier without an active MTO membership calls
- * only `openWhenLocked` (`modules/mto/membership.ts`).
+ * Every procedure: a company on the lowest SaaS tier (erxes.io's Free, new.erxes.io's Starter)
+ * without an active MTO membership calls only `openWhenLocked` (`modules/mto/membership.ts`).
  */
 const unlocked = base.use(async ({ context: { member }, path, next }) => {
   if (!openWhenLocked(path) && (await lockedFor(member))) throw membershipRequired();

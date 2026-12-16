@@ -9,10 +9,11 @@ test('a member writes an add-on into the library once and adds it to a tour from
 }, result) => {
   const tag = unique();
   const name = `Морь унах ${tag}`;
+  const dollars = `Хөтөчийн шагнал ${tag}`;
   const departure = await openDeparture(tms, 4);
 
   // A library item in dollars, which the tögrög tour can't take.
-  await tms.addonLibrary.create({ name: `Хөтөчийн шагнал ${tag}`, price: 1_000, currency: 'USD' });
+  await tms.addonLibrary.create({ name: dollars, price: 1_000, currency: 'USD' });
 
   await page.goto('/tms/settings/addons');
   await page.getByRole('button', { name: 'Сангийн шинэ нэмэлт үйлчилгээ' }).first().click();
@@ -37,7 +38,7 @@ test('a member writes an add-on into the library once and adds it to a tour from
   await page.getByRole('button', { name: 'Сангаас нэмэх' }).click();
   await page.getByPlaceholder('Сангаас хайх').fill(tag);
   // One in another currency says so, and a click leaves it unticked.
-  await page.getByRole('option', { name: /Хөтөчийн шагнал/u }).click();
+  await page.getByRole('option', { name: new RegExp(dollars, 'u') }).click();
   await expect(page.getByText('USD валютаар, аяллын валют биш')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Аялалд нэмэх' })).toBeDisabled();
   await page.getByRole('option', { name: new RegExp(name, 'u') }).click();

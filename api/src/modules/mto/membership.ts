@@ -59,15 +59,18 @@ export const forgetMembership = (orgId: string) => {
   known.delete(orgId);
 };
 
-/** On erxes.io with TMS on the free tier (Starter), only an active MTO membership opens TMS. */
-const starterOnSaas = (member: PluginMember) =>
-  member.saas && (member.tier === 'free' || member.tier === null);
+/**
+ * On SaaS with TMS on the lowest tier (erxes.io's Free, new.erxes.io's Starter) or none, only an
+ * active MTO membership opens TMS.
+ */
+const lowestOnSaas = (member: PluginMember) =>
+  member.saas && (member.tier === 'free' || member.tier === 'starter' || member.tier === null);
 
 /** Whether TMS outside MTO's pages is locked for the member's company. */
 export const lockedFor = async (member: PluginMember) =>
-  starterOnSaas(member) && !(await membershipOf(member.orgId)).active;
+  lowestOnSaas(member) && !(await membershipOf(member.orgId)).active;
 
-const MEMBERSHIP_REQUIRED = 'Unlock it with an active MTO membership, or buy TMS on erxes.io';
+const MEMBERSHIP_REQUIRED = 'Unlock it with an active MTO membership, or a paid TMS plan';
 
 export const membershipRequired = () =>
   new ORPCError('MEMBERSHIP_REQUIRED', {

@@ -25791,7 +25791,8 @@
                         "enum": [
                           "pending",
                           "success",
-                          "failed"
+                          "failed",
+                          "unconfirmed"
                         ],
                         "type": "string"
                       },
@@ -25879,16 +25880,6 @@
                           }
                         ]
                       },
-                      "lottery": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
                       "qrData": {
                         "anyOf": [
                           {
@@ -25900,6 +25891,16 @@
                         ]
                       },
                       "error": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "referenceNumber": {
                         "anyOf": [
                           {
                             "type": "string"
@@ -25947,9 +25948,9 @@
                       "totalCityTax",
                       "billId",
                       "billDate",
-                      "lottery",
                       "qrData",
                       "error",
+                      "referenceNumber",
                       "currency",
                       "recorded",
                       "inactiveAt",
