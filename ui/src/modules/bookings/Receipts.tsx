@@ -59,7 +59,6 @@ const COLUMNS: Column<Receipt>[] = [
   { header: 'VAT', cell: struck((row) => money(row.totalVat, row.currency)), align: 'end' },
   { header: 'Buyer', cell: struck((row) => <Buyer row={row} />) },
   { header: 'Bill', cell: struck((row) => row.billId) },
-  { header: 'Lottery', cell: struck((row) => row.lottery) },
 ];
 
 /** Only an issued receipt still in force prints or goes by email; core refuses the rest. */

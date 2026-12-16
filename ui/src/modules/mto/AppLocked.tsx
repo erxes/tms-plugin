@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { MTO_REGISTRATION_PATH, useLocks } from './membership.ts';
 import { MTO_INTEGRATION_PATH, Notice } from './MtoRegistration.tsx';
 
-/** Core's Settings › Plan, where erxes.io sells Tours' paid tiers. */
+/** Core's Settings › Plan, where SaaS sells Tours' paid tiers. */
 const PLAN_PATH = '/settings/plan';
 
 /** A page outside the МТО group while Tours is locked (`useLocks`). */
@@ -17,7 +17,7 @@ export const AppLocked = () => {
     <Notice
       icon={<IconLock />}
       title={t('Locked')}
-      description={t('Unlock it with an active MTO membership, or buy TMS on erxes.io')}
+      description={t('Unlock it with an active MTO membership, or a paid TMS plan')}
     >
       <div className="flex gap-2">
         {mtoConnected ? (

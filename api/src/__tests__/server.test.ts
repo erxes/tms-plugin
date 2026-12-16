@@ -94,32 +94,35 @@ describe('server', () => {
     expect(await response.json()).toEqual({ items: [], nextCursor: null });
   });
 
-  it('refuses a locked company all but MTO, with the reason', async () => {
-    const token = await sessionToken(newOrg(), 'user-1', [PERMISSIONS.view], {
-      tier: 'free',
-      saas: true,
-    });
-
-    const post = async (path: string, body: unknown) =>
-      fetch(`${base}/api/member/v1/${path}`, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify(body),
+  it.each(['free', 'starter'] as const)(
+    'refuses a locked company on %s all but MTO, with the reason',
+    async (tier) => {
+      const token = await sessionToken(newOrg(), 'user-1', [PERMISSIONS.view], {
+        tier,
+        saas: true,
       });
 
-    const tours = await post('tours/list', {});
+      const post = async (path: string, body: unknown) =>
+        fetch(`${base}/api/member/v1/${path}`, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
 
-    expect(tours.status).toBe(402);
-    expect(await tours.json()).toMatchObject({
-      code: 'MEMBERSHIP_REQUIRED',
-      message: 'Unlock it with an active MTO membership, or buy TMS on erxes.io',
-    });
+      const tours = await post('tours/list', {});
 
-    const membership = await post('mto/membership', {});
+      expect(tours.status).toBe(402);
+      expect(await tours.json()).toMatchObject({
+        code: 'MEMBERSHIP_REQUIRED',
+        message: 'Unlock it with an active MTO membership, or a paid TMS plan',
+      });
 
-    expect(membership.status).toBe(200);
-    expect(await membership.json()).toMatchObject({ active: false, locked: true });
-  });
+      const membership = await post('mto/membership', {});
+
+      expect(membership.status).toBe(200);
+      expect(await membership.json()).toMatchObject({ active: false, locked: true });
+    },
+  );
 
   it('takes a registration file as multipart and sends MTO its bytes and name', async () => {
     const orgId = newOrg();

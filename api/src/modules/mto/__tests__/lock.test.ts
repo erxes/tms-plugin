@@ -14,13 +14,14 @@ afterEach(async () => {
 });
 
 const SELF_HOSTED: MemberPlan = { tier: 'pro', saas: false };
-const STARTER: MemberPlan = { tier: 'free', saas: true };
+const FREE: MemberPlan = { tier: 'free', saas: true };
+const STARTER: MemberPlan = { tier: 'starter', saas: true };
 
 const LOCKED = {
   code: 'MEMBERSHIP_REQUIRED',
   status: 402,
-  message: 'Unlock it with an active MTO membership, or buy TMS on erxes.io',
-  data: { reason: 'Unlock it with an active MTO membership, or buy TMS on erxes.io' },
+  message: 'Unlock it with an active MTO membership, or a paid TMS plan',
+  data: { reason: 'Unlock it with an active MTO membership, or a paid TMS plan' },
 };
 
 /** An organisation on `plan`, linked to a fake MTO whose membership has `membershipStatus`. */
@@ -38,11 +39,16 @@ const linked = async (plan: MemberPlan, membershipStatus: string) => {
 describe('Tours without an MTO membership', () => {
   it.each([
     ['self-hosted, not a member', SELF_HOSTED, 'pending', false],
-    ['erxes.io Starter, not a member', STARTER, 'pending', true],
-    ['erxes.io with no tier, not a member', { tier: null, saas: true }, 'pending', true],
-    ['erxes.io Starter, an active member', STARTER, 'active', false],
-    ['erxes.io Plus, not a member', { tier: 'plus', saas: true }, 'pending', false],
-    ['erxes.io Pro, not a member', { tier: 'pro', saas: true }, 'pending', false],
+    ['erxes.io Free, not a member', FREE, 'pending', true],
+    ['erxes.io Free, an active member', FREE, 'active', false],
+    ['new.erxes.io Starter, not a member', STARTER, 'pending', true],
+    ['new.erxes.io Starter, a lapsed member', STARTER, 'expired', true],
+    ['new.erxes.io Starter, an active member', STARTER, 'active', false],
+    ['SaaS with no tier, not a member', { tier: null, saas: true }, 'pending', true],
+    ['SaaS Plus, not a member', { tier: 'plus', saas: true }, 'pending', false],
+    ['SaaS Pro, not a member', { tier: 'pro', saas: true }, 'pending', false],
+    ['self-hosted Free, not a member', { tier: 'free', saas: false }, 'pending', false],
+    ['self-hosted Starter, not a member', { tier: 'starter', saas: false }, 'pending', false],
   ] satisfies [string, MemberPlan, string, boolean][])(
     'is locked for %s: %s',
     async (_name, plan, membershipStatus, locked) => {
@@ -59,8 +65,11 @@ describe('Tours without an MTO membership', () => {
     },
   );
 
-  it('is locked on erxes.io Starter without a link to MTO', async () => {
-    const client = clientAs(newOrg(), ALL, 'owner', STARTER);
+  it.each([
+    ['erxes.io Free', FREE],
+    ['new.erxes.io Starter', STARTER],
+  ])('is locked on %s without a link to MTO', async (_name, plan) => {
+    const client = clientAs(newOrg(), ALL, 'owner', plan);
 
     await expect(client.mto.membership()).resolves.toEqual({
       active: false,

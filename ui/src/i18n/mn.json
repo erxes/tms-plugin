@@ -393,7 +393,6 @@
   "Loading portals…": "Порталуудыг ачаалж байна…",
   "Loading…": "Ачаалж байна…",
   "Location": "Байршил",
-  "Lottery": "Сугалаа",
   "Made online, by a sales channel or by staff.": "Онлайнаар, борлуулалтын сувгаар эсвэл ажилтан хийсэн.",
   "Make payment link": "Төлбөрийн холбоос үүсгэх",
   "manage-ebarimt": "Тохиргоо › eBarimt хэсэгт удирдах",
@@ -1083,7 +1082,7 @@
   "Membership registration": "Бүртгэл гишүүнчлэл",
   "Job offers": "Ажлын байр",
   "Locked": "Түгжээтэй",
-  "Unlock it with an active MTO membership, or buy TMS on erxes.io": "МТО-ийн гишүүнчлэл идэвхтэй болох эсвэл erxes.io дээр TMS худалдаж авснаар нээгдэнэ",
+  "Unlock it with an active MTO membership, or a paid TMS plan": "МТО-ийн гишүүнчлэл идэвхтэй болох эсвэл TMS-ийн төлбөртэй багц авснаар нээгдэнэ",
   "Plan": "Багц",
   "mto-locked": "Энэ хэсэг МТО-ийн гишүүнчлэл идэвхтэй болсны дараа нээгдэнэ.",
   "This page opens once your MTO membership is active": "Энэ хуудас МТО-ийн гишүүнчлэл идэвхтэй болсны дараа нээгдэнэ",
@@ -2297,5 +2296,6 @@
   "Totals in {{currency}}": "{{currency}}-ийн нийт дүн",
   "Tasks overdue": "Хоцорсон ажил",
   "Suppliers to confirm": "Хариугүй нийлүүлэгч",
-  "Language codes, such as zh and de": "zh, de гэх мэт хэлний код"
+  "Language codes, such as zh and de": "zh, de гэх мэт хэлний код",
+  "Unconfirmed": "Баталгаажаагүй"
 }

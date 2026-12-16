@@ -23,18 +23,22 @@ export const fakeCoreTokens = async () => {
     return url === jwks ? Response.json({ keys: [key] }) : passThrough(input, init);
   });
 
-  /** Self-hosted unless `plan` says erxes.io and its tier. */
+  /**
+   * Self-hosted unless `plan` says erxes.io and its tier. Core signs Starter as `free` with
+   * `starter: true`, so plugins on an older SDK read it as Free.
+   */
   const session = (
     orgId: string,
     userId: string,
     permissions: string[],
-    plan: MemberPlan = { tier: 'pro', saas: false },
+    { tier, saas }: MemberPlan = { tier: 'pro', saas: false },
   ) =>
     new SignJWT({
       org: orgId,
       role: 'member',
       permissions,
-      ...plan,
+      saas,
+      ...(tier === 'starter' ? { tier: 'free', starter: true } : { tier }),
       access: 'full',
       bundles: [],
     })

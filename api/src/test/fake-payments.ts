@@ -149,6 +149,7 @@ const refundIn = async (
     id: randomUUID(),
     invoiceId: id,
     amount: refunded,
+    pointsAmount: null,
     reason,
     method: manual ? ('manual' as const) : ('gateway' as const),
     status: succeeded ? ('succeeded' as const) : ('failed' as const),
@@ -192,9 +193,12 @@ const recordPaymentIn =
       id: randomUUID(),
       gatewayId: null,
       method,
+      methodSplit: null,
+      pointsAmount: null,
       source: 'tms',
       referenceType: input.referenceType,
       referenceId: input.referenceId,
+      referenceNumber: null,
       amount: input.amount,
       currency: input.currency ?? 'MNT',
       description: input.description,
@@ -247,6 +251,20 @@ const listRefundsIn =
     data: invoices.some((row) => row.id === id) ? structuredClone(refunds.get(id) ?? []) : [],
   });
 
+const cancelInvoiceIn =
+  (invoices: Invoice[]) =>
+  async ({ id }: { id: string }) => {
+    const invoice = invoices.find((row) => row.id === id);
+
+    if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
+
+    if (invoice.status !== 'pending') throw new ORPCError('NOT_PENDING', { status: 409 });
+
+    invoice.status = 'cancelled';
+
+    return structuredClone(invoice);
+  };
+
 export const paymentsOf = (orgId: string) => {
   const invoices = coreInvoices(orgId);
 
@@ -284,9 +302,12 @@ export const paymentsOf = (orgId: string) => {
         id: randomUUID(),
         gatewayId: input.gatewayId ?? 'gateway',
         method: 'gateway',
+        methodSplit: null,
+        pointsAmount: null,
         source: 'tms',
         referenceType: input.referenceType,
         referenceId: input.referenceId,
+        referenceNumber: null,
         amount: input.amount,
         currency: input.currency ?? 'MNT',
         description: input.description,
@@ -330,17 +351,7 @@ export const paymentsOf = (orgId: string) => {
     getInvoice: getInvoiceIn(invoices),
     refunds: listRefundsIn(invoices),
     refund: (input: Parameters<typeof refundIn>[1]) => refundIn(orgId, input),
-    cancelInvoice: async ({ id }: { id: string }) => {
-      const invoice = invoices.find((row) => row.id === id);
-
-      if (!invoice) throw new ORPCError('NOT_FOUND', { status: 404 });
-
-      if (invoice.status !== 'pending') throw new ORPCError('NOT_PENDING', { status: 409 });
-
-      invoice.status = 'cancelled';
-
-      return structuredClone(invoice);
-    },
+    cancelInvoice: cancelInvoiceIn(invoices),
   };
 };
 

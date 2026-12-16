@@ -8,7 +8,8 @@ export const MTO_REGISTRATION_PATH = '/tms/mto/registration';
 
 /**
  * The company's MTO membership: its members' pages stay locked until `active`, and the rest of
- * Tours while `locked` (erxes.io's Starter tier without an active membership).
+ * Tours while `locked` (the lowest SaaS tier, erxes.io's Free or new.erxes.io's Starter,
+ * without an active membership).
  */
 export const useMtoMembership = () =>
   useQuery({
