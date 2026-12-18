@@ -1,6 +1,9 @@
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { ORPCError } from '@orpc/server';
+import { count, eq, sql } from 'drizzle-orm';
 import { PERMISSIONS } from '#/core.ts';
+import type { Tx } from '#/db/client.ts';
+import { tours } from '#/db/schema/catalog.ts';
 import { english } from './shared.ts';
 
 /** The marketplace's tiers: Free, Starter, then Plus and Pro. */
@@ -176,3 +179,27 @@ export const planLimit = ({ max, more }: { max: number; more: PaidTier | null })
         { max: String(max) },
         { max, tier: null },
       );
+
+/**
+ * How many tours Free holds: every one made as a product counts, archived ones too, while a
+ * quotation's private trips do not. Starter and above hold any number.
+ */
+const FREE_TOURS = 3;
+
+/** Refuses one more tour past what Free holds. The lock counts two adds at once in turn. */
+export const assertTourRoom = async (tx: Tx, member: PluginMember) => {
+  if (!member.saas || member.tier !== 'free') return;
+
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`tms:tours:${member.orgId}`}))`);
+
+  const [row] = await tx.select({ total: count() }).from(tours).where(eq(tours.kind, 'product'));
+
+  if ((row?.total ?? 0) >= FREE_TOURS) {
+    throw refusedForPlan(
+      'PLAN_LIMIT',
+      'Your plan holds {{max}} tours: buy {{plan}} for more',
+      { max: String(FREE_TOURS), plan: 'Starter' },
+      { max: FREE_TOURS, tier: 'starter' },
+    );
+  }
+};

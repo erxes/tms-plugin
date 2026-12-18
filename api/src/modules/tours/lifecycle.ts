@@ -31,6 +31,7 @@ import { announce } from './events.ts';
 import { copyContent } from './content.ts';
 import { latestRevision, publishRevision } from './revisions.ts';
 import { ContentToken, reviewedTourChanged, tourReviewToken } from './review.ts';
+import { assertTourRoom } from '#/modules/tiers.ts';
 
 const copyLatestItinerary = async (tx: Tx, member: PluginMember, from: string, to: string) => {
   const [latest] = await tx
@@ -95,6 +96,7 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
       const tour = await loadTour(tx, input.id);
 
       await assertFitContent(tx, member, tour.id);
+      await assertTourRoom(tx, member);
 
       return tour;
     });
@@ -114,6 +116,8 @@ const duplicate = callsCore(PERMISSIONS.tourManage)
         });
 
         return withOrg(member.orgId, async (tx) => {
+          await assertTourRoom(tx, member);
+
           const [copy] = await tx
             .insert(tours)
             .values({

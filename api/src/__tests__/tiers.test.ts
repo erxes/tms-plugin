@@ -27,6 +27,8 @@ const channelLimit = (max: number, plan: 'Plus' | 'Pro') => ({
 
 const YEAR = { from: '2026-01-01', to: '2026-12-31' };
 
+const tour = (name: string) => ({ name, durationDays: 1, currency: 'MNT' });
+
 describe('TMS plans', () => {
   it('keeps Plus and Pro features from Starter and Free', async () => {
     for (const tier of ['starter', 'free'] as const) {
@@ -104,5 +106,22 @@ describe('TMS plans', () => {
     await expect(client.channels.create({ name: 'Four', kind: 'api' })).rejects.toMatchObject(
       channelLimit(3, 'Pro'),
     );
+  });
+
+  it('holds three tours on Free, and any number on Starter', async () => {
+    const free = onPlan({ tier: 'free', saas: true });
+
+    for (const name of ['One', 'Two', 'Three']) await free.tours.create(tour(name));
+
+    await expect(free.tours.create(tour('Four'))).rejects.toMatchObject({
+      code: 'PLAN_LIMIT',
+      status: 402,
+      message: 'Your plan holds 3 tours: buy Starter for more',
+      data: { max: 3, tier: 'starter' },
+    });
+
+    const starter = onPlan({ tier: 'starter', saas: true });
+
+    for (const name of ['One', 'Two', 'Three', 'Four']) await starter.tours.create(tour(name));
   });
 });

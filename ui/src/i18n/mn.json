@@ -1087,6 +1087,7 @@
   "This needs the {{plan}} plan of TMS": "Үүнийг ашиглахад TMS-ийн {{plan}} багц хэрэгтэй",
   "Your plan holds {{max}} active sales channels: buy {{plan}} for more": "Таны багц {{max}} идэвхтэй борлуулалтын сувагтай. Нэмэхийн тулд {{plan}} багц аваарай",
   "Your plan holds {{max}} active sales channels": "Таны багц {{max}} идэвхтэй борлуулалтын сувагтай",
+  "Your plan holds {{max}} tours: buy {{plan}} for more": "Таны багцад {{max}} аялал багтана. Нэмэхийн тулд {{plan}} багц аваарай",
   "mto-locked": "Энэ хэсэг МТО-ийн гишүүнчлэл идэвхтэй болсны дараа нээгдэнэ.",
   "This page opens once your MTO membership is active": "Энэ хуудас МТО-ийн гишүүнчлэл идэвхтэй болсны дараа нээгдэнэ",
   "Open the MTO integration": "МТО холболтыг нээх",

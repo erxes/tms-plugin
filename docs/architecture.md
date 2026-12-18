@@ -855,6 +855,8 @@ channels it holds (`modules/tiers.ts`). Free has Starter's features; an
 organisation with no tier is on Starter. Self-hosted installations are never
 limited.
 
+- **Free:** Starter's features, but only 3 tours (made as products; a
+  quotation's private trips do not count): one more answers `402 PLAN_LIMIT`.
 - **Starter (and Free):** tours, itineraries, departures, seats, holds, the
   staff-managed waitlist, enquiries, quotations, bookings, passengers, the
   manifest and attendance, payments, refunds, receipts, promo codes, the

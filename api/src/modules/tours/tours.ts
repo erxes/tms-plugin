@@ -50,6 +50,7 @@ import { contentLanguageOf } from '../settings/settings.ts';
 import { assertUntranslated, Places, placesOf } from './words.ts';
 import { keepPublished } from './revisions.ts';
 import { keepListed } from '../places/uses.ts';
+import { assertTourRoom } from '#/modules/tiers.ts';
 
 // `tourType` is retired: nothing here reads or writes it.
 const {
@@ -173,6 +174,8 @@ const create = callsCore(PERMISSIONS.tourManage)
     await checkImages(member.orgId, imageIds ?? []);
     const values = await checkNewValues(member, 'tour', patch);
 
+    await withOrg(member.orgId, async (tx) => assertTourRoom(tx, member));
+
     return withTourCode(
       member.orgId,
       { code: typed.code, name: typed.name, days: typed.durationDays },
@@ -188,6 +191,8 @@ const create = callsCore(PERMISSIONS.tourManage)
         });
 
         return withOrg(member.orgId, async (tx) => {
+          await assertTourRoom(tx, member);
+
           const [saved] = await tx
             .insert(tours)
             .values({
