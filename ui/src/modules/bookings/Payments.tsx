@@ -187,7 +187,7 @@ const actionsColumn = (actions: PaymentActions): Column<Payment> => ({
 /** Payments run on core invoices; core reports when one is paid. */
 export const Payments = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
+  const { can, needs } = useAccess();
   const [requesting, setRequesting] = useState(false);
   const [recording, setRecording] = useState(false);
   const [refunding, setRefunding] = useState<Payment | null>(null);
@@ -224,7 +224,7 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
 
   return (
     <>
-      <Schedule booking={booking} />
+      {!needs('schedules') && <Schedule booking={booking} />}
       <Section
         title={t('Payments')}
         actions={

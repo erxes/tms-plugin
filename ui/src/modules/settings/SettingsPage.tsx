@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { LeaveGuard } from '~/components/LeaveGuard.tsx';
 import { Page } from '~/components/Page.tsx';
-import { useAccess } from '~/lib/access.tsx';
+import { PlanGuard, useAccess } from '~/lib/access.tsx';
 import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { GeneralSection } from './GeneralSection.tsx';
@@ -154,7 +154,11 @@ export const SettingsPage = () => {
   if (section.list) {
     return (
       <>
-        {section.id === 'addons' && <AddonLibraryPage />}
+        {section.id === 'addons' && (
+          <PlanGuard feature="addons">
+            <AddonLibraryPage />
+          </PlanGuard>
+        )}
         {section.id === 'destinations' && <DestinationsPage />}
         {section.id === 'categories' && <TourCategoriesPage />}
         {ofForm && settings.data && <SettingsForm settings={settings.data} readOnly={readOnly} />}

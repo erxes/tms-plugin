@@ -1,5 +1,3 @@
-import type { PluginMember } from '@erxes/plugin-sdk';
-import { ORPCError } from '@orpc/server';
 import type { z } from 'zod';
 import { withOrg } from '#/db/client.ts';
 import { logger } from '#/logger.ts';
@@ -58,23 +56,3 @@ export const membershipOf = async (orgId: string): Promise<Membership> => {
 export const forgetMembership = (orgId: string) => {
   known.delete(orgId);
 };
-
-/**
- * On SaaS with TMS on the lowest tier (erxes.io's Free, new.erxes.io's Starter) or none, only an
- * active MTO membership opens TMS.
- */
-const lowestOnSaas = (member: PluginMember) =>
-  member.saas && (member.tier === 'free' || member.tier === 'starter' || member.tier === null);
-
-/** Whether TMS outside MTO's pages is locked for the member's company. */
-export const lockedFor = async (member: PluginMember) =>
-  lowestOnSaas(member) && !(await membershipOf(member.orgId)).active;
-
-const MEMBERSHIP_REQUIRED = 'Unlock it with an active MTO membership, or a paid TMS plan';
-
-export const membershipRequired = () =>
-  new ORPCError('MEMBERSHIP_REQUIRED', {
-    status: 402,
-    message: MEMBERSHIP_REQUIRED,
-    data: { reason: MEMBERSHIP_REQUIRED, params: {} },
-  });

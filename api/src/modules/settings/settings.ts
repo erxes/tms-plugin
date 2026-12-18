@@ -8,6 +8,7 @@ import { CONTENT_LANGUAGES, PASSENGER_DETAILS } from '#/db/schema/catalog.ts';
 import { settings } from '#/db/schema/settings.ts';
 import { TimeZone } from '#/lib/days.ts';
 import { reads, signedIn, writes } from '#/orpc.ts';
+import { FEATURES, missingFeatures } from '../tiers.ts';
 import { NoticeRules, rulesOf } from '../notifications/notices.ts';
 import {
   CancellationPolicy,
@@ -191,16 +192,27 @@ const update = writes(PERMISSIONS.settingsManage)
     return shown(found(saved, 'No settings'));
   });
 
-/** Who is signed in and which TMS actions they hold, so the UI hides what the API would refuse. */
+/**
+ * Who is signed in, which TMS actions they hold and which features their plan lacks (each with the
+ * tier that adds it), so the UI hides what the API would refuse.
+ */
 const me = signedIn([], false)
   .route({
     summary: 'Get the signed-in member, the TMS actions they hold, and whether they are read-only',
   })
-  .output(z.object({ userId: z.string(), permissions: z.array(z.string()), readOnly: z.boolean() }))
+  .output(
+    z.object({
+      userId: z.string(),
+      permissions: z.array(z.string()),
+      readOnly: z.boolean(),
+      outOfPlan: z.partialRecord(z.enum(FEATURES), z.enum(['plus', 'pro'])),
+    }),
+  )
   .handler(({ context: { member } }) => ({
     userId: member.userId,
     permissions: Object.values(PERMISSIONS).filter((action: Permission) => member.can(action)),
     readOnly: !member.canChange(),
+    outOfPlan: missingFeatures(member),
   }));
 
 export const settingsProcedures = { get, update, me };

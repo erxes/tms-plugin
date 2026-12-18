@@ -5,7 +5,7 @@ import { ChannelSwitcher } from '@/channels/ChannelSwitcher.tsx';
 import { CHANNEL_PARAM, useChannel } from '@/channels/useChannel.ts';
 import { useLocks } from '@/mto/membership.ts';
 import { useAccess } from '~/lib/access.tsx';
-import { inMto, NAV_GROUPS, type NavLink, OVERVIEW } from '~/lib/nav.ts';
+import { featureAt, inMto, NAV_GROUPS, type NavLink, OVERVIEW } from '~/lib/nav.ts';
 import { NavLabel } from './NavLabel.tsx';
 import { SavedViewLinks } from './SavedViewLinks.tsx';
 
@@ -37,11 +37,13 @@ const Links = ({ links }: { links: NavLink[] }) => {
 /** The channel switcher and Overview on top, then the pages in labelled groups, as eCommerce does. */
 export const TmsSidebar = () => {
   const { t } = useTranslation('tms');
-  const { can, failed } = useAccess();
+  const { can, failed, needs } = useAccess();
   const { mtoConnected } = useLocks();
 
   const shown = (link: NavLink) =>
-    (failed !== null || can(link.action)) && (!inMto(link.path) || mtoConnected);
+    (failed !== null || can(link.action)) &&
+    !needs(featureAt(link.path)) &&
+    (!inMto(link.path) || mtoConnected);
 
   const groups = NAV_GROUPS.map((group) => ({ ...group, links: group.links.filter(shown) }));
 

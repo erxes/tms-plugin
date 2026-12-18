@@ -131,8 +131,10 @@ const columnsOf = (booking: BookingDetail, manage: boolean): Column<Taken>[] => 
 /** Extras the booking took, at the price they were sold for. Adding or removing one prices the booking again. */
 export const BookingAddons = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
+  const { can, needs } = useAccess();
   const [adding, setAdding] = useState(false);
+
+  if (needs('addons')) return null;
 
   const manage =
     can('tms.booking.manage') && ['pending', 'on_hold', 'confirmed'].includes(booking.status);

@@ -150,7 +150,7 @@ const ACTION: Column<Row> = { header: 'Check-in', cell: (row) => <CheckIn row={r
 /** Passengers of confirmed bookings, for the guide: who came, what they need. */
 export const Manifest = ({ departure }: { departure: Departure }) => {
   const { t } = useTranslation('tms');
-  const { can, readOnly } = useAccess();
+  const { can, needs: needsPlan, readOnly } = useAccess();
   const [filter, setFilter] = useState(allPassengers);
 
   const manifest = useQuery(
@@ -195,7 +195,7 @@ export const Manifest = ({ departure }: { departure: Departure }) => {
         columns={checking ? [...COLUMNS, ACTION] : COLUMNS}
         empty={rows.length ? t('No matching passengers') : t('No passengers yet')}
       />
-      <AddonSummary departureId={departure.id} />
+      {!needsPlan('addons') && <AddonSummary departureId={departure.id} />}
     </div>
   );
 };

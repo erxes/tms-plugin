@@ -17,6 +17,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Button, type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAccess } from '~/lib/access.tsx';
 import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
@@ -143,6 +144,7 @@ const ContactFields = () => {
 /** A booking on an open departure, under core's "New booking" header. It holds its seats until confirmed. */
 export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
+  const { needs } = useAccess();
   const [rows, setRows] = useState([0]);
   const [values, setValues] = useState<Record<string, TDataValue>>({});
   const departureId = typeof defaults.departureId === 'string' ? defaults.departureId : undefined;
@@ -203,7 +205,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
           {t('Add passenger')}
         </Button>
       </div>
-      <NewBookingAddons departureId={departureId ?? picked} rows={rows} />
+      {!needs('addons') && <NewBookingAddons departureId={departureId ?? picked} rows={rows} />}
       <FormInput
         label={t('Promo code')}
         icon={IconTicket}

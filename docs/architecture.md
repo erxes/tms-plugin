@@ -844,17 +844,40 @@ asks again after a new or removed code. No link, or MTO answering that it no
 longer knows the code, is not a member; while MTO does not answer, the last
 answer stands, or not a member before one. The UI asks every five minutes.
 
-On SaaS (`saas`) with TMS on the lowest tier (`tier` `free` on erxes.io,
-`starter` on new.erxes.io, or null), everything outside the МТО group is locked until the membership is active; a
-paid tier (`plus`, `pro`) or self-hosting never locks. `mto.membership` answers
-`locked`, and any member may call it. The base of every member procedure
-(`orpc.ts`) refuses a locked company with `402 MEMBERSHIP_REQUIRED`, except
-`mto.*` and `settings.me`. The connection code is pasted in core's Settings ›
-Integrations › MTO, which calls only `mto.*`. Portal and website routes, core's
-events and jobs (the hourly MTO push), and MTO's provisioning are not member
-procedures, so the lock never reaches them. While locked, every other page and
-Settings show a notice with links to the registration and core's Settings ›
-Plan, and `/tms` opens the registration.
+The MTO membership opens only the МТО group's members-only pages. It never
+locks the rest of TMS: what a SaaS organisation may use is set by its plan
+(below), including the free workspaces MTO creates for its members.
+
+## Plans
+
+On SaaS, TMS's tier (`member.tier`) decides its features and how many sales
+channels it holds (`modules/tiers.ts`). Free has Starter's features; an
+organisation with no tier is on Starter. Self-hosted installations are never
+limited.
+
+- **Starter (and Free):** tours, itineraries, departures, seats, holds, the
+  staff-managed waitlist, enquiries, quotations, bookings, passengers, the
+  manifest and attendance, payments, refunds, receipts, promo codes, the
+  overview and 1 active sales channel.
+- **Plus:** adds departure readiness, rooming and tasks (`readiness`),
+  resources and their assignments (`resources`), suppliers and their
+  commitments (`suppliers`), tour add-ons and the add-on library (`addons`)
+  and booking payment schedules (`schedules`); 3 active sales channels.
+- **Pro:** adds planned and actual costs, supplier payables, profitability and
+  channel sales reports (`costs`) and channel listings (`listings`); 10 active
+  sales channels.
+
+The base of every member procedure (`orpc.ts`) refuses a procedure of a feature
+the plan lacks with `402 PLAN_REQUIRED` (`data.tier` names the tier that adds
+it). The operations dashboard, the manifest, attendance and resource conflicts
+stay open, since Starter's pages read them. The member's `can` refuses the
+permissions that mean nothing without their feature (resource, supplier and
+cost permissions, and `tms.channel.publish`), so `settings.me` leaves them out
+and answers `outOfPlan`, each missing feature with its tier. A channel created
+active, or switched on, past the plan's count of active channels is refused with
+`402 PLAN_LIMIT`; inactive channels don't count. The sidebar hides the pages of
+a missing feature, and its pages and tabs show which plan adds it, with a link
+to core's Settings › Plan.
 
 ## Out of scope
 

@@ -47511,12 +47511,35 @@
                     },
                     "readOnly": {
                       "type": "boolean"
+                    },
+                    "outOfPlan": {
+                      "type": "object",
+                      "propertyNames": {
+                        "enum": [
+                          "readiness",
+                          "resources",
+                          "suppliers",
+                          "addons",
+                          "schedules",
+                          "costs",
+                          "listings"
+                        ],
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "enum": [
+                          "plus",
+                          "pro"
+                        ],
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
                     "userId",
                     "permissions",
-                    "readOnly"
+                    "readOnly",
+                    "outOfPlan"
                   ]
                 }
               }
@@ -57527,7 +57550,7 @@
     "/mto/membership": {
       "post": {
         "operationId": "mto.membership",
-        "summary": "Get the company's MTO membership: whether it is active, MTO's status (null with no registration), its end date, whether Tours outside MTO is locked without it, and whether Tours is connected to MTO",
+        "summary": "Get the company's MTO membership: whether it is active, MTO's status (null with no registration), its end date, and whether Tours is connected to MTO",
         "responses": {
           "200": {
             "description": "OK",
@@ -57561,9 +57584,6 @@
                         }
                       ]
                     },
-                    "locked": {
-                      "type": "boolean"
-                    },
                     "connected": {
                       "type": "boolean"
                     }
@@ -57572,7 +57592,6 @@
                     "active",
                     "status",
                     "validUntil",
-                    "locked",
                     "connected"
                   ]
                 }

@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { Editable, EditNumber, EditText } from '~/components/EditFields.tsx';
 import { Field, Loaded, MemberRow, PanelTitle, RecordLink, TabBody } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
-import { useAccess } from '~/lib/access.tsx';
+import { type Feature, PlanGuard, useAccess } from '~/lib/access.tsx';
 import type { Departure, Inputs } from '~/lib/api.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { dateTime, day } from '~/lib/format.ts';
@@ -57,7 +57,7 @@ const TourName = ({ tourId }: { tourId: string }) => {
 
 const Summary = ({ departure }: { departure: Departure }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
+  const { can, needs } = useAccess();
   const scope = `${DEPARTURE}.${departure.id}`;
 
   const update = useMutation(
@@ -95,12 +95,16 @@ const Summary = ({ departure }: { departure: Departure }) => {
           held: departure.heldSeats,
         })}
       </Field>
-      <Field label="Ready" icon={IconChecklist}>
-        {departure.readyAt ? dateTime(departure.readyAt) : t('No')}
-      </Field>
-      <Field label="Rooms" icon={IconBed}>
-        <RoomsNeededText departureId={departure.id} />
-      </Field>
+      {!needs('readiness') && (
+        <>
+          <Field label="Ready" icon={IconChecklist}>
+            {departure.readyAt ? dateTime(departure.readyAt) : t('No')}
+          </Field>
+          <Field label="Rooms" icon={IconBed}>
+            <RoomsNeededText departureId={departure.id} />
+          </Field>
+        </>
+      )}
       {departure.readyBy && <MemberRow label="Signed off by" memberId={departure.readyBy} />}
       <Editable editable={can('tms.departure.manage') && CHANGEABLE.has(departure.status)}>
         <EditNumber
@@ -151,9 +155,19 @@ const tab =
 
 export const DepartureBookingsTab = tab(DepartureBookings);
 export const DepartureManifestTab = tab(Manifest);
-export const DepartureReadinessTab = tab(Readiness);
-export const DepartureRoomingTab = tab(Rooming);
-export const DepartureTeamTab = tab(Assignments);
+
+/** A tab of a feature the plan may lack: the tab stays, and says which plan adds it. */
+const planned =
+  (feature: Feature, Body: (props: { departure: Departure }) => ReactNode) =>
+  ({ departure }: { departure: Departure }) => (
+    <PlanGuard feature={feature}>
+      <Body departure={departure} />
+    </PlanGuard>
+  );
+
+export const DepartureReadinessTab = tab(planned('readiness', Readiness));
+export const DepartureRoomingTab = tab(planned('readiness', Rooming));
+export const DepartureTeamTab = tab(planned('resources', Assignments));
 export const DepartureWaitlistTab = tab(Waitlist);
 
 const CostsOrLocked = ({ departure }: { departure: Departure }) => {
@@ -173,4 +187,4 @@ const CostsOrLocked = ({ departure }: { departure: Departure }) => {
   );
 };
 
-export const DepartureCostsTab = tab(CostsOrLocked);
+export const DepartureCostsTab = tab(planned('costs', CostsOrLocked));

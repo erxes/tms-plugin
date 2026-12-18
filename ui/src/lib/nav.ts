@@ -18,7 +18,7 @@ import {
   IconTicket,
   IconUsersGroup,
 } from '@tabler/icons-react';
-import type { Action } from './access.tsx';
+import type { Action, Feature } from './access.tsx';
 import {
   BOOKING,
   CHANNEL,
@@ -28,6 +28,7 @@ import {
   type RecordType,
   RESOURCE,
   SUPPLIER,
+  TOUR_ADDON,
   TOUR,
 } from './records.ts';
 
@@ -49,7 +50,7 @@ const listLink = (recordType: RecordType, name: string, icon: Icon, action: Acti
 });
 
 /** The МТО group's first page, open to every company. */
-export const MTO_REGISTRATION: NavLink = {
+const MTO_REGISTRATION: NavLink = {
   name: 'Membership registration',
   path: 'mto/registration',
   icon: IconFileCertificate,
@@ -63,8 +64,19 @@ const MTO_JOBS: NavLink = {
   action: 'tms.mto.register',
 };
 
-/** Pages of the МТО group, which stay open while the rest of Tours is locked. */
+/** Pages of the МТО group, shown once Tours is connected to MTO. */
 export const inMto = (path: string) => path.startsWith('mto/');
+
+/** The pages of features Starter lacks, by their path's first segment. */
+const PLAN_FEATURES: Partial<Record<string, Feature>> = {
+  operations: 'readiness',
+  [LIST_PATHS[RESOURCE]]: 'resources',
+  [LIST_PATHS[SUPPLIER]]: 'suppliers',
+  [LIST_PATHS[TOUR_ADDON]]: 'addons',
+};
+
+/** The plan feature the page at `path` belongs to, if Starter lacks it. */
+export const featureAt = (path: string) => PLAN_FEATURES[path.split('/')[0] ?? ''];
 
 export const OVERVIEW: NavLink = {
   name: 'Overview',

@@ -3,29 +3,31 @@ import { checksPermission } from '@erxes/plugin-sdk/openapi';
 import { os } from '@orpc/server';
 import type { Permission } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
-import { lockedFor, membershipRequired } from '#/modules/mto/membership.ts';
 import { refuse } from '#/modules/shared.ts';
-
-/** What a locked company still calls: MTO's procedures, and who is signed in. */
-const openWhenLocked = (path: readonly string[]) =>
-  path[0] === 'mto' || path.join('.') === 'settings.me';
+import { permissionMissing, planRequired, procedureMissing, withinPlan } from '#/modules/tiers.ts';
 
 /** server.ts has verified the session token: `context.member` is the signed-in member. */
 const base = os.$context<{ member: PluginMember }>();
 
 /**
- * Every procedure: a company on the lowest SaaS tier (erxes.io's Free, new.erxes.io's Starter)
- * without an active MTO membership calls only `openWhenLocked` (`modules/mto/membership.ts`).
+ * Every procedure: one of a feature the plan lacks is refused (`modules/tiers.ts`), and the
+ * member's `can` refuses what their tier does not include.
  */
-const unlocked = base.use(async ({ context: { member }, path, next }) => {
-  if (!openWhenLocked(path) && (await lockedFor(member))) throw membershipRequired();
+const inPlan = base.use(async ({ context: { member }, path, next }) => {
+  const tier = procedureMissing(member, path);
 
-  return next();
+  if (tier) throw planRequired(tier);
+
+  return next({ context: { member: withinPlan(member) } });
 });
 
 type Actions = [Permission, ...Permission[]];
 
 export const allowed = (member: PluginMember, action: Permission, change: boolean) => {
+  const tier = permissionMissing(member, action);
+
+  if (tier) throw planRequired(tier);
+
   if (!member.can(action)) {
     throw refuse('FORBIDDEN', 'You need the {{action}} permission', { action });
   }
@@ -51,17 +53,17 @@ const inOrg = (actions: Actions, change: boolean, snapshot = false) =>
   );
 
 /** A read: the member holds every action; `context.tx` is their organisation's transaction. */
-export const reads = (...actions: Actions) => unlocked.use(inOrg(actions, false));
+export const reads = (...actions: Actions) => inPlan.use(inOrg(actions, false));
 
 /** A read whose queries must all see a single database snapshot. */
-export const readsSnapshot = (...actions: Actions) => unlocked.use(inOrg(actions, false, true));
+export const readsSnapshot = (...actions: Actions) => inPlan.use(inOrg(actions, false, true));
 
 /** A change: like `reads`, and refused while the organisation is read-only. */
-export const writes = (...actions: Actions) => unlocked.use(inOrg(actions, true));
+export const writes = (...actions: Actions) => inPlan.use(inOrg(actions, true));
 
 /** Any signed-in member, with no transaction: the handler checks which of `actions` it needs. */
 export const signedIn = (actions: readonly Permission[], change: boolean) =>
-  unlocked.use(
+  inPlan.use(
     checksPermission(
       base.middleware(({ next }) => next()),
       actions,
@@ -70,7 +72,7 @@ export const signedIn = (actions: readonly Permission[], change: boolean) =>
   );
 
 const outsideTx = (actions: Actions, change: boolean) =>
-  unlocked.use(
+  inPlan.use(
     checksPermission(
       base.middleware(({ context: { member }, next }) => {
         for (const action of actions) allowed(member, action, change);

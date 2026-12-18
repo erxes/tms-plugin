@@ -5,6 +5,7 @@ import { BOOKING_COLUMNS } from '@/bookings/columns.tsx';
 import { DataList } from '~/components/DataList.tsx';
 import { ErrorText } from '~/components/Page.tsx';
 import { TabBody } from '~/components/Panel.tsx';
+import { PlanGuard } from '~/lib/access.tsx';
 import type { Supplier } from '~/lib/api.ts';
 import { SUPPLIER } from '~/lib/records.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
@@ -88,12 +89,14 @@ export const SupplierTab = ({ companyIds }: TRelationTabProps) => {
 
   return (
     <TabBody>
-      {companyIds.length === 0 && (
-        <p className="text-xs text-muted-foreground">{t('Not a supplier')}</p>
-      )}
-      {companyIds.map((companyId) => (
-        <CompanySuppliers key={companyId} companyId={companyId} />
-      ))}
+      <PlanGuard feature="suppliers">
+        {companyIds.length === 0 && (
+          <p className="text-xs text-muted-foreground">{t('Not a supplier')}</p>
+        )}
+        {companyIds.map((companyId) => (
+          <CompanySuppliers key={companyId} companyId={companyId} />
+        ))}
+      </PlanGuard>
     </TabBody>
   );
 };

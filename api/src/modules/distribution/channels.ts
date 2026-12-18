@@ -1,6 +1,6 @@
 import { passCoreError, type PluginMember } from '@erxes/plugin-sdk';
 import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
-import { type AnyColumn, and, eq } from 'drizzle-orm';
+import { type AnyColumn, and, count, eq, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { PERMISSIONS, core } from '#/core.ts';
@@ -27,6 +27,7 @@ import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts
 import { channelColumns, loadChannel } from './allocation.ts';
 import { assertPortalFree, joinPortal, PortalChoice } from './portals.ts';
 import { say, sayChanged } from '#/sentences.ts';
+import { channelLimit, planLimit } from '../tiers.ts';
 
 const Channel = createSelectSchema(channels, {
   portalScopes: z.array(z.enum(API_SCOPES)),
@@ -195,6 +196,8 @@ const create = callsCore(PERMISSIONS.channelManage)
     const values = await checkNewValues(member, 'channel', patch);
 
     const saved = await withOrg(member.orgId, async (tx) => {
+      if (fields.active !== false) await assertChannelRoom(tx, member);
+
       const [channel] = await tx
         .insert(channels)
         .values({ ...fields, orgId: member.orgId, createdBy: member.userId })
@@ -221,8 +224,26 @@ const create = callsCore(PERMISSIONS.channelManage)
     });
   });
 
+/**
+ * Refuses one more active sales channel past what the organisation's plan holds. Inactive ones do
+ * not count, so a member can switch one off to add another; two adds at once count in turn.
+ */
+const assertChannelRoom = async (tx: Tx, member: PluginMember) => {
+  const limit = channelLimit(member);
+
+  if (!limit) return;
+
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('tms:channel-limit'))`);
+
+  const [row] = await tx.select({ total: count() }).from(channels).where(eq(channels.active, true));
+
+  if ((row?.total ?? 0) >= limit.max) throw planLimit(limit);
+};
+
 const updateRow = async (tx: Tx, member: PluginMember, id: string, fields: ChannelFields) => {
   const before = await loadChannel(tx, id);
+
+  if (fields.active && !before.active) await assertChannelRoom(tx, member);
 
   const [channel] = await tx
     .update(channels)

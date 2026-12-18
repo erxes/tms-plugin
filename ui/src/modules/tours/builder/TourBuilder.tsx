@@ -15,7 +15,7 @@ import { Link, useParams } from 'react-router-dom';
 import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
 import { ErrorText, Page } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
-import { useAccess } from '~/lib/access.tsx';
+import { PlanGuard, useAccess } from '~/lib/access.tsx';
 import { dateTime } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
 import { TourDepartures } from '@/departures/TourDepartures.tsx';
@@ -131,7 +131,11 @@ const StepBody = ({ step, facts }: { step: Step; facts: Facts }) => {
     media: () => <MediaStep tour={tour} pictures={facts.pictures} />,
     itinerary: () => <Itinerary tour={tour} onEdit={touch} onSaved={saved} onDiscard={discard} />,
     pricing: () => <PricingStep tour={tour} />,
-    addons: () => <Addons tour={tour} />,
+    addons: () => (
+      <PlanGuard feature="addons">
+        <Addons tour={tour} />
+      </PlanGuard>
+    ),
     departures: () => <TourDepartures tour={tour} />,
     publish: () => <PublishStep facts={facts} />,
   };

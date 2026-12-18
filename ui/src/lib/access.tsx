@@ -4,15 +4,23 @@ import { Button, buttonVariants, Empty } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
+import { featureAt } from '~/lib/nav.ts';
 import { orpc } from '~/orpc.ts';
+import type { Outputs } from './api.ts';
 import { reasonsOf } from './mutate.ts';
 
 /** A TMS action: `tms.booking.confirm`. */
 export type Action = `tms.${string}`;
 
+/** What a plan above Starter adds: `readiness`, `resources`, `costs`… */
+export type Feature = keyof Outputs['settings']['me']['outOfPlan'];
+
+/** Core's Settings › Plan, where SaaS sells Tours' paid tiers. */
+const PLAN_PATH = '/settings/plan';
+
 /**
- * What the signed-in member may do, from their core roles. The API checks
- * every call again; this only hides what it would refuse.
+ * What the signed-in member may do, from their core roles and their organisation's plan. The API
+ * checks every call again; this only hides what it would refuse.
  */
 export const useAccess = () => {
   const { data, error, isPending, refetch } = useQuery(orpc.settings.me.queryOptions());
@@ -25,6 +33,8 @@ export const useAccess = () => {
     retry: () => void refetch(),
     readOnly: data?.readOnly ?? false,
     can: (action: Action) => granted.has(action),
+    /** The tier that adds `feature`, or undefined when the plan has it or there is none. */
+    needs: (feature?: Feature) => (feature ? data?.outOfPlan[feature] : undefined),
   };
 };
 
@@ -74,18 +84,23 @@ export const AccessGuard = ({
   action,
   page,
   wayOut,
+  path,
   children,
 }: {
   action: Action;
   page: string;
   wayOut?: WayOut;
+  /** The page's route, so a page of a feature the plan lacks says which plan adds it. */
+  path?: string;
   children: ReactNode;
 }) => {
   const { t } = useTranslation('tms');
   const navigate = useNavigate();
   const { can, loading } = useAccess();
 
-  if (loading || can(action)) return children;
+  if (loading || can(action)) {
+    return <PlanGuard feature={path ? featureAt(path) : undefined}>{children}</PlanGuard>;
+  }
 
   return (
     <Empty className="h-full">
@@ -114,6 +129,36 @@ export const AccessGuard = ({
             {wayOut ? t('open-page', 'Open {{page}}', { page: wayOut.name }) : t('Go to home')}
           </Link>
         </div>
+      </Empty.Content>
+    </Empty>
+  );
+};
+
+/** A page or tab of a feature the plan lacks: which plan adds it, and where to buy it. */
+export const PlanGuard = ({ feature, children }: { feature?: Feature; children: ReactNode }) => {
+  const { t } = useTranslation('tms');
+  const { needs } = useAccess();
+  const tier = needs(feature);
+
+  if (!tier) return children;
+
+  return (
+    <Empty className="h-full">
+      <Empty.Header>
+        <Empty.Media variant="icon">
+          <IconLock />
+        </Empty.Media>
+        <Empty.Title>{t('Not in your plan')}</Empty.Title>
+        <Empty.Description>
+          {t('plan-needed', 'This comes with the {{plan}} plan of TMS.', {
+            plan: tier === 'pro' ? 'Pro' : 'Plus',
+          })}
+        </Empty.Description>
+      </Empty.Header>
+      <Empty.Content>
+        <Link to={PLAN_PATH} className={buttonVariants()}>
+          {t('Plan')}
+        </Link>
       </Empty.Content>
     </Empty>
   );

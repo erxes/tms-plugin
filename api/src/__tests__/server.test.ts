@@ -95,32 +95,20 @@ describe('server', () => {
   });
 
   it.each(['free', 'starter'] as const)(
-    'refuses a locked company on %s all but MTO, with the reason',
+    'opens TMS on %s without an MTO membership',
     async (tier) => {
       const token = await sessionToken(newOrg(), 'user-1', [PERMISSIONS.view], {
         tier,
         saas: true,
       });
 
-      const post = async (path: string, body: unknown) =>
-        fetch(`${base}/api/member/v1/${path}`, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-
-      const tours = await post('tours/list', {});
-
-      expect(tours.status).toBe(402);
-      expect(await tours.json()).toMatchObject({
-        code: 'MEMBERSHIP_REQUIRED',
-        message: 'Unlock it with an active MTO membership, or a paid TMS plan',
+      const tours = await fetch(`${base}/api/member/v1/tours/list`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: '{}',
       });
 
-      const membership = await post('mto/membership', {});
-
-      expect(membership.status).toBe(200);
-      expect(await membership.json()).toMatchObject({ active: false, locked: true });
+      expect(tours.status).toBe(200);
     },
   );
 

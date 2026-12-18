@@ -9,7 +9,7 @@ import { MtoCode } from './code.ts';
 import { forget, connectMto, linkAudit } from './connect.ts';
 import { mtoErrors } from './errors.ts';
 import { MtoLink, readLink, reportState, savedCode, shownLink } from './link.ts';
-import { forgetMembership, lockedFor, membershipOf } from './membership.ts';
+import { forgetMembership, membershipOf } from './membership.ts';
 import { memberProcedures } from './members.ts';
 import { MembershipAnswer } from './protocol.ts';
 import { syncMto } from './sync.ts';
@@ -108,19 +108,17 @@ const remove = callsCore(MANAGE)
   });
 
 /**
- * Whether the company's MTO membership is active, which opens MTO's members-only pages, and whether
- * TMS outside MTO is locked (`membership.ts`). Any member may ask, so the UI shows what the API
- * refuses.
+ * Whether the company's MTO membership is active, which opens MTO's members-only pages. Any member
+ * may ask, so the UI shows what the API refuses.
  */
 const membership = signedIn([], false)
   .route({
     summary:
-      "Get the company's MTO membership: whether it is active, MTO's status (null with no registration), its end date, whether Tours outside MTO is locked without it, and whether Tours is connected to MTO",
+      "Get the company's MTO membership: whether it is active, MTO's status (null with no registration), its end date, and whether Tours is connected to MTO",
   })
-  .output(MembershipAnswer.extend({ locked: z.boolean(), connected: z.boolean() }))
+  .output(MembershipAnswer.extend({ connected: z.boolean() }))
   .handler(async ({ context: { member } }) => ({
     ...(await membershipOf(member.orgId)),
-    locked: await lockedFor(member),
     connected: (await withOrg(member.orgId, readLink)) !== null,
   }));
 

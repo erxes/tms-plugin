@@ -32,13 +32,12 @@ const linked = async () => {
   return { orgId, client, mto };
 };
 
-const NONE = { active: false, status: null, validUntil: null, locked: false, connected: true };
+const NONE = { active: false, status: null, validUntil: null, connected: true };
 
 const PENDING = {
   active: false,
   status: 'pending',
   validUntil: '2027-12-31',
-  locked: false,
   connected: true,
 };
 
@@ -61,7 +60,6 @@ describe('MTO membership', () => {
       active: true,
       status: 'active',
       validUntil: '2027-12-31',
-      locked: false,
       connected: true,
     });
 

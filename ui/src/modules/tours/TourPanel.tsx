@@ -17,7 +17,7 @@ import { SaveForm } from '~/components/SaveForm.tsx';
 import { type MenuItem, MoreMenu } from '~/components/MoreMenu.tsx';
 import { Loaded, PanelTitle, TabBody } from '~/components/Panel.tsx';
 import { TourDepartures } from '@/departures/TourDepartures.tsx';
-import { useAccess } from '~/lib/access.tsx';
+import { PlanGuard, useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -177,6 +177,12 @@ const tab =
 
 export const TourItineraryTab = tab(Itinerary);
 export const TourPricesTab = tab(Prices);
-export const TourAddonsTab = tab(Addons);
+
+export const TourAddonsTab = tab(({ tour }) => (
+  <PlanGuard feature="addons">
+    <Addons tour={tour} />
+  </PlanGuard>
+));
+
 export const TourDeparturesTab = tab(TourDepartures);
 export const TourTranslationsTab = tab(Translations);
