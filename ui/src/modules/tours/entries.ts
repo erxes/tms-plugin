@@ -95,5 +95,26 @@ export const itineraryEntryOf = (form: FormData, entry: Entry) => {
   };
 };
 
+/** An entry the member left empty: it is not saved, and its day stays unwritten. */
+export const blank = (entry: ReturnType<typeof itineraryEntryOf>) =>
+  ![
+    entry.title,
+    entry.description,
+    entry.location,
+    entry.startTime,
+    entry.endTime,
+    entry.accommodation,
+    entry.transport,
+    entry.supplierId,
+    entry.notes,
+    entry.meetingPoint,
+    entry.meetingTime,
+    entry.preparation,
+    entry.safety,
+    entry.optionalActivities,
+    ...entry.activities,
+    ...entry.meals,
+  ].some(Boolean);
+
 /** The supplier picker's choice for none. */
 export const NO_SUPPLIER = 'none';

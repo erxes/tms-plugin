@@ -11,26 +11,14 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DayPlan } from './dayPlan.ts';
 
-/** A day's changes behind one "…" on its header: copy, add after, move, delete. */
-export const DayActions = ({
-  plan,
-  index,
-  busy,
-}: {
-  plan: DayPlan;
-  index: number;
-  busy: boolean;
-}) => {
+/** Asks before taking the day off the draft. */
+const useRemoveDay = (plan: DayPlan, index: number) => {
   const { t } = useTranslation('tms');
   const { confirm } = useConfirm();
-  const anchor = useRef<HTMLSpanElement>(null);
-  const day = index + 1;
-  const full = plan.days.length >= 365;
-  const last = plan.days.length - 1;
 
-  const remove = async () => {
+  return async () => {
     const accepted = await confirm({
-      message: t('Delete day {{day}}?', { day }),
+      message: t('Delete day {{day}}?', { day: index + 1 }),
       options: {
         description: t('Its entries and photos will be removed from this draft when you save.'),
         okLabel: t('Delete day'),
@@ -43,12 +31,36 @@ export const DayActions = ({
 
     if (accepted) plan.remove(index);
   };
+};
+
+/** The shown day's changes behind one "…" on its header: copy, add after, move, delete. */
+export const DayActions = ({
+  plan,
+  index,
+  busy,
+  onAdded,
+}: {
+  plan: DayPlan;
+  index: number;
+  busy: boolean;
+  /** Hears the key of a day this menu made, to show it. */
+  onAdded: (key: string) => void;
+}) => {
+  const { t } = useTranslation('tms');
+  const anchor = useRef<HTMLSpanElement>(null);
+  const day = index + 1;
+  const full = plan.days.length >= 365;
+  const last = plan.days.length - 1;
+
+  const remove = useRemoveDay(plan, index);
 
   // The menu opens in a portal: the day's form is found from where the button sits.
   const duplicate = () => {
     const form = anchor.current?.closest('form');
 
-    if (form) plan.duplicate(index, new FormData(form));
+    const key = form && plan.duplicate(index, new FormData(form));
+
+    if (key) onAdded(key);
   };
 
   return (
@@ -72,7 +84,7 @@ export const DayActions = ({
             <IconCopy />
             {t('Duplicate day')}
           </DropdownMenu.Item>
-          <DropdownMenu.Item disabled={full} onClick={() => plan.insert(index + 1)}>
+          <DropdownMenu.Item disabled={full} onClick={() => onAdded(plan.insert(index + 1))}>
             <IconRowInsertBottom />
             {t('Insert day after')}
           </DropdownMenu.Item>

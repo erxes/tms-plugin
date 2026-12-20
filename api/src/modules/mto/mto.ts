@@ -1,3 +1,4 @@
+import { forPeople } from '@erxes/core-contract';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
@@ -41,6 +42,7 @@ const connect = callsCore(MANAGE)
   .route({
     summary:
       'Connect to MTO with the code MTO staff made (mto1_…): seals it in the vault and sends the tourist counts at once',
+    spec: forPeople,
   })
   .errors(mtoErrors)
   .input(z.object({ code: MtoCode }))

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Client } from '@tms/api';
 import { coreClient, expect, expectAccessible, test, unique } from './fixtures.ts';
+import { itineraryEditor } from './itineraryEditor.ts';
 import { nameNew } from './records.ts';
 
 /** A 1×1 PNG: core takes it as a picture. */
@@ -161,22 +162,20 @@ const pictures = async (page: Page, tms: Client, tour: Tour) => {
 };
 
 const itinerary = async (page: Page, tms: Client, tour: Tour) => {
-  // The itinerary: two entries on day 1, the second moved first, then published.
+  // The itinerary: two entries on day 1, the second moved first, a picture with alt text, and
+  // day 2. One save finishes it, as every day is written.
+  const editor = itineraryEditor(page);
+
   await step(page, 'Өдөр бүрийн маршрут');
   await page.getByRole('button', { name: 'Маршрут эхлүүлэх' }).click();
-  await page.getByRole('textbox', { name: 'Гарчиг' }).first().fill('Нисэх');
-  await page.getByRole('button', { name: 'Хөтөлбөр нэмэх' }).first().click();
-  await page.getByRole('textbox', { name: 'Гарчиг' }).nth(1).fill('Хонгор элс');
+  await editor.titles(1).fill('Нисэх');
+  await editor.day(1).getByRole('button', { name: 'Хөтөлбөр нэмэх' }).click();
+  await editor.titles(1).nth(1).fill('Хонгор элс');
   await page.getByRole('button', { name: '1-р өдрийн 2-р хөтөлбөрийг өмнө нь шилжүүлэх' }).click();
-  await page.getByRole('textbox', { name: 'Гарчиг' }).nth(2).fill('Ёлын ам');
-  await page.getByRole('button', { name: 'Өдрүүдийг хадгалах' }).click();
-
-  // Saving folds the saved days. Open them to add a picture with alt text to day 1.
-  await page.getByRole('button', { name: 'Бүх өдрийг дэлгэх' }).click();
 
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    page.getByRole('button', { name: 'Зураг нэмэх', exact: true }).first().click(),
+    editor.day(1).getByRole('button', { name: 'Зураг нэмэх', exact: true }).click(),
   ]);
 
   await chooser.setFiles([picture('day.png')]);
@@ -189,27 +188,20 @@ const itinerary = async (page: Page, tms: Client, tour: Tour) => {
     .getByRole('textbox', { name: 'Тайлбар ба зургийн эх сурвалж' })
     .first()
     .fill('Зураг: туршилтын зохиогч');
-  await expect(page.getByRole('button', { name: 'Хувилбар нийтлэх' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Өдрүүдийг хадгалах' }).click();
-  await expect
-    .poll(async () => {
-      const [version] = await tms.itineraries.list({ tourId: tour.id });
+  await editor.day(1).getByRole('button', { name: 'Дараагийн өдөр' }).click();
+  await editor.titles(2).fill('Ёлын ам');
+  await editor.save.click();
+  await expect(editor.edit).toBeVisible();
 
-      return (await tms.dayMedia.list({ itineraryId: version?.id ?? '' })).map((row) => row.altMn);
-    })
-    .toEqual(['Хонгор элсэн манхан']);
-  await page.getByRole('button', { name: 'Хувилбар нийтлэх' }).click();
-  await page.getByRole('button', { name: 'Баталгаажуулж нийтлэх' }).click();
+  const [version] = await tms.itineraries.list({ tourId: tour.id });
 
-  await expect
-    .poll(async () => {
-      const [version] = await tms.itineraries.list({ tourId: tour.id });
-
-      return version?.status === 'published'
-        ? (await tms.itineraries.get({ id: version.id })).days.map((day) => day.title)
-        : [];
-    })
-    .toEqual(['Хонгор элс', 'Нисэх', 'Ёлын ам']);
+  expect(version?.status).toBe('published');
+  expect(
+    (await tms.itineraries.get({ id: version?.id ?? '' })).days.map((day) => day.title),
+  ).toEqual(['Хонгор элс', 'Нисэх', 'Ёлын ам']);
+  expect(
+    (await tms.dayMedia.list({ itineraryId: version?.id ?? '' })).map((row) => row.altMn),
+  ).toEqual(['Хонгор элсэн манхан']);
 };
 
 const publish = async (page: Page, tms: Client, tour: Tour) => {
@@ -339,7 +331,7 @@ test('a member who may not change tours sees the builder read-only and is refuse
   const page = await context.newPage();
 
   await page.goto(`/tms/tours/${tour.id}/builder`);
-  await expect(page.getByRole('note')).toContainText('Та энэ аяллыг харах боломжтой');
+  await expect(page.getByText('Та энэ аяллыг харах боломжтой')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Нэр' })).toBeDisabled();
   // Selects and the form's buttons are off too, and Save shows no loading state.
   await expect(page.getByRole('combobox', { name: 'Үнийн хэлбэр' })).toHaveAttribute(

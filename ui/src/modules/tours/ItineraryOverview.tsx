@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Outputs } from '~/lib/api.ts';
+import { mealName } from './meals.ts';
 import { fileUrl } from './pictures/upload.tsx';
 
 type Version = Outputs['itineraries']['get'];
@@ -17,7 +18,7 @@ const Facts = ({ entry }: { entry: Entry }) => {
     [t('Meeting point'), [entry.meetingTime, entry.meetingPoint].filter(Boolean).join(' · ')],
     [t('Stay'), entry.accommodation],
     [t('Transport'), entry.transport],
-    [t('Meals'), entry.meals.join(', ')],
+    [t('Meals'), entry.meals.map((meal) => mealName(t, meal)).join(', ')],
     [t('Activities'), entry.activities.join(', ')],
   ].filter(([, value]) => value);
 
@@ -125,7 +126,9 @@ export const ItineraryOverview = ({ version }: { version: Version }) => {
         <ol className="flex flex-col gap-3">
           {days.map(({ day, entries, photos }) => (
             <li key={day} className="flex flex-col gap-3 rounded-lg border p-4">
-              <h3 className="text-sm font-semibold text-primary">{t('Day {{n}}', { n: day })}</h3>
+              <h3 className="text-sm font-semibold text-primary-text">
+                {t('Day {{n}}', { n: day })}
+              </h3>
               {entries.map((entry) => (
                 <EntryView key={entry.id} entry={entry} />
               ))}

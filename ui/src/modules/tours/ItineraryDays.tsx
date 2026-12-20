@@ -5,12 +5,10 @@ import {
   IconBed,
   IconBus,
   IconClock,
-  IconChevronRight,
   IconMapPin,
   IconNotes,
   IconPlus,
   IconTag,
-  IconToolsKitchen2,
   IconTrash,
 } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
@@ -21,60 +19,37 @@ import { FormGroup, FormInput, FormTextarea, useErrors } from '~/components/Form
 import { TagsField } from '~/components/TagsField.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
 import { DailyGuidance } from './DailyGuidance.tsx';
-import { type Day, type Entry, NO_SUPPLIER } from './entries.ts';
-
-const DayExtras = ({ day, name }: { day?: Day; name: (field: string) => string }) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <>
-      <TagsField
-        icon={IconToolsKitchen2}
-        label={t('Meals')}
-        name={name('meals')}
-        defaultValue={day?.meals}
-      />
-      <TagsField
-        icon={IconActivity}
-        label={t('Activities')}
-        name={name('activities')}
-        defaultValue={day?.activities}
-      />
-      <SupplierPicker
-        name={name('supplierId')}
-        none={{ value: NO_SUPPLIER, label: t('None') }}
-        defaultValue={day?.supplierId ? { id: day.supplierId, name: day.supplierName ?? '' } : null}
-      />
-    </>
-  );
-};
+import { MealsField } from './MealsField.tsx';
+import { type Entry, NO_SUPPLIER } from './entries.ts';
 
 interface EntryFieldsProps {
   entry: Entry;
   disabled: boolean;
   itinerary?: boolean;
+  /** Whether the entry needs its title: an itinerary's empty entry is left out of the save. */
+  titled: boolean;
 }
 
-const EntryFields = ({ entry, disabled, itinerary }: EntryFieldsProps) => {
+type Part = Pick<Entry, 'day'> & { name: (field: string) => string };
+
+/** What the day is: its title, what happens and where. */
+const Words = ({ day, name, titled }: Part & { titled: boolean }) => {
   const { t } = useTranslation('tms');
-  const { key, day } = entry;
-  const name = (field: string) => `${field}-${key}`;
 
   return (
-    <fieldset disabled={disabled} className="contents">
+    <>
       <FormInput
         icon={IconTag}
         label={t('Title')}
         name={name('title')}
-        required
+        required={titled}
         defaultValue={day?.title}
       />
-      {itinerary && <DailyGuidance name={name} values={day} />}
       <FormTextarea
         icon={IconNotes}
         label={t('Description')}
         name={name('description')}
-        rows={2}
+        rows={4}
         defaultValue={day?.description}
       />
       <FormInput
@@ -83,6 +58,15 @@ const EntryFields = ({ entry, disabled, itinerary }: EntryFieldsProps) => {
         name={name('location')}
         defaultValue={day?.location}
       />
+    </>
+  );
+};
+
+const Times = ({ day, name }: Part) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <>
       <FormTime
         icon={IconClock}
         label={t('Starts')}
@@ -95,26 +79,91 @@ const EntryFields = ({ entry, disabled, itinerary }: EntryFieldsProps) => {
         name={name('endTime')}
         defaultValue={day?.endTime ?? ''}
       />
+    </>
+  );
+};
+
+/** Where travellers sleep, what they eat, how they get there and what they do. */
+const Logistics = ({ day, name }: Part) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <>
       <FormInput
         icon={IconBed}
         label={t('Stay')}
         name={name('accommodation')}
         defaultValue={day?.accommodation}
       />
+      <MealsField name={name('meals')} defaultValue={day?.meals} />
       <FormInput
         icon={IconBus}
         label={t('Transport')}
         name={name('transport')}
         defaultValue={day?.transport}
       />
-      <DayExtras day={day} name={name} />
+      <TagsField
+        icon={IconActivity}
+        label={t('Activities')}
+        name={name('activities')}
+        placeholder={t('Type one and press Enter')}
+        defaultValue={day?.activities}
+      />
+    </>
+  );
+};
+
+/** What staff keep to themselves: who supplies the day, and their notes. */
+const Staff = ({ day, name, notes }: Part & { notes: string }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <>
+      <SupplierPicker
+        name={name('supplierId')}
+        none={{ value: NO_SUPPLIER, label: t('None') }}
+        defaultValue={day?.supplierId ? { id: day.supplierId, name: day.supplierName ?? '' } : null}
+      />
       <FormTextarea
         icon={IconNotes}
-        label={itinerary ? t('Private staff notes') : t('Notes')}
+        label={notes}
         name={name('notes')}
         rows={2}
         defaultValue={day?.notes}
       />
+    </>
+  );
+};
+
+const EntryFields = ({ entry, disabled, itinerary, titled }: EntryFieldsProps) => {
+  const { t } = useTranslation('tms');
+  const { key, day } = entry;
+  const part = { day, name: (field: string) => `${field}-${key}` };
+
+  if (!itinerary)
+    return (
+      <fieldset disabled={disabled} className="contents">
+        <Words {...part} titled={titled} />
+        <Times {...part} />
+        <Logistics {...part} />
+        <Staff {...part} notes={t('Notes')} />
+      </fieldset>
+    );
+
+  return (
+    <fieldset disabled={disabled} className="contents">
+      <FormGroup title={t('What happens')}>
+        <Words {...part} titled={titled} />
+      </FormGroup>
+      <FormGroup title={t('Stay, meals and transport')}>
+        <Logistics {...part} />
+      </FormGroup>
+      <DailyGuidance name={part.name} values={day} open={!!day?.startTime || !!day?.endTime}>
+        <Times {...part} />
+      </DailyGuidance>
+      <FormGroup title={t('For staff only')}>
+        <Staff {...part} notes={t('Private staff notes')} />
+      </FormGroup>
     </fieldset>
   );
 };
@@ -189,13 +238,14 @@ const EntryHeader = ({
 };
 
 /** The entries whose fields the last submit found a problem in. */
-const useInvalid = (entries: Entry[]) => {
+export const useInvalid = () => {
   const names = Object.keys(useErrors());
 
-  return entries.some((entry) => names.some((name) => name.endsWith(`-${entry.key}`)));
+  return (entries: Entry[]) =>
+    entries.some((entry) => names.some((name) => name.endsWith(`-${entry.key}`)));
 };
 
-type DayEntriesProps = {
+type DayFieldsProps = {
   dayNumber: number;
   entries: Entry[];
   disabled: boolean;
@@ -203,37 +253,32 @@ type DayEntriesProps = {
   itinerary?: boolean;
   /** What else the day shows under its entries: its pictures. */
   children?: ReactNode;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  /** The day's own menu, on the right of its folded header. */
-  actions?: ReactNode;
+  /** Which entries hold words, and so need a title; every entry when left out. */
+  written?: (entry: Entry) => boolean;
 } & Changes;
 
 /** One day's entries in order, each movable and removable, with "Add entry" under them. */
-export const DayEntries = ({
+export const DayFields = ({
   dayNumber,
   entries,
   disabled,
   itinerary,
   onAdd,
   children,
-  open,
-  onOpenChange,
-  actions,
+  written,
   ...changes
-}: DayEntriesProps) => {
+}: DayFieldsProps) => {
   const { t } = useTranslation('tms');
 
-  const invalid = useInvalid(entries);
-
-  const fields = (
+  return (
     <>
       {entries.map((entry, index) => (
         <div
           key={entry.key}
+          data-entry={entry.key}
           className="flex flex-col gap-3 border-t pt-3 first:border-t-0 first:pt-0"
         >
-          {(entries.length > 1 || !disabled) && (
+          {(entries.length > 1 || (!itinerary && !disabled)) && (
             <EntryHeader
               entry={entry}
               index={index}
@@ -243,50 +288,40 @@ export const DayEntries = ({
               {...changes}
             />
           )}
-          <EntryFields entry={entry} disabled={disabled} itinerary={itinerary} />
+          <EntryFields
+            entry={entry}
+            disabled={disabled}
+            itinerary={itinerary}
+            titled={written?.(entry) ?? true}
+          />
         </div>
       ))}
       {!entries.length && (
         <p className="text-xs text-muted-foreground">{t('No plan for this day')}</p>
       )}
       {!disabled && (
-        <Button type="button" variant="outline" className="self-start" onClick={onAdd}>
-          <IconPlus />
-          {t('Add entry')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" onClick={onAdd}>
+            <IconPlus />
+            {t('Add entry')}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            {t('For a day in parts, such as a morning and an afternoon.')}
+          </p>
+        </div>
       )}
       {children}
     </>
   );
+};
 
-  if (!onOpenChange)
-    return <FormGroup title={t('Day {{n}}', { n: dayNumber })}>{fields}</FormGroup>;
-  const titles = entries.flatMap((entry) => (entry.day?.title ? [entry.day.title] : []));
+/** A quotation's day: its number over its entries. */
+export const DayEntries = (props: DayFieldsProps) => {
+  const { t } = useTranslation('tms');
 
   return (
-    <div className="relative">
-      <details
-        open={invalid || (open ?? false)}
-        onToggle={(event) => {
-          if (event.currentTarget.open !== open) onOpenChange(event.currentTarget.open);
-        }}
-        className="group border-b py-1"
-      >
-        <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded px-1 pr-10 text-sm hover:bg-accent [&::-webkit-details-marker]:hidden">
-          <IconChevronRight
-            aria-hidden
-            className="size-3.5 flex-none text-muted-foreground transition-transform group-open:rotate-90"
-          />
-          <span className="flex-none font-medium">{t('Day {{n}}', { n: dayNumber })}</span>
-          <span className="truncate text-muted-foreground">
-            {titles.length ? titles.join(' · ') : t('No plan for this day')}
-          </span>
-        </summary>
-        <div className="@container mx-1 mt-1 mb-3 flex flex-col gap-3 rounded-lg border bg-card p-3">
-          {fields}
-        </div>
-      </details>
-      {actions && <div className="absolute top-1 right-1">{actions}</div>}
-    </div>
+    <FormGroup title={t('Day {{n}}', { n: props.dayNumber })}>
+      <DayFields {...props} />
+    </FormGroup>
   );
 };

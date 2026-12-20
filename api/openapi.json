@@ -21910,6 +21910,7 @@
             }
           }
         },
+        "x-erxes-people-only": true,
         "x-erxes-permissions": [
           "tms.booking.manage"
         ]
@@ -56929,6 +56930,7 @@
             }
           }
         },
+        "x-erxes-people-only": true,
         "x-erxes-permissions": [
           "tms.settings.manage"
         ]

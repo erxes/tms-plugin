@@ -12,6 +12,7 @@ import {
 import { oneOf, type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { int, optional, optionalInt, text, texts } from '~/lib/form.ts';
@@ -100,9 +101,13 @@ const TourFields = ({ currency }: { currency?: string }) => {
   );
 };
 
-/** A new tour under core's "New tour" header, in the organisation's currency. */
-export const TourNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
+/**
+ * A new tour under core's "New tour" header, in the organisation's currency. Once made, it
+ * opens in the builder, on the basics this form left out.
+ */
+export const TourNew = ({ onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
+  const navigate = useNavigate();
   const settings = useQuery(orpc.settings.get.queryOptions());
   const [values, setValues] = useState<Record<string, TDataValue>>({});
 
@@ -110,7 +115,7 @@ export const TourNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
     orpc.tours.create.mutationOptions(
       useAfterChange(
         [orpc.tours.key(), orpc.destinations.key(), orpc.tourCategories.key()],
-        (saved: { id: string }) => onCreated(saved.id),
+        (saved: { id: string }) => void navigate(`/tms/tours/${saved.id}/builder`),
       ),
     ),
   );

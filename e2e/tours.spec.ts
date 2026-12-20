@@ -26,6 +26,10 @@ test('a member creates a tour, and picks its currency instead of getting the fir
   await page.getByRole('option', { name: /MNT/ }).click();
   await page.getByRole('button', { name: 'Аялал үүсгэх' }).click();
 
+  // The new tour opens in the builder, on its basic information.
+  await expect(page).toHaveURL(/\/tms\/tours\/[\w-]+\/builder$/);
+  await expect(page.getByRole('textbox', { name: 'Нэр' })).toHaveValue(name);
+
   await expect
     .poll(async () => (await tms.tours.list({ search: name })).items)
     .toMatchObject([{ name, durationDays: 3, currency: 'MNT', status: 'draft' }]);
