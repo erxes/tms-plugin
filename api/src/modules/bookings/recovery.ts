@@ -1,3 +1,4 @@
+import { forPeople } from '@erxes/core-contract';
 import { passCoreError } from '@erxes/plugin-sdk';
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
@@ -29,7 +30,10 @@ export const activePortalForRecovery = async (tx: Tx, channelId: string) => {
 };
 
 const issueRecovery = callsCore(PERMISSIONS.bookingManage)
-  .route({ summary: 'Issue a recovery code after staff verify the traveller and their account' })
+  .route({
+    summary: 'Issue a recovery code after staff verify the traveller and their account',
+    spec: forPeople,
+  })
   .input(
     z.object({
       id: Id,

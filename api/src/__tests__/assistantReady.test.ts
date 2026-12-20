@@ -1,4 +1,8 @@
-import { PERMISSIONS_EXTENSION, READS_EXTENSION } from '@erxes/core-contract';
+import {
+  PEOPLE_ONLY_EXTENSION,
+  PERMISSIONS_EXTENSION,
+  READS_EXTENSION,
+} from '@erxes/core-contract';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -11,6 +15,7 @@ const Operation = z.object({
   summary: z.string().optional(),
   [READS_EXTENSION]: z.literal(true).optional(),
   [PERMISSIONS_EXTENSION]: z.array(z.string()).optional(),
+  [PEOPLE_ONLY_EXTENSION]: z.literal(true).optional(),
 });
 
 const MemberDoc = z.object({
@@ -93,5 +98,14 @@ describe('the assistant calls the member routes', () => {
       .map((op) => op.operationId);
 
     expect(unsaid).toEqual([]);
+  });
+
+  it('leaves the routes that hand out a secret code to people', async () => {
+    const forPeople = (await operations())
+      .filter((op) => op[PEOPLE_ONLY_EXTENSION])
+      .map((op) => op.operationId)
+      .toSorted();
+
+    expect(forPeople).toEqual(['bookings.issueRecovery', 'mto.connect']);
   });
 });
