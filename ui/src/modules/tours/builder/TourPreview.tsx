@@ -8,6 +8,7 @@ import type { Outputs, Tour } from '~/lib/api.ts';
 import { day, isoDay, label, money } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
 import { LANGUAGE_NAMES } from '@/tours/languages.ts';
+import { mealName } from '@/tours/meals.ts';
 
 type Preview = Outputs['tours']['preview'];
 
@@ -110,17 +111,7 @@ const Days = ({ preview }: { preview: Preview }) => {
               entry.activities.join(', '),
               entry.accommodation,
               entry.transport,
-              entry.meals
-                .map((meal) =>
-                  meal === 'breakfast'
-                    ? t('Breakfast')
-                    : meal === 'lunch'
-                      ? t('Lunch')
-                      : meal === 'dinner'
-                        ? t('Dinner')
-                        : meal,
-                )
-                .join(', '),
+              entry.meals.map((meal) => mealName(t, meal)).join(', '),
             ]
               .filter(Boolean)
               .join(' · ')}

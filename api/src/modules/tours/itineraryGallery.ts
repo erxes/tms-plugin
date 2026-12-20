@@ -57,10 +57,8 @@ export const writeGallery = async (
   days: { dayNumber: number }[],
 ) => {
   const known = new Map((await dayPicturesOf(tx, itineraryId)).map((row) => [row.id, row]));
+  // A day may still be unwritten, saved later: a picture only has to sit on a written one.
   const positions = new Map(days.map(({ dayNumber }) => [dayNumber, 0]));
-
-  if (positions.size === 0 || [...positions.keys()].some((number) => number > positions.size))
-    throw conflict('Save at least one entry on every day, starting with day 1');
 
   const usedIds = new Set<string>();
   const attached = new Set<string>();

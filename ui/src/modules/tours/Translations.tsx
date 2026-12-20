@@ -11,6 +11,8 @@ import { lines, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { wordsOf } from './builder/WordFields.tsx';
+import { Unfinished } from './ItineraryNotes.tsx';
+import { complete } from './itinerarySaving.ts';
 import { type Language, LANGUAGE_NAMES, otherLanguage } from './languages.ts';
 import {
   type Day,
@@ -157,21 +159,6 @@ const dayWordsOf = (form: FormData, day: Day) => {
   };
 };
 
-/** Where the day words show: a draft's are saved there, a published version's need a new one. */
-const DayNote = ({ version }: { version: Version }) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <p className="text-xs text-muted-foreground">
-      {version.status === 'draft'
-        ? t('Publish version {{version}} under Itinerary to show these words on the website.', {
-            version: version.version,
-          })
-        : t('A published itinerary never changes. Start a new version to translate its days.')}
-    </p>
-  );
-};
-
 /** The days of the itinerary version being edited, or of the published one to read. */
 const DayWords = ({
   tour,
@@ -185,9 +172,19 @@ const DayWords = ({
   const { t } = useTranslation('tms');
   const language = otherLanguage(tour.contentLanguage);
   const draft = version.status === 'draft';
+  const { can } = useAccess();
   const after = useAfterChange([orpc.itineraries.key()]);
-  const save = useMutation(orpc.itineraries.saveTranslations.mutationOptions(after));
+  const finish = useMutation(orpc.itineraries.publish.mutationOptions(after));
   const start = useMutation(orpc.itineraries.createDraft.mutationOptions(after));
+
+  // As the itinerary's own save does: once every day is written, the save finishes it.
+  const save = useMutation(
+    orpc.itineraries.saveTranslations.mutationOptions(
+      useAfterChange([orpc.itineraries.key()], () => {
+        if (complete(version, tour) && can('tms.tour.publish')) finish.mutate({ id: version.id });
+      }),
+    ),
+  );
 
   const perDay = version.days.map((day) => ({
     day,
@@ -206,13 +203,13 @@ const DayWords = ({
             disabled={start.isPending}
             onClick={() => start.mutate({ tourId: tour.id })}
           >
-            {t('Edit in a new version')}
+            {t('Translate days')}
           </Button>
         )
       }
     >
-      <DayNote version={version} />
-      <ErrorText error={start.error} />
+      {draft && <Unfinished version={version} tour={tour} />}
+      <ErrorText error={start.error ?? finish.error} />
       <Editable
         key={version.daysToken}
         editable={editable && draft}
@@ -225,7 +222,7 @@ const DayWords = ({
           })
         }
         error={save.error}
-        pending={save.isPending}
+        pending={save.isPending || finish.isPending}
       >
         {perDay.map(
           ({ day, fields }) =>

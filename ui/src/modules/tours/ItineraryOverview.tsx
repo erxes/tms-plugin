@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Outputs } from '~/lib/api.ts';
+import { mealName } from './meals.ts';
 import { fileUrl } from './pictures/upload.tsx';
 
 type Version = Outputs['itineraries']['get'];
@@ -17,7 +18,7 @@ const Facts = ({ entry }: { entry: Entry }) => {
     [t('Meeting point'), [entry.meetingTime, entry.meetingPoint].filter(Boolean).join(' · ')],
     [t('Stay'), entry.accommodation],
     [t('Transport'), entry.transport],
-    [t('Meals'), entry.meals.join(', ')],
+    [t('Meals'), entry.meals.map((meal) => mealName(t, meal)).join(', ')],
     [t('Activities'), entry.activities.join(', ')],
   ].filter(([, value]) => value);
 

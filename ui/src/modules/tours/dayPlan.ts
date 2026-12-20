@@ -3,6 +3,7 @@ import type { Outputs } from '~/lib/api.ts';
 import {
   type Day,
   type Entry,
+  blank,
   entriesOf,
   moveEntry,
   newEntry,
@@ -35,11 +36,12 @@ export const newPicture = (fileId: string, name: string): DraftPicture => ({
   decorative: false,
 });
 
+/** Every day of the tour, written or not, and any day saved past its end. */
 const planOf = (version: Version, durationDays: number): PlanDay[] => {
   const count = Math.max(
     ...version.days.map((day) => day.dayNumber),
     ...version.pictures.map((picture) => picture.dayNumber),
-    version.days.length ? 1 : durationDays,
+    durationDays,
   );
 
   const entries = entriesOf(version.days, count);
@@ -101,20 +103,32 @@ export const useDayPlan = (version: Version, durationDays: number, edited: () =>
 
   return {
     days,
-    insert: (at: number) => insert(at, blankDay()),
+    /** Both answer with the new day's key, for the page to show it. */
+    insert: (at: number) => {
+      const day = blankDay();
+
+      insert(at, day);
+
+      return day.key;
+    },
     duplicate: (index: number, form: FormData) => {
       const day = days[index];
 
-      if (day)
-        insert(index + 1, {
-          key: crypto.randomUUID(),
-          entries: day.entries.map((entry) => copyEntry(form, entry)),
-          pictures: day.pictures.map((picture) => ({
-            ...picture,
-            id: crypto.randomUUID(),
-            savedId: undefined,
-          })),
-        });
+      if (!day) return undefined;
+
+      const copy = {
+        key: crypto.randomUUID(),
+        entries: day.entries.map((entry) => copyEntry(form, entry)),
+        pictures: day.pictures.map((picture) => ({
+          ...picture,
+          id: crypto.randomUUID(),
+          savedId: undefined,
+        })),
+      };
+
+      insert(index + 1, copy);
+
+      return copy.key;
     },
     move: (index: number, next: number) =>
       change((current) => {
@@ -157,7 +171,9 @@ export type { DayPlan, PlanDay };
 
 export const itineraryOf = (form: FormData, plan: DayPlan) =>
   plan.days.flatMap((day, index) =>
-    day.entries.map((entry) => itineraryEntryOf(form, { ...entry, dayNumber: index + 1 })),
+    day.entries
+      .map((entry) => itineraryEntryOf(form, { ...entry, dayNumber: index + 1 }))
+      .filter((entry) => !blank(entry)),
   );
 
 export const galleryOf = (plan: DayPlan) =>

@@ -40,24 +40,41 @@ import {
   STEPS,
 } from './steps.ts';
 
-/** What the step still needs to publish, as a warning, and below it what would make it better. */
+/**
+ * What the step still needs to publish, in a red frame no member can miss, or else what would
+ * make it better, as a plain notice.
+ */
 const StepLacks = ({ lacks: { required, recommended } }: { lacks: Lacks }) => {
   const { t } = useTranslation('tms');
   const names = (list: string[]) => list.map((name) => t(name)).join(', ');
 
-  if (!required.length && !recommended.length) return null;
+  if (required.length)
+    return (
+      <div
+        role="note"
+        className="flex gap-3 rounded-lg border border-destructive bg-background p-3"
+      >
+        <IconAlertTriangle aria-hidden className="mt-0.5 size-4 flex-none text-destructive" />
+        <div className="flex min-w-0 flex-col gap-1 text-sm">
+          <p className="font-medium text-destructive-text">{t('Needed to publish')}</p>
+          <p>{names(required)}</p>
+          {recommended.length > 0 && (
+            <p className="text-muted-foreground">
+              {t('Recommended')}: {names(recommended)}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+
+  if (!recommended.length) return null;
 
   return (
     <Alert>
-      {required.length ? <IconAlertTriangle /> : <IconInfoCircle />}
-      <Alert.Title>{required.length ? t('Needed to publish') : t('Recommended')}</Alert.Title>
+      <IconInfoCircle />
+      <Alert.Title>{t('Recommended')}</Alert.Title>
       <Alert.Description>
-        <p>{names(required.length ? required : recommended)}</p>
-        {required.length > 0 && recommended.length > 0 && (
-          <p className="text-muted-foreground">
-            {t('Recommended')}: {names(recommended)}
-          </p>
-        )}
+        <p>{names(recommended)}</p>
       </Alert.Description>
     </Alert>
   );

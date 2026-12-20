@@ -178,3 +178,48 @@ it('rejects duplicate attachments, unrelated file ownership, unauthorized and st
     days: saved.days,
   });
 });
+
+it('saves an itinerary with a day still unwritten, its pictures on the written days only', async () => {
+  const org = newOrg();
+  const client = clientAs(org);
+  const draft = await withDraft(client);
+  const fileId = addFile(org).id;
+  const [, second] = draft.days;
+
+  if (!second) throw new Error('Missing fixture entries');
+
+  // Day 1 is taken out and left for later: day 2 and its picture are saved all the same.
+  const saved = await client.itineraries.saveDays({
+    id: draft.id,
+    days: [second],
+    daysToken: draft.daysToken,
+    gallery: { reviewToken: draft.reviewToken, pictures: [photo(2, fileId)] },
+  });
+
+  expect(saved.days.map((day) => day.dayNumber)).toEqual([2]);
+  expect(saved.pictures).toMatchObject([{ dayNumber: 2, fileId }]);
+
+  // A picture has no place on the day nothing is written for, and the itinerary can't go out.
+  await expect(
+    client.itineraries.saveDays({
+      id: draft.id,
+      days: saved.days,
+      daysToken: saved.daysToken,
+      gallery: { reviewToken: saved.reviewToken, pictures: [photo(1, fileId)] },
+    }),
+  ).rejects.toMatchObject({ code: 'CONFLICT' });
+  await expect(client.itineraries.publish({ id: draft.id })).rejects.toMatchObject({
+    code: 'CONFLICT',
+    data: { missing: [1] },
+  });
+
+  // With no day written at all, the save still stands.
+  const emptied = await client.itineraries.saveDays({
+    id: draft.id,
+    days: [],
+    daysToken: saved.daysToken,
+    gallery: { reviewToken: saved.reviewToken, pictures: [] },
+  });
+
+  expect(emptied).toMatchObject({ days: [], pictures: [] });
+});

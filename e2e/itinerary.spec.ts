@@ -1,4 +1,5 @@
-import { expect, expectAccessible, expectRefused, test, unique } from './fixtures.ts';
+import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { itineraryEditor } from './itineraryEditor.ts';
 
 test('a member plans two entries on one day, books a supplier and drops an entry', async ({
   page,
@@ -22,28 +23,31 @@ test('a member plans two entries on one day, books a supplier and drops an entry
   await page.goto(`/tms/tours/${tour.id}`);
   await page.getByRole('tab', { name: 'Маршрут' }).click();
 
-  const titles = page.getByRole('textbox', { name: /^Гарчиг/ });
-  const add = page.getByRole('button', { name: 'Хөтөлбөр нэмэх' });
+  const editor = itineraryEditor(page);
+  const add = (n: number) => editor.day(n).getByRole('button', { name: 'Хөтөлбөр нэмэх' });
 
-  // Each day starts with one empty entry.
-  await expect(titles).toHaveCount(2);
-  await add.first().click();
-  await add.last().click();
-  await expect(titles).toHaveCount(4);
-  await page.getByRole('button', { name: '2-р өдрийн 2-р хөтөлбөрийг хасах' }).click();
-  await expect(titles).toHaveCount(3);
-
-  await titles.nth(0).fill('Хархорин');
-  await titles.nth(1).fill('Эрдэнэ зуу хийд');
-  await titles.nth(2).fill('Орхоны хүрхрээ');
-  await page
+  // Day 1 shows first, with one empty entry.
+  await expect(editor.titles(1)).toHaveCount(1);
+  await add(1).click();
+  await editor.titles(1).nth(0).fill('Хархорин');
+  await editor.titles(1).nth(1).fill('Эрдэнэ зуу хийд');
+  await editor
+    .day(1)
     .getByRole('button', { name: /^Нийлүүлэгч/ })
     .first()
     .click();
   await page.getByPlaceholder('Хайх').fill(code);
   await page.getByRole('option', { name: camp.name }).click();
+
+  await editor.day(1).getByRole('button', { name: 'Дараагийн өдөр' }).click();
+  await add(2).click();
+  await expect(editor.titles(2)).toHaveCount(2);
+  await page.getByRole('button', { name: '2-р өдрийн 2-р хөтөлбөрийг хасах' }).click();
+  await editor.titles(2).fill('Орхоны хүрхрээ');
+  // The rail names each day by what is typed.
+  await expect(editor.row(1)).toContainText('Хархорин · Эрдэнэ зуу хийд');
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Өдрүүдийг хадгалах' }).click();
+  await editor.save.click();
 
   await expect
     .poll(async () => (await tms.itineraries.get({ id: draft.id })).days)
@@ -52,17 +56,32 @@ test('a member plans two entries on one day, books a supplier and drops an entry
       { dayNumber: 1, title: 'Эрдэнэ зуу хийд', supplierId: null },
       { dayNumber: 2, title: 'Орхоны хүрхрээ' },
     ]);
-  // The saved entries come back in the editor, in order.
+  // Every day is written, so the save finished the itinerary: it reads as travellers see it.
+  await expect(editor.edit).toBeVisible();
+  await expect(page.getByText('Эрдэнэ зуу хийд')).toBeVisible();
+  // Editing it brings the saved entries back, in order.
   await page.reload();
   await page.getByRole('tab', { name: 'Маршрут' }).click();
-  // Saved days come back folded to their titles.
-  await expect(titles).toHaveCount(0);
-  await expect(page.locator('summary').first()).toContainText('Хархорин · Эрдэнэ зуу хийд');
-  await page.getByRole('button', { name: 'Бүх өдрийг дэлгэх' }).click();
-  await expect(titles).toHaveCount(3);
-  await expect(titles.nth(1)).toHaveValue('Эрдэнэ зуу хийд');
-  await expect(page.getByRole('button', { name: /^Нийлүүлэгч/ }).first()).toContainText(camp.name);
-  await expect(page.getByText('2-р хөтөлбөр')).toBeVisible();
+  await editor.edit.click();
+  await expect(editor.row(1)).toContainText('Хархорин · Эрдэнэ зуу хийд');
+  await expect(editor.titles(1)).toHaveCount(2);
+  await expect(editor.titles(1).nth(1)).toHaveValue('Эрдэнэ зуу хийд');
+  await expect(
+    editor
+      .day(1)
+      .getByRole('button', { name: /^Нийлүүлэгч/ })
+      .first(),
+  ).toContainText(camp.name);
+  await expect(editor.day(1).getByText('2-р хөтөлбөр')).toBeVisible();
+  // Leaving the edit untouched keeps the itinerary as it was.
+  await page
+    .getByRole('tabpanel', { name: 'Маршрут' })
+    .getByRole('button', { name: 'Цуцлах', exact: true })
+    .click();
+  await expect(editor.edit).toBeVisible();
+  expect((await tms.itineraries.list({ tourId: tour.id })).map((row) => row.status)).toEqual([
+    'published',
+  ]);
   expect(errors).toEqual([]);
 });
 
@@ -120,12 +139,15 @@ test('a member writes a day’s English words beside its own', async ({ page, tm
 
   await page.reload();
   await page.getByRole('tab', { name: 'Орчуулга' }).click();
-  await expect(days.getByRole('textbox', { name: /^Гарчиг/ })).toHaveValue('Khongor dunes');
+  // One day, written: the save finished the itinerary, so its words read back until edited again.
+  await expect(page.getByRole('textbox', { name: /^Гарчиг/ })).toHaveValue('Khongor dunes');
+  await expect(page.getByRole('textbox', { name: /^Гарчиг/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Өдрүүдийг орчуулах' })).toBeVisible();
   await expect(page.getByText('4-с 3 нь орчуулагдсан')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('a refused publish says why in Mongolian', async ({ page, tms, errors }) => {
+test('a member saves part of an itinerary and finishes it later', async ({ page, tms, errors }) => {
   const code = `E2E${unique()}`.toUpperCase();
 
   const tour = await tms.tours.create({
@@ -135,14 +157,38 @@ test('a refused publish says why in Mongolian', async ({ page, tms, errors }) =>
     currency: 'MNT',
   });
 
-  await tms.itineraries.createDraft({ tourId: tour.id });
+  const editor = itineraryEditor(page);
+
+  const versions = async () =>
+    (await tms.itineraries.list({ tourId: tour.id })).map((row) => row.status);
+
   await page.goto(`/tms/tours/${tour.id}`);
   await page.getByRole('tab', { name: 'Маршрут' }).click();
-  await page.getByRole('button', { name: 'Хувилбар нийтлэх' }).click();
-  await page.getByRole('button', { name: 'Баталгаажуулж нийтлэх' }).click();
+  await page.getByRole('button', { name: 'Маршрут эхлүүлэх' }).click();
+  await editor.titles(1).fill('Хатгал');
+  await editor.day(1).getByRole('button', { name: 'Өдрийн хоол' }).click();
+  await editor.save.click();
 
+  // Day 2 can wait: the save keeps day 1 and says what is left.
+  await expect(page.getByText(/^Бичээгүй өдөр: 2\./)).toBeVisible();
+  await expect(editor.rail.getByRole('listitem')).toHaveCount(2);
+  expect(await versions()).toEqual(['draft']);
+
+  await editor.show(2);
+  await editor.titles(2).fill('Хөвсгөл нуур');
+  await editor.save.click();
+  await expect(editor.edit).toBeVisible();
+  expect(await versions()).toEqual(['published']);
+
+  const [version] = await tms.itineraries.list({ tourId: tour.id });
+
+  expect((await tms.itineraries.get({ id: version?.id ?? '' })).days).toMatchObject([
+    { dayNumber: 1, title: 'Хатгал', meals: ['lunch'] },
+    { dayNumber: 2, title: 'Хөвсгөл нуур', meals: [] },
+  ]);
+  // The itinerary speaks of no drafts or versions.
   await expect(
-    page.getByText('Маршрут 1-ээс 2 хүртэлх өдрийг хамарна: дутуу өдөр: 1, 2'),
-  ).toBeVisible();
-  expectRefused(errors, 409);
+    page.getByRole('tabpanel', { name: 'Маршрут' }).getByText(/Ноорог|Хувилбар/),
+  ).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

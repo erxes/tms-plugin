@@ -15,14 +15,12 @@ const png = Buffer.from(
 );
 
 const labels = (mn: boolean) => ({
-  expand: mn ? 'Бүх өдрийг дэлгэх' : 'Expand all days',
   title: mn ? 'Гарчиг' : 'Title',
   dirty: mn ? 'Хадгалаагүй өөрчлөлт' : 'Unsaved changes',
   move: mn ? 'lake.png-г өмнө нь шилжүүлэх' : 'Move lake.png earlier',
-  save: mn ? 'Өдрүүдийг хадгалах' : 'Save days',
+  save: mn ? 'Маршрут хадгалах' : 'Save itinerary',
+  edit: mn ? 'Маршрут засах' : 'Edit itinerary',
   stay: mn ? 'Үлдэх' : 'Stay',
-  publish: mn ? 'Хувилбар нийтлэх' : 'Publish version',
-  confirm: mn ? 'Баталгаажуулж нийтлэх' : 'Confirm publication',
 });
 
 const editor = (page: Page, mn: boolean) => {
@@ -31,14 +29,12 @@ const editor = (page: Page, mn: boolean) => {
 
   return {
     names,
-    expand: button(names.expand),
     title: page.getByRole('textbox', { name: names.title, exact: true }).first(),
     dirty: page.getByText(names.dirty, { exact: true }),
     move: button(names.move),
     save: button(names.save),
     stay: button(names.stay),
-    publish: button(names.publish),
-    confirm: button(names.confirm),
+    edit: button(names.edit),
   };
 };
 
@@ -102,7 +98,7 @@ const addPictures = async (
   return fileIds;
 };
 
-test('photo writes preserve unsubmitted text and publishing requires a saved review', async ({
+test('photo writes preserve unsubmitted text, and the save after a lost one finishes the itinerary', async ({
   page,
   tms,
   api,
@@ -122,7 +118,6 @@ test('photo writes preserve unsubmitted text and publishing requires a saved rev
   const fileIds = await addPictures(page, tms, api, baseURL, draft.id);
 
   await page.reload();
-  await view.expand.click();
   await view.title.fill('Revised camp');
 
   await view.move.click();
@@ -132,7 +127,6 @@ test('photo writes preserve unsubmitted text and publishing requires a saved rev
   );
   await expect(view.title).toHaveValue('Revised camp');
   await expect(view.dirty).toBeVisible();
-  await expect(view.publish).toBeDisabled();
   await view.title.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('dirty-after-gallery-save.png') });
 
@@ -155,30 +149,21 @@ test('photo writes preserve unsubmitted text and publishing requires a saved rev
   await expect(page.getByRole('alert').first()).toBeVisible();
   failedRequest(errors, '/itineraries/saveDays');
   await expect(view.title).toHaveValue('Revised camp');
-  await expect(view.publish).toBeDisabled();
   await expect(tms.itineraries.get({ id: draft.id })).resolves.toMatchObject({
     days: [{ title: 'Saved camp' }],
   });
 
+  // The one day is written, so the save that goes through finishes the itinerary.
   await view.save.click();
+  await expect(view.edit).toBeVisible();
   await expect(view.dirty).toBeHidden();
-  await page.reload();
-  await view.expand.click();
-  await expect(view.title).toHaveValue('Revised camp');
-
-  await view.title.fill('Approved camp');
-  await expect(view.publish).toBeDisabled();
-  await view.save.click();
-  await view.publish.click();
-  await expect(page.getByRole('alertdialog')).toContainText('Approved camp');
   await expectAccessible(page);
-  await page.screenshot({ path: info.outputPath('review-publication.png') });
-  await view.confirm.press('Enter');
+  await page.screenshot({ path: info.outputPath('finished-itinerary.png') });
   await expect
     .poll(() => tms.itineraries.get({ id: draft.id }))
     .toMatchObject({
       status: 'published',
-      days: [{ title: 'Approved camp' }],
+      days: [{ title: 'Revised camp' }],
       pictureCount: 2,
     });
   expect((await tms.dayMedia.list({ itineraryId: draft.id })).map((row) => row.fileId)).toEqual(
@@ -194,7 +179,6 @@ test('a refused save preserves pending input after a second member updates the d
   const view = editor(page, true);
   const draft = await syntheticDraft(page, tms);
 
-  await view.expand.click();
   await view.title.fill('Pending local text');
   await tms.itineraries.saveDays({
     id: draft.id,
@@ -207,14 +191,12 @@ test('a refused save preserves pending input after a second member updates the d
   expectRefused(errors, 409);
   await expect(view.title).toHaveValue('Pending local text');
   await expect(view.dirty).toBeVisible();
-  await expect(view.publish).toBeDisabled();
   await expect(tms.itineraries.get({ id: draft.id })).resolves.toMatchObject({
     days: [{ title: 'New saved text' }],
   });
   await page.getByRole('button', { name: 'Хадгалсан өдрүүдийг дахин ачаалах' }).click();
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Гарах', exact: true }).click();
-  await view.expand.click();
   await expect(view.title).toHaveValue('New saved text');
   await expect(view.dirty).toBeHidden();
 });
@@ -231,7 +213,6 @@ test('a failed photo upload preserves the pending title and gallery order', asyn
   const ids = await addPictures(page, tms, api, baseURL, draft.id);
 
   await page.reload();
-  await view.expand.click();
   await view.title.fill('Pending title during failed reorder');
   const blocked = Promise.withResolvers<string>();
 
@@ -260,7 +241,6 @@ test('a failed photo upload preserves the pending title and gallery order', asyn
   failedRequest(errors, path);
   await expect(view.dirty).toBeVisible();
   await expect(view.title).toHaveValue('Pending title during failed reorder');
-  await expect(view.publish).toBeDisabled();
   expect((await tms.dayMedia.list({ itineraryId: draft.id })).map((row) => row.fileId)).toEqual(
     ids,
   );
@@ -269,11 +249,14 @@ test('a failed photo upload preserves the pending title and gallery order', asyn
   await expect
     .poll(async () => (await tms.dayMedia.list({ itineraryId: draft.id })).map((row) => row.fileId))
     .toEqual(ids.toReversed());
-  await view.expand.click();
-  await expect(view.title).toHaveValue('Pending title during failed reorder');
+  await expect(view.edit).toBeVisible();
+  await expect(tms.itineraries.get({ id: draft.id })).resolves.toMatchObject({
+    status: 'published',
+    days: [{ title: 'Pending title during failed reorder' }],
+  });
 });
 
-test('retrying publication after a lost response acknowledges the one revision already saved', async ({
+test('a lost answer to the finishing save still shows the itinerary the server finished', async ({
   page,
   tms,
   pluginURL,
@@ -293,8 +276,7 @@ test('retrying publication after a lost response acknowledges the one revision a
     },
     { times: 1 },
   );
-  await view.publish.click();
-  await view.confirm.click();
+  await view.save.click();
   await expect
     .poll(() =>
       errors.some(
@@ -306,9 +288,8 @@ test('retrying publication after a lost response acknowledges the one revision a
   const first = await tms.itineraries.get({ id: draft.id });
 
   expect(first.status).toBe('published');
-  await view.publish.click();
-  await view.confirm.click();
-  await expect(page.getByText('Хөтөлбөрийн хувилбарыг нийтэллээ.')).toBeVisible();
+  // The page reads what the server holds: the finished itinerary, once.
+  await expect(view.edit).toBeVisible();
   await expect(tms.itineraries.list({ tourId: draft.tourId })).resolves.toMatchObject([
     {
       id: draft.id,

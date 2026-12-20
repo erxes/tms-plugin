@@ -1,10 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { IconPencil } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageForm } from './ImageField.tsx';
 import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
-import { useUploads } from './pictures/upload.tsx';
 import { ErrorText } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
@@ -13,9 +13,9 @@ import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { galleryOf, itineraryOf, useDayPlan } from './dayPlan.ts';
 import { DayList, VersionFields } from './ItineraryDayList.tsx';
+import { NoItinerary, Stale, Unfinished } from './ItineraryNotes.tsx';
 import { ItineraryOverview } from './ItineraryOverview.tsx';
-import { VersionActions } from './ItineraryPublication.tsx';
-import { type BarProps, VersionBar } from './ItineraryVersionBar.tsx';
+import { useLeaveEdit, useSaveItinerary } from './itinerarySaving.ts';
 import { useTourWrites } from './builder/writes.ts';
 
 type Version = Outputs['itineraries']['get'];
@@ -27,34 +27,6 @@ interface Watch {
   onDiscard?: () => void;
 }
 
-const useSaveDays = (id: string, onSaved: (version: Version) => void) => {
-  const client = useQueryClient();
-  const writes = useTourWrites();
-  const { release } = useUploads();
-
-  const after = useAfterChange<Outputs['itineraries']['saveDays']>(
-    [orpc.itineraries.key(), orpc.dayMedia.key(), orpc.tours.key()],
-    (done) => {
-      for (const fileId of done.released) release(fileId);
-      client.setQueryData(orpc.itineraries.get.queryOptions({ input: { id } }).queryKey, done);
-      onSaved(done);
-    },
-  );
-
-  const save = useMutation(
-    orpc.itineraries.saveDays.mutationOptions({
-      ...after,
-      onError: (error) => {
-        after.onError(error);
-        // A timeout can occur after commit. Refetch without changing the local inputs.
-        void client.invalidateQueries({ queryKey: orpc.itineraries.get.key() });
-      },
-    }),
-  );
-
-  return { save, writes };
-};
-
 /** Keep the form's starting point until an explicit save or discard replaces it. */
 const VersionDays = ({
   version,
@@ -63,24 +35,24 @@ const VersionDays = ({
   onReset,
   stale,
   setDirty,
+  untouched,
+  saving: { save, writes, pending, error },
   ...watch
 }: {
   version: Version;
   base: Version;
   tour: Tour;
-  onReset: (saved?: Version) => void;
+  onReset: () => void;
   stale: boolean;
   setDirty: (dirty: boolean) => void;
-} & Watch) => {
+  /** An edit of a finished itinerary that has saved nothing yet: Cancel leaves it. */
+  untouched: boolean;
+  saving: ReturnType<typeof useSaveItinerary>;
+} & Omit<Watch, 'onSaved'>) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const editable = version.status === 'draft' && can('tms.tour.manage');
-
-  const { save, writes } = useSaveDays(version.id, (saved) => {
-    setDirty(false);
-    watch.onSaved?.();
-    onReset(saved);
-  });
+  const leave = useLeaveEdit(version.id);
 
   const edited = () => {
     setDirty(true);
@@ -107,26 +79,35 @@ const VersionDays = ({
 
           setDirty(false);
           watch.onDiscard?.();
-          onReset();
+
+          if (untouched) leave.mutate({ id: version.id });
+          else onReset();
         }}
-        error={save.error}
-        pending={save.isPending}
+        error={error ?? leave.error}
+        pending={pending || leave.isPending}
         disableSave={!editable || stale || writes}
-        submit={t('Save days')}
+        submit={t('Save itinerary')}
       >
-        <VersionFields version={base} editable={editable} onEdit={edited} />
-        <DayList tour={tour} editable={editable} plan={plan} />
+        <DayList
+          tour={tour}
+          editable={editable}
+          plan={plan}
+          settings={<VersionFields version={base} editable={editable} onEdit={edited} />}
+        />
       </ImageForm>
     </div>
   );
 };
 
-type VersionEditorProps = {
+interface VersionEditorProps extends Watch {
   tour: Tour;
-  bar: BarProps;
+  /** A finished itinerary came before this one. */
+  revises: boolean;
+  onStart: () => void;
+  busy: boolean;
   dirty: boolean;
   setDirty: (dirty: boolean) => void;
-} & Watch;
+}
 
 const VersionView = ({ id, ...props }: VersionEditorProps & { id: string }) => {
   const version = useQuery(orpc.itineraries.get.queryOptions({ input: { id } }));
@@ -136,7 +117,7 @@ const VersionView = ({ id, ...props }: VersionEditorProps & { id: string }) => {
   return (
     <SavedVersion
       version={version.data}
-      busy={version.isFetching}
+      loading={version.isFetching}
       error={version.error}
       {...props}
     />
@@ -145,15 +126,19 @@ const VersionView = ({ id, ...props }: VersionEditorProps & { id: string }) => {
 
 const SavedVersion = ({
   version,
-  busy,
+  loading,
   error,
   tour,
-  bar,
+  revises,
+  onStart,
+  busy,
   dirty,
   setDirty,
+  onSaved,
   ...watch
-}: VersionEditorProps & { version: Version; busy: boolean; error: Error | null }) => {
+}: VersionEditorProps & { version: Version; loading: boolean; error: Error | null }) => {
   const { t } = useTranslation('tms');
+  const { can } = useAccess();
   const confirmDiscard = useConfirmDiscard();
   const writes = useTourWrites();
   const [editor, setEditor] = useState({ base: version, round: 0 });
@@ -165,6 +150,13 @@ const SavedVersion = ({
     setEditor(({ round }) => ({ base: saved, round: round + 1 }));
   };
 
+  // Kept here, above the form: the form starts over on each save, and the save outlives it.
+  const saving = useSaveItinerary(version.id, tour, (saved) => {
+    setDirty(false);
+    onSaved?.();
+    reset(saved);
+  });
+
   const reload = async () => {
     if (writes || (dirty && !(await confirmDiscard()))) return;
 
@@ -173,118 +165,77 @@ const SavedVersion = ({
     reset();
   };
 
+  if (version.status !== 'draft' && !dirty)
+    return (
+      <section className="flex flex-col gap-3">
+        {can('tms.tour.manage') && (
+          <Button className="self-end" disabled={busy} onClick={onStart}>
+            <IconPencil />
+            {t('Edit itinerary')}
+          </Button>
+        )}
+        <ErrorText error={error} />
+        <ItineraryOverview version={version} />
+      </section>
+    );
+
   return (
     <section className="flex flex-col gap-3">
-      <VersionBar {...bar} shown={bar.rows.find((row) => row.id === version.id)}>
-        <VersionActions
-          version={version}
-          blocked={dirty || stale || busy || !!error}
-          onPublished={reset}
-        />
-      </VersionBar>
-      {dirty && (
-        <output className="text-sm text-warning-text">
-          {t('Save your changes or cancel them before publishing.')}
-        </output>
-      )}
-      {stale && (
-        <div className="flex flex-wrap items-center gap-2">
-          <p role="alert" className="text-sm text-warning-text">
-            {t('Saved days or photos have changed. Keep a copy of your edits before reloading.')}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy || writes}
-            onClick={() => void reload()}
-          >
-            {t('Reload saved days')}
-          </Button>
-        </div>
-      )}
+      {stale && <Stale busy={loading || writes} onReload={() => void reload()} />}
       <ErrorText error={error} />
-      {version.status !== 'draft' && !dirty ? (
-        <ItineraryOverview version={version} />
-      ) : (
-        <VersionDays
-          key={editor.round}
-          version={version}
-          base={editor.base}
-          tour={tour}
-          stale={stale}
-          setDirty={setDirty}
-          onReset={reset}
-          {...watch}
-        />
-      )}
+      {!dirty && <Unfinished version={version} tour={tour} />}
+      <VersionDays
+        key={editor.round}
+        version={version}
+        base={editor.base}
+        tour={tour}
+        stale={stale}
+        setDirty={setDirty}
+        onReset={reset}
+        untouched={revises && version.updatedAt.getTime() === version.createdAt.getTime()}
+        saving={saving}
+        {...watch}
+      />
     </section>
   );
 };
 
-/** Versions of the day-by-day plan: edit a draft, publish it, keep the old ones. */
+/**
+ * The tour's day-by-day plan: read it, edit it, save it. Each finished save is kept as a version
+ * underneath, which departures and bookings hold on to; the member never handles one.
+ */
 export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
   const versions = useQuery(orpc.itineraries.list.queryOptions({ input: { tourId: tour.id } }));
-  const [picked, setPicked] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
-  const confirmDiscard = useConfirmDiscard();
   const writes = useTourWrites();
 
-  const draft = useMutation(
-    orpc.itineraries.createDraft.mutationOptions(
-      useAfterChange([orpc.itineraries.key()], (created: { id: string }) => setPicked(created.id)),
-    ),
+  const start = useMutation(
+    orpc.itineraries.createDraft.mutationOptions(useAfterChange([orpc.itineraries.key()])),
   );
 
   const rows = versions.data ?? [];
-
-  const shown =
-    dirty && picked ? picked : (rows.find((row) => row.id === picked)?.id ?? rows[0]?.id);
-
-  const edit = () => {
-    if (shown) setPicked(shown);
-
-    watch.onEdit?.();
-  };
-
-  const pick = async (id: string) => {
-    if (id === shown || writes) return;
-
-    if (dirty) {
-      if (!(await confirmDiscard())) return;
-
-      setDirty(false);
-      watch.onDiscard?.();
-    }
-
-    setPicked(id);
-  };
-
-  const open = rows.find((row) => row.status === 'draft');
-
-  const bar: BarProps = {
-    rows,
-    busy: writes || draft.isPending,
-    onPick: (id) => void pick(id),
-    onEdit: () => (open ? void pick(open.id) : draft.mutate({ tourId: tour.id })),
-  };
+  const [latest] = rows;
+  const busy = writes || start.isPending;
+  const onStart = () => start.mutate({ tourId: tour.id });
 
   return (
     <div className="flex flex-col gap-4">
       {!watch.onEdit && <LeaveGuard dirty={dirty || writes} />}
-      <ErrorText error={versions.error ?? draft.error} />
-      {shown ? (
+      <ErrorText error={versions.error ?? start.error} />
+      {latest ? (
         <VersionView
-          key={shown}
-          id={shown}
+          key={latest.id}
+          id={latest.id}
           tour={tour}
-          bar={bar}
+          revises={rows.some((row) => row.status === 'published')}
+          onStart={onStart}
+          busy={busy}
           dirty={dirty}
           setDirty={setDirty}
           {...watch}
-          onEdit={edit}
         />
       ) : (
-        <VersionBar {...bar} shown={undefined} />
+        !versions.isPending && <NoItinerary busy={busy} onStart={onStart} />
       )}
     </div>
   );

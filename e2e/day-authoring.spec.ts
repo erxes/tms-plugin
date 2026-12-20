@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Client } from '@tms/api';
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { itineraryEditor } from './itineraryEditor.ts';
 
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
@@ -20,32 +21,33 @@ const names = (mn: boolean) => ({
   caption: mn ? 'Тайлбар ба зургийн эх сурвалж' : 'Caption and credits',
   alt: mn ? 'Орлуулах текст' : 'Alt text',
   earlier: mn ? 'lake.png-г өмнө нь шилжүүлэх' : 'Move lake.png earlier',
-  save: mn ? 'Өдрүүдийг хадгалах' : 'Save days',
-  publish: mn ? 'Хувилбар нийтлэх' : 'Publish version',
-  confirm: mn ? 'Баталгаажуулж нийтлэх' : 'Confirm publication',
-  expand: mn ? 'Бүх өдрийг дэлгэх' : 'Expand all days',
+  breakfast: mn ? 'Өглөөний цай' : 'Breakfast',
+  unwritten: mn ? 'Бичээгүй' : 'Not written yet',
   dirty: mn ? 'Хадгалаагүй өөрчлөлт' : 'Unsaved changes',
 });
 
 const editor = (page: Page, mn: boolean) => {
   const copy = names(mn);
+  const parts = itineraryEditor(page, mn);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
 
-  const day = (number: number) =>
-    page.locator('details').filter({
-      has: page.locator('summary').getByText(copy.day(number), { exact: true }),
-    });
+  /** A day's first title, on the page once `show` has picked the day. */
+  const title = (number: number) => parts.titles(number).first();
 
-  const title = (number: number) =>
-    day(number).getByRole('textbox', { name: copy.title, exact: true }).first();
+  /** Shows a day and gives its first title. */
+  const titleOf = async (number: number) => {
+    await parts.show(number);
 
-  return { copy, button, day, title };
+    return title(number);
+  };
+
+  return { ...parts, copy, button, title, titleOf };
 };
 
 type Editor = ReturnType<typeof editor>;
 
 const upload = async (page: Page, view: Editor) => {
-  const camp = view.day(2);
+  const camp = await view.show(2);
 
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
@@ -78,10 +80,11 @@ const upload = async (page: Page, view: Editor) => {
 };
 
 const arrange = async (page: Page, view: Editor) => {
-  const { button, copy, title } = view;
+  const { button, copy, title, titleOf } = view;
 
-  // Each day's changes sit behind the "…" on its header.
+  // The shown day's changes sit behind the "…" on its header.
   const act = async (day: number, action: string) => {
+    await view.show(day);
     await button(copy.actions(day)).click();
     await page.getByRole('menuitem', { name: action, exact: true }).click();
     // The closing menu keeps its items until it has animated out.
@@ -92,13 +95,13 @@ const arrange = async (page: Page, view: Editor) => {
   await act(3, copy.down);
   await act(4, copy.down);
   await expect(title(5)).toHaveValue('Camp before saved');
-  await expect(title(2)).toHaveValue('Camp before saved');
+  await expect(await titleOf(2)).toHaveValue('Camp before saved');
 
+  // The inserted day shows at once, and the rail says it is not written.
   await act(3, copy.insert);
+  await expect(title(4)).toBeVisible();
   await expect(title(4)).toHaveValue('');
-  await button(copy.save).click();
-  await expect(title(2)).toHaveValue('Camp before saved');
-  await expect(button(copy.publish)).toBeDisabled();
+  await expect(view.row(4)).toContainText(copy.unwritten);
   await title(4).fill('Inserted river crossing');
   await act(8, copy.remove);
   await expect(page.getByRole('alertdialog')).toBeVisible();
@@ -107,10 +110,9 @@ const arrange = async (page: Page, view: Editor) => {
     .getByRole('button', { name: copy.confirmDelete, exact: true })
     .click();
 
-  await expect(title(6)).toHaveValue('Camp before saved');
-  await expect(title(8)).toHaveValue('Plan 7');
+  await expect(await titleOf(6)).toHaveValue('Camp before saved');
+  await expect(await titleOf(8)).toHaveValue('Plan 7');
   await expect(page.getByText(copy.dirty, { exact: true })).toBeVisible();
-  await expect(button(copy.publish)).toBeDisabled();
 };
 
 const tourDraft = async (tms: Client) => {
@@ -145,7 +147,7 @@ const checkSavedPlan = async (tms: Client, id: string) => {
   ]);
   expect(saved.days[5]).toMatchObject({
     accommodation: 'Ger camp',
-    meals: ['Breakfast'],
+    meals: ['breakfast'],
   });
   expect(saved.pictures.map(({ dayNumber, altMn }) => [dayNumber, altMn])).toEqual([
     [2, 'Lake'],
@@ -156,7 +158,7 @@ const checkSavedPlan = async (tms: Client, id: string) => {
   expect(saved.pictures[0]?.fileId).toBe(saved.pictures[2]?.fileId);
 };
 
-test('authors a seven-day tour, carries pending entries and photos through the new order, and reviews publication', async ({
+test('authors a seven-day tour, carries pending entries and photos through the new order, and finishes it', async ({
   page,
   tms,
 }, info) => {
@@ -175,32 +177,35 @@ test('authors a seven-day tour, carries pending entries and photos through the n
 
   await page.goto(url);
 
-  for (let day = 1; day <= 7; day += 1) await view.title(day).fill(`Plan ${day}`);
+  for (let day = 1; day <= 7; day += 1) {
+    await view.show(day);
+    await view.title(day).fill(`Plan ${day}`);
+  }
+
+  const camp = await view.show(2);
 
   await view.title(2).fill('Camp before saved');
-  await view
-    .day(2)
+  await camp
     .getByRole('textbox', { name: mn ? 'Байр' : 'Stay', exact: true })
     .first()
     .fill('Ger camp');
-  await view
-    .day(2)
-    .getByRole('textbox', { name: mn ? 'Хоол' : 'Meals', exact: true })
-    .fill('Breakfast');
+  await camp.getByRole('button', { name: view.copy.breakfast, exact: true }).click();
   await upload(page, view);
   await arrange(page, view);
   expect(await tms.dayMedia.list({ itineraryId: draft.id })).toEqual([]);
   expect((await tms.itineraries.get({ id: draft.id })).days).toEqual([]);
   await page.screenshot({ path: info.outputPath('pending-day-order.png') });
-  await view.button(view.copy.save).click();
-  await expect(view.button(view.copy.expand)).toBeVisible();
 
+  // Eight days on a seven-day tour: the save keeps them, and the itinerary is not finished yet.
+  await view.save.click();
+  await expect.poll(async () => (await tms.itineraries.get({ id: draft.id })).days.length).toBe(8);
+  await expect(page.getByText(view.copy.dirty, { exact: true })).toBeHidden();
   await checkSavedPlan(tms, draft.id);
+  expect((await tms.itineraries.get({ id: draft.id })).status).toBe('draft');
 
   await tms.tours.update({ id: tour.id, durationDays: 8 });
   await page.reload();
-  await view.button(view.copy.expand).click();
-  await expect(view.title(6)).toHaveValue('Camp before saved');
+  await expect(await view.titleOf(6)).toHaveValue('Camp before saved');
   await expect(view.day(6).getByRole('textbox', { name: view.copy.caption }).first()).toHaveValue(
     'Photo by synthetic fixture author · CC0 · cropped',
   );
@@ -211,11 +216,11 @@ test('authors a seven-day tour, carries pending entries and photos through the n
     .evaluate((main) => main.scrollWidth - main.clientWidth);
 
   expect(overflow).toBeLessThanOrEqual(1);
-  await view.button(view.copy.publish).click();
-  await expect(page.getByRole('alertdialog')).toContainText('Inserted river crossing');
-  await page.screenshot({ path: info.outputPath('day-authoring-publication.png') });
-  await view.button(view.copy.confirm).press('Enter');
-  await expect
-    .poll(async () => (await tms.itineraries.get({ id: draft.id })).status)
-    .toBe('published');
+
+  // Now every day of the tour is written: the next save finishes it.
+  await view.save.click();
+  await expect(view.edit).toBeVisible();
+  await expect(page.getByText('Inserted river crossing')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('day-authoring-finished.png') });
+  expect((await tms.itineraries.get({ id: draft.id })).status).toBe('published');
 });
