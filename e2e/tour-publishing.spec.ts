@@ -36,7 +36,7 @@ test('a member creates an on-request inbound tour and publishes it once it has w
   const checklist = page.getByText('Нийтлэхийн өмнө').locator('xpath=ancestor::*[.//li][1]');
 
   await expect(checklist).toContainText('Тайлбар');
-  await expect(checklist).toContainText('Нийтэлсэн маршрут');
+  await expect(checklist).toContainText('Бүх өдрийг нь бичсэн маршрут');
   await expect(checklist).toContainText('Насанд хүрэгчийн үнэ');
   await expect(checklist.getByRole('button', { name: 'Нийтлэх' })).toHaveCount(0);
   await expectAccessible(page);

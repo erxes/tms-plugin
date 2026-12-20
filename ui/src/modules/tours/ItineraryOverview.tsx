@@ -126,7 +126,9 @@ export const ItineraryOverview = ({ version }: { version: Version }) => {
         <ol className="flex flex-col gap-3">
           {days.map(({ day, entries, photos }) => (
             <li key={day} className="flex flex-col gap-3 rounded-lg border p-4">
-              <h3 className="text-sm font-semibold text-primary">{t('Day {{n}}', { n: day })}</h3>
+              <h3 className="text-sm font-semibold text-primary-text">
+                {t('Day {{n}}', { n: day })}
+              </h3>
               {entries.map((entry) => (
                 <EntryView key={entry.id} entry={entry} />
               ))}

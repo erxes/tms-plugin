@@ -137,9 +137,12 @@ test('a member writes a day’s English words beside its own', async ({ page, tm
       },
     ]);
 
+  // One day, written: the save finishes the itinerary, so its words read back until edited again.
+  await expect
+    .poll(async () => (await tms.itineraries.get({ id: draft.id })).status)
+    .toBe('published');
   await page.reload();
   await page.getByRole('tab', { name: 'Орчуулга' }).click();
-  // One day, written: the save finished the itinerary, so its words read back until edited again.
   await expect(page.getByRole('textbox', { name: /^Гарчиг/ })).toHaveValue('Khongor dunes');
   await expect(page.getByRole('textbox', { name: /^Гарчиг/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Өдрүүдийг орчуулах' })).toBeVisible();
