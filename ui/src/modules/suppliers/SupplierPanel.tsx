@@ -4,7 +4,6 @@ import {
   IconCategory,
   IconCircleCheck,
   IconCircleOff,
-  IconCoins,
   IconFileText,
   IconMail,
   IconMapPin,
@@ -18,7 +17,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '~/components/ContactName.tsx';
-import { Editable, EditNumber, EditText } from '~/components/EditFields.tsx';
+import { Editable, EditNumber, EditCurrency, EditText } from '~/components/EditFields.tsx';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, PanelTitle, TabBody } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -84,12 +83,10 @@ export const SupplierTerms = ({ supplier }: { supplier: Supplier }) => {
           onSave={(value) => save({ [field]: value })}
         />
       ))}
-      <EditText
-        label="Currency"
-        icon={IconCoins}
+      <EditCurrency
         scope={`${scope}.currency`}
-        value={supplier.currency ?? ''}
-        onSave={(currency) => save({ currency: currency.toUpperCase() || null })}
+        value={supplier.currency}
+        onSave={(currency) => save({ currency })}
       />
       <EditNumber
         label="Rating (1–5)"

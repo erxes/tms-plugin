@@ -1,3 +1,4 @@
+import { IconCalendar } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Outputs } from '~/lib/api.ts';
 import { mealName } from './meals.ts';
@@ -29,7 +30,7 @@ const Facts = ({ entry }: { entry: Entry }) => {
       {facts.map(([label, value]) => (
         <div key={label} className="flex gap-3">
           <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
-          <dd>{value}</dd>
+          <dd className="min-w-0 break-words">{value}</dd>
         </div>
       ))}
     </dl>
@@ -54,7 +55,7 @@ const Guidance = ({ entry }: { entry: Entry }) => {
 };
 
 const EntryView = ({ entry }: { entry: Entry }) => (
-  <div className="flex flex-col gap-2">
+  <div className="flex min-w-0 flex-col gap-2 break-words">
     {entry.title && <h4 className="font-medium">{entry.title}</h4>}
     {entry.description && (
       <p className="whitespace-pre-line text-sm text-muted-foreground">{entry.description}</p>
@@ -108,7 +109,7 @@ export const ItineraryOverview = ({ version }: { version: Version }) => {
   const days = daysOf(version);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4 break-words">
       {version.coverImageId && (
         <img
           src={fileUrl(version.coverImageId)}
@@ -125,8 +126,9 @@ export const ItineraryOverview = ({ version }: { version: Version }) => {
       {days.length ? (
         <ol className="flex flex-col gap-3">
           {days.map(({ day, entries, photos }) => (
-            <li key={day} className="flex flex-col gap-3 rounded-lg border p-4">
-              <h3 className="text-sm font-semibold text-primary-text">
+            <li key={day} className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4">
+              <h3 className="flex items-center gap-2 text-sm font-semibold">
+                <IconCalendar aria-hidden className="size-4 text-primary-text" />
                 {t('Day {{n}}', { n: day })}
               </h3>
               {entries.map((entry) => (

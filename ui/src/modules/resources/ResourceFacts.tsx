@@ -1,3 +1,4 @@
+import { Field } from '~/components/Panel.tsx';
 import { memberQueries } from '@erxes/core-contract/client';
 import {
   IconCategory,
@@ -19,6 +20,7 @@ import {
   EditTags,
   EditMember,
   EditNumber,
+  EditCurrency,
   EditText,
 } from '~/components/EditFields.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -96,7 +98,7 @@ export const ResourceDetails = ({ resource }: { resource: Resource }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const { scope, save } = useResourceEdit(resource);
-  const unit = resource.currency ?? '';
+  const unit = resource.currency;
 
   return (
     <PanelSection title={t('Details')}>
@@ -135,25 +137,31 @@ export const ResourceDetails = ({ resource }: { resource: Resource }) => {
             />
           </>
         )}
-        {can('tms.cost.view') && (
-          <EditNumber
-            label="Day rate"
-            icon={IconCoins}
-            scope={`${scope}.costRate`}
-            value={
-              resource.costRate === null ? null : Number(toAmountInput(resource.costRate, unit))
-            }
-            format={(rate) => money(fromAmountInput(String(rate), unit), unit)}
-            onSave={(rate) => save({ costRate: fromAmountInput(String(rate), unit) })}
-          />
-        )}
-        <EditText
-          label="Currency"
-          icon={IconCoins}
+        <EditCurrency
+          required={resource.costRate !== null}
           scope={`${scope}.currency`}
-          value={resource.currency ?? ''}
-          onSave={(currency) => save({ currency: currency.toUpperCase() || null })}
+          value={resource.currency}
+          onSave={(currency) => save({ currency })}
         />
+        {can('tms.cost.view') &&
+          (unit ? (
+            <EditNumber
+              label="Day rate"
+              icon={IconCoins}
+              scope={`${scope}.costRate`}
+              value={
+                resource.costRate === null ? null : Number(toAmountInput(resource.costRate, unit))
+              }
+              format={(rate) => money(fromAmountInput(String(rate), unit), unit)}
+              onSave={(rate) => save({ costRate: fromAmountInput(String(rate), unit) })}
+            />
+          ) : (
+            <Field label="Day rate" icon={IconCoins}>
+              <span className="text-xs text-muted-foreground">
+                {t('A day rate needs a currency')}
+              </span>
+            </Field>
+          ))}
         <EditText
           label="Notes"
           icon={IconNotes}

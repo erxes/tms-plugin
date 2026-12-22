@@ -1,9 +1,10 @@
+import { TourPlaces } from './TourPlaces.tsx';
+import { CURRENCY_CODES } from '~/lib/format.ts';
 import { EditRefunds } from '~/components/EditRefunds.tsx';
 import {
   IconAlignLeft,
   IconCalendar,
   IconCalendarRepeat,
-  IconCategory,
   IconCheck,
   IconCircleCheck,
   IconCoins,
@@ -11,7 +12,6 @@ import {
   IconHash,
   IconLetterCase,
   IconLock,
-  IconMapPin,
   IconMountain,
   IconPlaneArrival,
   IconReceipt2,
@@ -33,7 +33,7 @@ import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS } from '~/lib/options.ts'
 import { TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
-type TextField = 'name' | 'code' | 'destination' | 'category' | 'difficulty';
+type TextField = 'name' | 'code' | 'difficulty';
 
 const useTourEdit = (tour: Tour) => {
   const scope = `${TOUR}.${tour.id}`;
@@ -59,27 +59,44 @@ export const TourFacts = ({ tour }: { tour: Tour }) => {
   const { scope, save, text } = useTourEdit(tour);
 
   return (
-    <PanelSection title={t('Tour')}>
-      <Field label="Status" icon={IconCircleCheck}>
-        <StatusBadge status={tour.status} />
-      </Field>
-      {tour.kind === 'private' && (
-        <Field label="Kind" icon={IconLock}>
-          <span className="text-sm">
-            {t('Private trip: one booking’s, never listed. Copy it to sell it.')}
-          </span>
+    <>
+      <PanelSection title={t('Basic information')}>
+        <Field label="Status" icon={IconCircleCheck}>
+          <StatusBadge status={tour.status} />
         </Field>
-      )}
+        {tour.kind === 'private' && (
+          <Field label="Kind" icon={IconLock}>
+            <span className="text-sm">
+              {t('Private trip: one booking’s, never listed. Copy it to sell it.')}
+            </span>
+          </Field>
+        )}
+        <Editable editable={can('tms.tour.manage')}>
+          <EditText label="Name" icon={IconLetterCase} {...text('name')} />
+          <EditText label="Code" icon={IconHash} {...text('code')} />
+          <EditNumber
+            label="Days"
+            icon={IconCalendar}
+            scope={`${scope}.durationDays`}
+            value={tour.durationDays}
+            onSave={(days) => save({ durationDays: days || 1 })}
+          />
+        </Editable>
+        <MemberRow label="Created by" memberId={tour.createdBy} />
+      </PanelSection>
+      <TourSelling tour={tour} />
+    </>
+  );
+};
+
+const TourSelling = ({ tour }: { tour: Tour }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const { scope, save } = useTourEdit(tour);
+
+  return (
+    <PanelSection title={t('Selling')}>
       <Editable editable={can('tms.tour.manage')}>
-        <EditText label="Name" icon={IconLetterCase} {...text('name')} />
-        <EditText label="Code" icon={IconHash} {...text('code')} />
-        <EditNumber
-          label="Days"
-          icon={IconCalendar}
-          scope={`${scope}.durationDays`}
-          value={tour.durationDays}
-          onSave={(days) => save({ durationDays: days || 1 })}
-        />
         <EditChoice
           label="Runs"
           icon={IconCalendarRepeat}
@@ -118,15 +135,15 @@ export const TourFacts = ({ tour }: { tour: Tour }) => {
           value={tour.maxGroupSize}
           onSave={(size) => save({ maxGroupSize: size || null })}
         />
-        <EditText
+        <EditChoice
           label="Currency"
           icon={IconCoins}
           scope={`${scope}.currency`}
           value={tour.currency}
-          onSave={(currency) => save({ currency: currency.toUpperCase() })}
+          options={CURRENCY_CODES}
+          onSave={(currency) => save({ currency })}
         />
       </Editable>
-      <MemberRow label="Created by" memberId={tour.createdBy} />
     </PanelSection>
   );
 };
@@ -139,8 +156,7 @@ export const TourDetails = ({ tour }: { tour: Tour }) => {
   return (
     <PanelSection title={t('Details')}>
       <Editable editable={can('tms.tour.manage')}>
-        <EditText label="Destination" icon={IconMapPin} {...text('destination')} />
-        <EditText label="Category" icon={IconCategory} {...text('category')} />
+        <TourPlaces tour={tour} />
         <EditText label="Difficulty" icon={IconMountain} {...text('difficulty')} />
         <EditRefunds
           label="Refunds"

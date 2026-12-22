@@ -92,7 +92,6 @@ const VersionDays = ({
         submit={t('Save itinerary')}
       >
         <DayList
-          builder={!!watch.onEdit}
           tour={tour}
           editable={editable}
           plan={plan}
@@ -175,15 +174,17 @@ const SavedVersion = ({
     reset();
   };
 
-  if (version.status !== 'draft' && !dirty)
+  if ((version.status !== 'draft' && !dirty) || !can('tms.tour.manage'))
     return (
       <section className="flex flex-col gap-3">
-        {picker}
         {can('tms.tour.manage') && (
-          <Button className="self-end" disabled={busy} onClick={onStart}>
-            <IconPencil />
-            {t('Edit itinerary')}
-          </Button>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <div className="min-w-0 flex-1 basis-64">{picker}</div>
+            <Button className="ml-auto" disabled={busy || loading} onClick={onStart}>
+              <IconPencil />
+              {t('Edit itinerary')}
+            </Button>
+          </div>
         )}
         <ErrorText error={error} />
         <ItineraryOverview version={version} />
@@ -195,7 +196,7 @@ const SavedVersion = ({
       {stale && <Stale busy={loading || writes} onReload={() => void reload()} />}
       <ErrorText error={error} />
       {!stale && !error && picker}
-      {!dirty && <Unfinished version={version} tour={tour} showMissing={!watch.onEdit} />}
+      {!dirty && <Unfinished version={version} tour={tour} showMissing={version.days.length > 0} />}
       <VersionDays
         key={choice?.key ?? editor.round}
         template={choice?.template}
@@ -252,7 +253,7 @@ export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
     else start.mutate({ tourId: tour.id }, { onSuccess: stage });
   };
 
-  const picker = watch.onEdit && can('tms.tour.manage') && (
+  const picker = can('tms.tour.manage') && (
     <ApplyTemplate
       tour={tour}
       selected={current?.template}

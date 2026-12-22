@@ -80,62 +80,57 @@ const NewSeats = ({ tour }: { tour?: Tour }) => {
   );
 };
 
-const DepartureFields = ({ departure }: { departure?: Departure }) => {
+const DepartureOptions = ({ departure }: { departure?: Departure }) => {
   const { t } = useTranslation('tms');
   const settings = useQuery({ ...orpc.settings.get.queryOptions(), enabled: !departure });
   const closeHours = departure ? null : settings.data?.salesCloseHours;
 
   return (
-    <>
-      {departure && <Dates departure={departure} />}
-      <FormTime
-        label={t('Leaves at')}
+    <MoreFields>
+      <OptionalSection
+        label={t('Times and sales cutoff')}
         icon={IconClock}
-        name="departureTime"
-        defaultValue={departure?.departureTime ?? ''}
-      />
-      <FormTime
-        label={t('Returns at')}
-        icon={IconClock}
-        name="returnTime"
-        defaultValue={departure?.returnTime ?? ''}
-      />
-      {departure && (
-        <FormInput
-          label={t('Min guests')}
-          icon={IconUsers}
-          name="minParticipants"
-          type="number"
-          min={1}
-          defaultValue={departure.minParticipants}
+        filled={!!(departure?.departureTime || departure?.returnTime || departure?.bookingCutoff)}
+      >
+        <FormTime
+          label={t('Leaves at')}
+          icon={IconClock}
+          name="departureTime"
+          defaultValue={departure?.departureTime ?? ''}
         />
-      )}
-      <FormDateTime
-        label={t('Sales close')}
-        icon={IconCalendarX}
-        name="bookingCutoff"
-        hint={
-          closeHours
-            ? t(
-                'Leave empty to close sales {{hours}} hours before the start, as set in Settings.',
-                {
-                  hours: closeHours,
-                },
-              )
-            : undefined
-        }
-        defaultValue={localInput(departure?.bookingCutoff ?? null)}
-      />
-      {departure && (
+        <FormTime
+          label={t('Returns at')}
+          icon={IconClock}
+          name="returnTime"
+          defaultValue={departure?.returnTime ?? ''}
+        />
+        <FormDateTime
+          label={t('Sales close')}
+          icon={IconCalendarX}
+          name="bookingCutoff"
+          hint={
+            closeHours
+              ? t(
+                  'Leave empty to close sales {{hours}} hours before the start, as set in Settings.',
+                  {
+                    hours: closeHours,
+                  },
+                )
+              : undefined
+          }
+          defaultValue={localInput(departure?.bookingCutoff ?? null)}
+        />
+      </OptionalSection>
+      <OptionalSection label={t('Notes')} icon={IconNotes} filled={!!departure?.notes}>
         <FormTextarea
           label={t('Notes')}
           icon={IconNotes}
           name="notes"
           rows={3}
-          defaultValue={departure.notes}
+          defaultValue={departure?.notes}
         />
-      )}
-    </>
+      </OptionalSection>
+    </MoreFields>
   );
 };
 
@@ -146,6 +141,8 @@ export const DepartureEdit = ({
   departure: Departure;
   onDone: () => void;
 }) => {
+  const { t } = useTranslation('tms');
+
   const update = useMutation(
     orpc.departures.update.mutationOptions(
       useAfterChange(
@@ -173,7 +170,18 @@ export const DepartureEdit = ({
       pending={update.isPending}
       onCancel={onDone}
     >
-      <DepartureFields departure={departure} />
+      <FormGroup title={t('Departure details')}>
+        <Dates departure={departure} />
+        <FormInput
+          label={t('Min guests')}
+          icon={IconUsers}
+          name="minParticipants"
+          type="number"
+          min={1}
+          defaultValue={departure.minParticipants}
+        />
+      </FormGroup>
+      <DepartureOptions departure={departure} />
     </SaveForm>
   );
 };
@@ -221,14 +229,7 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
         <Dates />
         <NewSeats tour={tour.data} />
       </FormGroup>
-      <MoreFields>
-        <OptionalSection label={t('Times and sales cutoff')} icon={IconClock}>
-          <DepartureFields />
-        </OptionalSection>
-        <OptionalSection label={t('Notes')} icon={IconNotes}>
-          <FormTextarea label={t('Notes')} icon={IconNotes} name="notes" rows={3} />
-        </OptionalSection>
-      </MoreFields>
+      <DepartureOptions />
       <FieldRows recordType="tms.departure" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );

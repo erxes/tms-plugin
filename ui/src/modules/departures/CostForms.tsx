@@ -192,6 +192,8 @@ export const PlanCost = ({
 };
 
 export const EditPlanned = ({ cost, onDone }: { cost: Cost; onDone: () => void }) => {
+  const { t } = useTranslation('tms');
+
   const tms = useMutation(
     orpc.costs.updatePlanned.mutationOptions(useAfterChange(costKeys, onDone)),
   );
@@ -212,7 +214,9 @@ export const EditPlanned = ({ cost, onDone }: { cost: Cost; onDone: () => void }
       pending={tms.isPending}
       onCancel={onDone}
     >
-      <PlannedFields currency={cost.tourCurrency} cost={cost} />
+      <FormGroup title={t('Planned cost')}>
+        <PlannedFields currency={cost.tourCurrency} cost={cost} />
+      </FormGroup>
     </SaveForm>
   );
 };

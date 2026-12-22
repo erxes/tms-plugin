@@ -11,7 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { MoreFields, OptionalSection } from '~/components/OptionalSection.tsx';
 import { FormTime } from '~/components/DateFields.tsx';
-import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { TagsField } from '~/components/TagsField.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
 import { TemplateWords } from './TemplateFields.tsx';
@@ -22,7 +22,7 @@ import { type Entry, holdsWords, NO_SUPPLIER } from './entries.ts';
 interface EntryFieldsProps {
   entry: Entry;
   disabled: boolean;
-  itinerary?: 'tour' | 'builder';
+  itinerary?: boolean;
   /** Whether the entry needs its title: an itinerary's empty entry is left out of the save. */
   titled: boolean;
 }
@@ -153,51 +153,30 @@ export const EntryFields = ({ entry, disabled, itinerary, titled }: EntryFieldsP
     </DailyGuidance>
   );
 
-  if (itinerary === 'builder')
-    return (
-      <fieldset disabled={disabled} className="contents">
-        <TemplateWords {...part} titled={titled} />
-        <MoreFields>
-          <OptionalSection
-            hasValues={holdsWords}
-            label={t('Stay, meals and transport')}
-            icon={IconBed}
-            filled={
-              !!(
-                day?.accommodation ||
-                day?.meals.length ||
-                day?.transport ||
-                day?.activities.length
-              )
-            }
-          >
-            <Logistics {...part} />
-          </OptionalSection>
-          {guidance}
-          <OptionalSection
-            hasValues={holdsWords}
-            label={t('Supplier and private notes')}
-            icon={IconLock}
-            filled={!!(day?.supplierId || day?.notes)}
-          >
-            <Staff {...part} notes={t('Private staff notes')} />
-          </OptionalSection>
-        </MoreFields>
-      </fieldset>
-    );
-
   return (
     <fieldset disabled={disabled} className="contents">
-      <FormGroup title={t('What happens')}>
-        <Words {...part} titled={titled} />
-      </FormGroup>
-      <FormGroup title={t('Stay, meals and transport')}>
-        <Logistics {...part} />
-      </FormGroup>
-      {guidance}
-      <FormGroup title={t('For staff only')}>
-        <Staff {...part} notes={t('Private staff notes')} />
-      </FormGroup>
+      <TemplateWords {...part} titled={titled} />
+      <MoreFields>
+        <OptionalSection
+          hasValues={holdsWords}
+          label={t('Stay, meals and transport')}
+          icon={IconBed}
+          filled={
+            !!(day?.accommodation || day?.meals.length || day?.transport || day?.activities.length)
+          }
+        >
+          <Logistics {...part} />
+        </OptionalSection>
+        {guidance}
+        <OptionalSection
+          hasValues={holdsWords}
+          label={t('Supplier and private notes')}
+          icon={IconLock}
+          filled={!!(day?.supplierId || day?.notes)}
+        >
+          <Staff {...part} notes={t('Private staff notes')} />
+        </OptionalSection>
+      </MoreFields>
     </fieldset>
   );
 };

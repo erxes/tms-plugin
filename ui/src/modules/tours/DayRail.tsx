@@ -1,7 +1,6 @@
 import {
   IconAlertTriangle,
   IconCircleCheck,
-  IconCircleDashed,
   IconMapPin,
   IconPhoto,
   IconPlus,
@@ -20,7 +19,7 @@ export interface RailDay {
   complete: boolean;
 }
 
-const DayStatus = ({ day, builder }: { day: RailDay; builder?: boolean }) => {
+const DayStatus = ({ day }: { day: RailDay }) => {
   const { t } = useTranslation('tms');
 
   return day.invalid ? (
@@ -30,10 +29,8 @@ const DayStatus = ({ day, builder }: { day: RailDay; builder?: boolean }) => {
     />
   ) : day.complete ? (
     <IconCircleCheck aria-label={t('Written')} className="size-4 flex-none text-success" />
-  ) : builder ? (
-    <IconMapPin aria-hidden className="size-4 flex-none" />
   ) : (
-    <IconCircleDashed aria-hidden className="size-4 flex-none text-muted-foreground" />
+    <IconMapPin aria-hidden className="size-4 flex-none" />
   );
 };
 
@@ -69,37 +66,30 @@ const Row = ({
   </button>
 );
 
-const DayCount = ({ days, builder }: { days: RailDay[]; builder?: boolean }) => {
+const DayCount = ({ days }: { days: RailDay[] }) => {
   const { t } = useTranslation('tms');
   const written = days.filter((day) => day.complete && !day.invalid).length;
 
-  if (builder)
-    return (
-      <div className="col-span-full flex flex-col gap-2 px-2 py-1">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">{t('Days')}</h3>
-          <span aria-hidden className="text-xs text-muted-foreground tabular-nums">
-            {written} / {days.length}
-          </span>
-        </div>
-        <progress
-          className="sr-only"
-          aria-label={t('{{written}} of {{count}} days written', { written, count: days.length })}
-          value={written}
-          max={days.length}
-        />
-        <ShareBar
-          className="h-1"
-          total={days.length}
-          parts={[{ key: 'written', value: written, fill: 'bg-primary' }]}
-        />
-      </div>
-    );
-
   return (
-    <p className="text-xs text-muted-foreground">
-      {t('{{written}} of {{count}} days written', { written, count: days.length })}
-    </p>
+    <div className="col-span-full flex flex-col gap-2 px-2 py-1">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{t('Days')}</h3>
+        <span aria-hidden className="text-xs text-muted-foreground tabular-nums">
+          {written} / {days.length}
+        </span>
+      </div>
+      <progress
+        className="sr-only"
+        aria-label={t('{{written}} of {{count}} days written', { written, count: days.length })}
+        value={written}
+        max={days.length}
+      />
+      <ShareBar
+        className="h-1"
+        total={days.length}
+        parts={[{ key: 'written', value: written, fill: 'bg-primary' }]}
+      />
+    </div>
   );
 };
 
@@ -127,19 +117,19 @@ const revealDay = (item: HTMLLIElement | null) => {
  */
 export const DayRail = ({
   days,
-  builder,
   shown,
   onPick,
   add,
   busy,
+  stickyHeader,
   settings,
 }: {
   days: RailDay[];
-  builder?: boolean;
   shown: string;
   onPick: (key: string) => void;
   add?: () => void;
   busy: boolean;
+  stickyHeader?: boolean;
   /** The key of the cover and notes row. */
   settings: string;
 }) => {
@@ -149,13 +139,11 @@ export const DayRail = ({
     <nav
       aria-label={t('Days')}
       className={cn(
-        'flex min-w-0 flex-col gap-2 @3xl:sticky @3xl:w-60 @3xl:flex-none',
-        builder
-          ? 'grid grid-cols-2 p-3 @3xl:flex @3xl:top-20 @3xl:w-64 @3xl:gap-3 @3xl:p-4'
-          : '@3xl:top-2',
+        'grid min-w-0 grid-cols-2 flex-col gap-2 p-3 @3xl:sticky @3xl:flex @3xl:w-64 @3xl:flex-none @3xl:gap-3 @3xl:p-4',
+        stickyHeader ? '@3xl:top-20' : '@3xl:top-0',
       )}
     >
-      <DayCount builder={builder} days={days} />
+      <DayCount days={days} />
       <ol className="col-span-full flex min-w-0 gap-1 overflow-x-auto @3xl:max-h-80 @3xl:flex-col @3xl:overflow-y-auto">
         {days.map((day, index) => (
           <li
@@ -167,26 +155,19 @@ export const DayRail = ({
               shown={day.key === shown}
               onPick={() => onPick(day.key)}
               label={t('Day {{n}}', { n: index + 1 })}
-              detail={day.title || (builder ? t('Add a title') : t('Not written yet'))}
-              icon={<DayStatus day={day} builder={builder} />}
+              detail={day.title || t('Add a title')}
+              icon={<DayStatus day={day} />}
             />
           </li>
         ))}
       </ol>
       {add && (
-        <Button
-          type="button"
-          variant="outline"
-          size={builder ? 'default' : 'sm'}
-          className={builder ? 'w-full' : 'self-start'}
-          disabled={busy}
-          onClick={add}
-        >
+        <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={add}>
           <IconPlus aria-hidden />
           {t('Add day')}
         </Button>
       )}
-      <div className={builder ? '@3xl:border-t @3xl:pt-2' : 'border-t pt-2'}>
+      <div className="@3xl:border-t @3xl:pt-2">
         <Row
           shown={shown === settings}
           onPick={() => onPick(settings)}

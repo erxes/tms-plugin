@@ -72,3 +72,32 @@ test('a guide on the team keeps the skills typed before the member was picked', 
     .poll(async () => (await tms.resources.list({ search: owner })).items)
     .toMatchObject([{ type: 'guide', skills: ['Морь', 'Уулын аялал'] }]);
 });
+
+test('a member can search and clear the optional currency in resource details', async ({
+  page,
+  tms,
+}) => {
+  const { id } = await tms.resources.create({
+    type: 'guide',
+    name: `Хөтөч ${unique()}`,
+    currency: 'MNT',
+  });
+
+  await page.goto(`/tms/resources/${id}`);
+  await page.getByRole('button', { name: 'Валют MNT', exact: true }).click();
+  await page.getByPlaceholder('Хайх', { exact: true }).fill('EUR');
+  await page.getByRole('option', { name: 'EUR', exact: true }).click();
+  const currency = async () => (await tms.resources.get({ id })).currency;
+  await expect.poll(currency).toBe('EUR');
+  await page.reload();
+  await page.getByRole('button', { name: 'Валют EUR', exact: true }).click();
+  await page.getByRole('option', { name: 'Байхгүй', exact: true }).click();
+  await expect.poll(currency).toBeNull();
+  await expect(page.getByRole('button', { name: 'Валют Байхгүй', exact: true })).toBeVisible();
+  await expect(page.getByText('Өдрийн хөлсөнд валют хэрэгтэй')).toBeVisible();
+  await tms.resources.update({ id, costRate: 150000, currency: 'MNT' });
+  await page.reload();
+  await page.getByRole('button', { name: 'Валют MNT', exact: true }).click();
+  await expect(page.getByRole('option', { name: 'EUR', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Байхгүй', exact: true })).toHaveCount(0);
+});

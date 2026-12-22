@@ -1,5 +1,5 @@
 import { IconArrowLeft, IconArrowRight, IconCalendar, IconNotes } from '@tabler/icons-react';
-import { Button, cn } from 'erxes-ui';
+import { Button } from 'erxes-ui';
 import { type RefObject, type ReactNode, type SyntheticEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormTextarea, useErrors } from '~/components/Forms.tsx';
@@ -82,11 +82,7 @@ const useTyped = (plan: DayPlan, invalid: ReturnType<typeof useInvalid>, templat
   return { onInput, days, written };
 };
 
-const panelStyle = (builder?: boolean) =>
-  cn(
-    'flex min-w-0 flex-col',
-    builder ? 'gap-4 p-4 @3xl:px-6 @3xl:pb-5' : 'gap-3 rounded-lg border bg-card p-4',
-  );
+const PANEL = 'flex min-w-0 flex-col gap-4 p-4 @3xl:px-6 @3xl:pb-5';
 
 /** Steps to the day before and the day after, under the day's fields. */
 const DaySteps = ({
@@ -137,7 +133,6 @@ const focusNewTitle = (container: RefObject<HTMLElement | null>) => {
 /** One day in full: its number and menu, its entries and pictures, then the steps to its neighbours. */
 const DayPanel = ({
   tour,
-  builder,
   plan,
   index,
   shown,
@@ -145,7 +140,6 @@ const DayPanel = ({
   pick,
   written,
 }: {
-  builder?: boolean;
   tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
   plan: DayPlan;
   index: number;
@@ -163,10 +157,10 @@ const DayPanel = ({
   if (!day) return null;
 
   return (
-    <section ref={section} hidden={!shown} aria-label={label} className={panelStyle(builder)}>
+    <section ref={section} hidden={!shown} aria-label={label} className={PANEL}>
       <div className="flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
-          {builder && <IconCalendar aria-hidden className="size-4 text-primary-text" />}
+          <IconCalendar aria-hidden className="size-4 text-primary-text" />
           {label}
         </h3>
         {editable && <DayActions plan={plan} index={index} busy={busy} onAdded={pick} />}
@@ -175,12 +169,12 @@ const DayPanel = ({
         dayNumber={index + 1}
         entries={day.entries}
         disabled={!editable}
-        itinerary={builder ? 'builder' : 'tour'}
+        itinerary
         written={written}
         onAdd={() => {
           plan.addEntry(day.key);
 
-          if (builder) focusNewTitle(section);
+          focusNewTitle(section);
         }}
         onRemove={(entry) => plan.removeEntry(day.key, entry)}
         onMove={(entry, direction) => plan.moveEntry(day.key, entry, direction)}
@@ -189,7 +183,6 @@ const DayPanel = ({
           day={day}
           dayNumber={index + 1}
           plan={plan}
-          builder={builder}
           base={tour.contentLanguage}
           editable={editable}
         />
@@ -201,7 +194,6 @@ const DayPanel = ({
 
 interface DayListProps {
   template?: boolean;
-  builder?: boolean;
   tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
   editable: boolean;
   plan: DayPlan;
@@ -213,14 +205,7 @@ interface DayListProps {
  * The days on the left and one day's fields beside them. Every day stays in the form while
  * another shows, so one save sends them all.
  */
-export const DayList = ({
-  tour,
-  template,
-  builder = template,
-  editable,
-  plan,
-  settings,
-}: DayListProps) => {
+export const DayList = ({ tour, template, editable, plan, settings }: DayListProps) => {
   const { t } = useTranslation('tms');
   const busy = useTourWrites();
   const { shown, invalid, pick } = useShownDay(plan);
@@ -230,20 +215,15 @@ export const DayList = ({
   const append = () => {
     pick(plan.insert(plan.days.length));
 
-    if (builder) focusNewTitle(body);
+    focusNewTitle(body);
   };
 
   return (
     <div className="@container min-w-0" onInput={onInput}>
       {editable && <LengthNote count={plan.days.length} duration={tour.durationDays} />}
-      <div
-        className={cn(
-          'flex min-w-0 flex-col @3xl:flex-row @3xl:items-start',
-          builder ? 'rounded-lg border bg-muted/30' : 'gap-4',
-        )}
-      >
+      <div className="flex min-w-0 flex-col rounded-lg border bg-muted/30 @3xl:flex-row @3xl:items-start">
         <DayRail
-          builder={builder}
+          stickyHeader={template}
           days={days}
           shown={shown}
           onPick={pick}
@@ -253,16 +233,11 @@ export const DayList = ({
         />
         <div
           ref={body}
-          className={cn(
-            'min-w-0 flex-1',
-            builder &&
-              'self-stretch rounded-b-lg border-t bg-card @3xl:rounded-l-none @3xl:rounded-r-lg @3xl:border-t-0 @3xl:border-l',
-          )}
+          className="min-w-0 flex-1 self-stretch rounded-b-lg border-t bg-card @3xl:rounded-l-none @3xl:rounded-r-lg @3xl:border-t-0 @3xl:border-l"
         >
           {plan.days.map((day, index) => (
             <DayPanel
               key={day.key}
-              builder={builder}
               tour={tour}
               plan={plan}
               index={index}
@@ -272,11 +247,7 @@ export const DayList = ({
               written={template ? undefined : written}
             />
           ))}
-          <section
-            hidden={shown !== SETTINGS}
-            aria-label={t('Cover and notes')}
-            className={panelStyle(builder)}
-          >
+          <section hidden={shown !== SETTINGS} aria-label={t('Cover and notes')} className={PANEL}>
             <h3 className="text-sm font-semibold">{t('Cover and notes')}</h3>
             {settings}
           </section>

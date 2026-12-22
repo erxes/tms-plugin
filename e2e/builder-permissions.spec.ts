@@ -1,4 +1,14 @@
+import type { Page } from '@playwright/test';
 import { coreClient, expect, test, unique } from './fixtures.ts';
+
+const checkDetail = async (page: Page, tourId: string) => {
+  await page.goto(`/tms/tours/${tourId}`);
+  await page.getByRole('tab', { name: 'Маршрут', exact: true }).click();
+  await expect(page.getByText('Маршрут алга')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^(Маршрутын загвар|Маршрут эхлүүлэх|Маршрут засах)/ }),
+  ).toHaveCount(0);
+};
 
 test('a member who may not change tours sees the builder read-only and is refused', async ({
   api,
@@ -81,6 +91,7 @@ test('a member who may not change tours sees the builder read-only and is refuse
   await expect(page.getByText('Маршрут алга')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Маршрутын загвар/ })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('readonly.png'), animations: 'disabled' });
+  await checkDetail(page, tour.id);
   await page.goto('/tms/settings/itineraries');
   await expect(page).not.toHaveURL(/settings\/itineraries/);
   await expect(page.getByRole('button', { name: 'Шинэ загвар' })).toHaveCount(0);
