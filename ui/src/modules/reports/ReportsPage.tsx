@@ -1,6 +1,6 @@
 import { IconChartBar } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { toAmountInput } from 'erxes-ui';
+import { Button, Command, Filter, toAmountInput, toIsoDay } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import {
   type ReportRange,
@@ -8,25 +8,68 @@ import {
   useReportPeriod,
 } from '~/components/ReportPeriod.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
+import { ShareBar } from '~/components/ShareBar.tsx';
+import { percent } from '~/components/Tile.tsx';
 import { ExportCsv } from '~/components/ExportCsv.tsx';
 import { Page, Section } from '~/components/Page.tsx';
 import type { Outputs } from '~/lib/api.ts';
-import { label, money } from '~/lib/format.ts';
+import { label as channelLabel, money } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
 import { useChannel } from '@/channels/useChannel.ts';
 import { Profitability } from './Profitability.tsx';
 
 type ChannelRow = Outputs['reports']['channelSales'][number];
 
-const channelName = (row: ChannelRow) => row.channelName ?? label(row.channel);
+const channelName = (row: ChannelRow) => row.channelName ?? channelLabel(row.channel);
 
 const CHANNEL_COLUMNS: Column<ChannelRow>[] = [
-  { header: 'Channel', cell: channelName },
-  { header: 'Bookings', cell: (row) => row.bookings },
-  { header: 'Cancelled', cell: (row) => row.cancelled },
+  {
+    header: 'Channel',
+    cell: (row) => <span className="py-1.5 font-medium">{channelName(row)}</span>,
+  },
+  { header: 'Confirmed bookings', cell: (row) => row.bookings, align: 'end' },
+  { header: 'Cancelled', cell: (row) => row.cancelled, align: 'end' },
   { header: 'Revenue', cell: (row) => money(row.revenue, row.currency), align: 'end' },
   { header: 'Commission', cell: (row) => money(row.commission, row.currency), align: 'end' },
+  {
+    header: 'After commission',
+    cell: (row) => (
+      <span className="font-medium">{money(row.revenue - row.commission, row.currency)}</span>
+    ),
+    align: 'end',
+  },
 ];
+
+const salesColumns = (rows: ChannelRow[], scoped: boolean): Column<ChannelRow>[] => {
+  if (scoped) return CHANNEL_COLUMNS;
+  const totals = new Map<string, number>();
+
+  for (const row of rows) totals.set(row.currency, (totals.get(row.currency) ?? 0) + row.revenue);
+
+  return [
+    ...CHANNEL_COLUMNS,
+    {
+      header: 'Sales share',
+      align: 'end',
+      cell: (row) => {
+        const total = totals.get(row.currency) ?? 0;
+
+        return total ? (
+          <span className="flex items-center gap-2">
+            <ShareBar
+              className="w-20"
+              total={total}
+              parts={[{ key: 'sales', value: row.revenue, fill: 'bg-primary' }]}
+            />
+            <span className="w-10 text-right">{percent(row.revenue, total)}%</span>
+          </span>
+        ) : (
+          '—'
+        );
+      },
+    },
+  ];
+};
 
 const CHANNEL_HEADER = ['Channel', 'Currency', 'Bookings', 'Cancelled', 'Revenue', 'Commission'];
 
@@ -42,7 +85,7 @@ const channelExported = (row: ChannelRow) => [
 /** Profit per departure. Cost is each line's actual where recorded, its plan otherwise. */
 const ReportResults = ({ range }: { range: ReportRange }) => {
   const { t } = useTranslation('tms');
-  const [channel] = useChannel();
+  const [channel, setChannel] = useChannel();
 
   // Costs belong to the departure as a whole. A single channel only has sales and commission.
   const report = useQuery({
@@ -69,40 +112,104 @@ const ReportResults = ({ range }: { range: ReportRange }) => {
           name={name}
         />
       )}
-      <Section
-        title={t('Sales by channel')}
-        actions={
-          <ExportCsv
-            name={`sales-${name}`}
-            header={CHANNEL_HEADER}
-            rows={channelRows.map(channelExported)}
+      <div className={channel ? undefined : 'border-t pt-4'}>
+        <Section
+          title={t('Sales by channel')}
+          actions={
+            <ExportCsv
+              name={`sales-${name}`}
+              header={CHANNEL_HEADER}
+              rows={channelRows.map(channelExported)}
+            />
+          }
+        >
+          {channel && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-sm">
+              <span>
+                {t('Costs apply to the whole departure. Select all channels to see profit.')}
+              </span>
+              <Button size="sm" variant="outline" onClick={() => void setChannel(null)}>
+                {t('Show all channels')}
+              </Button>
+            </div>
+          )}
+          <DataList
+            rows={channelRows}
+            rowKey={(row) => `${row.channelId ?? ''}|${row.channel}|${row.currency}`}
+            columns={salesColumns(channelRows, !!channel)}
+            pending={channels.isPending}
+            error={channels.error}
+            empty={t('No bookings in this period')}
           />
-        }
-      >
-        <DataList
-          rows={channelRows}
-          rowKey={(row) => `${row.channelId ?? row.channel}|${row.currency}`}
-          columns={CHANNEL_COLUMNS}
-          pending={channels.isPending}
-          error={channels.error}
-          empty={t('No bookings in this period')}
-        />
-      </Section>
+        </Section>
+      </div>
     </>
   );
+};
+
+const monthRange = (offset: number) => {
+  const today = new Date();
+  const month = today.getMonth() + offset;
+
+  return {
+    from: toIsoDay(new Date(today.getFullYear(), month, 1)),
+    to: toIsoDay(new Date(today.getFullYear(), month + 1, 0)),
+  };
 };
 
 export const ReportsPage = () => {
   const { t } = useTranslation('tms');
   const period = useReportPeriod(-30, 60);
 
+  const months = [
+    { label: t('Last month'), offset: -1 },
+    { label: t('This month'), offset: 0 },
+  ];
+
   return (
     <Page
       icon={IconChartBar}
       crumbs={[{ label: t('Reports') }]}
-      bar={<ReportPeriodFilter id="tms-reports-period" period={period} />}
+      bar={
+        <ReportPeriodFilter
+          id="tms-reports-period"
+          period={period}
+          items={
+            <Command.Group heading={t('By departure start date')}>
+              {months.map(({ label, offset }) => (
+                <Filter.CommandItem
+                  key={offset}
+                  value={label}
+                  onSelect={() => period.select(monthRange(offset))}
+                >
+                  {label}
+                </Filter.CommandItem>
+              ))}
+            </Command.Group>
+          }
+          chips={
+            <>
+              <span className="hidden text-xs text-muted-foreground lg:inline">
+                {t('By departure start date')}
+              </span>
+              <div className="ml-auto hidden items-center gap-1 lg:flex">
+                {months.map(({ label, offset }) => (
+                  <Button
+                    key={offset}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => period.select(monthRange(offset))}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </>
+          }
+        />
+      }
     >
-      <div className="flex flex-col gap-4 p-3">
+      <div className="flex min-w-0 flex-col gap-5 p-3 md:p-4">
         <ReportResults range={period.range} />
       </div>
     </Page>

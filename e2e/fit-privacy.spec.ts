@@ -143,6 +143,14 @@ test('tour-only staff see stable neutral FIT labels in both languages and cannot
       await expect(row.getByRole('link', { name: /Manifest|Аялагчдын жагсаалт/ })).toHaveCount(0);
       await expectAccessible(page);
       await row.screenshot({ path: evidence.outputPath(`fit-tour-viewer-${language}.png`) });
+      await page.goto('/tms/reports');
+      await expect(
+        page.getByText(language === 'en' ? /You can’t open Reports/ : /Та Тайлан-г нээх эрхгүй/),
+      ).toBeVisible();
+      await expect(
+        viewer.reports.profitability({ from: departure.startDate, to: departure.startDate }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await page.screenshot({ path: evidence.outputPath(`reports-denied-${language}.png`) });
       await expect(viewer.bookings.get({ id: booking.id })).rejects.toMatchObject({
         code: 'FORBIDDEN',
       });
@@ -193,6 +201,10 @@ test('finance-only staff export neutral FIT titles in their authorised profitabi
 
     await page.goto('/tms/reports');
     await expect(page.getByText(tour.name, { exact: true })).toBeVisible();
+    await expect(page.getByText('Outstanding supplier payables')).toHaveCount(0);
+    await page.getByRole('button', { name: 'All columns', exact: true }).click();
+    await expect(page.getByRole('columnheader', { name: 'Actual margin' })).toBeVisible();
+    await expect(page.getByText('Outstanding supplier payables')).toHaveCount(0);
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),

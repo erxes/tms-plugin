@@ -1,5 +1,7 @@
 import { cn } from 'erxes-ui';
 import type { Column } from '~/components/DataList.tsx';
+import { ShareBar, SEAT_FILLS } from '~/components/ShareBar.tsx';
+import { MarginRate } from './ReportTotals.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Outputs } from '~/lib/api.ts';
@@ -40,30 +42,25 @@ const knownCell =
   (row: Row) => {
     const value = pick(row);
 
-    return value === null ? '' : <Amount value={value} currency={row.currency} signed={signed} />;
+    return value === null ? '—' : <Amount value={value} currency={row.currency} signed={signed} />;
   };
-
-export const share = (part: number, whole: number) =>
-  whole ? Math.round((part / whole) * 100) : 0;
 
 const DEPARTURE_CELL: Column<Row> = {
   header: 'Departure',
   cell: (row) => (
-    <span className="flex max-w-48 min-w-0 flex-col">
-      <RecordLink contentType={DEPARTURE} contentId={row.departureId}>
-        {row.code}
-      </RecordLink>
-      <span
-        className="truncate text-xs text-muted-foreground"
-        title={`${day(row.startDate)} · ${row.tourName}`}
-      >
-        {day(row.startDate)} · <span>{row.tourName}</span>
+    <span className="flex min-w-0 max-w-64 flex-col gap-0.5 py-1.5">
+      <span className="truncate font-medium" title={row.tourName}>
+        {row.tourName}
+      </span>
+      <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+        <RecordLink contentType={DEPARTURE} contentId={row.departureId}>
+          {row.code}
+        </RecordLink>
+        <span>{day(row.startDate)}</span>
       </span>
     </span>
   ),
 };
-
-const STARTS: Column<Row> = { header: 'Starts', cell: (row) => day(row.startDate) };
 
 const STATUS: Column<Row> = {
   header: 'Status',
@@ -72,7 +69,16 @@ const STATUS: Column<Row> = {
 
 const PASSENGERS: Column<Row> = {
   header: 'Passengers',
-  cell: (row) => `${row.passengers} / ${row.capacity}`,
+  cell: (row) => (
+    <span className="flex items-center gap-2 whitespace-nowrap">
+      <ShareBar
+        className="w-12"
+        total={row.capacity}
+        parts={[{ key: 'sold', value: row.passengers, fill: SEAT_FILLS.sold }]}
+      />
+      {row.passengers} / {row.capacity}
+    </span>
+  ),
   align: 'end',
 };
 
@@ -85,13 +91,9 @@ const REVENUE: Column<Row> = {
 const FORECAST: Column<Row> = {
   header: 'Forecast margin',
   cell: (row) => (
-    <span className="flex items-baseline justify-end gap-1.5">
+    <span className="flex flex-wrap items-baseline gap-1.5 md:justify-end">
       <Amount value={row.margin} currency={row.currency} signed />
-      {row.revenue > 0 && (
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {share(row.margin, row.revenue)}%
-        </span>
-      )}
+      <MarginRate margin={row.margin} revenue={row.revenue} />
     </span>
   ),
   align: 'end',
@@ -103,35 +105,49 @@ const CASH: Column<Row> = {
   align: 'end',
 };
 
-const PAYABLES: Column<Row> = {
+export const PAYABLES: Column<Row> = {
   header: 'Outstanding supplier payables',
   cell: knownCell((row) => row.outstandingPayables),
   align: 'end',
 };
 
-/** The columns most people read: who travels, what they pay and what is left. */
+const COMMISSION: Column<Row> = {
+  header: 'Commission',
+  cell: amountCell((row) => row.commission),
+  align: 'end',
+};
+
+const COST: Column<Row> = { header: 'Cost', cell: amountCell((row) => row.cost), align: 'end' };
+
 export const SUMMARY: Column<Row>[] = [
   DEPARTURE_CELL,
   STATUS,
   PASSENGERS,
   REVENUE,
-  { header: 'Cost', cell: amountCell((row) => row.cost), align: 'end' },
+  COMMISSION,
+  COST,
   FORECAST,
+];
+
+const CASH_FLOW: Column<Row>[] = [
+  { header: 'Issued invoice value', cell: amountCell((row) => row.invoiced), align: 'end' },
+  { header: 'Cash received', cell: amountCell((row) => row.cashReceived), align: 'end' },
+  { header: 'Cash refunds', cell: amountCell((row) => row.cashRefunded), align: 'end' },
   CASH,
   PAYABLES,
 ];
 
+export const PAYMENTS = [DEPARTURE_CELL, ...CASH_FLOW];
+
 /** Every figure the report has, as the CSV has them. */
 export const DETAILED: Column<Row>[] = [
   DEPARTURE_CELL,
-  STARTS,
   STATUS,
   PASSENGERS,
   REVENUE,
-  { header: 'Commission', cell: amountCell((row) => row.commission), align: 'end' },
-  { header: 'Issued invoice value', cell: amountCell((row) => row.invoiced), align: 'end' },
-  CASH,
-  PAYABLES,
+  COMMISSION,
+  ...CASH_FLOW,
+  COST,
   { header: 'Planned cost', cell: amountCell((row) => row.plannedCost), align: 'end' },
   { header: 'Actual so far', cell: knownCell((row) => row.actualCost), align: 'end' },
   {
