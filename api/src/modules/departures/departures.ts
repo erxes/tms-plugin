@@ -1,8 +1,7 @@
-import { compileFilter } from '@erxes/plugin-sdk/filter';
 import { and, eq, getTableColumns, gte, lte, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import { departureInChannel, seatsForView } from '../distribution/allocation.ts';
+import { seatsForView } from '../distribution/allocation.ts';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { changedFields, publishEvent } from '#/db/outbox.ts';
@@ -16,23 +15,13 @@ export const itineraryFor = async (tx: Tx, tourId: string, itineraryId?: string 
 import { addDays, dayIn, daysBetween } from '#/lib/days.ts';
 import { callsCore, reads, writes } from '#/orpc.ts';
 import { websiteSeatsOf } from '#/public/onSale.ts';
-import {
-  conflict,
-  Day,
-  found,
-  Id,
-  pageOf,
-  searchSql,
-  sortedKeyset,
-  Text,
-  TimeOfDay,
-} from '../shared.ts';
+import { conflict, Day, found, Id, pageOf, sortedKeyset, Text, TimeOfDay } from '../shared.ts';
 import { withWaitlisted } from '../waitlist/model.ts';
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { moveAssignments } from '../resources/assignments.ts';
 import { loadTour } from '../tours/tours.ts';
 import { lockDeparture, seatsOf, withSeats } from './capacity.ts';
-import { DEPARTURE_FILTER, DepartureListInput, DEPARTURE_SORTS, tourName } from './listFields.ts';
+import { departureScope, DepartureListInput, DEPARTURE_SORTS, tourName } from './listFields.ts';
 import { calendar } from './calendar.ts';
 import { nextCode } from './code.ts';
 import { timezoneOf } from '../settings/settings.ts';
@@ -130,9 +119,8 @@ const list = reads(PERMISSIONS.view)
       .from(departures)
       .where(
         and(
-          departureInChannel(tx, input.channelId),
-          searchSql(input.search, departures.code, tourName),
-          compileFilter(DEPARTURE_FILTER, input.filter, { me: member.userId }),
+          departureScope(tx, input, member.userId),
+          input.startsFrom ? gte(departures.startDate, input.startsFrom) : undefined,
           input.tourId ? eq(departures.tourId, input.tourId) : undefined,
           input.status ? eq(departures.status, input.status) : undefined,
           input.startDate ? eq(departures.startDate, input.startDate) : undefined,

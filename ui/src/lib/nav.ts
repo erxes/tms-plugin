@@ -3,7 +3,6 @@ import {
   IconBriefcase,
   IconBuildingStore,
   IconCalendarEvent,
-  IconCalendarMonth,
   IconChartBar,
   IconCreditCard,
   IconFileCertificate,
@@ -94,12 +93,6 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
     links: [
       listLink(TOUR, 'Tours', IconMap2, 'tms.tour.view'),
       listLink(DEPARTURE, 'Departures', IconCalendarEvent, 'tms.tour.view'),
-      {
-        name: 'Departure calendar',
-        path: 'calendar',
-        icon: IconCalendarMonth,
-        action: 'tms.tour.view',
-      },
     ],
   },
   {

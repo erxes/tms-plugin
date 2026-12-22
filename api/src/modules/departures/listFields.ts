@@ -1,9 +1,11 @@
-import type { FilterFields } from '@erxes/plugin-sdk/filter';
-import { type AnyColumn, sql } from 'drizzle-orm';
+import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
+import { and, type AnyColumn, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { Day, Id, listQuery, Page } from '../shared.ts';
+import { Day, Id, listQuery, Page, searchSql } from '../shared.ts';
 import { DEPARTURE_STATUSES, departures, tours } from '#/db/schema/catalog.ts';
 
+import type { Tx } from '#/db/client.ts';
+import { departureInChannel } from '../distribution/allocation.ts';
 import { displayTourName } from '../tours/private-content.ts';
 
 export const tourName = sql<string>`(select ${displayTourName} from ${tours} where ${tours.id} = ${departures.tourId})`;
@@ -39,6 +41,23 @@ export const DepartureListInput = Page.extend({
   }),
   status: z.enum(DEPARTURE_STATUSES).optional(),
   startDate: Day.optional(),
+  startsFrom: Day.optional().meta({
+    description: 'Only departures starting on or after this day.',
+  }),
   from: Day.optional(),
   to: Day.optional(),
 });
+
+export const DepartureScope = DepartureListInput.pick({
+  channelId: true,
+  search: true,
+  filter: true,
+});
+
+/** A saved view scopes the table, calendar marks and next departure alike. */
+export const departureScope = (tx: Tx, input: z.infer<typeof DepartureScope>, userId: string) =>
+  and(
+    departureInChannel(tx, input.channelId),
+    searchSql(input.search, departures.code, tourName),
+    compileFilter(DEPARTURE_FILTER, input.filter, { me: userId }),
+  );

@@ -1,19 +1,19 @@
 import { and, asc, count, gt, gte, lte } from 'drizzle-orm';
 import { z } from 'zod';
-import { departureInChannel } from '../distribution/allocation.ts';
+import { DepartureScope, departureScope } from './listFields.ts';
 import { PERMISSIONS } from '#/core.ts';
 import { departures } from '#/db/schema/catalog.ts';
 import { dayIn } from '#/lib/days.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { reads } from '#/orpc.ts';
-import { Day, Id } from '../shared.ts';
+import { Day } from '../shared.ts';
 
 export const calendar = reads(PERMISSIONS.view)
   .route({
     summary:
       'Count departure starts by day for the requested month (default: the operator’s current month) and find the first start date after it',
   })
-  .input(z.object({ date: Day.optional(), channelId: Id.optional() }))
+  .input(DepartureScope.extend({ date: Day.optional() }))
   .output(
     z.object({
       today: Day,
@@ -21,13 +21,13 @@ export const calendar = reads(PERMISSIONS.view)
       days: z.array(z.object({ startDate: Day, count: z.int() })),
     }),
   )
-  .handler(async ({ input, context: { tx } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
     const today = dayIn(await timezoneOf(tx));
     const month = Temporal.PlainDate.from(input.date ?? today);
     const first = month.with({ day: 1 }).toString();
     const last = month.with({ day: month.daysInMonth }).toString();
 
-    const scope = departureInChannel(tx, input.channelId);
+    const scope = departureScope(tx, input, member.userId);
 
     const days = await tx
       .select({ startDate: departures.startDate, count: count() })

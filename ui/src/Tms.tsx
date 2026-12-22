@@ -105,12 +105,6 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     Component: page(() => import('@/departures/DeparturesPage.tsx'), 'DeparturesPage'),
   },
   {
-    path: 'calendar',
-    name: 'Departure calendar',
-    action: 'tms.tour.view',
-    Component: page(() => import('@/departures/DepartureCalendar.tsx'), 'DepartureCalendar'),
-  },
-  {
     path: 'enquiries',
     name: 'Enquiries',
     action: 'tms.enquiry.view',

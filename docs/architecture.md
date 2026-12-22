@@ -109,12 +109,16 @@ change runs in one transaction, so it lands whole or not at all.
 
 ## Sidebar
 
-Overview, then Products (tours, departures, calendar), Sales (enquiries,
+Overview, then Products (tours, departures), Sales (enquiries,
 quotations, bookings, waitlist, seat holds), Operations (departure operations, resources, suppliers) and Finance
 and distribution (payments, channels, reports), each page shown to members who may see it
 (`ui/src/lib/nav.ts`). The sidebar keeps `?channel=` across pages and Settings.
 The channel filter follows enquiries to quotations and bookings to payments. Seat holds
 and waitlist entries use their own channel, even when several channels sell the departure.
+Departures offers Table and Calendar in the same display menu. Both use the selected channel,
+search and saved filters. The monthly calendar groups starts by local day and hour. Shift + scroll
+moves between days with the hours pinned. A separate row shows departures without a time.
+The date picker marks matching starts.
 Overview counts that channel's published tours, bookings, holds and enquiries. Departures,
 calendar and operations include its listed departures and those with bookings or live holds.
 A departure listing overrides the tour listing. Free seats must fit both shared capacity

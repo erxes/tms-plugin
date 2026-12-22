@@ -2,192 +2,269 @@ import {
   IconCalendarMonth,
   IconChevronLeft,
   IconChevronRight,
-  IconPlus,
+  IconArrowRight,
 } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
-import {
-  Button,
-  Calendar,
-  PageSubHeader,
-  Skeleton,
-  toIsoDay,
-  useFormat,
-  useOpenRecord,
-} from 'erxes-ui';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { Button, Calendar, Popover, Skeleton, toIsoDay, useFormat } from 'erxes-ui';
 import { parseAsIsoDate, useQueryState } from 'nuqs';
+import { useState } from 'react';
 import { useChannel } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
-import { ErrorText, Page } from '~/components/Page.tsx';
-import { useAccess } from '~/lib/access.tsx';
-import { DEPARTURE } from '~/lib/records.ts';
+import { ErrorText } from '~/components/Page.tsx';
+import { ListQueryError } from '~/components/ListQueryError.tsx';
+import type { Inputs, Outputs } from '~/lib/api.ts';
+import { day as formatDay } from '~/lib/format.ts';
+import { useListFilter } from '~/lib/listFilter.ts';
+import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import { orpc } from '~/orpc.ts';
-import { DepartureAgenda } from './DepartureAgenda.tsx';
+import { useMonthScroll } from './useMonthScroll.ts';
+import { DepartureMonth } from './DepartureMonth.tsx';
 
-const MonthDays = ({
-  selected,
-  today,
-  starts,
-  select,
-}: {
-  selected: Date;
-  today?: Date;
-  starts: Map<string, number>;
-  select: (day: Date) => void;
-}) => {
+type Counts = Outputs['departures']['calendar'];
+
+type Scope = Inputs['departures']['calendar'];
+
+const localDay = (date: string) => new Date(`${date}T12:00:00`);
+
+const shiftMonth = (date: string, offset: number) => {
+  const result = localDay(date);
+  result.setMonth(result.getMonth() + offset, 1);
+
+  return toIsoDay(result);
+};
+
+const monthOf = (date: string) => {
+  const first = localDay(date);
+  first.setDate(1);
+  const from = toIsoDay(first);
+  first.setMonth(first.getMonth() + 1, 0);
+  const to = toIsoDay(first);
+
+  const days = Array.from(
+    { length: first.getDate() },
+    (_, index) => from.slice(0, 8) + String(index + 1).padStart(2, '0'),
+  );
+
+  return { from, to, days };
+};
+
+const MonthDays = ({ date, counts, select, scope }: Controls & { scope: Scope }) => {
   const { t } = useTranslation('tms');
   const format = useFormat();
+  const [month, browse] = useState(() => localDay(date));
+  const other = toIsoDay(month).slice(0, 7) !== date.slice(0, 7);
 
-  return (
-    <Calendar
-      mode="single"
-      required
-      selected={selected}
-      today={today}
-      month={selected}
-      onSelect={select}
-      onMonthChange={select}
-      captionLayout="label"
-      formatters={{
-        formatCaption: (day) => format.date(day, t('month-year-format', 'LLLL yyyy')),
-        formatDay: (day) => {
-          const number = format.number(day.getDate());
-
-          return starts.has(toIsoDay(day)) ? `${number} •` : number;
-        },
-      }}
-      labels={{
-        labelDayButton: (day) => {
-          const count = starts.get(toIsoDay(day));
-          const label = format.date(day, 'PPPP');
-
-          return count ? t('{{date}}, departures: {{count}}', { date: label, count }) : label;
-        },
-      }}
-    />
-  );
-};
-
-/** As PMS's calendar toolbar: back and forward a day, then Today. */
-const DayToolbar = ({
-  onShift,
-  onToday,
-}: {
-  onShift: (days: number) => void;
-  onToday: () => void;
-}) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <PageSubHeader className="flex-wrap items-center">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center rounded-md border">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t('Previous day')}
-            onClick={() => onShift(-1)}
-          >
-            <IconChevronLeft />
-          </Button>
-          <Button variant="ghost" size="icon" aria-label={t('Next day')} onClick={() => onShift(1)}>
-            <IconChevronRight />
-          </Button>
-        </div>
-        <Button variant="outline" onClick={onToday}>
-          {t('Today')}
-        </Button>
-      </div>
-    </PageSubHeader>
-  );
-};
-
-/** The page's one primary action, as PMS's calendar puts New reservation in its header. */
-const NewDeparture = () => {
-  const { t } = useTranslation('tms');
-  const { can, readOnly } = useAccess();
-  const { openNew } = useOpenRecord();
-
-  if (readOnly || !can('tms.departure.manage')) return null;
-
-  return (
-    <Button onClick={() => openNew(DEPARTURE)}>
-      <IconPlus />
-      {t('New departure')}
-    </Button>
-  );
-};
-
-export const DepartureCalendar = () => {
-  const { t } = useTranslation('tms');
-  const [channel] = useChannel();
-  const [picked, setPicked] = useQueryState('date', parseAsIsoDate);
-  // nuqs represents a date-only URL at UTC midnight. The calendar uses local days.
-  const requested = picked ? parseAsIsoDate.serialize(picked) : undefined;
-  const month = requested && `${requested.slice(0, 7)}-01`;
-
-  const counts = useQuery({
-    ...orpc.departures.calendar.queryOptions({
-      input: { date: month, channelId: channel ?? undefined },
-    }),
-    refetchInterval: 60_000,
+  const marks = useQuery({
+    ...orpc.departures.calendar.queryOptions({ input: { ...scope, date: toIsoDay(month) } }),
+    enabled: other,
   });
 
-  const date = requested ?? counts.data?.today;
-  const selected = date ? new Date(`${date}T12:00:00`) : undefined;
-  const today = counts.data && new Date(`${counts.data.today}T12:00:00`);
-  const starts = new Map(counts.data?.days.map((row) => [row.startDate, row.count]));
-
-  const nextDate =
-    date &&
-    (counts.data?.days.find((day) => day.startDate > date)?.startDate ??
-      counts.data?.nextStartDate);
-
-  const select = (day: Date) => void setPicked(new Date(toIsoDay(day)));
-
-  const shift = (days: number) => {
-    if (!selected) return;
-
-    const day = new Date(selected);
-
-    day.setDate(day.getDate() + days);
-    select(day);
-  };
+  const starts = new Map(
+    (other ? marks.data : counts)?.days.map((row) => [row.startDate, row.count]),
+  );
 
   return (
-    <Page
-      icon={IconCalendarMonth}
-      crumbs={[{ label: t('Departure calendar') }]}
-      actions={<NewDeparture />}
-      bar={<DayToolbar onShift={shift} onToday={() => void setPicked(null)} />}
-    >
-      <div className="flex flex-col items-stretch gap-4 p-3 sm:p-4 lg:flex-row lg:items-start">
-        <div className="mx-auto w-full max-w-80 shrink-0 rounded-lg border bg-background lg:sticky lg:top-0 lg:mx-0">
-          {selected && (
-            <MonthDays selected={selected} today={today} starts={starts} select={select} />
-          )}
-          {counts.isPending && <Skeleton className="m-3 h-64" />}
+    <>
+      {other && <ErrorText error={marks.error} />}
+      <Calendar
+        mode="single"
+        weekStartsOn={1}
+        required
+        selected={localDay(date)}
+        today={localDay(counts.today)}
+        month={month}
+        onSelect={(value) => select(toIsoDay(value))}
+        onMonthChange={browse}
+        captionLayout="label"
+        formatters={{
+          formatCaption: (day) => format.date(day, t('month-year-format', 'LLLL yyyy')),
+          formatDay: (day) => {
+            const number = format.number(day.getDate());
+
+            return starts.has(toIsoDay(day)) ? `${number} •` : number;
+          },
+        }}
+        labels={{
+          labelDayButton: (day) => {
+            const count = starts.get(toIsoDay(day));
+            const label = format.date(day, 'PPPP');
+
+            return count ? t('{{date}}, departures: {{count}}', { date: label, count }) : label;
+          },
+        }}
+      />
+    </>
+  );
+};
+
+interface Controls {
+  date: string;
+  counts: Counts;
+  select: (date: string) => void;
+}
+
+const Toolbar = ({
+  date,
+  counts,
+  select,
+  scope,
+  total,
+}: Controls & { scope: Scope; total?: number }) => {
+  const { t } = useTranslation('tms');
+  const [open, setOpen] = useState(false);
+  const format = useFormat();
+  const next = counts.days.find((row) => row.startDate > date)?.startDate ?? counts.nextStartDate;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button variant="outline" onClick={() => select(counts.today)}>
+        {t('Today')}
+      </Button>
+      <div className="flex items-center rounded-md border">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('Previous month')}
+          onClick={() => select(shiftMonth(date, -1))}
+        >
+          <IconChevronLeft />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('Next month')}
+          onClick={() => select(shiftMonth(date, 1))}
+        >
+          <IconChevronRight />
+        </Button>
+      </div>
+      <Popover open={open} onOpenChange={setOpen}>
+        <Popover.Trigger render={<Button variant="ghost" />}>
+          <IconCalendarMonth />
+          <span className="sr-only">{t('Choose date')}</span>
+          <span aria-live="polite">{format.date(date, t('month-year-format', 'LLLL yyyy'))}</span>
+        </Popover.Trigger>
+        <Popover.Content align="start" className="w-auto">
+          <MonthDays
+            date={date}
+            counts={counts}
+            scope={scope}
+            select={(value) => {
+              select(value);
+              setOpen(false);
+            }}
+          />
           <div className="flex items-center gap-1.5 border-t px-3 py-2 text-xs text-muted-foreground">
             <span aria-hidden className="size-1.5 rounded-full bg-current" />
             {t('Days with departures')}
           </div>
-          <ErrorText error={counts.error} />
-          {counts.isError && (
-            <Button variant="ghost" size="sm" onClick={() => void counts.refetch()}>
-              {t('Retry')}
-            </Button>
-          )}
-        </div>
-        {date && (
-          <DepartureAgenda
-            date={date}
-            next={
-              nextDate
-                ? { day: nextDate, select: () => void setPicked(new Date(nextDate)) }
-                : undefined
-            }
-          />
-        )}
+        </Popover.Content>
+      </Popover>
+      {total !== undefined && (
+        <span className="text-xs text-muted-foreground">
+          {t('{{count}} departures', { count: total })}
+        </span>
+      )}
+      <span className="hidden text-xs text-muted-foreground lg:inline">
+        {t('Shift + scroll to move between days')}
+      </span>
+      {next && (
+        <Button variant="ghost" className="ml-auto" onClick={() => select(next)}>
+          {t('Next departure · {{date}}', { date: formatDay(next) })}
+          <IconArrowRight />
+        </Button>
+      )}
+    </div>
+  );
+};
+
+const Schedule = ({ date, counts, select, scope }: Controls & { scope: Scope }) => {
+  const { t } = useTranslation('tms');
+  const { from, to, days } = monthOf(date);
+  const { setGrid, choose } = useMonthScroll(date, select);
+
+  const query = useInfiniteQuery({
+    ...orpc.departures.list.infiniteOptions(
+      pagesOf({ ...scope, startsFrom: from, to, limit: 200 }),
+    ),
+    refetchInterval: 60_000,
+  });
+
+  const rows = rowsOf(query.data);
+
+  return (
+    <section className="flex min-h-0 flex-1 flex-col gap-3 p-3" aria-label={t('Calendar')}>
+      <Toolbar
+        total={query.data && !query.hasNextPage ? rows.length : undefined}
+        scope={scope}
+        date={date}
+        counts={counts}
+        select={choose}
+      />
+      <ListQueryError query={query} />
+      {query.hasNextPage && !query.error && (
+        <Button
+          variant="outline"
+          disabled={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        >
+          {t('Show more')}
+        </Button>
+      )}
+      {query.isPending && <Skeleton className="min-h-64 flex-1" />}
+      {query.data && !rows.length && (
+        <output className="text-sm text-muted-foreground">
+          {t('No departures start this month.')}
+        </output>
+      )}
+      {query.data && (
+        <DepartureMonth
+          viewport={setGrid}
+          rows={rows}
+          days={days}
+          today={counts.today}
+          date={date}
+          select={select}
+        />
+      )}
+    </section>
+  );
+};
+
+export const DepartureCalendar = ({ fields }: { fields: readonly { path: string }[] }) => {
+  const { t } = useTranslation('tms');
+  const [channel] = useChannel();
+  const [picked, setPicked] = useQueryState('date', parseAsIsoDate);
+  const scope = { ...useListFilter(fields), channelId: channel ?? undefined };
+  const requested = picked ? parseAsIsoDate.serialize(picked) : undefined;
+
+  const month = requested && `${requested.slice(0, 7)}-01`;
+
+  const counts = useQuery({
+    ...orpc.departures.calendar.queryOptions({ input: { ...scope, date: month } }),
+    refetchInterval: 60_000,
+  });
+
+  const date = requested ?? counts.data?.today;
+
+  if (counts.error)
+    return (
+      <div className="p-3">
+        <ErrorText error={counts.error} />
+        <Button variant="ghost" onClick={() => void counts.refetch()}>
+          {t('Retry')}
+        </Button>
       </div>
-    </Page>
+    );
+
+  return date && counts.data ? (
+    <Schedule
+      date={date}
+      scope={scope}
+      counts={counts.data}
+      select={(value) => void setPicked(new Date(value))}
+    />
+  ) : (
+    <Skeleton className="m-3 h-64" />
   );
 };

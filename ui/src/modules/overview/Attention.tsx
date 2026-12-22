@@ -112,7 +112,7 @@ const departureItems = (
     detail: t('Next 30 days, no seats left'),
     count: now?.soldOut,
     tone: 'danger',
-    to: '/tms/calendar',
+    to: '/tms/departures',
   },
   {
     key: 'fewSeats',
@@ -120,7 +120,7 @@ const departureItems = (
     detail: t('Next 30 days, 3 seats or fewer'),
     count: now?.fewSeats,
     tone: 'warning',
-    to: '/tms/calendar',
+    to: '/tms/departures',
   },
   {
     key: 'blocked',

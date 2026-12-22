@@ -1,5 +1,6 @@
 import {
   IconCalendarEvent,
+  IconCalendarWeek,
   IconChecklist,
   IconCircleCheck,
   IconHash,
@@ -19,6 +20,8 @@ import { DEPARTURE_STATUSES } from '~/lib/options.ts';
 import { DEPARTURE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { DEPARTURE_TABLE, departureSummary } from './columns.tsx';
+import { useTranslation } from 'react-i18next';
+import { DepartureCalendar } from './DepartureCalendar.tsx';
 import { DepartureBulk } from './DepartureBulk.tsx';
 
 const FIELDS: ListField<FilterPaths['departures']>[] = [
@@ -58,10 +61,20 @@ const SPEC: ListSpec<DepartureListed, FilterPaths['departures'], SortKeys['depar
   summary: departureSummary,
 };
 
-export const DeparturesPage = () => (
-  <ListPage
-    spec={SPEC}
-    query={useInfiniteQuery(orpc.departures.list.infiniteOptions(useChannelListInput(SPEC)))}
-    bulk={DepartureBulk}
-  />
-);
+export const DeparturesPage = () => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <ListPage
+      spec={SPEC}
+      query={useInfiniteQuery(orpc.departures.list.infiniteOptions(useChannelListInput(SPEC)))}
+      bulk={DepartureBulk}
+      alternative={{
+        key: 'calendar',
+        label: t('Calendar'),
+        icon: IconCalendarWeek,
+        content: <DepartureCalendar fields={FIELDS} />,
+      }}
+    />
+  );
+};
