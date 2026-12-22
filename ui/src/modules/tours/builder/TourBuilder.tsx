@@ -1,7 +1,7 @@
 import { IconAlertTriangle, IconExternalLink, IconInfoCircle, IconMap2 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Badge, buttonVariants, oneOf, Spinner } from 'erxes-ui';
-import { useQueryState } from 'nuqs';
+import { parseAsString, useQueryStates } from 'nuqs';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
@@ -16,7 +16,6 @@ import { useChannelLink } from '@/channels/useChannel.ts';
 import { TourDepartures } from '@/departures/TourDepartures.tsx';
 import { Addons } from '@/tours/Addons.tsx';
 import { Itinerary } from '@/tours/Itinerary.tsx';
-import { BasicsStep } from './BasicsStep.tsx';
 import { ContentStep } from './ContentStep.tsx';
 import { MediaStep } from './MediaStep.tsx';
 import { PlacesStep } from './PlacesStep.tsx';
@@ -60,9 +59,9 @@ const StepBody = ({ step, facts }: { step: Step; facts: Facts }) => {
   const { tour } = facts;
 
   const bodies: Record<Step, () => ReactNode> = {
-    basics: () => <BasicsStep tour={tour} />,
+    basics: () => <ContentStep section="basics" tour={tour} translations={facts.translations} />,
     places: () => <PlacesStep tour={tour} />,
-    content: () => <ContentStep tour={tour} translations={facts.translations} />,
+    content: () => <ContentStep section="content" tour={tour} translations={facts.translations} />,
     media: () => <MediaStep tour={tour} pictures={facts.pictures} />,
     itinerary: () => <Itinerary tour={tour} onEdit={touch} onSaved={saved} onDiscard={discard} />,
     pricing: () => <PricingStep tour={tour} />,
@@ -93,16 +92,17 @@ const useFacts = (id: string) => {
     orpc.departures.list.queryOptions({ input: { tourId: id, limit: 1 } }),
   );
 
-  const facts: Facts | null = tour.data
-    ? {
-        tour: tour.data,
-        checks: checks.data ?? [],
-        pictures: pictures.data ?? [],
-        translations: translations.data ?? [],
-        state: state.data ?? { published: null, changed: [] },
-        hasDeparture: (departures.data?.items.length ?? 0) > 0,
-      }
-    : null;
+  const facts: Facts | null =
+    tour.data && translations.data
+      ? {
+          tour: tour.data,
+          checks: checks.data ?? [],
+          pictures: pictures.data ?? [],
+          translations: translations.data,
+          state: state.data ?? { published: null, changed: [] },
+          hasDeparture: (departures.data?.items.length ?? 0) > 0,
+        }
+      : null;
 
   return {
     facts,
@@ -236,8 +236,8 @@ export const TourBuilder = () => {
   const id = useParams().id ?? '';
   const link = useChannelLink();
   const { facts, error } = useFacts(id);
-  const [picked, setPicked] = useQueryState('step');
-  const step = oneOf(STEPS, picked) ?? 'basics';
+  const [picked, setPicked] = useQueryStates({ step: parseAsString, translation: parseAsString });
+  const step = oneOf(STEPS, picked.step) ?? 'basics';
   const current = facts && { facts, ...lacksOf(step, facts) };
 
   return (
@@ -258,7 +258,7 @@ export const TourBuilder = () => {
             facts={current.facts}
             step={step}
             recommended={current.recommended}
-            onPick={(next) => void setPicked(next)}
+            onPick={(next) => void setPicked({ step: next, translation: null })}
           />
         ) : (
           !error && (

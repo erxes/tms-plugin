@@ -17,12 +17,8 @@ import { inOrder } from '#/lib/sequence.ts';
 import { publishEvent, recordAudit } from '#/db/outbox.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { itineraries, tours } from '#/db/schema/catalog.ts';
-import {
-  type RevisionContent,
-  tourMedia,
-  tourRevisions,
-  tourTranslations,
-} from '#/db/schema/content.ts';
+import { type RevisionContent, tourMedia, tourRevisions } from '#/db/schema/content.ts';
+import { revisionTranslations } from './words.ts';
 import { displayTourName } from './private-content.ts';
 import { say } from '#/sentences.ts';
 import { found } from '../shared.ts';
@@ -113,24 +109,6 @@ export const snapshotOf = async (tx: Tx, tourId: string) => {
     'No such tour',
   );
 
-  const translations = await tx
-    .select({
-      language: tourTranslations.language,
-      name: tourTranslations.name,
-      summary: tourTranslations.summary,
-      description: tourTranslations.description,
-      highlights: tourTranslations.highlights,
-      included: tourTranslations.included,
-      excluded: tourTranslations.excluded,
-      importantInfo: tourTranslations.importantInfo,
-      terms: tourTranslations.terms,
-      seoTitle: tourTranslations.seoTitle,
-      seoDescription: tourTranslations.seoDescription,
-    })
-    .from(tourTranslations)
-    .where(eq(tourTranslations.tourId, id))
-    .orderBy(asc(tourTranslations.language));
-
   const pictures = await tx
     .select({
       fileId: tourMedia.fileId,
@@ -158,7 +136,7 @@ export const snapshotOf = async (tx: Tx, tourId: string) => {
           .split(',')
           .map((place) => place.trim())
           .filter(Boolean),
-    translations,
+    translations: await revisionTranslations(tx, id),
     pictures,
   };
 

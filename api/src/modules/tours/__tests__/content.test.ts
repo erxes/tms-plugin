@@ -55,16 +55,22 @@ describe('tour content', () => {
 
   it('translates field by field, and says what falls back to the tour language', async () => {
     const client = clientAs(newOrg());
-    const tour = await newTour(client, { name: 'Говийн аялал', summary: 'Элс, хавцал' });
+
+    const tour = await newTour(client, {
+      name: 'Говийн аялал',
+      difficulty: 'Хялбар',
+      summary: 'Элс, хавцал',
+    });
 
     const saved = await client.tourContent.saveTranslation({
       tourId: tour.id,
       language: 'en',
       name: 'Gobi tour',
+      difficulty: 'Easy',
       summary: '',
     });
 
-    expect(saved).toMatchObject({ name: 'Gobi tour', summary: null });
+    expect(saved).toMatchObject({ name: 'Gobi tour', difficulty: 'Easy', summary: null });
     expect(saved.missing).toEqual(expect.arrayContaining(['summary', 'description']));
     expect(saved.missing).not.toContain('name');
 
@@ -74,7 +80,7 @@ describe('tour content', () => {
       version: null,
       language: 'en',
       contentLanguage: 'mn',
-      words: { name: 'Gobi tour', summary: 'Элс, хавцал' },
+      words: { name: 'Gobi tour', difficulty: 'Easy', summary: 'Элс, хавцал' },
     });
     expect(english.fallback).toContain('summary');
 
@@ -85,8 +91,17 @@ describe('tour content', () => {
       summary: 'Sand, canyons',
     });
     await expect(client.tours.preview({ id: tour.id, language: 'en' })).resolves.toMatchObject({
-      words: { name: 'Gobi tour', summary: 'Sand, canyons' },
+      words: { name: 'Gobi tour', difficulty: 'Easy', summary: 'Sand, canyons' },
     });
+
+    await client.tourContent.saveTranslation({ tourId: tour.id, language: 'en', difficulty: null });
+    const cleared = await client.tours.preview({ id: tour.id, language: 'en' });
+    expect(cleared.words).toMatchObject({
+      name: 'Gobi tour',
+      difficulty: 'Хялбар',
+      summary: 'Sand, canyons',
+    });
+    expect(cleared.fallback).toContain('difficulty');
 
     // The tour's own text is never a translation, and never silently replaced.
     await expect(

@@ -1,0 +1,1 @@
+ALTER TABLE "tms_tour_translations" ADD COLUMN "difficulty" text;

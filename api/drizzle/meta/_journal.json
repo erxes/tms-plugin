@@ -337,6 +337,13 @@
       "when": 1797915773945,
       "tag": "0047_channel_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797924223133,
+      "tag": "0048_tour_translation_difficulty",
+      "breakpoints": true
     }
   ]
 }

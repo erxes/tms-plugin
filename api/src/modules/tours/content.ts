@@ -6,9 +6,9 @@ import { assertFitContent } from './private-content.ts';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { CONTENT_LANGUAGES } from '#/db/schema/catalog.ts';
-import { tourMedia, tourTranslations } from '#/db/schema/content.ts';
+import { type RevisionTranslation, tourMedia, tourTranslations } from '#/db/schema/content.ts';
 import { reads, writes } from '#/orpc.ts';
-import { conflict, Id, Name, say, Tags, Text } from '../shared.ts';
+import { conflict, Id, Name, say, Short, Tags, Text } from '../shared.ts';
 import { announce } from './events.ts';
 import { loadTour, type TourRow } from './tours.ts';
 import { LANGUAGE_NAMES } from './words.ts';
@@ -19,6 +19,7 @@ type Language = (typeof CONTENT_LANGUAGES)[number];
 /** The tour's words a translation may give, in the order editors show them. */
 export const TRANSLATABLE = [
   'name',
+  'difficulty',
   'summary',
   'description',
   'highlights',
@@ -36,14 +37,13 @@ const { orgId: _orgId, ...columns } = getTableColumns(tourTranslations);
 
 export const Translation = createSelectSchema(tourTranslations).omit({ orgId: true });
 
-type TranslationRow = z.infer<typeof Translation>;
-
 /**
  * A translation's words. Null leaves a field untranslated, so readers get the tour's own; an
  * empty text or list is saved as null too, never as a blank that hides the tour's own words.
  */
 const Words = z.object({
   name: Name.nullable(),
+  difficulty: Short.nullable(),
   summary: z.string().trim().max(500).nullable(),
   description: Text.nullable(),
   highlights: Tags.nullable(),
@@ -75,7 +75,7 @@ const pick = <T extends string | string[]>(own: T, translated: T | null | undefi
   translated !== null && translated !== undefined && given(translated) ? translated : own;
 
 /** What a translation still lacks: the fields readers get in the tour's own language. */
-export const missingOf = (translation: Pick<TranslationRow, Translatable> | undefined) =>
+export const missingOf = (translation: RevisionTranslation | undefined) =>
   TRANSLATABLE.filter((field) => !given(translation?.[field]));
 
 /**
@@ -85,7 +85,7 @@ export const missingOf = (translation: Pick<TranslationRow, Translatable> | unde
  */
 export const localized = (
   tour: Pick<TourRow, Translatable | 'contentLanguage'>,
-  translations: readonly Pick<TranslationRow, Translatable | 'language'>[],
+  translations: readonly RevisionTranslation[],
   language: Language = tour.contentLanguage,
 ) => {
   const translation =
@@ -95,6 +95,7 @@ export const localized = (
 
   const words = {
     name: pick(tour.name, translation?.name),
+    difficulty: pick(tour.difficulty, translation?.difficulty),
     summary: pick(tour.summary, translation?.summary),
     description: pick(tour.description, translation?.description),
     highlights: pick(tour.highlights, translation?.highlights),
@@ -109,7 +110,10 @@ export const localized = (
   return {
     language,
     words,
-    fallback: language === tour.contentLanguage ? [] : missingOf(translation),
+    fallback:
+      language === tour.contentLanguage
+        ? []
+        : missingOf(translation).filter((field) => field !== 'difficulty' || tour.difficulty),
   };
 };
 
@@ -119,6 +123,7 @@ export const FALLBACK_FIELDS = [...TRANSLATABLE, 'itinerary'] as const;
 /** A tour's words as readers get them, in one language. */
 export const LocalWords = z.object({
   name: z.string(),
+  difficulty: z.string(),
   summary: z.string(),
   description: z.string(),
   highlights: z.array(z.string()),

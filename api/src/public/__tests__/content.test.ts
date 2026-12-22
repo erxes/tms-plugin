@@ -8,17 +8,24 @@ describe('public tour content', () => {
   it('serves the published words, or a language asked for with what fell back', async () => {
     const { org, client, tour, key } = await shop(10);
 
-    await client.tours.update({ id: tour.id, summary: 'Элс, хавцал', highlights: ['Хонгор элс'] });
+    await client.tours.update({
+      id: tour.id,
+      difficulty: 'Хялбар',
+      summary: 'Элс, хавцал',
+      highlights: ['Хонгор элс'],
+    });
     await client.tourContent.saveTranslation({
       tourId: tour.id,
       language: 'en',
       name: 'Three days in the Gobi',
+      difficulty: 'Easy',
     });
     await client.media.add({ tourId: tour.id, fileId: addFile(org).id, altMn: 'Манхан' });
 
     // Saved changes wait: the public reads what was published until they are.
     expect((await call(key, 'GET', `/tours/${tour.id}?language=en`)).body).toMatchObject({
       name: tour.name,
+      difficulty: '',
       summary: '',
       highlights: [],
     });
@@ -30,6 +37,7 @@ describe('public tour content', () => {
     expect(own.body).toMatchObject({
       name: tour.name,
       language: 'mn',
+      difficulty: 'Хялбар',
       fallback: [],
       summary: 'Элс, хавцал',
       highlights: ['Хонгор элс'],
@@ -39,15 +47,19 @@ describe('public tour content', () => {
 
     expect(english.body).toMatchObject({
       name: 'Three days in the Gobi',
+      difficulty: 'Easy',
       language: 'en',
       summary: 'Элс, хавцал',
     });
     expect(english.body.fallback).toEqual(expect.arrayContaining(['summary', 'highlights']));
     expect(english.body.fallback).not.toContain('name');
+    expect(english.body.fallback).not.toContain('difficulty');
 
     const listed = await call(key, 'GET', '/tours?language=en');
 
-    expect(listed.body).toMatchObject({ items: [{ id: tour.id, name: 'Three days in the Gobi' }] });
+    expect(listed.body).toMatchObject({
+      items: [{ id: tour.id, name: 'Three days in the Gobi', difficulty: 'Easy' }],
+    });
 
     // The published picture, by its public address: never the members' core file address.
     expect(JSON.stringify([own.body, english.body, listed.body])).not.toContain('/core/v1/files');

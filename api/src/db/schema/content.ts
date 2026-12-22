@@ -23,6 +23,7 @@ export const tourTranslations = table(
     tourId: text().notNull(),
     language: text({ enum: CONTENT_LANGUAGES }).notNull(),
     name: text(),
+    difficulty: text(),
     summary: text(),
     description: text(),
     highlights: text().array(),
@@ -137,6 +138,7 @@ export interface RevisionPicture {
 export interface RevisionTranslation {
   language: (typeof CONTENT_LANGUAGES)[number];
   name: string | null;
+  difficulty?: string | null;
   summary: string | null;
   description: string | null;
   highlights: string[] | null;

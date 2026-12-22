@@ -34,6 +34,12 @@ export const translatedCount = (fields: Field[]) =>
 export const tourFields = (t: TFunction, tour: Tour, row?: ContentTranslation): Field[] => [
   { name: 'name', label: t('Name'), original: tour.name, value: row?.name ?? '' },
   {
+    name: 'difficulty',
+    label: t('Difficulty'),
+    original: tour.difficulty,
+    value: row?.difficulty ?? '',
+  },
+  {
     name: 'summary',
     label: t('Short description'),
     original: tour.summary,

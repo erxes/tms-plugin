@@ -777,6 +777,7 @@
                             "items": {
                               "enum": [
                                 "name",
+                                "difficulty",
                                 "summary",
                                 "description",
                                 "highlights",
@@ -1166,6 +1167,7 @@
                       "items": {
                         "enum": [
                           "name",
+                          "difficulty",
                           "summary",
                           "description",
                           "highlights",

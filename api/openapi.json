@@ -2767,6 +2767,9 @@
                         "name": {
                           "type": "string"
                         },
+                        "difficulty": {
+                          "type": "string"
+                        },
                         "summary": {
                           "type": "string"
                         },
@@ -2806,6 +2809,7 @@
                       },
                       "required": [
                         "name",
+                        "difficulty",
                         "summary",
                         "description",
                         "highlights",
@@ -2822,6 +2826,7 @@
                       "items": {
                         "enum": [
                           "name",
+                          "difficulty",
                           "summary",
                           "description",
                           "highlights",
@@ -5935,6 +5940,16 @@
                           }
                         ]
                       },
+                      "difficulty": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "summary": {
                         "anyOf": [
                           {
@@ -6042,6 +6057,7 @@
                         "items": {
                           "enum": [
                             "name",
+                            "difficulty",
                             "summary",
                             "description",
                             "highlights",
@@ -6063,6 +6079,7 @@
                       "tourId",
                       "language",
                       "name",
+                      "difficulty",
                       "summary",
                       "description",
                       "highlights",
@@ -6103,6 +6120,17 @@
                       {
                         "type": "string",
                         "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "difficulty": {
+                    "anyOf": [
+                      {
+                        "type": "string",
                         "maxLength": 200
                       },
                       {
@@ -6286,6 +6314,16 @@
                         }
                       ]
                     },
+                    "difficulty": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "summary": {
                       "anyOf": [
                         {
@@ -6393,6 +6431,7 @@
                       "items": {
                         "enum": [
                           "name",
+                          "difficulty",
                           "summary",
                           "description",
                           "highlights",
@@ -6414,6 +6453,7 @@
                     "tourId",
                     "language",
                     "name",
+                    "difficulty",
                     "summary",
                     "description",
                     "highlights",

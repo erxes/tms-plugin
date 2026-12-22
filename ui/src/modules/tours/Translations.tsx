@@ -10,7 +10,7 @@ import type { Outputs, Tour } from '~/lib/api.ts';
 import { lines, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { wordsOf } from './builder/WordFields.tsx';
+import { translationOf } from './builder/WordFields.tsx';
 import { Unfinished } from './ItineraryNotes.tsx';
 import { complete } from './itinerarySaving.ts';
 import { type Language, LANGUAGE_NAMES, otherLanguage } from './languages.ts';
@@ -126,9 +126,7 @@ const TourWords = ({ tour, editable }: { tour: Tour; editable: boolean }) => {
       <Editable
         key={query.dataUpdatedAt}
         editable={editable}
-        save={(form) =>
-          save.mutate({ tourId: tour.id, language, name: text(form, 'name'), ...wordsOf(form) })
-        }
+        save={(form) => save.mutate({ tourId: tour.id, language, ...translationOf(form, 'all') })}
         error={save.error ?? remove.error}
         pending={save.isPending}
       >

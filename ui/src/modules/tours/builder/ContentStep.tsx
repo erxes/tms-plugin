@@ -1,18 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, useConfirm } from 'erxes-ui';
+import { useQueryState } from 'nuqs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirmDiscard } from '~/components/LeaveGuard.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
-import { text } from '~/lib/form.ts';
+import { BasicsStep, TranslatedBasics } from './BasicsStep.tsx';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { TrackedForm, useBuilder } from './state.tsx';
 import { type Language, LANGUAGE_NAMES, otherLanguage } from '@/tours/languages.ts';
 import { useTourWrites } from './writes.ts';
 import type { Translation } from './steps.ts';
-import { WordFields, wordsOf } from './WordFields.tsx';
+import { translationOf, WordFields, wordsOf } from './WordFields.tsx';
 
 const OwnWords = ({ tour, editable }: { tour: Tour; editable: boolean }) => {
   const { t } = useTranslation('tms');
@@ -36,17 +37,9 @@ const OwnWords = ({ tour, editable }: { tour: Tour; editable: boolean }) => {
   );
 };
 
-const TranslatedWords = ({
-  tour,
-  language,
-  translation,
-  editable,
-}: {
-  tour: Tour;
-  language: Language;
-  translation?: Translation;
-  editable: boolean;
-}) => {
+type Section = 'basics' | 'content';
+
+const useTranslationWrites = (tour: Tour, language: Language) => {
   const { t } = useTranslation('tms');
   const { saved } = useBuilder();
   const { confirm } = useConfirm();
@@ -54,14 +47,23 @@ const TranslatedWords = ({
   const [round, setRound] = useState(0);
   const keys = [orpc.tourContent.key(), orpc.tours.key()];
 
+  const list = orpc.tourContent.listTranslations.queryOptions({ input: { tourId: tour.id } });
+
   const save = useMutation(
-    orpc.tourContent.saveTranslation.mutationOptions(useAfterChange(keys, saved)),
+    orpc.tourContent.saveTranslation.mutationOptions(
+      useAfterChange(keys, (row: Translation) => {
+        client.setQueryData(list.queryKey, (rows) => [
+          ...(rows ?? []).filter((item) => item.language !== language),
+          row,
+        ]);
+        saved();
+      }),
+    ),
   );
 
   const remove = useMutation(
     orpc.tourContent.removeTranslation.mutationOptions(
       useAfterChange(keys, () => {
-        const list = orpc.tourContent.listTranslations.queryOptions({ input: { tourId: tour.id } });
         client.setQueryData(list.queryKey, (rows) =>
           rows?.filter((row) => row.language !== language),
         );
@@ -83,24 +85,45 @@ const TranslatedWords = ({
     if (accepted) remove.mutate({ tourId: tour.id, language });
   };
 
+  return { save, remove, drop, round };
+};
+
+const TranslatedWords = ({
+  section,
+  tour,
+  language,
+  translation,
+  editable,
+}: {
+  tour: Tour;
+  section: Section;
+  language: Language;
+  translation?: Translation;
+  editable: boolean;
+}) => {
+  const { t } = useTranslation('tms');
+  const { save, remove, drop, round } = useTranslationWrites(tour, language);
+
   return (
     <TrackedForm
       key={round}
-      save={(form) =>
-        save.mutate({ tourId: tour.id, language, name: text(form, 'name'), ...wordsOf(form) })
-      }
+      save={(form) => save.mutate({ tourId: tour.id, language, ...translationOf(form, section) })}
       error={save.error ?? remove.error}
       lockWhileSaving
       pending={save.isPending || remove.isPending}
       readOnly={!editable}
       submit={t('Save {{language}} translation', { language: t(LANGUAGE_NAMES[language]) })}
     >
-      <WordFields
-        values={translation ?? {}}
-        own={tour}
-        ownName={t(LANGUAGE_NAMES[tour.contentLanguage])}
-      />
-      {translation && editable && (
+      {section === 'basics' ? (
+        <TranslatedBasics tour={tour} translation={translation} />
+      ) : (
+        <WordFields
+          values={translation ?? {}}
+          own={tour}
+          ownName={t(LANGUAGE_NAMES[tour.contentLanguage])}
+        />
+      )}
+      {section === 'content' && translation && editable && (
         <div className="px-2">
           <Button type="button" variant="ghost" onClick={() => void drop()}>
             {t('Remove translation')}
@@ -111,23 +134,36 @@ const TranslatedWords = ({
   );
 };
 
+const missingCount = (section: Section, tour: Tour, translation?: Translation) => {
+  if (section === 'basics') {
+    return (
+      Number(!translation?.name) + Number(Boolean(tour.difficulty && !translation?.difficulty))
+    );
+  }
+
+  return translation?.missing.filter((field) => field !== 'difficulty').length;
+};
+
 /** The tour's words in its own language, and its translation, edited one language at a time. */
 export const ContentStep = ({
+  section,
   tour,
   translations,
 }: {
   tour: Tour;
+  section: Section;
   translations: Translation[];
 }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const { dirty, discard } = useBuilder();
   const confirmDiscard = useConfirmDiscard();
-  // The tour's own language until the member picks the other.
-  const [picked, setLanguage] = useState<Language | null>(null);
-  const language = picked ?? tour.contentLanguage;
+  // The host can remount the builder when switching between mobile and desktop.
+  const [picked, setLanguage] = useQueryState('translation');
   const other = otherLanguage(tour.contentLanguage);
+  const language = picked === other ? other : tour.contentLanguage;
   const translation = translations.find((row) => row.language === other);
+  const missing = missingCount(section, tour, translation);
   const editable = can('tms.tour.manage');
 
   const writes = useTourWrites();
@@ -141,7 +177,7 @@ export const ContentStep = ({
       discard();
     }
 
-    setLanguage(next);
+    await setLanguage(next === tour.contentLanguage ? null : next);
   };
 
   return (
@@ -159,11 +195,11 @@ export const ContentStep = ({
             {each === tour.contentLanguage ? (
               <Badge variant="muted">{t('Base')}</Badge>
             ) : (
-              <Badge variant={translation && !translation.missing.length ? 'success' : 'warning'}>
+              <Badge variant={translation && !missing ? 'success' : 'warning'}>
                 {!translation
                   ? t('Not translated')
-                  : translation.missing.length
-                    ? t('Not translated: {{fields}}', { fields: translation.missing.length })
+                  : missing
+                    ? t('Not translated: {{fields}}', { fields: missing })
                     : t('Translated')}
               </Badge>
             )}
@@ -171,9 +207,14 @@ export const ContentStep = ({
         ))}
       </fieldset>
       {language === tour.contentLanguage ? (
-        <OwnWords key="own" tour={tour} editable={editable} />
+        section === 'basics' ? (
+          <BasicsStep tour={tour} />
+        ) : (
+          <OwnWords tour={tour} editable={editable} />
+        )
       ) : (
         <TranslatedWords
+          section={section}
           key={language}
           tour={tour}
           language={language}

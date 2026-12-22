@@ -1,4 +1,11 @@
-import { IconCalendar, IconCheck, IconClock, IconMapPin, IconX } from '@tabler/icons-react';
+import {
+  IconCalendar,
+  IconCheck,
+  IconClock,
+  IconMapPin,
+  IconMountain,
+  IconX,
+} from '@tabler/icons-react';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { Badge, Skeleton } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
@@ -192,6 +199,13 @@ const PreviewHeading = ({ preview, duration }: { preview: Preview; duration?: nu
           <Badge variant="muted">
             <IconClock aria-hidden className="size-3" />
             {t('Days: {{days}}', { days: duration })}
+          </Badge>
+        )}
+        {words.difficulty && (
+          <Badge variant="muted">
+            <IconMountain aria-hidden className="size-3" />
+            <span className="sr-only">{t('Difficulty')}</span>
+            {words.difficulty}
           </Badge>
         )}
         {preview.destinations.map((place) => (

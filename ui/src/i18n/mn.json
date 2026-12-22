@@ -1400,6 +1400,7 @@
   "No open departures": "Нээлттэй хуваарь алга",
   "No pictures yet": "Зураг алга",
   "No published itinerary yet": "Бүрэн бичсэн маршрут алга",
+  "Empty fields use the original text. Code, duration and selling settings are shared across languages.": "Хоосон талбарт эх хэлний бичвэрийг харуулна. Аяллын код, хоног, борлуулалтын тохиргоо бүх хэлэнд ижил байна.",
   "Not translated": "Орчуулаагүй",
   "Not translated: readers get the {{language}} text.": "Орчуулаагүй: уншигчид {{language}} бичвэрийг харна.",
   "Open tour": "Аяллыг нээх",

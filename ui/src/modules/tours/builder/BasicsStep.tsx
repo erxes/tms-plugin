@@ -22,6 +22,7 @@ import { useAfterChange } from '~/lib/mutate.ts';
 import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 import { TrackedForm, useBuilder } from './state.tsx';
+import type { Translation } from './steps.ts';
 import { LANGUAGE_NAMES } from '@/tours/languages.ts';
 
 const CONTENT_LANGUAGES = ['mn', 'en'] as const;
@@ -89,6 +90,45 @@ const TourGroup = ({ tour }: { tour: Tour }) => {
         required
         hint={t('The language the tour is written in. The other is a translation.')}
       />
+    </FormGroup>
+  );
+};
+
+export const TranslatedBasics = ({
+  tour,
+  translation,
+}: {
+  tour: Tour;
+  translation?: Translation;
+}) => {
+  const { t } = useTranslation('tms');
+  const language = t(LANGUAGE_NAMES[tour.contentLanguage]);
+
+  return (
+    <FormGroup title={t('The tour')}>
+      <FormInput
+        label={t('Name')}
+        icon={IconLetterCase}
+        name="name"
+        maxLength={200}
+        defaultValue={translation?.name ?? ''}
+        placeholder={tour.name}
+        hint={`${language} · ${tour.name}`}
+      />
+      <FormInput
+        label={t('Difficulty')}
+        icon={IconMountain}
+        name="difficulty"
+        maxLength={200}
+        defaultValue={translation?.difficulty ?? ''}
+        placeholder={tour.difficulty}
+        hint={tour.difficulty ? `${language} · ${tour.difficulty}` : undefined}
+      />
+      <p className="text-xs text-muted-foreground">
+        {t(
+          'Empty fields use the original text. Code, duration and selling settings are shared across languages.',
+        )}
+      </p>
     </FormGroup>
   );
 };

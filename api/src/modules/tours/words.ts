@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { type Tx, withOrg } from '#/db/client.ts';
 import type { CONTENT_LANGUAGES } from '#/db/schema/catalog.ts';
 import { tourTranslations } from '#/db/schema/content.ts';
@@ -105,3 +105,30 @@ export const listPlaces = (orgId: string) =>
       })
       .where(and(sql`${tours.destinations} = '{}'::text[]`, ne(tours.destination, ''))),
   );
+
+/** A published translation stores only the words that readers may see. */
+export const revisionTranslations = async (tx: Tx, id: string) => {
+  const translations = await tx
+    .select({
+      language: tourTranslations.language,
+      name: tourTranslations.name,
+      difficulty: tourTranslations.difficulty,
+      summary: tourTranslations.summary,
+      description: tourTranslations.description,
+      highlights: tourTranslations.highlights,
+      included: tourTranslations.included,
+      excluded: tourTranslations.excluded,
+      importantInfo: tourTranslations.importantInfo,
+      terms: tourTranslations.terms,
+      seoTitle: tourTranslations.seoTitle,
+      seoDescription: tourTranslations.seoDescription,
+    })
+    .from(tourTranslations)
+    .where(eq(tourTranslations.tourId, id))
+    .orderBy(asc(tourTranslations.language));
+
+  // Keep snapshots without translated difficulty identical to earlier publications.
+  return translations.map(({ difficulty, ...words }) =>
+    difficulty === null ? words : { ...words, difficulty },
+  );
+};
