@@ -60,6 +60,13 @@ const Picker = ({ channel }: { channel: string | null }) => {
         max={365}
         required
         readOnly={Boolean(selected)}
+        hint={
+          selected
+            ? t('Days and language come from the template ({{language}}).', {
+                language: t(LANGUAGE_NAMES[selected.contentLanguage]),
+              })
+            : undefined
+        }
         value={selected?.durationDays ?? days}
         onChange={(event) => setDays(event.target.value)}
       />
@@ -129,8 +136,8 @@ export const TemplatePicker = ({ channel, selected, onPick, onClear, disabled }:
       <Popover open={open} onOpenChange={setOpen}>
         <Combobox.Trigger disabled={disabled} id={id} variant="bordered" className="w-full">
           <Combobox.Value
-            value={selected ? label(selected) : undefined}
-            placeholder={onClear ? t('No template') : t('Choose a template')}
+            value={selected ? (onClear ? selected.name : label(selected)) : undefined}
+            placeholder={onClear ? t('Choose a template or start blank') : t('Choose a template')}
           />
         </Combobox.Trigger>
         <Combobox.Content>

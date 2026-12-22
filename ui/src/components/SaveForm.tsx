@@ -17,7 +17,11 @@ type Translate = ReturnType<typeof useTranslation<'tms'>>['t'];
 const problemOf = (element: Field, t: Translate) => {
   const { validity } = element;
 
-  if (validity.valueMissing) return t('Fill this in');
+  if (
+    validity.valueMissing ||
+    (validity.patternMismatch && element.required && !element.value.trim())
+  )
+    return t('Fill this in');
 
   if (validity.badInput) return t('Enter a number');
 

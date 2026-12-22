@@ -3,14 +3,7 @@ import type { Client } from '@tms/api';
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
 import { itineraryEditor } from './itineraryEditor.ts';
 import { nameNew } from './records.ts';
-
-/** A 1×1 PNG: core takes it as a picture. */
-const PIXEL = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-  'base64',
-);
-
-const picture = (name: string) => ({ name, mimeType: 'image/png', buffer: PIXEL });
+import { picture } from './tours.ts';
 
 type Tour = Awaited<ReturnType<Client['tours']['create']>>;
 

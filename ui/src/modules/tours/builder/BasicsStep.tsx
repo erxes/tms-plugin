@@ -1,25 +1,19 @@
 import {
   IconCalendar,
-  IconCalendarRepeat,
   IconHash,
   IconLanguage,
   IconLetterCase,
   IconMountain,
-  IconPlaneArrival,
-  IconReceipt2,
-  IconUsers,
-  IconUsersGroup,
 } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { oneOf } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { CurrencySelect } from '~/components/CurrencySelect.tsx';
+import { SellingGroup, sellingFieldsOf } from '@/tours/SellingGroup.tsx';
 import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
-import { int, optionalInt, text } from '~/lib/form.ts';
+import { optionalNumber, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 import { TrackedForm, useBuilder } from './state.tsx';
 import type { Translation } from './steps.ts';
@@ -28,15 +22,11 @@ import { CONTENT_LANGUAGES, LANGUAGE_NAMES } from '@/tours/languages.ts';
 const fieldsOf = (form: FormData) => ({
   name: text(form, 'name'),
   code: text(form, 'code'),
-  durationDays: int(form, 'durationDays'),
+  durationDays: Number(text(form, 'durationDays')),
   difficulty: text(form, 'difficulty'),
-  scheduling: oneOf(TOUR_SCHEDULINGS, text(form, 'scheduling')) ?? undefined,
-  pricingMode: oneOf(PRICING_MODES, text(form, 'pricingMode')) ?? undefined,
-  market: oneOf(TOUR_MARKETS, text(form, 'market')),
-  currency: text(form, 'currency').toUpperCase(),
+  ...sellingFieldsOf(form),
   contentLanguage: oneOf(CONTENT_LANGUAGES, text(form, 'contentLanguage')) ?? undefined,
-  minGroupSize: optionalInt(form, 'minGroupSize') ?? 1,
-  maxGroupSize: optionalInt(form, 'maxGroupSize'),
+  minGroupSize: optionalNumber(form, 'minGroupSize') ?? 1,
 });
 
 /** Its name, code, length and the language it is written in. */
@@ -127,59 +117,6 @@ export const TranslatedBasics = ({
           'Empty fields use the original text. Code, duration and selling settings are shared across languages.',
         )}
       </p>
-    </FormGroup>
-  );
-};
-
-/** How it runs, is priced and sold, and how many travel. */
-const SellingGroup = ({ tour }: { tour: Tour }) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <FormGroup title={t('Selling')}>
-      <FormSelect
-        label={t('Runs')}
-        icon={IconCalendarRepeat}
-        name="scheduling"
-        options={TOUR_SCHEDULINGS}
-        defaultValue={tour.scheduling}
-        required
-        hint={t('On request needs no departures or fixed seats')}
-      />
-      <FormSelect
-        label={t('Pricing')}
-        icon={IconReceipt2}
-        name="pricingMode"
-        options={PRICING_MODES}
-        defaultValue={tour.pricingMode}
-        required
-        hint={t('Separate from how it runs: a scheduled tour can be priced on request')}
-      />
-      <FormSelect
-        label={t('Market')}
-        icon={IconPlaneArrival}
-        name="market"
-        options={TOUR_MARKETS}
-        defaultValue={tour.market ?? undefined}
-        hint={t('Needed to publish')}
-      />
-      <CurrencySelect required defaultValue={tour.currency} />
-      <FormInput
-        label={t('Min group')}
-        icon={IconUsersGroup}
-        name="minGroupSize"
-        type="number"
-        min={1}
-        defaultValue={tour.minGroupSize}
-      />
-      <FormInput
-        label={t('Max group')}
-        icon={IconUsers}
-        name="maxGroupSize"
-        type="number"
-        min={1}
-        defaultValue={tour.maxGroupSize ?? ''}
-      />
     </FormGroup>
   );
 };

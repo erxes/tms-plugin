@@ -1,7 +1,7 @@
 import { Input, Label, Select, Textarea, oneOf } from 'erxes-ui';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useError } from '~/components/Forms.tsx';
+import { useInputError } from '~/components/Forms.tsx';
 import type { Day } from './entries.ts';
 import { CONTENT_LANGUAGES, LANGUAGE_NAMES, type Language } from './languages.ts';
 
@@ -19,9 +19,7 @@ const TemplateInput = ({
   required?: boolean;
 }) => {
   const id = useId();
-  const [valid, setValid] = useState(false);
-  const problem = useError(name);
-  const error = valid ? undefined : problem;
+  const { error, validate } = useInputError(name);
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -41,7 +39,7 @@ const TemplateInput = ({
         name={name}
         defaultValue={initial}
         required={required}
-        onChange={(event) => setValid(event.currentTarget.validity.valid)}
+        onChange={validate}
         maxLength={200}
         pattern={required ? String.raw`.*\S.*` : undefined}
         placeholder={placeholder}

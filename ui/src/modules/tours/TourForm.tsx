@@ -1,23 +1,15 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  IconCalendarRepeat,
-  IconHash,
-  IconLetterCase,
-  IconNotes,
-  IconPlaneArrival,
-  IconReceipt2,
-  IconUsers,
-} from '@tabler/icons-react';
-import { oneOf, type TDataValue, type TRecordDraftProps } from 'erxes-ui';
+import { IconHash, IconLetterCase, IconNotes, IconMapPin } from '@tabler/icons-react';
+import { type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecordNavigation } from '~/lib/recordNavigation.ts';
-import { CurrencySelect } from '~/components/CurrencySelect.tsx';
-import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
-import { int, optional, optionalInt, text, texts } from '~/lib/form.ts';
+import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { optional, text, texts } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
+import { SellingGroup, sellingFieldsOf } from './SellingGroup.tsx';
+import { TourSection } from './TourSection.tsx';
 import { TemplateChoice } from './TemplateChoice.tsx';
 import { ImageField, ImageForm } from './ImageField.tsx';
 import { FieldRows } from '@/fields/FieldRows.tsx';
@@ -28,14 +20,10 @@ const fieldsOf = (form: FormData) => ({
   imageIds: texts(form, 'imageIds'),
   code: optional(form, 'code') ?? undefined,
   itineraryTemplateId: optional(form, 'itineraryTemplateId') ?? undefined,
-  durationDays: int(form, 'durationDays'),
-  scheduling: oneOf(TOUR_SCHEDULINGS, text(form, 'scheduling')) ?? undefined,
-  market: oneOf(TOUR_MARKETS, text(form, 'market')),
-  pricingMode: oneOf(PRICING_MODES, text(form, 'pricingMode')) ?? undefined,
-  currency: text(form, 'currency').toUpperCase(),
+  durationDays: Number(text(form, 'durationDays')),
+  ...sellingFieldsOf(form),
   destinations: texts(form, 'destinations'),
   category: text(form, 'category'),
-  maxGroupSize: optionalInt(form, 'maxGroupSize'),
   description: text(form, 'description'),
 });
 
@@ -45,51 +33,44 @@ const TourFields = ({ currency }: { currency?: string }) => {
 
   return (
     <>
-      <FormInput label={t('Name')} icon={IconLetterCase} name="name" required />
-      <FormInput
-        label={t('Code')}
-        icon={IconHash}
-        name="code"
-        maxLength={40}
-        hint={t('Left empty, one is made from the name and days')}
-      />
-      <TemplateChoice />
-      <FormSelect
-        label={t('Runs')}
-        icon={IconCalendarRepeat}
-        name="scheduling"
-        options={TOUR_SCHEDULINGS}
-        defaultValue="scheduled"
-        required
-        hint={t('On request needs no departures or fixed seats')}
-      />
-      <FormSelect
-        label={t('Pricing')}
-        icon={IconReceipt2}
-        name="pricingMode"
-        options={PRICING_MODES}
-        defaultValue="per_person"
-        required
-        hint={t('Separate from how it runs: a scheduled tour can be priced on request')}
-      />
-      <FormSelect
-        label={t('Market')}
-        icon={IconPlaneArrival}
-        name="market"
-        options={TOUR_MARKETS}
-        hint={t('Needed to publish')}
-      />
-      <CurrencySelect required defaultValue={currency} />
-      <DestinationsPicker places={places} name="destinations" onChange={setPlaces} />
-      <CategoryField defaultValue="" />
-      <FormInput
-        label={t('Max group')}
-        icon={IconUsers}
-        name="maxGroupSize"
-        type="number"
-        min={1}
-      />
-      <FormTextarea label={t('Description')} icon={IconNotes} name="description" rows={4} />
+      <FormGroup title={t('Basic information')}>
+        <FormInput
+          label={t('Name')}
+          icon={IconLetterCase}
+          name="name"
+          required
+          maxLength={200}
+          pattern=".*\S.*"
+          placeholder={t('e.g. Terelj weekend')}
+        />
+        <FormInput
+          label={t('Code')}
+          icon={IconHash}
+          name="code"
+          maxLength={40}
+          placeholder={t('Auto-generated from name and days')}
+        />
+        <TemplateChoice />
+      </FormGroup>
+      <div className="border-t">
+        <SellingGroup currency={currency} />
+      </div>
+      <div className="divide-y rounded-lg border">
+        <TourSection label={t('Destinations and category')} icon={IconMapPin}>
+          <DestinationsPicker places={places} name="destinations" onChange={setPlaces} />
+          <CategoryField defaultValue="" />
+        </TourSection>
+        <TourSection label={t('Description and images')} icon={IconNotes}>
+          <FormTextarea
+            label={t('Description')}
+            icon={IconNotes}
+            name="description"
+            rows={4}
+            maxLength={5000}
+          />
+          <ImageField name="imageIds" label={t('Tour images')} limit={20} thumbnail />
+        </TourSection>
+      </div>
     </>
   );
 };
@@ -122,10 +103,10 @@ export const TourNew = ({ onCancel }: TRecordDraftProps) => {
       onCancel={onCancel}
     >
       <TourFields currency={settings.data?.defaultCurrency ?? undefined} />
-      <div className="pt-1">
-        <ImageField name="imageIds" label={t('Tour images')} limit={20} thumbnail />
-      </div>
       <FieldRows recordType="tms.tour" appliesTo={{}} values={values} onChange={setValues} />
+      <p className="text-xs text-muted-foreground">
+        {t('Tour builder opens next. You can publish there.')}
+      </p>
     </ImageForm>
   );
 };

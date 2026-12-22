@@ -14,7 +14,8 @@ import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { TagsField } from '~/components/TagsField.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
 import { TemplateWords } from './TemplateFields.tsx';
-import { DailyGuidance, DaySection } from './DailyGuidance.tsx';
+import { DailyGuidance } from './DailyGuidance.tsx';
+import { TourSection } from './TourSection.tsx';
 import { MealsField } from './MealsField.tsx';
 import { type Entry, NO_SUPPLIER } from './entries.ts';
 
@@ -157,7 +158,7 @@ export const EntryFields = ({ entry, disabled, itinerary, titled }: EntryFieldsP
       <fieldset disabled={disabled} className="contents">
         <TemplateWords {...part} titled={titled} />
         <div className="divide-y border-y">
-          <DaySection
+          <TourSection
             label={t('Stay, meals and transport')}
             icon={IconBed}
             filled={
@@ -170,15 +171,15 @@ export const EntryFields = ({ entry, disabled, itinerary, titled }: EntryFieldsP
             }
           >
             <Logistics {...part} />
-          </DaySection>
+          </TourSection>
           {guidance}
-          <DaySection
+          <TourSection
             label={t('Supplier and private notes')}
             icon={IconLock}
             filled={!!(day?.supplierId || day?.notes)}
           >
             <Staff {...part} notes={t('Private staff notes')} />
-          </DaySection>
+          </TourSection>
         </div>
       </fieldset>
     );

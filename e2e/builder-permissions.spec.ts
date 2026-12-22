@@ -36,6 +36,9 @@ test('a member who may not change tours sees the builder read-only and is refuse
 
   const page = await context.newPage();
 
+  await page.goto('/tms/tours');
+  await expect(page.getByRole('row').filter({ hasText: tour.name })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Шинэ аялал' })).toHaveCount(0);
   await page.goto(`/tms/tours/${tour.id}/builder`);
   await expect(page.getByText('Та энэ аяллыг харах боломжтой')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Нэр' })).toBeDisabled();
@@ -55,20 +58,24 @@ test('a member who may not change tours sees the builder read-only and is refuse
 
   const { token } = await staff.plugins.session({ name: 'tms' });
 
-  const denied = await context.request.post(`${pluginURL}/api/rpc/tourContent/saveTranslation`, {
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    data: { json: { tourId: tour.id, language: 'en', name: 'Not allowed', difficulty: 'Easy' } },
-  });
+  const expectForbidden = async (method: string, json: Record<string, unknown>) => {
+    const response = await context.request.post(`${pluginURL}/api/rpc/${method}`, {
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      data: { json },
+    });
 
-  expect(denied.status()).toBe(403);
+    expect(response.status()).toBe(403);
+  };
+
+  await expectForbidden('tours/create', { name: 'Not allowed', durationDays: 1, currency: 'MNT' });
+  await expectForbidden('tourContent/saveTranslation', {
+    tourId: tour.id,
+    language: 'en',
+    name: 'Not allowed',
+    difficulty: 'Easy',
+  });
   expect(await tms.tourContent.listTranslations({ tourId: tour.id })).toEqual([]);
-
-  const refused = await context.request.post(`${pluginURL}/api/rpc/tours/update`, {
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    data: { json: { id: tour.id, summary: 'Not allowed' } },
-  });
-
-  expect(refused.status()).toBe(403);
+  await expectForbidden('tours/update', { id: tour.id, summary: 'Not allowed' });
   expect((await tms.tours.get({ id: tour.id })).summary).toBe('');
   await page.goto(`/tms/tours/${tour.id}/builder?step=itinerary`);
   await expect(page.getByText('Маршрут алга')).toBeVisible();
@@ -78,18 +85,11 @@ test('a member who may not change tours sees the builder read-only and is refuse
   await expect(page).not.toHaveURL(/settings\/itineraries/);
   await expect(page.getByRole('button', { name: 'Шинэ загвар' })).toHaveCount(0);
 
-  const blocked = await context.request.post(`${pluginURL}/api/rpc/itineraryTemplates/save`, {
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    data: {
-      json: {
-        name: 'Blocked',
-        durationDays: 1,
-        contentLanguage: 'en',
-        days: [{ dayNumber: 1, title: 'Test' }],
-      },
-    },
+  await expectForbidden('itineraryTemplates/save', {
+    name: 'Blocked',
+    durationDays: 1,
+    contentLanguage: 'en',
+    days: [{ dayNumber: 1, title: 'Test' }],
   });
-
-  expect(blocked.status()).toBe(403);
   await context.close();
 });
