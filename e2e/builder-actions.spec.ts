@@ -67,3 +67,53 @@ test('the step controls stay together, validate, discard and save the current fo
   await page.reload();
   await expect(name).toHaveValue(tour.name + ' 2');
 });
+
+test('step progress updates on save and all nine steps fit on a phone', async ({ page, tms }) => {
+  const tour = await tms.tours.create({
+    name: `Говь ${unique()}`,
+    currency: 'MNT',
+    durationDays: 2,
+  });
+
+  await page.goto(`/tms/tours/${tour.id}/builder`);
+
+  const nav = page.getByRole('navigation', { name: 'Аялал бүтээх алхмууд' });
+  const steps = nav.getByRole('button');
+  const basics = nav.getByRole('button', { name: /Үндсэн мэдээлэл/ });
+  const progress = nav.getByRole('progressbar');
+  await expect(steps).toHaveCount(9);
+  await expect(basics).toHaveAttribute('aria-current', 'step');
+  await expect(basics).toHaveAccessibleName(/Нийтлэхэд шаардлагатай/);
+  await expect(progress).toHaveJSProperty('value', 1);
+  await expect(nav.getByText('9 алхмаас 1 нь дууссан')).toBeVisible();
+
+  await basics.hover();
+  const tip = page.getByRole('tooltip');
+  await expect(tip).toContainText('Жуулчны урсгал');
+  await page.mouse.move(0, 0);
+  await basics.focus();
+  await page.keyboard.press('Tab');
+  await expect(steps.nth(1)).toBeFocused();
+  await expect(page.getByRole('tooltip', { name: /Зөвлөмж/ })).toContainText(
+    'Дор хаяж нэг очих газар',
+  );
+  await page.keyboard.press('Escape');
+  await expect(tip).toHaveCount(0);
+
+  await page.getByRole('combobox', { name: 'Жуулчны урсгал' }).click();
+  await page.getByRole('option', { name: 'Дотоодын' }).click();
+  await expect(progress).toHaveJSProperty('value', 1);
+  await page.getByRole('button', { name: 'Үндсэн мэдээлэл хадгалах' }).click();
+  await expect(basics).toHaveAccessibleName(/Дууссан/);
+  await expect(progress).toHaveJSProperty('value', 2);
+  await expect(nav.getByText('9 алхмаас 2 нь дууссан')).toBeVisible();
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(steps.first()).toBeInViewport({ ratio: 1 });
+  await expect(steps.last()).toBeInViewport({ ratio: 1 });
+  await steps.last().click();
+  await expect(page.getByRole('heading', { name: 'Урьдчилан харах ба нийтлэх' })).toBeVisible();
+  await page.reload();
+  await expect(steps.last()).toHaveAttribute('aria-current', 'step');
+  await expect(progress).toHaveJSProperty('value', 2);
+});
