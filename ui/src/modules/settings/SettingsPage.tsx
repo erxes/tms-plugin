@@ -192,7 +192,7 @@ export const SettingsPage = () => {
   const failure = section?.saves === 'instant' || settings.data ? null : settings.error;
 
   return (
-    <Page icon={IconSettings} crumbs={crumbs}>
+    <Page icon={IconSettings} crumbs={crumbs} bodyClassName="scrollbar-gutter-stable">
       <div
         className={cn(
           'mx-auto w-full px-4 pt-4 pb-6 sm:px-6 lg:pt-6',

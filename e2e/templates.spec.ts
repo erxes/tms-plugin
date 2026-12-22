@@ -1,6 +1,35 @@
 import { expect, expectAccessible, seeSettings, test, unique } from './fixtures.ts';
 import { itineraryEditor } from './itineraryEditor.ts';
 
+// A classic scrollbar takes space from the centred editor when a section opens.
+test.use({
+  launchOptions: async ({ launchOptions }, use) => {
+    await use({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] });
+  },
+});
+
+test('opening and closing traveller details keeps the day form in place', async ({ page }) => {
+  await page.setViewportSize({ width: 1908, height: 940 });
+  await page.goto('/tms/settings/itineraries');
+  await page.getByRole('button', { name: 'Шинэ загвар' }).click();
+  const day = itineraryEditor(page).day(1);
+  const toggle = day.getByRole('button', { name: /Цаг ба аялагчид/ });
+  const meeting = day.getByRole('textbox', { name: 'Уулзах газар', exact: true });
+
+  for (const width of [1908, 1140]) {
+    await page.setViewportSize({ width, height: 940 });
+    await expect(toggle).toBeInViewport();
+    const before = await toggle.boundingBox();
+    await toggle.click();
+    await expect(meeting).toBeVisible();
+    await expectAccessible(page);
+    expect(await toggle.boundingBox()).toEqual(before);
+    await toggle.click();
+    await expect(meeting).toBeHidden();
+    expect(await toggle.boundingBox()).toEqual(before);
+  }
+});
+
 test('save a two-day itinerary in settings and choose it for a new tour', async ({
   page,
   pluginURL,

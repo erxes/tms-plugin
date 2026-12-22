@@ -173,7 +173,7 @@ const Builder = ({
       </aside>
       <main
         key={step}
-        className="flex min-h-0 w-full max-w-4xl min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-2 md:h-full [&>*]:shrink-0"
+        className="flex min-h-0 w-full max-w-4xl min-w-0 flex-1 flex-col gap-4 overflow-y-auto scrollbar-gutter-stable px-1 pb-2 md:h-full [&>*]:shrink-0"
       >
         <StepHeader step={step} facts={facts} />
         {!can('tms.tour.manage') && (
