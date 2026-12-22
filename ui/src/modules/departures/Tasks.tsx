@@ -1,3 +1,4 @@
+import { teamMembers } from '~/lib/teamMembers.ts';
 import { memberQueries } from '@erxes/core-contract/client';
 import {
   IconAlertCircle,
@@ -95,7 +96,7 @@ const Assignee = ({ task }: { task: Task }) => {
     <SelectMember.InlineCell
       scope={`tms.task.${task.id}.assignee`}
       value={task.assigneeUserId}
-      members={memberQueries}
+      members={teamMembers}
       noneLabel={t('No one')}
       aria-label={t('Assignee')}
       onValueChange={(assigneeUserId) => {
@@ -208,7 +209,7 @@ const NewTask = ({ departure, onDone }: { departure: Departure; onDone: () => vo
             <SelectMember.Field
               value={assignee}
               onValueChange={setAssignee}
-              members={memberQueries}
+              members={teamMembers}
               noneLabel={t('No one')}
               placeholder={t('Pick a member')}
             />

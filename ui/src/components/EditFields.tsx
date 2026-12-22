@@ -1,5 +1,5 @@
+import { teamMembers } from '~/lib/teamMembers.ts';
 import { useAccess } from '~/lib/access.tsx';
-import { memberQueries } from '@erxes/core-contract/client';
 import { type Icon, IconCoins, IconUserCircle } from '@tabler/icons-react';
 import {
   Button,
@@ -255,7 +255,7 @@ export const EditMember = ({
       <SelectMember.Linked
         scope={scope}
         value={value}
-        members={memberQueries}
+        members={teamMembers}
         noneLabel={t('No one')}
         addLabel={t('Add')}
         emptyLabel={t('No one')}

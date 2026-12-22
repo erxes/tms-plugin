@@ -5,7 +5,8 @@ import { useChannel, useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { CursorTable } from '~/components/CursorTable.tsx';
-import { ErrorText, Page } from '~/components/Page.tsx';
+import { QueryError } from '~/components/QueryError.tsx';
+import { Page } from '~/components/Page.tsx';
 import {
   type ReportRange,
   ReportPeriodFilter,
@@ -41,9 +42,10 @@ const Departures = ({ range }: { range: ReportRange }) => {
   const empty = !departures.isPending && !departures.error && !rows.length;
   const shown = departures.isPending ? 8 : Math.min(rows.length, 12);
 
-  const cssVariables: Record<`--${string}`, string> = empty
-    ? {}
-    : { '--table-height': `${shown * ROW_HEIGHT + TABLE_CHROME}px` };
+  const cssVariables: Record<`--${string}`, string> =
+    empty || departures.isLoadingError
+      ? {}
+      : { '--table-height': `${shown * ROW_HEIGHT + TABLE_CHROME}px` };
 
   return (
     <section
@@ -60,21 +62,23 @@ const Departures = ({ range }: { range: ReportRange }) => {
           <IconArrowRight />
         </Link>
       </header>
-      <ErrorText error={departures.error} />
+      <QueryError query={departures} />
       {empty ? (
         <p className="m-3 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
           {t('No departures in this period')}
         </p>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <CursorTable
-            tableId={`${PLUGIN}_overview_departures`}
-            columns={DEPARTURE_GLANCE}
-            rows={rows}
-            pending={departures.isPending}
-            more={departures}
-          />
-        </div>
+        !departures.isLoadingError && (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <CursorTable
+              tableId={`${PLUGIN}_overview_departures`}
+              columns={DEPARTURE_GLANCE}
+              rows={rows}
+              pending={departures.isPending}
+              more={departures}
+            />
+          </div>
+        )
       )}
     </section>
   );
@@ -99,8 +103,8 @@ export const OverviewPage = () => {
       bar={<ReportPeriodFilter id={`${PLUGIN}_overview`} period={period} presets={PRESETS} />}
     >
       <div className="flex flex-col gap-3 p-3">
-        <ErrorText error={overview.error} />
-        <OverviewKpis data={overview.data} />
+        <QueryError query={overview} />
+        {(overview.isPending || overview.data) && <OverviewKpis data={overview.data} />}
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
           <Attention />
           {overview.data && <PeriodSummary data={overview.data} range={period.range} />}

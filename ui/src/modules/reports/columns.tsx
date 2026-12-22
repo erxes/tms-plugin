@@ -5,7 +5,7 @@ import { MarginRate } from './ReportTotals.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Outputs } from '~/lib/api.ts';
-import { day, reportMoney } from '~/lib/format.ts';
+import { day, money } from '~/lib/format.ts';
 import { DEPARTURE } from '~/lib/records.ts';
 
 export type Row = Outputs['reports']['profitability'][number];
@@ -29,7 +29,7 @@ const Amount = ({
       signed && value < 0 && 'text-destructive-text',
     )}
   >
-    {reportMoney(value, currency)}
+    {money(value, currency)}
   </span>
 );
 

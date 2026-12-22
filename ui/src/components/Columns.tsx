@@ -111,8 +111,8 @@ const Name = ({
 
   return (
     <RecordTableInlineCell>
-      <RecordTableInlineCell.Anchor onClick={() => openRecord(recordType, id)}>
-        {children}
+      <RecordTableInlineCell.Anchor title={children} onClick={() => openRecord(recordType, id)}>
+        <span className="truncate">{children}</span>
       </RecordTableInlineCell.Anchor>
     </RecordTableInlineCell>
   );

@@ -9,14 +9,14 @@ export const ChannelPicker = ({
   onChange,
 }: {
   channels: Pick<Channel, 'id' | 'name'>[];
-  value: string;
+  value?: string;
   onChange: (id: string) => void;
 }) => {
   const { t } = useTranslation('tms');
   const id = useId();
 
   const nameOf = (current: unknown) =>
-    channels.find((channel) => channel.id === current)?.name ?? '';
+    channels.find((channel) => channel.id === current)?.name ?? t('Choose a sales channel');
 
   return (
     <div className="flex flex-col gap-1.5 sm:max-w-sm">

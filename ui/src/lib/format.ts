@@ -11,14 +11,10 @@ const isCurrency = (code: string) => CURRENCIES.has(code);
 
 const language = () => getI18n().language;
 
-export const money = (amount: number, currency: string) =>
-  isCurrency(currency)
-    ? formatMoney(amount, currency, language())
-    : `${formatter(language()).number(amount / 100)} ${currency}`;
+export const money = (amount: number, currency: string) => {
+  if (!isCurrency(currency)) return `${formatter(language()).number(amount / 100)} ${currency}`;
 
-// Keep the local number format and sign, using the shorter tugrik symbol in reports.
-export const reportMoney = (amount: number, currency: string) => {
-  const formatted = money(amount, currency);
+  const formatted = formatMoney(amount, currency, language());
 
   return currency === 'MNT' ? formatted.replace(/MNT\s*/u, '₮') : formatted;
 };

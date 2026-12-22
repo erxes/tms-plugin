@@ -3,7 +3,7 @@ import { Badge, Button, cn, Popover } from 'erxes-ui';
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { percent } from '~/components/Tile.tsx';
-import { reportMoney } from '~/lib/format.ts';
+import { money } from '~/lib/format.ts';
 import { RevenueChart } from './RevenueChart.tsx';
 import type { Row } from './columns.tsx';
 
@@ -121,7 +121,7 @@ export const ReportTotals = ({ rows }: { rows: Row[] }) => {
 
   return [...Map.groupBy(rows, (row) => row.currency)].map(([currency, group]) => {
     const sum = (pick: (row: Row) => number) => group.reduce((total, row) => total + pick(row), 0);
-    const amount = (pick: (row: Row) => number) => reportMoney(sum(pick), currency);
+    const amount = (pick: (row: Row) => number) => money(sum(pick), currency);
     const margin = sum((row) => row.margin);
     const revenue = sum((row) => row.revenue);
     const plan = sum((row) => row.plannedCost);
@@ -139,7 +139,7 @@ export const ReportTotals = ({ rows }: { rows: Row[] }) => {
           <Total
             name={t('Forecast margin')}
             icon={IconChartBar}
-            value={reportMoney(margin, currency)}
+            value={money(margin, currency)}
             loss={margin < 0}
             badge={
               <>
@@ -154,7 +154,7 @@ export const ReportTotals = ({ rows }: { rows: Row[] }) => {
           >
             <Metric
               label={t('Confirmed booking value')}
-              amount={reportMoney(revenue, currency)}
+              amount={money(revenue, currency)}
               operation="plus"
             />
             <Metric
@@ -162,10 +162,8 @@ export const ReportTotals = ({ rows }: { rows: Row[] }) => {
               amount={amount((row) => row.commission)}
               operation="minus"
             />
-            <Metric label={t('Cost')} amount={reportMoney(cost, currency)} operation="minus" />
-            {plan !== cost && (
-              <Metric label={t('Planned cost')} amount={reportMoney(plan, currency)} />
-            )}
+            <Metric label={t('Cost')} amount={money(cost, currency)} operation="minus" />
+            {plan !== cost && <Metric label={t('Planned cost')} amount={money(plan, currency)} />}
           </Total>
           <div className="border-t" />
           <Total name={t('Net cash received')} icon={IconCash} value={amount((row) => row.paid)}>

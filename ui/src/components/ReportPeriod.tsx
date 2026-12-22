@@ -8,6 +8,7 @@ import {
   Popover,
   toIsoDay,
   useFilterContext,
+  useMediaQuery,
 } from 'erxes-ui';
 import { createParser, parseAsIsoDate, useQueryState } from 'nuqs';
 import { type ComponentType, type ReactNode, useState } from 'react';
@@ -84,11 +85,19 @@ export const FilterChip = ({
   );
 };
 
+export const useDateRange = (range: ReportRange) => {
+  const compact = useMediaQuery('(max-width: 639px)');
+  const from = compact ? range.from : day(range.from);
+  const to = compact ? range.to : day(range.to);
+
+  return range.from === range.to ? from : `${from} – ${to}`;
+};
+
 const PeriodChip = ({ range, custom }: Period) => {
   const { t } = useTranslation('tms');
   const { setOpen, setView } = useFilterContext();
   const label = t('Report period');
-  const dates = range.from === range.to ? day(range.from) : `${day(range.from)} – ${day(range.to)}`;
+  const dates = useDateRange(range);
 
   const edit = () => {
     setView(PERIOD);

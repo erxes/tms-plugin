@@ -4,8 +4,10 @@ import { Button, Input, Select, oneOf } from 'erxes-ui';
 import { parseAsIsoDate, useQueryState } from 'nuqs';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ErrorText, Page } from '~/components/Page.tsx';
-import { day, label } from '~/lib/format.ts';
+import { QueryError } from '~/components/QueryError.tsx';
+import { useDateRange } from '~/components/ReportPeriod.tsx';
+import { Page } from '~/components/Page.tsx';
+import { label } from '~/lib/format.ts';
 import { pagesOf } from '~/lib/paging.ts';
 import { orpc } from '~/orpc.ts';
 import { type Week, WeekSchedule } from './WeekSchedule.tsx';
@@ -31,11 +33,12 @@ const ScheduleControls = ({
       <Button
         type="button"
         variant="outline"
+        aria-label={t('Previous week')}
         disabled={!week}
         onClick={() => week && changeWeek(week.previous)}
       >
         <IconChevronLeft />
-        {t('Previous week')}
+        <span className="hidden sm:inline">{t('Previous week')}</span>
       </Button>
       <Button type="button" variant="outline" onClick={() => changeWeek(null)}>
         {t('This week')}
@@ -43,10 +46,11 @@ const ScheduleControls = ({
       <Button
         type="button"
         variant="outline"
+        aria-label={t('Next week')}
         disabled={!week}
         onClick={() => week && changeWeek(week.next)}
       >
-        {t('Next week')}
+        <span className="hidden sm:inline">{t('Next week')}</span>
         <IconChevronRight />
       </Button>
       <div className="flex w-full items-center gap-2 sm:w-48">
@@ -75,6 +79,12 @@ const ScheduleControls = ({
     </div>
   );
 };
+
+const WeekTitle = ({ from, to, timezone }: { from: string; to: string; timezone: string }) => (
+  <h2 className="text-sm font-medium" aria-live="polite">
+    {useDateRange({ from, to })} ({timezone})
+  </h2>
+);
 
 export const ResourceSchedule = () => {
   const { t } = useTranslation('tms');
@@ -119,18 +129,32 @@ export const ResourceSchedule = () => {
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
-        {week && from && until && (
-          <h2 className="text-sm font-semibold" aria-live="polite">
-            {day(from)} – {day(until)} ({week.timezone})
-          </h2>
-        )}
-        <ErrorText error={query.error} />
+        {week && from && until && <WeekTitle from={from} to={until} timezone={week.timezone} />}
+        <QueryError query={query} />
         {query.isPending && <output className="text-sm">{t('Checking assignments')}</output>}
-        {week && !week.items.length && <p className="text-sm">{t('No resources yet')}</p>}
+        {week &&
+          !week.items.length &&
+          (search.trim() || type ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <p>{t('No matching resources')}</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearch('');
+                  setType(undefined);
+                }}
+              >
+                {t('Reset filters')}
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm">{t('No resources yet')}</p>
+          ))}
         {week && query.data && week.items.length > 0 && (
           <WeekSchedule week={week} pages={query.data.pages} />
         )}
-        {query.hasNextPage && (
+        {query.hasNextPage && !query.isFetchNextPageError && (
           <Button
             type="button"
             variant="outline"

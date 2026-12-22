@@ -1,4 +1,4 @@
-import { coreClient, expect, expectAccessible, test, unique } from './fixtures.ts';
+import { coreClient, expect, expectAccessible, expectRefused, test, unique } from './fixtures.ts';
 import { inDays, openDeparture } from './tours.ts';
 
 test('the overview lists what needs attention and opens the overdue bookings behind it', async ({
@@ -105,4 +105,25 @@ test('a tour viewer sees no booking or enquiry figures among what needs attentio
   } finally {
     await context.close();
   }
+});
+
+test('a failed attention request can be retried without leaving the overview', async ({
+  page,
+  errors,
+}) => {
+  const endpoint = '**/api/rpc/reports/attention**';
+  await page.route(endpoint, (route) =>
+    route.fulfill({ status: 503, json: { message: 'Temporarily unavailable' } }),
+  );
+  await page.goto('/tms/overview');
+  const attention = page.getByRole('region', { name: 'Анхаарах зүйлс' });
+  const retry = attention.getByRole('button', { name: 'Дахин оролдох' });
+
+  await expect(retry).toBeVisible();
+  expectRefused(errors, 503);
+  await page.unroute(endpoint);
+  await retry.click();
+  await expect(attention.getByText(/төрлийн ажил хүлээ/)).toBeVisible();
+  await expect(attention.getByRole('alert')).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
 });

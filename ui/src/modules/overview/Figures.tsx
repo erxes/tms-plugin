@@ -3,7 +3,7 @@ import { cn, useFormat } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useChannel, useChannelLink } from '@/channels/useChannel.ts';
 import { useQuery } from '@tanstack/react-query';
-import { ErrorText } from '~/components/Page.tsx';
+import { QueryError } from '~/components/QueryError.tsx';
 import type { ReportRange } from '~/components/ReportPeriod.tsx';
 import { orpc } from '~/orpc.ts';
 import { useTranslation } from 'react-i18next';
@@ -132,7 +132,7 @@ const ChannelSales = ({ range, channelId }: { range: ReportRange; channelId: str
     orpc.reports.channelSales.queryOptions({ input: { ...range, channelId } }),
   );
 
-  if (sales.error) return <ErrorText error={sales.error} />;
+  if (sales.error) return <QueryError query={sales} />;
 
   return sales.data?.map((row) => (
     <div

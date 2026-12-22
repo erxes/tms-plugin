@@ -59,3 +59,22 @@ test('promo codes open from Settings and pass axe', async ({ page, errors }) => 
   await expectAccessible(page);
   expect(errors).toEqual([]);
 });
+
+test('long page names and actions stay in view on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  for (const path of [
+    'waitlist',
+    'resources',
+    'settings/addons',
+    'settings/categories',
+    'settings/promotions',
+  ]) {
+    await page.goto('/tms/' + path);
+    const header = page.locator('header').nth(1);
+    const action = header.getByRole('button').last();
+
+    await expect(action).toBeInViewport({ ratio: 1 });
+    expect(await header.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  }
+});

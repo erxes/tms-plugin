@@ -1,6 +1,6 @@
+import { teamMembers } from '~/lib/teamMembers.ts';
 import { FormGroup } from '~/components/Forms.tsx';
 import { Field } from '~/components/Panel.tsx';
-import { memberQueries } from '@erxes/core-contract/client';
 import {
   IconCategory,
   IconCircleCheck,
@@ -33,7 +33,7 @@ import { RESOURCE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
 export const useMemberName = () => {
-  const { options } = useMemberOptions(memberQueries, true);
+  const { options } = useMemberOptions(teamMembers, true);
 
   return (id: string) => options.find((option) => option.value === id)?.label;
 };

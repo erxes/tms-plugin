@@ -30,18 +30,18 @@ test('a booking pays by its tour’s terms: the deposit first, edited and paid i
   const balance = page.getByRole('row', { name: /^Үлдэгдэл/u });
 
   await expect(deposit).toContainText('Дараах');
-  await expect(deposit).toContainText('MNT 3,000.00');
-  await expect(balance).toContainText('MNT 7,000.00');
+  await expect(deposit).toContainText('₮3,000.00');
+  await expect(balance).toContainText('₮7,000.00');
   await expectAccessible(page);
 
   // Edit the split: the rows must still add up to the total.
   await page.getByRole('button', { name: 'Хуваарь засах' }).click();
   await page.getByRole('textbox', { name: 'Дүн' }).first().fill('4000');
   await page.getByRole('textbox', { name: 'Дүн' }).last().fill('6000');
-  await expect(page.getByText('MNT 10,000.00 / нийт MNT 10,000.00')).toBeVisible();
+  await expect(page.getByText('₮10,000.00 / нийт ₮10,000.00')).toBeVisible();
   await page.getByRole('button', { name: 'Хадгалах' }).click();
-  await expect(deposit).toContainText('MNT 4,000.00');
-  await expect(balance).toContainText('MNT 6,000.00');
+  await expect(deposit).toContainText('₮4,000.00');
+  await expect(balance).toContainText('₮6,000.00');
 
   // Recording the deposit pays its row; the balance is next.
   await page.getByRole('button', { name: 'Төлбөр бүртгэх' }).click();

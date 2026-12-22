@@ -1,4 +1,5 @@
-import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
+import { teamMembers } from '~/lib/teamMembers.ts';
+import { contactSearchQueries } from '@erxes/core-contract/client';
 import { useChannel } from '@/channels/useChannel.ts';
 import { type Icon, IconPlus } from '@tabler/icons-react';
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
@@ -31,7 +32,7 @@ import { CursorTable } from './CursorTable.tsx';
 import { MoreOnScroll } from './MoreOnScroll.tsx';
 import { moreColumn } from './Columns.tsx';
 import { ListEmpty } from './ListEmpty.tsx';
-import { ListQueryError } from './ListQueryError.tsx';
+import { QueryError } from './QueryError.tsx';
 import { Page } from './Page.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
 
@@ -241,7 +242,7 @@ const Bar = <T extends { id: string }, P extends string, S extends string>({
           label: t(field.label),
           options: field.options?.map((value) => ({ value, label: label(value) })),
         }))}
-        members={memberQueries}
+        members={teamMembers}
         contacts={contactSearchQueries}
         totalCount={count}
         totalCapped={capped}
@@ -318,7 +319,7 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
         {(!query.error || query.isFetchNextPageError) && (
           <Rows grouped={display === 'list'} spec={spec} rows={rows} query={query} bulk={bulk} />
         )}
-        <ListQueryError query={query} />
+        <QueryError query={query} />
         {!query.isPending && !query.error && !rows.length && <ListEmpty spec={spec} add={add} />}
       </>
     ),

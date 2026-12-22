@@ -60,7 +60,7 @@ test('a promo edit saves the discount and keeps the saved tour, dates and limits
     .poll(() => tms.promotions.get({ id: promo.id }))
     .toMatchObject({ ...terms, kind: 'amount', percent: null, amount: 35025, name: 'Хавар' });
   await page.reload();
-  await expect(page.getByText('MNT 350.25', { exact: true })).toBeVisible();
+  await expect(page.getByText('₮350.25', { exact: true })).toBeVisible();
   await edit(page).click();
   await page.getByRole('button', { name: /Огноо, аялал ба ашиглах хязгаар/ }).click();
   await expect(page.getByRole('spinbutton', { name: 'Нийт захиалгын тоо' })).toHaveValue('15');
@@ -256,7 +256,7 @@ test('tour price and add-on edits keep the saved limits even when folded', async
     amount: 47050,
   });
   await page.reload();
-  await expect(page.getByText('MNT 470.50', { exact: true })).toBeVisible();
+  await expect(page.getByText('₮470.50', { exact: true })).toBeVisible();
 
   const terms = {
     tourId: departure.tourId,
@@ -290,5 +290,5 @@ test('tour price and add-on edits keep the saved limits even when folded', async
     unit: 'per_booking',
   });
   await page.reload();
-  await expect(page.getByText('MNT 380.25', { exact: true })).toBeVisible();
+  await expect(page.getByText('₮380.25', { exact: true })).toBeVisible();
 });

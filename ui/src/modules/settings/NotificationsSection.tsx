@@ -1,3 +1,4 @@
+import { teamMembers } from '~/lib/teamMembers.ts';
 import { memberQueries, orpc as coreOrpc } from '@erxes/core-contract/client';
 import { IconUsers } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
@@ -90,7 +91,7 @@ const Recipients = ({
   onChange: (next: NoticeRule) => void;
 }) => {
   const { t } = useTranslation('tms');
-  const members = useMemberOptions(memberQueries, true, rule.userIds);
+  const members = useMemberOptions(teamMembers, true, rule.userIds);
   const summary = useSummary(rule);
   const meta = META[rule.notice];
 

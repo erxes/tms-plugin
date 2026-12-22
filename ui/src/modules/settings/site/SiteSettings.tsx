@@ -8,7 +8,7 @@ import { useAccess } from '~/lib/access.tsx';
 import { notifyInvalid, notifySuccess, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { useChannelDirty } from '@/settings/SettingsLayout.tsx';
-import { ChooseChannel, NoChannels, useWebChannel } from '@/settings/website/channels.tsx';
+import { WebChannel } from '@/settings/website/channels.tsx';
 import { BrandCard, ContactCard, FooterCard, HomeCard, LanguagesCard } from './cards.tsx';
 import { DomainsCard } from './DomainsCard.tsx';
 import type { Draft, SiteWebsite } from './draft.ts';
@@ -67,25 +67,15 @@ const WebsiteForm = ({ website }: { website: SiteWebsite }) => {
   );
 };
 
-/** Settings › Website, for one sales channel at a time (`?channel=<id>`). */
-export const SiteSettings = () => {
-  const choice = useWebChannel();
-  const channelId = choice.state === 'ready' ? choice.channel.id : '';
+const Website = ({ channelId }: { channelId: string }) => {
+  const website = useQuery(orpc.website.get.queryOptions({ input: { channelId } }));
 
-  const website = useQuery({
-    ...orpc.website.get.queryOptions({ input: { channelId } }),
-    enabled: Boolean(channelId),
-  });
-
-  if (choice.state === 'failed') return <ErrorText error={choice.error} />;
-
-  if (choice.state === 'choose') return <ChooseChannel />;
-
-  if (choice.state === 'none') return <NoChannels />;
-
-  if (choice.state === 'loading') return <Skeleton className="h-64 w-full" />;
-
-  if (website.data) return <WebsiteForm key={channelId} website={website.data} />;
+  if (website.data) return <WebsiteForm website={website.data} />;
 
   return website.error ? <ErrorText error={website.error} /> : <Skeleton className="h-64 w-full" />;
 };
+
+/** Settings › Website, for one sales channel at a time (`?channel=<id>`). */
+export const SiteSettings = () => (
+  <WebChannel>{(channel) => <Website key={channel.id} channelId={channel.id} />}</WebChannel>
+);

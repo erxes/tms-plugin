@@ -66,7 +66,7 @@ test('a member prices a tour, publishes it, duplicates it and archives it', asyn
   await expect
     .poll(async () => tms.prices.list({ tourId: tour.id }))
     .toMatchObject([{ passengerType: 'adult', amount: 25_000_000 }]);
-  await expect(page.getByText('Насанд хүрэгч · MNT 250,000.00')).toBeVisible();
+  await expect(page.getByText('Насанд хүрэгч · ₮250,000.00')).toBeVisible();
   await page.goto(`/tms/tours/${tour.id}`);
 
   // Without a description the tour can't be published, and the member is told why.

@@ -1,7 +1,7 @@
+import { teamMembers } from '~/lib/teamMembers.ts';
 import { CUSTOM_OBJECT_PREFIX, type DataExtensionField, holdsMany } from '@erxes/core-contract';
 import {
   contactSearchQueries,
-  memberQueries,
   orpc as core,
   productSearchQueries,
 } from '@erxes/core-contract/client';
@@ -115,7 +115,7 @@ export const useRecordOptions = (field: DataExtensionField, picked: string[], se
     search,
   );
 
-  const members = useMemberOptions(memberQueries, source?.kind === 'member', picked);
+  const members = useMemberOptions(teamMembers, source?.kind === 'member', picked);
 
   const custom = useCustomRecordOptions(
     source?.kind === 'custom' ? source.objectKey : null,

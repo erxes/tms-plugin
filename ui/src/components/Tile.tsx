@@ -19,11 +19,11 @@ export const Tile = ({
       aria-labelledby={heading}
       className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-background"
     >
-      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b px-4">
-        <h2 id={heading} className="truncate text-sm font-semibold">
+      <header className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b px-4 py-2">
+        <h2 id={heading} className="text-sm font-semibold">
           {title}
         </h2>
-        {aside && <span className="text-sm text-muted-foreground tabular-nums">{aside}</span>}
+        {aside && <span className="text-xs text-muted-foreground tabular-nums">{aside}</span>}
       </header>
       <div className="flex flex-1 flex-col gap-3 p-4">{children}</div>
     </section>
@@ -60,22 +60,22 @@ export const Kpi = ({
     <>
       <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <Icon className="size-3.5 shrink-0" />
-        <span className="truncate">{name}</span>
+        <span>{name}</span>
       </span>
       <span
         className={cn(
-          'text-xl leading-tight font-semibold tabular-nums',
+          'text-lg leading-tight font-medium tabular-nums',
           alert === 'warning' && 'text-warning-text',
           alert === 'danger' && 'text-destructive-text',
         )}
       >
         {value}
       </span>
-      {hint && <span className="truncate text-xs text-muted-foreground">{hint}</span>}
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </>
   );
 
-  const box = 'flex min-w-0 flex-col gap-0.5 px-4 py-3';
+  const box = 'flex min-w-0 flex-col gap-1 px-3 py-3';
 
   return to ? (
     <Link to={to} className={cn(box, 'transition-colors hover:bg-accent/50')}>

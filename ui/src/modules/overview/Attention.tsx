@@ -5,7 +5,7 @@ import { createSerializer } from 'nuqs';
 import { useChannel, useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ErrorText } from '~/components/Page.tsx';
+import { QueryError } from '~/components/QueryError.tsx';
 import { Tile } from '~/components/Tile.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { orpc } from '~/orpc.ts';
@@ -41,8 +41,8 @@ const AttentionRow = ({ item }: { item: Item }) => {
     >
       <span className={cn('size-2 shrink-0 rounded-full', DOTS[level])} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{item.name}</span>
-        <span className="truncate text-xs text-muted-foreground">{item.detail}</span>
+        <span className="font-medium">{item.name}</span>
+        <span className="text-xs text-muted-foreground">{item.detail}</span>
       </span>
       {item.count === undefined ? (
         <Skeleton className="h-5 w-6" />
@@ -178,9 +178,10 @@ export const Attention = () => {
       title={t('Needs attention')}
       aside={!loading && t('{{count}} kinds to act on', { count: open.length })}
     >
-      <ErrorText error={now.error ?? operations.error} />
+      <QueryError query={now} />
+      <QueryError query={operations} />
       {loading ? (
-        <Skeleton className="h-20 w-full" />
+        !now.error && !operations.error && <Skeleton className="h-20 w-full" />
       ) : open.length ? (
         <div className="flex flex-col">
           {open.map((item) => (

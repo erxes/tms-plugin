@@ -1,6 +1,6 @@
+import { teamMembers } from '~/lib/teamMembers.ts';
 import type { Resource } from '~/lib/api.ts';
 import { useMutation } from '@tanstack/react-query';
-import { memberQueries } from '@erxes/core-contract/client';
 import {
   IconCategory,
   IconCircleCheck,
@@ -176,7 +176,7 @@ const ResourceInputs = ({ resource }: { resource?: Resource }) => {
             <SelectMember.Field
               value={member}
               onValueChange={setMember}
-              members={memberQueries}
+              members={teamMembers}
               noneLabel={t('Not on the team')}
               placeholder={t('Pick a member')}
             />

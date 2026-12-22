@@ -92,3 +92,36 @@ test('a channel deposit stays with the channel and can revert to the shared term
   await expect.poll(async () => (await tms.channels.get({ id: a.id })).paymentTerms).toBeNull();
   await expect(own).not.toBeChecked();
 });
+
+test('a phone can choose the website channel from either settings page and reload it', async ({
+  page,
+  tms,
+}, result) => {
+  const channel = await tms.channels.create({ name: 'A Web ' + unique(), kind: 'website' });
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  for (const section of ['site', 'website']) {
+    const path = '/tms/settings/' + section;
+    await page.goto(path);
+    const picker = page.getByRole('combobox', { name: 'Суваг', exact: true });
+
+    await expect(picker).toBeVisible();
+    await expect(picker).toContainText('Борлуулалтын суваг сонгох');
+    await expectAccessible(page);
+    await page.screenshot({ path: result.outputPath(section + '-choose.png') });
+    await picker.click();
+    await page.getByRole('option', { name: channel.name, exact: true }).click();
+    await expect(page).toHaveURL(path + '?channel=' + channel.id);
+    await page.reload();
+    await expect(page.getByText(channel.name, { exact: true }).first()).toBeVisible();
+    await expect(picker).toHaveCount(0);
+
+    if (section === 'site') {
+      await expect(page.getByRole('button', { name: 'Ноорог хадгалах' })).toBeVisible();
+    } else {
+      await expect(page.getByRole('switch', { name: 'Вэбсайтын API идэвхтэй' })).toBeVisible();
+    }
+
+    await page.screenshot({ path: result.outputPath(section + '-selected.png') });
+  }
+});

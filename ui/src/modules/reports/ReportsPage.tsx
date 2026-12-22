@@ -12,7 +12,7 @@ import { Page, Section } from '~/components/Page.tsx';
 import { TourChip, TourFilterItem, TourOptions } from '~/components/TourFilter.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Inputs, Outputs } from '~/lib/api.ts';
-import { label as channelLabel, reportMoney } from '~/lib/format.ts';
+import { label as channelLabel, money } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
 import { useChannel } from '@/channels/useChannel.ts';
 import { Profitability } from './Profitability.tsx';
@@ -32,12 +32,12 @@ const CHANNEL_COLUMNS: Column<ChannelRow>[] = [
   },
   { header: 'Confirmed bookings', cell: (row) => row.bookings, align: 'end' },
   { header: 'Cancelled', cell: (row) => row.cancelled, align: 'end' },
-  { header: 'Revenue', cell: (row) => reportMoney(row.revenue, row.currency), align: 'end' },
-  { header: 'Commission', cell: (row) => reportMoney(row.commission, row.currency), align: 'end' },
+  { header: 'Revenue', cell: (row) => money(row.revenue, row.currency), align: 'end' },
+  { header: 'Commission', cell: (row) => money(row.commission, row.currency), align: 'end' },
   {
     header: 'After commission',
     cell: (row) => (
-      <span className="font-medium">{reportMoney(row.revenue - row.commission, row.currency)}</span>
+      <span className="font-medium">{money(row.revenue - row.commission, row.currency)}</span>
     ),
     align: 'end',
   },
@@ -102,7 +102,7 @@ const ChannelBreakdown = ({ rows }: { rows: ChannelRow[] }) => {
       >
         <figcaption className="flex flex-wrap items-center justify-between gap-1 font-medium">
           <span>{t('After commission')}</span>
-          <span className="text-lg">{reportMoney(net, currency)}</span>
+          <span className="text-lg">{money(net, currency)}</span>
         </figcaption>
         <ShareBar
           total={revenue}
@@ -118,7 +118,7 @@ const ChannelBreakdown = ({ rows }: { rows: ChannelRow[] }) => {
           </span>
           <span className="flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-warning" />
-            {t('Commission')} {percent(commission, revenue)}% · {reportMoney(commission, currency)}
+            {t('Commission')} {percent(commission, revenue)}% · {money(commission, currency)}
           </span>
         </div>
       </figure>

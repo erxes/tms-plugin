@@ -262,7 +262,6 @@ export const TourBuilder = () => {
           { label: facts?.tour.name ?? '…', to: link(tourPath(id)) },
           { label: t('Tour builder') },
         ]}
-        wrapHeader
         actions={current && <Header facts={current.facts} required={current.required} />}
       >
         <ErrorText error={error} />

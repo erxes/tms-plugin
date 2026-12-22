@@ -94,7 +94,7 @@ test('the Receipts page has how receipts print, with the way to eBarimt’s setu
   await page.goto('/tms/settings/receipts');
 
   await expect(page.getByText('Баримт', { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: 'И-баримт тохируулах' }).first()).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'И-баримт тохируулах' })).toHaveAttribute(
     'href',
     '/settings/integrations/ebarimt',
   );

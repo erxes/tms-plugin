@@ -30,7 +30,7 @@ test('a member writes an add-on into the library once and adds it to a tour from
     .toMatchObject([{ name, price: 4_500, currency: 'MNT', unit: 'per_passenger', active: true }]);
 
   await page.goto('/tms/settings/addons');
-  await expect(page.getByRole('row').filter({ hasText: name })).toContainText('MNT 45.00');
+  await expect(page.getByRole('row').filter({ hasText: name })).toContainText('₮45.00');
   await page.screenshot({ path: result.outputPath('addon-library.png') });
 
   await page.goto(`/tms/tours/${departure.tourId}`);
@@ -46,7 +46,7 @@ test('a member writes an add-on into the library once and adds it to a tour from
   await page.getByRole('button', { name: 'Аялалд 1-г нэмэх' }).click();
 
   await expect(
-    page.getByRole('row', { name: new RegExp(`^${name} MNT 45\\.00 Аялагч тус бүрд`, 'u') }),
+    page.getByRole('row', { name: new RegExp(`^${name} ₮45\\.00 Аялагч тус бүрд`, 'u') }),
   ).toBeVisible();
 
   const [added] = await tms.addons.list({ tourId: departure.tourId });
@@ -62,7 +62,7 @@ test('a member writes an add-on into the library once and adds it to a tour from
 
   // The tour's copy opens in the side panel; removing it there asks first.
   await page.getByRole('button', { name, exact: true }).click();
-  await expect(page.getByRole('tabpanel').last()).toContainText('MNT 45.00');
+  await expect(page.getByRole('tabpanel').last()).toContainText('₮45.00');
   await page.goto(`/tms/tour-addons/${added.id}`);
   await act(page, 'Хасах');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Хасах' }).click();

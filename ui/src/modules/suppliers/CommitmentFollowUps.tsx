@@ -1,3 +1,4 @@
+import { teamMembers } from '~/lib/teamMembers.ts';
 import { memberQueries } from '@erxes/core-contract/client';
 import { IconCalendar, IconNotes, IconUserCircle } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
@@ -90,7 +91,7 @@ const EditFollowUp = ({ id, editor, close }: { id: string; editor: Editor; close
             <SelectMember.Field
               value={assignee}
               onValueChange={setAssignee}
-              members={memberQueries}
+              members={teamMembers}
               noneLabel={t('No one')}
               placeholder={t('Pick a member')}
             />

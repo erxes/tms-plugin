@@ -22,7 +22,7 @@ import type { ListLayout } from '~/components/ListPage.tsx';
 import { useChannel } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '~/components/Page.tsx';
-import { ListQueryError } from '~/components/ListQueryError.tsx';
+import { QueryError } from '~/components/QueryError.tsx';
 import type { Inputs, Outputs } from '~/lib/api.ts';
 import { day as formatDay } from '~/lib/format.ts';
 import { useListFilter } from '~/lib/listFilter.ts';
@@ -243,7 +243,7 @@ const Schedule = ({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-3 p-3" aria-label={t('Calendar')}>
-      <ListQueryError query={query} />
+      <QueryError query={query} />
       {query.hasNextPage && !query.error && (
         <Button
           variant="outline"
