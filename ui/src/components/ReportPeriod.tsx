@@ -146,11 +146,11 @@ const PeriodCalendar = ({ range, select }: Period) => {
 
 const PeriodOptions = ({
   presets,
-  select,
+  period,
   items,
 }: {
   presets?: readonly number[];
-  select: Period['select'];
+  period: Period;
   items?: ReactNode;
 }) => {
   const { t } = useTranslation('tms');
@@ -159,7 +159,7 @@ const PeriodOptions = ({
     <Command>
       <Command.Input placeholder={t('Add filter…')} focusOnMount />
       <Command.List>
-        <Filter.Item value={PERIOD} keywords={[t('Report period')]}>
+        <Filter.Item value={PERIOD} active={period.custom} keywords={[t('Report period')]}>
           <IconCalendar />
           {t('Report period')}
         </Filter.Item>
@@ -173,7 +173,7 @@ const PeriodOptions = ({
                 <Filter.CommandItem
                   key={days}
                   value={label}
-                  onSelect={() => select({ from: isoDay(), to: isoDay(days) })}
+                  onSelect={() => period.select({ from: isoDay(), to: isoDay(days) })}
                 >
                   {label}
                 </Filter.CommandItem>
@@ -212,10 +212,10 @@ export const ReportPeriodFilter = ({
   return (
     <PageSubHeader className="items-center">
       <Filter id={id}>
-        <div className="mr-3 flex min-w-0 flex-1 flex-wrap items-center gap-1">
+        <Filter.Bar className="min-w-0">
           <PeriodChip {...period} />
           {chips}
-        </div>
+        </Filter.Bar>
         <Filter.Popover scope={id}>
           <Popover.Trigger
             render={
@@ -237,7 +237,7 @@ export const ReportPeriodFilter = ({
             aria-label={t('Add filter…')}
           >
             <Filter.View>
-              <PeriodOptions presets={presets} select={period.select} items={items} />
+              <PeriodOptions presets={presets} period={period} items={items} />
             </Filter.View>
             {views}
             <Filter.View filterKey={PERIOD}>

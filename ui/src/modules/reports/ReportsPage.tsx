@@ -1,18 +1,17 @@
 import { IconChartBar } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Command, Filter, toAmountInput, toIsoDay } from 'erxes-ui';
+import { useQueryState } from 'nuqs';
 import { useTranslation } from 'react-i18next';
-import {
-  type ReportRange,
-  ReportPeriodFilter,
-  useReportPeriod,
-} from '~/components/ReportPeriod.tsx';
+import { ReportPeriodFilter, useReportPeriod } from '~/components/ReportPeriod.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { ShareBar } from '~/components/ShareBar.tsx';
 import { percent } from '~/components/Tile.tsx';
 import { ExportCsv } from '~/components/ExportCsv.tsx';
 import { Page, Section } from '~/components/Page.tsx';
-import type { Outputs } from '~/lib/api.ts';
+import { TourChip, TourFilterItem, TourOptions } from '~/components/TourFilter.tsx';
+import { useAccess } from '~/lib/access.tsx';
+import type { Inputs, Outputs } from '~/lib/api.ts';
 import { label as channelLabel, money } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
 import { useChannel } from '@/channels/useChannel.ts';
@@ -83,7 +82,7 @@ const channelExported = (row: ChannelRow) => [
 ];
 
 /** Profit per departure. Cost is each line's actual where recorded, its plan otherwise. */
-const ReportResults = ({ range }: { range: ReportRange }) => {
+const ReportResults = ({ range }: { range: Inputs['reports']['profitability'] }) => {
   const { t } = useTranslation('tms');
   const [channel, setChannel] = useChannel();
 
@@ -160,10 +159,14 @@ const monthRange = (offset: number) => {
 export const ReportsPage = () => {
   const { t } = useTranslation('tms');
   const period = useReportPeriod(-30, 60);
+  const { can } = useAccess();
+  const [selected] = useQueryState('tourId');
+  const canViewTours = can('tms.tour.view');
+  const tourId = canViewTours && selected ? selected : undefined;
 
   const months = [
-    { label: t('Last month'), offset: -1 },
-    { label: t('This month'), offset: 0 },
+    { label: t('Last month'), range: monthRange(-1) },
+    { label: t('This month'), range: monthRange(0) },
   ];
 
   return (
@@ -174,43 +177,37 @@ export const ReportsPage = () => {
         <ReportPeriodFilter
           id="tms-reports-period"
           period={period}
+          filtered={period.custom || Boolean(tourId)}
+          chips={tourId && <TourChip id={tourId} />}
           items={
-            <Command.Group heading={t('By departure start date')}>
-              {months.map(({ label, offset }) => (
-                <Filter.CommandItem
-                  key={offset}
-                  value={label}
-                  onSelect={() => period.select(monthRange(offset))}
-                >
-                  {label}
-                </Filter.CommandItem>
-              ))}
-            </Command.Group>
-          }
-          chips={
             <>
-              <span className="hidden text-xs text-muted-foreground lg:inline">
-                {t('By departure start date')}
-              </span>
-              <div className="ml-auto hidden items-center gap-1 lg:flex">
-                {months.map(({ label, offset }) => (
-                  <Button
-                    key={offset}
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => period.select(monthRange(offset))}
+              {canViewTours && <TourFilterItem />}
+              <Command.Group heading={t('By departure start date')}>
+                {months.map(({ label, range }) => (
+                  <Filter.CommandItem
+                    key={range.from}
+                    checked={range.from === period.range.from && range.to === period.range.to}
+                    value={label}
+                    onSelect={() => period.select(range)}
                   >
                     {label}
-                  </Button>
+                  </Filter.CommandItem>
                 ))}
-              </div>
+              </Command.Group>
             </>
+          }
+          views={
+            canViewTours && (
+              <Filter.View filterKey="tourId">
+                <TourOptions />
+              </Filter.View>
+            )
           }
         />
       }
     >
       <div className="flex min-w-0 flex-col gap-5 p-3 md:p-4">
-        <ReportResults range={period.range} />
+        <ReportResults range={{ ...period.range, tourId }} />
       </div>
     </Page>
   );
