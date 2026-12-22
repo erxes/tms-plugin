@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, lte, notInArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { displayTourName } from '../tours/private-content.ts';
+import { departureInChannel } from '../distribution/allocation.ts';
 import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { departures, tours, DEPARTURE_STATUSES } from '#/db/schema/catalog.ts';
@@ -65,6 +66,7 @@ const Input = z.object({
   from: Day.optional(),
   to: Day.optional(),
   tourId: Id.optional(),
+  channelId: Id.optional(),
   status: Status.optional(),
   risk: Risk.optional(),
   cursor: Id.optional(),
@@ -104,7 +106,7 @@ const dateWindow = ({ from, to }: Filter, today: string) => {
 
 const departuresIn = async (
   tx: Tx,
-  { status, tourId }: Filter,
+  { status, tourId, channelId }: Filter,
   { from, to }: ReturnType<typeof dateWindow>,
 ) => {
   const rows = await tx
@@ -126,6 +128,7 @@ const departuresIn = async (
     .innerJoin(tours, eq(tours.id, departures.tourId))
     .where(
       and(
+        departureInChannel(tx, channelId),
         lte(departures.startDate, to),
         gte(departures.endDate, from),
         status
@@ -317,7 +320,7 @@ export const dashboard = readsSnapshot(PERMISSIONS.view)
       checkedLocal: dateTimeIn(refreshedAt, timezone),
       ...dates,
       summary: summarize(rows, today, dates),
-      assignedSupplierFollowUps: await assignedFollowUps(tx, member.userId, today),
+      assignedSupplierFollowUps: await assignedFollowUps(tx, member.userId, today, input.channelId),
       ...pageOf(rows.slice(after), input.limit),
     };
   });

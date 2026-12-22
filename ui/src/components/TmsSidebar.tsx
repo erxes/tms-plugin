@@ -2,7 +2,7 @@ import { NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { ChannelSwitcher } from '@/channels/ChannelSwitcher.tsx';
-import { CHANNEL_PARAM, useChannel } from '@/channels/useChannel.ts';
+import { useChannelLink, useChannel } from '@/channels/useChannel.ts';
 import { useLocks } from '@/mto/membership.ts';
 import { useAccess } from '~/lib/access.tsx';
 import { featureAt, inMto, NAV_GROUPS, type NavLink, OVERVIEW } from '~/lib/nav.ts';
@@ -13,7 +13,7 @@ const Links = ({ links }: { links: NavLink[] }) => {
   const { t } = useTranslation('tms');
   const { pathname } = useLocation();
   const [channel] = useChannel();
-  const keep = channel ? `?${new URLSearchParams({ [CHANNEL_PARAM]: channel }).toString()}` : '';
+  const link = useChannelLink();
 
   return links.map(({ path, name, icon, recordType }) => {
     const to = `/tms/${path}`;
@@ -21,7 +21,7 @@ const Links = ({ links }: { links: NavLink[] }) => {
     return (
       <NavigationMenuLinkItem
         key={path}
-        to={`${to}${keep}`}
+        to={link(to)}
         isActive={pathname === to || pathname.startsWith(`${to}/`)}
         icon={icon}
         name={t(name)}

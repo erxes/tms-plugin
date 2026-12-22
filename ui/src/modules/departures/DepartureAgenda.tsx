@@ -1,6 +1,7 @@
 import { IconCalendarOff, IconClock, IconListDetails, IconTicket } from '@tabler/icons-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Badge, Button, cn, Skeleton, useFormat, useOpenRecord } from 'erxes-ui';
+import { useChannel } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { ListQueryError } from '~/components/ListQueryError.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
@@ -120,8 +121,12 @@ export const DepartureAgenda = ({
   const { t } = useTranslation('tms');
   const format = useFormat();
 
+  const [channel] = useChannel();
+
   const query = useInfiniteQuery({
-    ...orpc.departures.list.infiniteOptions(pagesOf({ startDate: date })),
+    ...orpc.departures.list.infiniteOptions(
+      pagesOf({ startDate: date, channelId: channel ?? undefined }),
+    ),
     refetchInterval: 60_000,
   });
 

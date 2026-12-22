@@ -112,11 +112,14 @@ change runs in one transaction, so it lands whole or not at all.
 Overview, then Products (tours, departures, calendar), Sales (enquiries,
 quotations, bookings, waitlist, seat holds), Operations (departure operations, resources, suppliers) and Finance
 and distribution (payments, channels, reports), each page shown to members who may see it
-(`ui/src/lib/nav.ts`). The channel switcher on top sets
-`?channel=`, kept as you move between pages: a view filter, not a partition.
-Tours list those published on the channel, bookings those sold through it and
-the sales-by-channel report only that channel (`channelId` on `tours.list`,
-`bookings.list` and `reports.channelSales`). Other pages ignore it.
+(`ui/src/lib/nav.ts`). The sidebar keeps `?channel=` across pages and Settings.
+Overview counts that channel's published tours, bookings, holds and enquiries. Departures,
+calendar and operations include its listed departures and those with bookings or live holds.
+A departure listing overrides the tour listing. Free seats must fit both shared capacity
+and the channel allocation. Readiness and incidents concern the whole departure.
+One channel shows its revenue and commission. Only All channels shows margin, since costs
+belong to the departure. General settings apply to the organisation. Payments can override
+the default per channel. Website and Website API require a selected channel.
 
 Quotations, like other rows that belong to a record, have a plain list
 (`PlainListPage`): every organisation's rows by status and search, each opening

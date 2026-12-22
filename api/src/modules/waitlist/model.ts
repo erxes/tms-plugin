@@ -28,7 +28,11 @@ export type WaitlistEntry = z.infer<typeof WaitlistEntry>;
 
 /** How many travellers wait on (or hold an offer for) each of these departures. */
 /** Each departure row with how many travellers wait for it or hold an offer. */
-export const withWaitlisted = async <Row extends { id: string }>(tx: Tx, departures: Row[]) => {
+export const withWaitlisted = async <Row extends { id: string }>(
+  tx: Tx,
+  departures: Row[],
+  channelId?: string,
+) => {
   const rows = departures.length
     ? await tx
         .select({ departureId: waitlist.departureId, count: count() })
@@ -40,6 +44,7 @@ export const withWaitlisted = async <Row extends { id: string }>(tx: Tx, departu
               departures.map((row) => row.id),
             ),
             inArray(waitlist.status, [...IN_LINE]),
+            channelId ? eq(waitlist.channelId, channelId) : undefined,
           ),
         )
         .groupBy(waitlist.departureId)

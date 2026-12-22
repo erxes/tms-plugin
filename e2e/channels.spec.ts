@@ -48,7 +48,7 @@ test('a member opens a website channel and sets in Website API what its website 
   await openTab(page, 'Дэлгэрэнгүй');
   await page.getByRole('link', { name: 'Вэбсайтын API тохиргоо' }).click();
   await expect(page).toHaveURL(`/tms/settings/website?channel=${channel?.id ?? ''}`);
-  await expect(page.getByRole('combobox', { name: 'Суваг' })).toContainText(name);
+  await expect(page.getByRole('button', { name: /Суваг солих/ })).toContainText(name);
   await expect(page.getByRole('switch', { name: 'Вэбсайтын API идэвхтэй' })).toBeChecked();
   await expect(page.getByText('Порталын ID')).toBeVisible();
   await expect(page.getByText('Хаяг ба токен')).toBeVisible();
@@ -101,4 +101,79 @@ test('a member opens a website channel and sets in Website API what its website 
     .poll(async () => (await tms.channels.get({ id: channel?.id ?? '' })).active)
     .toBe(false);
   expect((await shop.get('/tours')).status()).toBe(401);
+});
+
+test('one switcher keeps the channel across overview, settings and the return to Tours', async ({
+  page,
+  tms,
+}, result) => {
+  const departure = await openDeparture(tms, 10);
+  const first = await tms.channels.create({ name: `Говь ${unique()}`, kind: 'agent' });
+  const other = await tms.channels.create({ name: `Орхон ${unique()}`, kind: 'agent' });
+
+  await tms.listings.save({ channelId: first.id, tourId: departure.tourId, allocation: 4 });
+
+  const sale = await tms.bookings.create({
+    channelId: first.id,
+    departureId: departure.id,
+    passengers: [{ firstName: 'Номин' }],
+  });
+
+  await tms.bookings.confirm({ id: sale.id });
+  await tms.channels.update({ id: other.id, active: false });
+  await page.goto('/tms/overview');
+
+  const picker = page.getByRole('button', { name: /Суваг солих/ });
+
+  const select = async (name: string) => {
+    await picker.click();
+    await page.getByRole('menuitemradio', { name, exact: true }).click();
+    await expect(picker).toContainText(name);
+  };
+
+  const go = (name: string) => page.getByRole('link', { name, exact: true }).click();
+
+  await select(first.name);
+  await expect(page.getByRole('row').filter({ hasText: departure.code })).toContainText('1/4');
+  await expect(page.getByRole('region', { name: 'Энэ хугацаанд' })).toContainText('Шимтгэл');
+  await expect(page.getByRole('link', { name: /Нийтэлсэн аялал/ })).toHaveAttribute(
+    'href',
+    `/tms/tours?channel=${first.id}`,
+  );
+  await expectAccessible(page);
+  await page.screenshot({ path: result.outputPath('overview.png') });
+  await select(other.name);
+  await expect(page.getByText('Энэ хугацаанд хуваарь алга')).toBeVisible();
+  await go('Тохиргоо');
+  await expect(page).toHaveURL(`/tms/settings/general?channel=${other.id}`);
+  await expect(picker).toHaveCount(1);
+  await expect(picker).toContainText(other.name);
+  await page.screenshot({ path: result.outputPath('general.png') });
+  await go('Төлбөр');
+  await expect(page).toHaveURL(`/tms/settings/payments?channel=${other.id}`);
+  await expect(page.getByRole('switch', { name: 'Өөрийн тохиргоо' })).toBeVisible();
+  await go('Вэбсайтын API');
+
+  const api = page.getByRole('switch', { name: 'Вэбсайтын API идэвхтэй' });
+
+  await expect(api).toBeVisible();
+  await expect(api).not.toBeChecked();
+  await select(first.name);
+  await expect(api).toBeChecked();
+  await go('Вэбсайт');
+  await expect(page).toHaveURL(`/tms/settings/site?channel=${first.id}`);
+  await page.reload();
+  await expect(picker).toContainText(first.name);
+  await page.getByRole('textbox', { name: 'Имэйл' }).fill('gobi@example.test');
+  await picker.click();
+  await page.getByRole('menuitemradio', { name: other.name }).click();
+  await page.getByRole('button', { name: 'Үлдэх' }).click();
+  await expect(picker).toContainText(first.name);
+  await expect(page.getByRole('textbox', { name: 'Имэйл' })).toHaveValue('gobi@example.test');
+  await go('Аялал руу буцах');
+  await page.getByRole('button', { name: 'Гарах', exact: true }).click();
+  await expect(page).toHaveURL(`/tms/overview?channel=${first.id}`);
+  await expect(page.getByRole('row').filter({ hasText: departure.code })).toBeVisible();
+  await select('Бүх суваг');
+  await expect(page).toHaveURL('/tms/overview');
 });

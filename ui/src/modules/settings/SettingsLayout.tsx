@@ -1,16 +1,24 @@
 import { IconChevronLeft } from '@tabler/icons-react';
 import { AppLayout, NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, useState } from 'react';
+import { useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { ChannelSwitcher } from '@/channels/ChannelSwitcher.tsx';
+import { Link, useLocation } from 'react-router-dom';
 import { NavLabel } from '~/components/NavLabel.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { SETTINGS_HOME, settingsByGroup } from './sections.ts';
+
+export const ChannelDirty = createContext<((dirty: boolean) => void) | null>(null);
 
 /** Settings have the sidebar to themselves: a way back, then each group's pages. */
 export const SettingsLayout = ({ back, children }: { back: string; children: ReactNode }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
+  const link = useChannelLink();
+  const { pathname } = useLocation();
+
+  const [dirty, setDirty] = useState(false);
 
   return (
     <AppLayout
@@ -27,6 +35,7 @@ export const SettingsLayout = ({ back, children }: { back: string; children: Rea
                   <span>{t('Back to Tours')}</span>
                 </Sidebar.MenuButton>
               </Sidebar.MenuItem>
+              {can('tms.tour.view') && <ChannelSwitcher dirty={dirty} />}
             </Sidebar.Menu>
           </Sidebar.Header>
           {settingsByGroup(can).map(({ group, sections }) => (
@@ -37,7 +46,11 @@ export const SettingsLayout = ({ back, children }: { back: string; children: Rea
                   {sections.map(({ id, name, icon }) => (
                     <NavigationMenuLinkItem
                       key={id}
-                      to={`${SETTINGS_HOME}/${id}`}
+                      to={link(`${SETTINGS_HOME}/${id}`)}
+                      isActive={
+                        pathname === `${SETTINGS_HOME}/${id}` ||
+                        pathname.startsWith(`${SETTINGS_HOME}/${id}/`)
+                      }
                       icon={icon}
                       name={t(name)}
                       label={<NavLabel>{t(name)}</NavLabel>}
@@ -50,7 +63,7 @@ export const SettingsLayout = ({ back, children }: { back: string; children: Rea
         </>
       }
     >
-      {children}
+      <ChannelDirty value={setDirty}>{children}</ChannelDirty>
     </AppLayout>
   );
 };

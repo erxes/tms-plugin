@@ -8,7 +8,12 @@ import {
 } from '@tabler/icons-react';
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
+import {
+  type ListField,
+  ListPage,
+  type ListSpec,
+  useChannelListInput,
+} from '~/components/ListPage.tsx';
 import type { DepartureListed } from '~/lib/api.ts';
 import { DEPARTURE_STATUSES } from '~/lib/options.ts';
 import { DEPARTURE } from '~/lib/records.ts';
@@ -56,7 +61,7 @@ const SPEC: ListSpec<DepartureListed, FilterPaths['departures'], SortKeys['depar
 export const DeparturesPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.departures.list.infiniteOptions(useListInput(SPEC)))}
+    query={useInfiniteQuery(orpc.departures.list.infiniteOptions(useChannelListInput(SPEC)))}
     bulk={DepartureBulk}
   />
 );

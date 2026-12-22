@@ -2,6 +2,7 @@ import { IconAlertTriangle, IconRefresh, IconSettings } from '@tabler/icons-reac
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, cn, Empty, Form, Skeleton, toast } from 'erxes-ui';
 import { useForm, useFormState } from 'react-hook-form';
+import { useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { LeaveGuard } from '~/components/LeaveGuard.tsx';
@@ -50,6 +51,7 @@ const SaveBar = ({ saving }: { saving: boolean }) => {
 const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: boolean }) => {
   const { t } = useTranslation('tms');
   const navigate = useNavigate();
+  const link = useChannelLink();
   const form = useForm<Values>({ defaultValues: valuesOf(settings), disabled: readOnly });
 
   const update = useMutation(
@@ -69,7 +71,7 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
         ?.closest('[data-settings-section]')
         ?.getAttribute('data-settings-section');
 
-      if (page) void navigate(`${SETTINGS_HOME}/${page}`);
+      if (page) void navigate(link(`${SETTINGS_HOME}/${page}`));
     });
 
   const submit = form.handleSubmit(
@@ -138,18 +140,19 @@ export const SettingsPage = () => {
   const { can, readOnly } = useAccess();
   const settings = useQuery(orpc.settings.get.queryOptions());
   const { section: id } = useParams();
+  const link = useChannelLink();
   const section = sectionOf(id);
   const ofForm = can('tms.settings.manage');
 
   if (id === undefined) {
     const first = settingsByGroup(can)[0]?.sections[0];
 
-    return first ? <Navigate to={`${SETTINGS_HOME}/${first.id}`} replace /> : null;
+    return first ? <Navigate to={link(`${SETTINGS_HOME}/${first.id}`)} replace /> : null;
   }
 
-  if (!section || !can(section.action)) return <Navigate to={SETTINGS_HOME} replace />;
+  if (!section || !can(section.action)) return <Navigate to={link(SETTINGS_HOME)} replace />;
 
-  const crumbs = [{ label: t('Settings'), to: SETTINGS_HOME }, { label: t(section.name) }];
+  const crumbs = [{ label: t('Settings'), to: link(SETTINGS_HOME) }, { label: t(section.name) }];
 
   // A list page brings its own header; the form stays mounted, so a change waiting elsewhere is kept.
   if (section.recordType) {

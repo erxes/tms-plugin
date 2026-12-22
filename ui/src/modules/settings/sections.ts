@@ -19,6 +19,7 @@ import {
   IconWorld,
   type Icon,
 } from '@tabler/icons-react';
+import { useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import type { Action } from '~/lib/access.tsx';
 import {
@@ -45,7 +46,9 @@ export const SETTINGS_HOME = '/tms/settings';
 export const useSettingsCrumb = () => {
   const { t } = useTranslation('tms');
 
-  return { label: t('Settings'), to: SETTINGS_HOME };
+  const link = useChannelLink();
+
+  return { label: t('Settings'), to: link(SETTINGS_HOME) };
 };
 
 interface SettingsSection {

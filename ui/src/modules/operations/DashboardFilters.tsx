@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Command, EntityPicker, Filter, useFilterContext } from 'erxes-ui';
 import { parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
 import { useState } from 'react';
+import { useChannel } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { FilterChip, ReportPeriodFilter, useReportPeriod } from '~/components/ReportPeriod.tsx';
 import type { Inputs } from '~/lib/api.ts';
@@ -35,10 +36,12 @@ const PARAMS = {
 export const useDashboardFilters = () => {
   // The server's own default is the next 30 days in the organisation's time zone.
   const period = useReportPeriod(0, 29);
+  const [channel] = useChannel();
   const [saved, setSaved] = useQueryStates(PARAMS);
 
   const filters: Filters = {
     ...(period.custom ? period.range : {}),
+    channelId: channel ?? undefined,
     tourId: saved.tourId ?? undefined,
     status: saved.status ?? undefined,
     risk: saved.risk ?? undefined,

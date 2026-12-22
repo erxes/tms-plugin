@@ -15,6 +15,7 @@ import {
   useOpenRecord,
 } from 'erxes-ui';
 import { parseAsIsoDate, useQueryState } from 'nuqs';
+import { useChannel } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { ErrorText, Page } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -118,13 +119,16 @@ const NewDeparture = () => {
 
 export const DepartureCalendar = () => {
   const { t } = useTranslation('tms');
+  const [channel] = useChannel();
   const [picked, setPicked] = useQueryState('date', parseAsIsoDate);
   // nuqs represents a date-only URL at UTC midnight. The calendar uses local days.
   const requested = picked ? parseAsIsoDate.serialize(picked) : undefined;
   const month = requested && `${requested.slice(0, 7)}-01`;
 
   const counts = useQuery({
-    ...orpc.departures.calendar.queryOptions({ input: { date: month } }),
+    ...orpc.departures.calendar.queryOptions({
+      input: { date: month, channelId: channel ?? undefined },
+    }),
     refetchInterval: 60_000,
   });
 

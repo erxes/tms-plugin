@@ -1,18 +1,8 @@
 import { IconShare } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import { useChannelOptions } from '@/channels/useChannel.ts';
 import { buttonVariants, Empty } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
-import type { Channel } from '~/lib/api.ts';
-import { withSaved } from '~/lib/options.ts';
-import { orpc } from '~/orpc.ts';
-
-/** Channels whose websites call the API come first. */
-const WEB_KINDS: readonly string[] = ['website', 'api'];
-
-const byWebFirst = (a: Channel, b: Channel) =>
-  Number(WEB_KINDS.includes(b.kind)) - Number(WEB_KINDS.includes(a.kind)) ||
-  a.name.localeCompare(b.name);
+import { Link } from 'react-router-dom';
 
 export const NoChannels = () => {
   const { t } = useTranslation('tms');
@@ -40,34 +30,31 @@ export const NoChannels = () => {
   );
 };
 
-/**
- * The channel a website page is for (`?channel=<id>`), among the organisation's channels: those
- * whose websites call the API first. A channel linked from its panel counts though past the list's
- * first page.
- */
+/** A site belongs to one channel. Never start editing a different site implicitly. */
 export const useWebChannel = () => {
-  const [params, setParams] = useSearchParams();
-  const picked = params.get('channel');
-  const list = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
+  const choice = useChannelOptions();
 
-  const linked = useQuery({
-    ...orpc.channels.get.queryOptions({ input: { id: picked ?? '' } }),
-    enabled: Boolean(picked),
-  });
+  if (choice.error) return { state: 'failed', error: choice.error } as const;
 
-  if (list.error) return { state: 'failed', error: list.error } as const;
+  if (choice.loading) return { state: 'loading' } as const;
 
-  if (!list.data) return { state: 'loading' } as const;
+  if (!choice.channels.length) return { state: 'none' } as const;
 
-  const channels = withSaved(list.data.items, [linked.data]).toSorted(byWebFirst);
-  const channel = channels.find((item) => item.id === picked) ?? channels[0];
+  if (!choice.channel) return { state: 'choose' } as const;
 
-  if (!channel) return { state: 'none' } as const;
+  return { state: 'ready', channel: choice.channel } as const;
+};
 
-  return {
-    state: 'ready',
-    channels,
-    channel,
-    pick: (id: string) => setParams({ channel: id }, { replace: true }),
-  } as const;
+export const ChooseChannel = () => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <Empty>
+      <Empty.Header>
+        <Empty.Title>
+          {t('Choose a sales channel in the sidebar to manage its website.')}
+        </Empty.Title>
+      </Empty.Header>
+    </Empty>
+  );
 };

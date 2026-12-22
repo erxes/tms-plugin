@@ -1,4 +1,5 @@
 import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
+import { useChannel } from '@/channels/useChannel.ts';
 import { type Icon, IconPlus } from '@tabler/icons-react';
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
 import {
@@ -61,7 +62,7 @@ const sortParser = createParser<TRecordTableSort>({
 const useListSort = () => useQueryState('sort', sortParser);
 
 /** The list's search, filters and sort from the URL, for a list API's input. */
-export const useListParams = <S extends string>({
+const useListParams = <S extends string>({
   sortable,
   fields,
 }: {
@@ -80,6 +81,15 @@ export const useListInput = <S extends string>(spec: {
   sortable: readonly S[];
   fields: readonly { path: string }[];
 }) => pagesOf(useListParams(spec));
+
+export const useChannelListInput = <S extends string>(spec: {
+  sortable: readonly S[];
+  fields: readonly { path: string }[];
+}) => {
+  const [channel] = useChannel();
+
+  return pagesOf({ ...useListParams(spec), channelId: channel ?? undefined });
+};
 
 const DISPLAYS = ['table', 'list'] as const;
 

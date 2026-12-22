@@ -13,13 +13,16 @@ import {
 } from '@tabler/icons-react';
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { type ListField, ListPage, type ListSpec, useListParams } from '~/components/ListPage.tsx';
-import { pagesOf } from '~/lib/paging.ts';
+import {
+  type ListField,
+  ListPage,
+  type ListSpec,
+  useChannelListInput,
+} from '~/components/ListPage.tsx';
 import type { BookingListed } from '~/lib/api.ts';
 import { BOOKING_CHANNELS, BOOKING_STATUSES } from '~/lib/options.ts';
 import { BOOKING } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-import { useChannel } from '@/channels/useChannel.ts';
 import { BookingBulk } from './BookingBulk.tsx';
 import { BOOKING_TABLE, bookingSummary } from './columns.tsx';
 
@@ -78,8 +81,7 @@ const SPEC: ListSpec<BookingListed, FilterPaths['bookings'], SortKeys['bookings'
 };
 
 export const BookingsPage = () => {
-  const [channel] = useChannel();
-  const input = pagesOf({ ...useListParams(SPEC), channelId: channel ?? undefined });
+  const input = useChannelListInput(SPEC);
 
   return (
     <ListPage

@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Form, Skeleton, toast, useConfirm } from 'erxes-ui';
+import { Form, Skeleton, toast } from 'erxes-ui';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { LeaveGuard } from '~/components/LeaveGuard.tsx';
 import { ErrorText } from '~/components/Page.tsx';
-import type { Channel } from '~/lib/api.ts';
+import { useContext, useEffect } from 'react';
 import { useAccess } from '~/lib/access.tsx';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { ChannelPicker } from '@/settings/ChannelPicker.tsx';
-import { NoChannels, useWebChannel } from '@/settings/website/channels.tsx';
+import { ChannelDirty } from '@/settings/SettingsLayout.tsx';
+import { ChooseChannel, NoChannels, useWebChannel } from '@/settings/website/channels.tsx';
 import { BrandCard, ContactCard, FooterCard, HomeCard, LanguagesCard } from './cards.tsx';
 import { DomainsCard } from './DomainsCard.tsx';
 import type { Draft, SiteWebsite } from './draft.ts';
@@ -19,18 +19,10 @@ import { StatusCard } from './StatusCard.tsx';
  * One channel's website: Save keeps the draft, which visitors never see; Preview shows it on the
  * website to the member alone; Publish makes it what visitors see.
  */
-const WebsiteForm = ({
-  website,
-  channels,
-  pick,
-}: {
-  website: SiteWebsite;
-  channels: Channel[];
-  pick: (channelId: string) => void;
-}) => {
+const WebsiteForm = ({ website }: { website: SiteWebsite }) => {
   const { t } = useTranslation('tms');
   const { readOnly } = useAccess();
-  const { confirm } = useConfirm();
+  const setDirty = useContext(ChannelDirty);
   const queryClient = useQueryClient();
   const { channelId } = website;
   const form = useForm<Draft>({ defaultValues: website.draft, disabled: readOnly });
@@ -52,22 +44,16 @@ const WebsiteForm = ({
     ),
   );
 
-  // Another channel's website replaces this form: unsaved changes are asked about first.
-  const switchTo = async (next: string) => {
-    if (form.formState.isDirty) {
-      await confirm({ message: t('Leave without saving?'), options: { okLabel: t('Leave') } });
-    }
+  const { isDirty } = form.formState;
 
-    pick(next);
-  };
+  useEffect(() => {
+    setDirty?.(isDirty);
+
+    return () => setDirty?.(false);
+  }, [isDirty, setDirty]);
 
   return (
     <Form {...form}>
-      <ChannelPicker
-        channels={channels}
-        value={channelId}
-        onChange={(next) => void switchTo(next)}
-      />
       <form
         className="flex min-w-0 flex-col gap-4"
         noValidate
@@ -101,25 +87,13 @@ export const SiteSettings = () => {
 
   if (choice.state === 'failed') return <ErrorText error={choice.error} />;
 
+  if (choice.state === 'choose') return <ChooseChannel />;
+
   if (choice.state === 'none') return <NoChannels />;
 
   if (choice.state === 'loading') return <Skeleton className="h-64 w-full" />;
 
-  if (website.data) {
-    return (
-      <WebsiteForm
-        key={channelId}
-        website={website.data}
-        channels={choice.channels}
-        pick={choice.pick}
-      />
-    );
-  }
+  if (website.data) return <WebsiteForm key={channelId} website={website.data} />;
 
-  return (
-    <>
-      <ChannelPicker channels={choice.channels} value={channelId} onChange={choice.pick} />
-      {website.error ? <ErrorText error={website.error} /> : <Skeleton className="h-64 w-full" />}
-    </>
-  );
+  return website.error ? <ErrorText error={website.error} /> : <Skeleton className="h-64 w-full" />;
 };

@@ -2,10 +2,11 @@ import { compileFilter } from '@erxes/plugin-sdk/filter';
 import { and, eq, getTableColumns, gte, lte, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
+import { departureInChannel, seatsForView } from '../distribution/allocation.ts';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { changedFields, publishEvent } from '#/db/outbox.ts';
-import { DEPARTURE_STATUSES, departures } from '#/db/schema/catalog.ts';
+import { departures } from '#/db/schema/catalog.ts';
 import { approvedItinerary } from '../tours/approvedItinerary.ts';
 import { publishedItinerary } from '../tours/itineraries.ts';
 
@@ -20,8 +21,6 @@ import {
   Day,
   found,
   Id,
-  listQuery,
-  Page,
   pageOf,
   searchSql,
   sortedKeyset,
@@ -32,8 +31,8 @@ import { withWaitlisted } from '../waitlist/model.ts';
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
 import { moveAssignments } from '../resources/assignments.ts';
 import { loadTour } from '../tours/tours.ts';
-import { lockDeparture, seatCounts, seatsOf, withSeats } from './capacity.ts';
-import { DEPARTURE_FILTER, DEPARTURE_SORTABLE, DEPARTURE_SORTS, tourName } from './listFields.ts';
+import { lockDeparture, seatsOf, withSeats } from './capacity.ts';
+import { DEPARTURE_FILTER, DepartureListInput, DEPARTURE_SORTS, tourName } from './listFields.ts';
 import { calendar } from './calendar.ts';
 import { nextCode } from './code.ts';
 import { timezoneOf } from '../settings/settings.ts';
@@ -83,19 +82,7 @@ const list = reads(PERMISSIONS.view)
     summary:
       'List departures with seat counts, upcoming first, by tour, status, exact start date or overlapping date range; an exact start date sorts by departure time',
   })
-  .input(
-    Page.extend({
-      ...listQuery(DEPARTURE_SORTABLE),
-      tourId: Id.optional(),
-      websiteChannelId: Id.optional().meta({
-        description: 'Also check online booking for this channel.',
-      }),
-      status: z.enum(DEPARTURE_STATUSES).optional(),
-      startDate: Day.optional(),
-      from: Day.optional(),
-      to: Day.optional(),
-    }),
-  )
+  .input(DepartureListInput)
   .output(
     z.object({
       items: z.array(
@@ -143,6 +130,7 @@ const list = reads(PERMISSIONS.view)
       .from(departures)
       .where(
         and(
+          departureInChannel(tx, input.channelId),
           searchSql(input.search, departures.code, tourName),
           compileFilter(DEPARTURE_FILTER, input.filter, { me: member.userId }),
           input.tourId ? eq(departures.tourId, input.tourId) : undefined,
@@ -157,16 +145,13 @@ const list = reads(PERMISSIONS.view)
       .limit(input.limit + 1);
 
     const ids = rows.map((row) => row.id);
-    const seats = await seatCounts(tx, ids);
+    const seats = await seatsForView(tx, rows, input.channelId);
 
     const website = input.websiteChannelId
       ? await websiteSeatsOf(tx, input.websiteChannelId, ids)
       : undefined;
 
-    const counted = await withWaitlisted(
-      tx,
-      rows.map((row) => withSeats(row, seats.get(row.id) ?? { confirmed: 0, held: 0 })),
-    );
+    const counted = await withWaitlisted(tx, seats, input.channelId);
 
     if (!website) return pageOf(counted, input.limit);
 

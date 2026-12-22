@@ -1,6 +1,8 @@
 import type { FilterFields } from '@erxes/plugin-sdk/filter';
 import { type AnyColumn, sql } from 'drizzle-orm';
-import { departures, tours } from '#/db/schema/catalog.ts';
+import { z } from 'zod';
+import { Day, Id, listQuery, Page } from '../shared.ts';
+import { DEPARTURE_STATUSES, departures, tours } from '#/db/schema/catalog.ts';
 
 import { displayTourName } from '../tours/private-content.ts';
 
@@ -24,3 +26,19 @@ export const DEPARTURE_SORTS = {
   startDate: departures.startDate,
   endDate: departures.endDate,
 } satisfies Record<(typeof DEPARTURE_SORTABLE)[number], AnyColumn>;
+
+export const DepartureListInput = Page.extend({
+  ...listQuery(DEPARTURE_SORTABLE),
+  tourId: Id.optional(),
+  channelId: Id.optional().meta({
+    description:
+      'Show the channel’s departures, seats and effective capacity within shared inventory.',
+  }),
+  websiteChannelId: Id.optional().meta({
+    description: 'Also check online booking for this channel.',
+  }),
+  status: z.enum(DEPARTURE_STATUSES).optional(),
+  startDate: Day.optional(),
+  from: Day.optional(),
+  to: Day.optional(),
+});

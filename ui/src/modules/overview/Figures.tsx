@@ -1,6 +1,11 @@
 import { IconAlertTriangle, IconCalendarEvent, IconMap2, IconUsers } from '@tabler/icons-react';
 import { cn, useFormat } from 'erxes-ui';
 import type { ReactNode } from 'react';
+import { useChannel, useChannelLink } from '@/channels/useChannel.ts';
+import { useQuery } from '@tanstack/react-query';
+import { ErrorText } from '~/components/Page.tsx';
+import type { ReportRange } from '~/components/ReportPeriod.tsx';
+import { orpc } from '~/orpc.ts';
 import { useTranslation } from 'react-i18next';
 import { SEAT_FILLS, ShareBar } from '~/components/ShareBar.tsx';
 import { Figure, Kpi, KpiStrip, percent, Tile } from '~/components/Tile.tsx';
@@ -15,6 +20,7 @@ type Overview = Outputs['reports']['overview'];
 export const OverviewKpis = ({ data }: { data: Overview | undefined }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
+  const link = useChannelLink();
   const trouble = Boolean(data && (data.openIncidents > 0 || data.overdueTasks > 0));
 
   return (
@@ -23,7 +29,7 @@ export const OverviewKpis = ({ data }: { data: Overview | undefined }) => {
         icon={IconMap2}
         name={t('Published tours')}
         value={<Figure value={data?.activeTours} />}
-        to="/tms/tours"
+        to={link('/tms/tours')}
       />
       <Kpi
         icon={IconCalendarEvent}
@@ -33,14 +39,14 @@ export const OverviewKpis = ({ data }: { data: Overview | undefined }) => {
           data &&
           t('{{soldOut}} sold out, {{ready}} ready', { soldOut: data.soldOut, ready: data.ready })
         }
-        to="/tms/departures"
+        to={link('/tms/departures')}
       />
       <Kpi
         icon={IconUsers}
         name={t('Passengers')}
         value={<Figure value={data?.passengers} />}
         hint={data && t('{{count}} seats held', { count: data.heldSeats })}
-        to={can('tms.booking.view') ? '/tms/bookings' : undefined}
+        to={can('tms.booking.view') ? link('/tms/bookings') : undefined}
       />
       <Kpi
         icon={IconAlertTriangle}
@@ -48,7 +54,7 @@ export const OverviewKpis = ({ data }: { data: Overview | undefined }) => {
         value={<Figure value={data?.openIncidents} />}
         hint={data && t('{{count}} tasks overdue', { count: data.overdueTasks })}
         alert={trouble && 'danger'}
-        to="/tms/operations"
+        to={link('/tms/operations')}
       />
     </KpiStrip>
   );
@@ -119,8 +125,34 @@ const BOOKING_FILLS: Record<(typeof BOOKING_STATUSES)[number], string> = {
   no_show: 'bg-destructive/50',
 };
 
+const ChannelSales = ({ range, channelId }: { range: ReportRange; channelId: string }) => {
+  const { t } = useTranslation('tms');
+
+  const sales = useQuery(
+    orpc.reports.channelSales.queryOptions({ input: { ...range, channelId } }),
+  );
+
+  if (sales.error) return <ErrorText error={sales.error} />;
+
+  return sales.data?.map((row) => (
+    <div
+      key={`${row.channel}-${row.currency}`}
+      className="flex flex-wrap justify-between gap-2 text-sm tabular-nums"
+    >
+      <span>
+        {t('Revenue')} <strong>{money(row.revenue, row.currency)}</strong>
+      </span>
+      <span>
+        {t('Commission')} {money(row.commission, row.currency)}
+      </span>
+    </div>
+  ));
+};
+
 /** Seats sold, bookings by status and, for members who may see costs, the margin. */
-export const PeriodSummary = ({ data }: { data: Overview }) => {
+export const PeriodSummary = ({ data, range }: { data: Overview; range: ReportRange }) => {
+  const [channel] = useChannel();
+  const { can } = useAccess();
   const { t } = useTranslation('tms');
   const fmt = useFormat();
   const free = Math.max(data.capacity - data.passengers - data.heldSeats, 0);
@@ -150,6 +182,17 @@ export const PeriodSummary = ({ data }: { data: Overview }) => {
         ]}
       />
       <Measure name={t('Bookings')} figure={fmt.number(booked)} total={booked} parts={bookings} />
+      {channel && can('tms.cost.view') && <ChannelSales channelId={channel} range={range} />}
+      <Margins data={data} />
+    </Tile>
+  );
+};
+
+const Margins = ({ data }: { data: Overview }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <>
       {data.money?.map((row) => (
         <Measure
           key={row.currency}
@@ -200,6 +243,6 @@ export const PeriodSummary = ({ data }: { data: Overview }) => {
           {t('Some totals use legacy exchange rates that need review.')}
         </p>
       )}
-    </Tile>
+    </>
   );
 };

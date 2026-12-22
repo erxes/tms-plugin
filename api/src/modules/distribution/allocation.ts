@@ -1,8 +1,9 @@
-import { and, eq, exists, getTableColumns, isNull, or } from 'drizzle-orm';
+import { and, eq, exists, getTableColumns, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
-import { channels, tours } from '#/db/schema/catalog.ts';
+import { bookings, holds } from '#/db/schema/bookings.ts';
+import { channels, departures, tours } from '#/db/schema/catalog.ts';
 import { listings } from '#/db/schema/distribution.ts';
-import { type DepartureRow, type Except, seatCounts } from '../departures/capacity.ts';
+import { type DepartureRow, type Except, seatCounts, type Seats } from '../departures/capacity.ts';
 import { dayIn, daysBetween } from '#/lib/days.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { conflict, found } from '../shared.ts';
@@ -145,4 +146,110 @@ export const assertChannelSells = async (
   await assertAllocation(tx, channelId, departure, seats, except);
 
   return { channel, commissionPercent: listing.commissionPercent ?? channel.commissionPercent };
+};
+
+/** The channel's listing that applies to a departure: its own, else its tour's. */
+export const listingOf = (tx: Tx, channelId: string) =>
+  tx
+    .select({
+      published: listings.published,
+      allocation: listings.allocation,
+      cutoffDays: listings.cutoffDays,
+    })
+    .from(listings)
+    .where(
+      and(
+        eq(listings.channelId, channelId),
+        eq(listings.tourId, departures.tourId),
+        or(isNull(listings.departureId), eq(listings.departureId, departures.id)),
+      ),
+    )
+    .orderBy(sql`${listings.departureId} is null`)
+    .limit(1)
+    .as('listing');
+
+/** Keep existing sales and live holds visible even after the listing is taken down. */
+export const departureInChannel = (tx: Tx, channelId?: string) => {
+  if (!channelId) return undefined;
+
+  const listing = listingOf(tx, channelId);
+
+  return or(
+    exists(
+      tx.select({ published: listing.published }).from(listing).where(eq(listing.published, true)),
+    ),
+    exists(
+      tx
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(and(eq(bookings.departureId, departures.id), eq(bookings.channelId, channelId))),
+    ),
+    exists(
+      tx
+        .select({ id: holds.id })
+        .from(holds)
+        .where(
+          and(
+            eq(holds.departureId, departures.id),
+            eq(holds.channelId, channelId),
+            eq(holds.status, 'active'),
+            gt(holds.expiresAt, sql`now()`),
+          ),
+        ),
+    ),
+  );
+};
+
+export const freeForChannel = (
+  capacity: number,
+  allocation: number | null,
+  all: Seats,
+  own: Seats,
+) => {
+  const free = Math.max(capacity - all.confirmed - all.held, 0);
+  const left = allocationOf({ allocation }, own);
+
+  return left === null ? free : Math.min(free, left);
+};
+
+/** A channel sees its own seats and the remaining shared inventory, capped by its allocation. */
+export const seatsForView = async <T extends { id: string; capacity: number }>(
+  tx: Tx,
+  rows: T[],
+  channelId?: string,
+) => {
+  const ids = rows.map((row) => row.id);
+  const all = await seatCounts(tx, ids);
+  const own = channelId ? await seatCounts(tx, ids, {}, channelId) : all;
+  const limits = new Map<string, number | null>();
+
+  if (channelId && ids.length) {
+    const listing = listingOf(tx, channelId);
+
+    const offers = await tx
+      .select({ id: departures.id, allocation: listing.allocation })
+      .from(departures)
+      .innerJoinLateral(listing, sql`true`)
+      .where(and(inArray(departures.id, ids), eq(listing.published, true)));
+
+    for (const offer of offers) limits.set(offer.id, offer.allocation);
+  }
+
+  return rows.map((row) => {
+    const seats = own.get(row.id) ?? { confirmed: 0, held: 0 };
+
+    const free =
+      channelId && !limits.has(row.id)
+        ? 0
+        : freeForChannel(row.capacity, limits.get(row.id) ?? null, all.get(row.id) ?? seats, seats);
+
+    return {
+      ...row,
+      capacity: channelId ? seats.confirmed + seats.held + free : row.capacity,
+      confirmedSeats: seats.confirmed,
+      heldSeats: seats.held,
+      availableSeats: free,
+      soldOut: free === 0,
+    };
+  });
 };

@@ -1,6 +1,7 @@
 import { IconSettings } from '@tabler/icons-react';
 import { addPluginStyles, AppLayout, AppLayoutFooterLink, RecordPage, Spinner } from 'erxes-ui';
 import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
+import { useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { type Action, AccessFailed, AccessGuard, useAccess, type WayOut } from '~/lib/access.tsx';
@@ -45,13 +46,17 @@ const RecordAt = ({
 }: {
   contentType: RecordType;
   list?: string;
-}) => (
-  <RecordPage
-    contentType={contentType}
-    contentId={useParams().id ?? ''}
-    listPath={`/${PLUGIN}/${list}`}
-  />
-);
+}) => {
+  const link = useChannelLink();
+
+  return (
+    <RecordPage
+      contentType={contentType}
+      contentId={useParams().id ?? ''}
+      listPath={link(`/${PLUGIN}/${list}`)}
+    />
+  );
+};
 
 const recordPage = (contentType: RecordType, name: string, action: Action, list?: string) => ({
   path: `${LIST_PATHS[contentType]}/:id`,
@@ -213,6 +218,7 @@ const Gate = ({ children }: { children: ReactNode }) => {
 const SettingsPages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
+  const link = useChannelLink();
 
   return (
     <SettingsLayout back={home}>
@@ -231,7 +237,7 @@ const SettingsPages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
                 }
               />
             ))}
-            <Route path="*" element={<Navigate to={SETTINGS_HOME} replace />} />
+            <Route path="*" element={<Navigate to={link(SETTINGS_HOME)} replace />} />
           </Routes>
         </AccessGuard>
       </Gate>
@@ -242,6 +248,7 @@ const SettingsPages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
 const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
   const { t } = useTranslation('tms');
   const { can, failed } = useAccess();
+  const link = useChannelLink();
 
   return (
     <AppLayout
@@ -250,7 +257,7 @@ const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
       sidebar={<TmsSidebar />}
       footer={
         (failed !== null || can(settingsAction(can))) && (
-          <AppLayoutFooterLink to={SETTINGS_HOME} name={t('Settings')} icon={IconSettings} />
+          <AppLayoutFooterLink to={link(SETTINGS_HOME)} name={t('Settings')} icon={IconSettings} />
         )
       }
     >
@@ -281,7 +288,8 @@ export const Tms = () => {
   const settings = { name: 'Settings', path: 'settings', action: settingsAction(can) };
   const first = [...NAV, settings].find((item) => can(item.action));
 
-  const home = `/tms/${first?.path ?? 'overview'}`;
+  const link = useChannelLink();
+  const home = link(`/tms/${first?.path ?? 'overview'}`);
   const wayOut = first && { to: home, name: t(first.name) };
 
   return (

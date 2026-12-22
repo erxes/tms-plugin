@@ -2,6 +2,7 @@ import { IconChevronRight, IconCircleCheck } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { cn, listFilterQuery, Skeleton, type TConditionRule, useFormat } from 'erxes-ui';
 import { createSerializer } from 'nuqs';
+import { useChannel, useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ErrorText } from '~/components/Page.tsx';
@@ -30,11 +31,12 @@ const DOTS = { none: 'bg-success', warning: 'bg-warning', danger: 'bg-destructiv
 
 const AttentionRow = ({ item }: { item: Item }) => {
   const fmt = useFormat();
+  const link = useChannelLink();
   const level = item.count ? item.tone : 'none';
 
   return (
     <Link
-      to={item.to}
+      to={link(item.to)}
       className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors hover:bg-accent"
     >
       <span className={cn('size-2 shrink-0 rounded-full', DOTS[level])} />
@@ -153,8 +155,14 @@ const departureItems = (
  */
 export const Attention = () => {
   const { t } = useTranslation('tms');
-  const now = useQuery(orpc.reports.attention.queryOptions({ input: {} }));
-  const operations = useQuery(orpc.operations.dashboard.queryOptions({ input: { limit: 1 } }));
+  const [channel] = useChannel();
+  const channelId = channel ?? undefined;
+  const now = useQuery(orpc.reports.attention.queryOptions({ input: { channelId } }));
+
+  const operations = useQuery(
+    orpc.operations.dashboard.queryOptions({ input: { limit: 1, channelId } }),
+  );
+
   const readiness = operations.data?.summary;
 
   const items = [...salesItems(t, now.data), ...departureItems(t, now.data, readiness)].filter(

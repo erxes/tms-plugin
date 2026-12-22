@@ -1,6 +1,7 @@
 import { IconArrowRight, IconLayoutDashboard } from '@tabler/icons-react';
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { buttonVariants } from 'erxes-ui';
+import { useChannel, useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { CursorTable } from '~/components/CursorTable.tsx';
@@ -26,10 +27,12 @@ const TABLE_CHROME = 118;
 const Departures = ({ range }: { range: ReportRange }) => {
   const { t } = useTranslation('tms');
 
+  const [channel] = useChannel();
+  const link = useChannelLink();
+
   const departures = useInfiniteQuery(
     orpc.departures.list.infiniteOptions({
-      ...pagesOf({ ...range, limit: 30 }),
-      placeholderData: keepPreviousData,
+      ...pagesOf({ ...range, channelId: channel ?? undefined, limit: 30 }),
     }),
   );
 
@@ -49,7 +52,10 @@ const Departures = ({ range }: { range: ReportRange }) => {
     >
       <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b px-4">
         <h2 className="text-sm font-semibold">{t('Departures in this period')}</h2>
-        <Link to="/tms/departures" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+        <Link
+          to={link('/tms/departures')}
+          className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+        >
           {t('View all')}
           <IconArrowRight />
         </Link>
@@ -78,11 +84,11 @@ const Departures = ({ range }: { range: ReportRange }) => {
 export const OverviewPage = () => {
   const { t } = useTranslation('tms');
   const period = useReportPeriod(0, 30);
+  const [channel] = useChannel();
 
   const overview = useQuery(
     orpc.reports.overview.queryOptions({
-      input: period.range,
-      placeholderData: keepPreviousData,
+      input: { ...period.range, channelId: channel ?? undefined },
     }),
   );
 
@@ -97,7 +103,7 @@ export const OverviewPage = () => {
         <OverviewKpis data={overview.data} />
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
           <Attention />
-          {overview.data && <PeriodSummary data={overview.data} />}
+          {overview.data && <PeriodSummary data={overview.data} range={period.range} />}
         </div>
         <Departures range={period.range} />
       </div>
