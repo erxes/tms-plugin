@@ -17,6 +17,21 @@ export interface RailDay {
   invalid: boolean;
 }
 
+const DayStatus = ({ day }: { day: RailDay }) => {
+  const { t } = useTranslation('tms');
+
+  return day.invalid ? (
+    <IconAlertTriangle
+      aria-label={t('Needs fixing')}
+      className="size-4 flex-none text-destructive"
+    />
+  ) : day.title ? (
+    <IconCircleCheck aria-label={t('Written')} className="size-4 flex-none text-success" />
+  ) : (
+    <IconCircleDashed aria-hidden className="size-4 flex-none text-muted-foreground" />
+  );
+};
+
 const ROW =
   'flex w-full min-w-0 shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent';
 
@@ -40,7 +55,7 @@ const Row = ({
     className={cn(ROW, shown && 'bg-primary/10 text-primary-text hover:bg-primary/10')}
   >
     {icon}
-    <span className="flex min-w-0 flex-col">
+    <span className="flex min-w-0 flex-col gap-0.5">
       <span className="font-medium whitespace-nowrap">{label}</span>
       {detail && (
         <span className="hidden truncate text-xs text-muted-foreground @3xl:block">{detail}</span>
@@ -49,6 +64,49 @@ const Row = ({
   </button>
 );
 
+const DayCount = ({ days, template }: { days: RailDay[]; template?: boolean }) => {
+  const { t } = useTranslation('tms');
+  const written = days.filter((day) => day.title && !day.invalid).length;
+
+  if (template)
+    return (
+      <div className="flex items-center justify-between gap-2 px-1">
+        <h3 className="text-sm font-medium">{t('Day-by-day itinerary')}</h3>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          <span className="sr-only">
+            {t('{{written}} of {{count}} days written', { written, count: days.length })}
+          </span>
+          <span aria-hidden>
+            {written} / {days.length}
+          </span>
+        </span>
+      </div>
+    );
+
+  return (
+    <p className="text-xs text-muted-foreground">
+      {t('{{written}} of {{count}} days written', { written, count: days.length })}
+    </p>
+  );
+};
+
+const revealDay = (item: HTMLLIElement | null) => {
+  const rail = item?.parentElement;
+
+  if (!rail || !item) return;
+  const frame = rail.getBoundingClientRect();
+  const bounds = item.getBoundingClientRect();
+
+  if (
+    bounds.left < frame.left ||
+    bounds.right > frame.right ||
+    bounds.top < frame.top ||
+    bounds.bottom > frame.bottom
+  ) {
+    item.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }
+};
+
 /**
  * The itinerary's days to pick from, one shown at a time: each says whether it is written, and
  * the last row holds the version's cover and notes. A column beside the day when there is room,
@@ -56,6 +114,7 @@ const Row = ({
  */
 export const DayRail = ({
   days,
+  template,
   shown,
   onPick,
   add,
@@ -63,6 +122,7 @@ export const DayRail = ({
   settings,
 }: {
   days: RailDay[];
+  template?: boolean;
   shown: string;
   onPick: (key: string) => void;
   add?: () => void;
@@ -71,42 +131,29 @@ export const DayRail = ({
   settings: string;
 }) => {
   const { t } = useTranslation('tms');
-  const written = days.filter((day) => day.title).length;
 
   return (
     <nav
       aria-label={t('Days')}
-      className="flex min-w-0 flex-col gap-2 @3xl:sticky @3xl:top-2 @3xl:w-60 @3xl:flex-none"
+      className={cn(
+        'flex min-w-0 flex-col gap-2 @3xl:sticky @3xl:w-60 @3xl:flex-none',
+        template ? 'rounded-lg border bg-card p-3 @3xl:top-20' : '@3xl:top-2',
+      )}
     >
-      <p className="text-xs text-muted-foreground">
-        {t('{{written}} of {{count}} days written', { written, count: days.length })}
-      </p>
-      <ol className="flex min-w-0 gap-1 overflow-x-auto @3xl:flex-col @3xl:overflow-visible">
+      <DayCount template={template} days={days} />
+      <ol className="flex min-w-0 gap-1 overflow-x-auto @3xl:max-h-80 @3xl:flex-col @3xl:overflow-y-auto">
         {days.map((day, index) => (
-          <li key={day.key} className="min-w-0 shrink-0 @3xl:shrink">
+          <li
+            ref={day.key === shown ? revealDay : undefined}
+            key={day.key}
+            className="min-w-0 shrink-0"
+          >
             <Row
               shown={day.key === shown}
               onPick={() => onPick(day.key)}
               label={t('Day {{n}}', { n: index + 1 })}
-              detail={day.title || t('Not written yet')}
-              icon={
-                day.invalid ? (
-                  <IconAlertTriangle
-                    aria-label={t('Needs fixing')}
-                    className="size-4 flex-none text-destructive"
-                  />
-                ) : day.title ? (
-                  <IconCircleCheck
-                    aria-label={t('Written')}
-                    className="size-4 flex-none text-success"
-                  />
-                ) : (
-                  <IconCircleDashed
-                    aria-hidden
-                    className="size-4 flex-none text-muted-foreground"
-                  />
-                )
-              }
+              detail={day.title || (template ? t('Add a title') : t('Not written yet'))}
+              icon={<DayStatus day={day} />}
             />
           </li>
         ))}
@@ -116,7 +163,7 @@ export const DayRail = ({
           type="button"
           variant="outline"
           size="sm"
-          className="self-start"
+          className={template ? 'w-full' : 'self-start'}
           disabled={busy}
           onClick={add}
         >

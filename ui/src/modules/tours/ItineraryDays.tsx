@@ -1,172 +1,10 @@
-import {
-  IconActivity,
-  IconArrowDown,
-  IconArrowUp,
-  IconBed,
-  IconBus,
-  IconClock,
-  IconMapPin,
-  IconNotes,
-  IconPlus,
-  IconTag,
-  IconTrash,
-} from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormTime } from '~/components/DateFields.tsx';
-import { FormGroup, FormInput, FormTextarea, useErrors } from '~/components/Forms.tsx';
-import { TagsField } from '~/components/TagsField.tsx';
-import { SupplierPicker } from '~/components/RecordPickers.tsx';
-import { DailyGuidance } from './DailyGuidance.tsx';
-import { MealsField } from './MealsField.tsx';
-import { type Entry, NO_SUPPLIER } from './entries.ts';
-
-interface EntryFieldsProps {
-  entry: Entry;
-  disabled: boolean;
-  itinerary?: boolean;
-  /** Whether the entry needs its title: an itinerary's empty entry is left out of the save. */
-  titled: boolean;
-}
-
-type Part = Pick<Entry, 'day'> & { name: (field: string) => string };
-
-/** What the day is: its title, what happens and where. */
-const Words = ({ day, name, titled }: Part & { titled: boolean }) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <>
-      <FormInput
-        icon={IconTag}
-        label={t('Title')}
-        name={name('title')}
-        required={titled}
-        defaultValue={day?.title}
-      />
-      <FormTextarea
-        icon={IconNotes}
-        label={t('Description')}
-        name={name('description')}
-        rows={4}
-        defaultValue={day?.description}
-      />
-      <FormInput
-        icon={IconMapPin}
-        label={t('Location')}
-        name={name('location')}
-        defaultValue={day?.location}
-      />
-    </>
-  );
-};
-
-const Times = ({ day, name }: Part) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <>
-      <FormTime
-        icon={IconClock}
-        label={t('Starts')}
-        name={name('startTime')}
-        defaultValue={day?.startTime ?? ''}
-      />
-      <FormTime
-        icon={IconClock}
-        label={t('Ends')}
-        name={name('endTime')}
-        defaultValue={day?.endTime ?? ''}
-      />
-    </>
-  );
-};
-
-/** Where travellers sleep, what they eat, how they get there and what they do. */
-const Logistics = ({ day, name }: Part) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <>
-      <FormInput
-        icon={IconBed}
-        label={t('Stay')}
-        name={name('accommodation')}
-        defaultValue={day?.accommodation}
-      />
-      <MealsField name={name('meals')} defaultValue={day?.meals} />
-      <FormInput
-        icon={IconBus}
-        label={t('Transport')}
-        name={name('transport')}
-        defaultValue={day?.transport}
-      />
-      <TagsField
-        icon={IconActivity}
-        label={t('Activities')}
-        name={name('activities')}
-        placeholder={t('Type one and press Enter')}
-        defaultValue={day?.activities}
-      />
-    </>
-  );
-};
-
-/** What staff keep to themselves: who supplies the day, and their notes. */
-const Staff = ({ day, name, notes }: Part & { notes: string }) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <>
-      <SupplierPicker
-        name={name('supplierId')}
-        none={{ value: NO_SUPPLIER, label: t('None') }}
-        defaultValue={day?.supplierId ? { id: day.supplierId, name: day.supplierName ?? '' } : null}
-      />
-      <FormTextarea
-        icon={IconNotes}
-        label={notes}
-        name={name('notes')}
-        rows={2}
-        defaultValue={day?.notes}
-      />
-    </>
-  );
-};
-
-const EntryFields = ({ entry, disabled, itinerary, titled }: EntryFieldsProps) => {
-  const { t } = useTranslation('tms');
-  const { key, day } = entry;
-  const part = { day, name: (field: string) => `${field}-${key}` };
-
-  if (!itinerary)
-    return (
-      <fieldset disabled={disabled} className="contents">
-        <Words {...part} titled={titled} />
-        <Times {...part} />
-        <Logistics {...part} />
-        <Staff {...part} notes={t('Notes')} />
-      </fieldset>
-    );
-
-  return (
-    <fieldset disabled={disabled} className="contents">
-      <FormGroup title={t('What happens')}>
-        <Words {...part} titled={titled} />
-      </FormGroup>
-      <FormGroup title={t('Stay, meals and transport')}>
-        <Logistics {...part} />
-      </FormGroup>
-      <DailyGuidance name={part.name} values={day} open={!!day?.startTime || !!day?.endTime}>
-        <Times {...part} />
-      </DailyGuidance>
-      <FormGroup title={t('For staff only')}>
-        <Staff {...part} notes={t('Private staff notes')} />
-      </FormGroup>
-    </fieldset>
-  );
-};
+import { FormGroup, useErrors } from '~/components/Forms.tsx';
+import type { Entry } from './entries.ts';
+import { EntryFields } from './DayEntryFields.tsx';
 
 interface Changes {
   onAdd: () => void;
@@ -250,7 +88,7 @@ type DayFieldsProps = {
   entries: Entry[];
   disabled: boolean;
   /** An itinerary's entries, which take traveller guidance; a quotation's don't. */
-  itinerary?: boolean;
+  itinerary?: 'tour' | 'template';
   /** What else the day shows under its entries: its pictures. */
   children?: ReactNode;
   /** Which entries hold words, and so need a title; every entry when left out. */
@@ -303,11 +141,13 @@ export const DayFields = ({
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" onClick={onAdd}>
             <IconPlus />
-            {t('Add entry')}
+            {itinerary === 'template' ? t('Add another stop') : t('Add entry')}
           </Button>
-          <p className="text-xs text-muted-foreground">
-            {t('For a day in parts, such as a morning and an afternoon.')}
-          </p>
+          {itinerary !== 'template' && (
+            <p className="text-xs text-muted-foreground">
+              {t('For a day in parts, such as a morning and an afternoon.')}
+            </p>
+          )}
         </div>
       )}
       {children}

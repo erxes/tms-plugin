@@ -1,6 +1,6 @@
 import { IconArrowLeft, IconArrowRight, IconNotes } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
-import { type ReactNode, type SyntheticEvent, useState } from 'react';
+import { type ReactNode, type SyntheticEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormTextarea, useErrors } from '~/components/Forms.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
@@ -8,7 +8,7 @@ import { useTourWrites } from './builder/writes.ts';
 import { DayRail } from './DayRail.tsx';
 import { DayActions } from './DayActions.tsx';
 import type { DayPlan, PlanDay } from './dayPlan.ts';
-import { type Entry, NO_SUPPLIER } from './entries.ts';
+import { type Entry, holdsWords } from './entries.ts';
 import { DayFields, useInvalid } from './ItineraryDays.tsx';
 import { ImageField } from './ImageField.tsx';
 import { DayPictures } from './pictures/DayPictures.tsx';
@@ -38,16 +38,6 @@ const useShownDay = (plan: DayPlan) => {
   };
 };
 
-/** Whether an entry's fields hold anything, read from the page as the member types. */
-const holdsWords = (box: Element) =>
-  [...box.querySelectorAll('input, textarea')].some(
-    (field) =>
-      (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) &&
-      field.name !== '' &&
-      field.value.trim() !== '' &&
-      !(field.name.startsWith('supplierId-') && field.value === NO_SUPPLIER),
-  );
-
 /**
  * What the member has typed so far, by entry: its title, for the rail to name a day before it
  * is saved, and whether it holds any words, for an empty entry to ask for no title.
@@ -74,16 +64,13 @@ const useTyped = () => {
 
   const written = (entry: Entry) => typed[entry.key]?.written ?? !!entry.day?.title;
 
-  const titleOf = (day: PlanDay) =>
-    day.entries
-      .map((entry) => (typed[entry.key]?.title ?? entry.day?.title ?? '').trim())
-      .filter(Boolean)
-      .join(' · ');
+  const title = (entry: Entry) => (typed[entry.key]?.title ?? entry.day?.title ?? '').trim();
+  const titleOf = (day: PlanDay) => day.entries.map(title).filter(Boolean).join(' · ');
 
-  return { onInput, titleOf, written };
+  return { onInput, titleOf, title, written };
 };
 
-const PANEL = 'flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-3';
+const PANEL = 'flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-4';
 
 /** Steps to the day before and the day after, under the day's fields. */
 const DaySteps = ({
@@ -98,6 +85,8 @@ const DaySteps = ({
   const { t } = useTranslation('tms');
   const before = plan.days[index - 1];
   const after = plan.days[index + 1];
+
+  if (!before && !after) return null;
 
   return (
     <div className="flex justify-between gap-2 border-t pt-3">
@@ -122,6 +111,7 @@ const DaySteps = ({
 /** One day in full: its number and menu, its entries and pictures, then the steps to its neighbours. */
 const DayPanel = ({
   tour,
+  template,
   plan,
   index,
   shown,
@@ -129,6 +119,7 @@ const DayPanel = ({
   pick,
   written,
 }: {
+  template?: boolean;
   tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
   plan: DayPlan;
   index: number;
@@ -154,7 +145,7 @@ const DayPanel = ({
         dayNumber={index + 1}
         entries={day.entries}
         disabled={!editable}
-        itinerary
+        itinerary={template ? 'template' : 'tour'}
         written={written}
         onAdd={() => plan.addEntry(day.key)}
         onRemove={(entry) => plan.removeEntry(day.key, entry)}
@@ -179,10 +170,12 @@ const DayPanel = ({
  */
 export const DayList = ({
   tour,
+  template,
   editable,
   plan,
   settings,
 }: {
+  template?: boolean;
   tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
   editable: boolean;
   plan: DayPlan;
@@ -192,7 +185,19 @@ export const DayList = ({
   const { t } = useTranslation('tms');
   const busy = useTourWrites();
   const { shown, invalid, pick } = useShownDay(plan);
-  const { onInput, titleOf, written } = useTyped();
+  const { onInput, titleOf, title, written } = useTyped();
+  const body = useRef<HTMLDivElement>(null);
+
+  const append = () => {
+    pick(plan.insert(plan.days.length));
+
+    if (template)
+      requestAnimationFrame(() =>
+        body.current
+          ?.querySelector<HTMLInputElement>('section:not([hidden]) input[name^="title-"]')
+          ?.focus(),
+      );
+  };
 
   return (
     <div className="@container min-w-0" onInput={onInput}>
@@ -209,25 +214,24 @@ export const DayList = ({
       )}
       <div className="flex min-w-0 flex-col gap-4 @3xl:flex-row @3xl:items-start">
         <DayRail
+          template={template}
           days={plan.days.map((day) => ({
             key: day.key,
             title: titleOf(day),
-            invalid: invalid(day.entries),
+            invalid:
+              invalid(day.entries) && (!template || day.entries.some((entry) => !title(entry))),
           }))}
           shown={shown}
           onPick={pick}
           busy={busy}
           settings={SETTINGS}
-          add={
-            editable && plan.days.length < 365
-              ? () => pick(plan.insert(plan.days.length))
-              : undefined
-          }
+          add={editable && plan.days.length < 365 ? append : undefined}
         />
-        <div className="min-w-0 flex-1">
+        <div ref={body} className="min-w-0 flex-1">
           {plan.days.map((day, index) => (
             <DayPanel
               key={day.key}
+              template={template}
               tour={tour}
               plan={plan}
               index={index}

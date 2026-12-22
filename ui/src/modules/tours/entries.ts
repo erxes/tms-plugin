@@ -118,3 +118,13 @@ export const blank = (entry: ReturnType<typeof itineraryEntryOf>) =>
 
 /** The supplier picker's choice for none. */
 export const NO_SUPPLIER = 'none';
+
+/** Whether an entry's fields hold anything, read from the page as the member types. */
+export const holdsWords = (box: Element) =>
+  [...box.querySelectorAll('input, textarea')].some(
+    (field) =>
+      (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) &&
+      field.name !== '' &&
+      field.value.trim() !== '' &&
+      !(field.name.startsWith('supplierId-') && field.value === NO_SUPPLIER),
+  );

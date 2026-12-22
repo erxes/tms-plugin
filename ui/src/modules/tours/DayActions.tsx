@@ -20,7 +20,7 @@ const useRemoveDay = (plan: DayPlan, index: number) => {
     const accepted = await confirm({
       message: t('Delete day {{day}}?', { day: index + 1 }),
       options: {
-        description: t('Its entries and photos will be removed from this draft when you save.'),
+        description: t('Saving removes this day and its photos from the itinerary.'),
         okLabel: t('Delete day'),
         variants: { ok: 'destructive' },
       },

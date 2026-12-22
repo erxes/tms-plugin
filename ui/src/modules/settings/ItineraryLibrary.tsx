@@ -1,9 +1,9 @@
-import { IconLanguage, IconPlus, IconRoute, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconRoute, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, oneOf, useConfirm } from 'erxes-ui';
+import { Button, useConfirm } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { TemplateFields } from '@/tours/TemplateFields.tsx';
 import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
 import { ErrorText } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -16,7 +16,7 @@ import { useTourWrites } from '@/tours/builder/writes.ts';
 import { galleryOf, itineraryOf, useDayPlan } from '@/tours/dayPlan.ts';
 import { ImageForm } from '@/tours/ImageField.tsx';
 import { DayList, VersionFields } from '@/tours/ItineraryDayList.tsx';
-import { CONTENT_LANGUAGES, LANGUAGE_NAMES, type Language } from '@/tours/languages.ts';
+import type { Language } from '@/tours/languages.ts';
 import { fileUrl } from '@/tours/pictures/upload.tsx';
 import { useTemplateDetails, useTemplates } from '@/tours/TemplateChoice.tsx';
 import { useChannelDirty } from './SettingsLayout.tsx';
@@ -25,37 +25,17 @@ type Template = Outputs['itineraryTemplates']['get'];
 
 type Summary = Outputs['itineraryTemplates']['list']['items'][number];
 
-const TemplateFields = ({
-  name,
-  contentLanguage,
-  setLanguage,
-}: {
-  name?: string;
-  contentLanguage: Language;
-  setLanguage: (language: Language) => void;
-}) => {
+const TemplateHeading = ({ editing }: { editing: boolean }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <div className="grid gap-3 border-b pb-4 @3xl:grid-cols-2">
-      <FormInput
-        label={t('Template name')}
-        name="name"
-        icon={IconRoute}
-        defaultValue={name}
-        maxLength={200}
-        required
-      />
-      <FormSelect
-        label={t('Content language')}
-        icon={IconLanguage}
-        name="contentLanguage"
-        required
-        options={CONTENT_LANGUAGES}
-        names={{ mn: t(LANGUAGE_NAMES.mn), en: t(LANGUAGE_NAMES.en) }}
-        defaultValue={contentLanguage}
-        onChange={(value) => setLanguage(oneOf(CONTENT_LANGUAGES, value) ?? contentLanguage)}
-      />
+    <div className="min-w-0">
+      <h2 className="text-sm font-semibold text-foreground">
+        {editing ? t('Edit itinerary template') : t('New itinerary template')}
+      </h2>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {t('Name the template and give each day a title. Everything else is optional.')}
+      </p>
     </div>
   );
 };
@@ -109,6 +89,7 @@ const TemplateForm = ({
       <LeaveGuard dirty={dirty} />
       <ImageForm
         inline
+        heading={<TemplateHeading editing={!!initial} />}
         pending={save.isPending}
         disableSave={useTourWrites()}
         error={save.error}
@@ -131,12 +112,16 @@ const TemplateForm = ({
         <TemplateFields
           name={initial?.name}
           contentLanguage={contentLanguage}
-          setLanguage={setLanguage}
+          setLanguage={(next) => {
+            setLanguage(next);
+            edited();
+          }}
         />
         <DayList
           tour={{ contentLanguage, durationDays }}
           plan={plan}
           editable
+          template
           settings={
             <VersionFields
               version={initial ?? { notes: '', coverImageId: null }}

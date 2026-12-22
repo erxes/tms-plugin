@@ -25,7 +25,7 @@ export const ImageForm = ({
   disableSave = false,
   children,
   ...props
-}: ComponentProps<typeof SaveForm> & { inline?: boolean; disableSave?: boolean }) => {
+}: ComponentProps<typeof CardForm> & { inline?: boolean; disableSave?: boolean }) => {
   const Layout = inline ? CardForm : SaveForm;
   const id = useId();
   const uploading = useIsMutating({ mutationKey: ['tms', 'uploadImages', id] });

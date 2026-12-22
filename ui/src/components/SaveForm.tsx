@@ -140,27 +140,67 @@ export const SaveForm = ({
  * A form inside a page's card: its rows, then Save, and Cancel with `onCancel`. Unlike the
  * panel's, it leaves the focus where it is when it shows.
  */
-export const CardForm = ({ save, error, pending, submit, onCancel, children }: SaveFormProps) => {
+export const CardForm = ({
+  save,
+  error,
+  pending,
+  submit,
+  onCancel,
+  children,
+  heading,
+}: SaveFormProps & { heading?: ReactNode }) => {
   const { t } = useTranslation('tms');
   const { problems, onSubmit } = useChecked(save);
 
+  const actions = (
+    <div className="ml-auto flex justify-end gap-1">
+      {onCancel && (
+        <Button
+          type="button"
+          variant="ghost"
+          size={heading ? 'default' : 'sm'}
+          disabled={pending}
+          onClick={onCancel}
+        >
+          {t('Cancel')}
+        </Button>
+      )}
+      <Button type="submit" size={heading ? 'default' : 'sm'} disabled={pending}>
+        {pending && <Spinner size="sm" />}
+        {submit ?? t('Save')}
+      </Button>
+    </div>
+  );
+
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form
+      noValidate
+      onSubmit={(event) => {
+        const form = event.currentTarget;
+        onSubmit(event);
+
+        if (heading)
+          requestAnimationFrame(() => {
+            const field = form.querySelector<HTMLInputElement>('input:invalid');
+
+            if (field) {
+              field.focus({ preventScroll: true });
+              field.scrollIntoView({ block: 'nearest' });
+            }
+          });
+      }}
+      className={heading ? 'flex min-w-0 flex-col gap-4' : 'flex flex-col gap-3'}
+    >
       <FormErrors value={problems}>
+        {heading && (
+          <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b bg-background py-3">
+            {heading}
+            {actions}
+          </header>
+        )}
         {children}
         <ErrorText error={error} />
-        {/* The footer core's panel form has: a quiet Cancel, then Save with its spinner. */}
-        <div className="flex justify-end gap-1">
-          {onCancel && (
-            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={onCancel}>
-              {t('Cancel')}
-            </Button>
-          )}
-          <Button type="submit" size="sm" disabled={pending}>
-            {pending && <Spinner size="sm" />}
-            {submit ?? t('Save')}
-          </Button>
-        </div>
+        {!heading && actions}
       </FormErrors>
     </form>
   );

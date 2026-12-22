@@ -69,3 +69,57 @@ test('save a two-day itinerary in settings and choose it for a new tour', async 
     { title: 'Мэлхий хад' },
   ]);
 });
+
+test('catch an unnamed day and keep details when their sections close', async ({ page }, info) => {
+  const name = `Говийн аялал ${unique()}`;
+  await page.goto('/tms/settings/itineraries');
+  await page.getByRole('button', { name: 'Шинэ загвар' }).click();
+  const editor = itineraryEditor(page);
+  const save = page.getByRole('button', { name: 'Загвар хадгалах' });
+  await page.getByRole('textbox', { name: 'Загварын нэр' }).fill(name);
+  await page.getByRole('button', { name: 'Өдөр нэмэх', exact: true }).click();
+  await expect(editor.titles(2)).toBeFocused();
+  await editor.titles(2).fill('Ёлын ам');
+  await save.click();
+  await expect(editor.titles(1)).toBeFocused();
+  await expect(editor.titles(1)).toHaveAttribute('aria-invalid', 'true');
+  await editor.titles(1).fill('Цагаан суварга');
+  await expect(editor.titles(1)).toHaveAttribute('aria-invalid', 'false');
+  const day = editor.day(1);
+
+  const sections = [
+    { label: /Байр, хоол/, field: 'Байр', value: 'Жуулчны бааз' },
+    { label: /Цаг ба аялагчид/, field: 'Уулзах газар', value: 'Төв талбай' },
+    { label: /Нийлүүлэгч, дотоод/, field: 'Дотоод тэмдэглэл', value: 'Жолоочтой холбогдох' },
+  ];
+
+  for (const { label, field, value } of sections) {
+    const toggle = day.getByRole('button', { name: label });
+    const box = day.getByRole('textbox', { name: field, exact: true });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await box.fill(value);
+    await toggle.click();
+    await expect(box).toBeHidden();
+    await expect(toggle.getByLabel('Бичсэн')).toBeVisible();
+  }
+
+  await save.click();
+  const row = page.getByRole('listitem').filter({ hasText: name });
+  await expect(row).toBeVisible();
+  await page.reload();
+  await row.getByRole('button', { name: 'Засах' }).click();
+
+  for (const { label, field, value } of sections) {
+    const toggle = day.getByRole('button', { name: label });
+    await expect(toggle.getByLabel('Бичсэн')).toBeVisible();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(day.getByRole('textbox', { name: field, exact: true })).toHaveValue(value);
+  }
+
+  await expectAccessible(page);
+  await page.screenshot({ path: info.outputPath('details.png'), animations: 'disabled' });
+  await day.getByRole('textbox', { name: 'Дотоод тэмдэглэл' }).scrollIntoViewIfNeeded();
+  await expect(save).toBeInViewport();
+});

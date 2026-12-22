@@ -72,7 +72,11 @@ const places = async (page: Page, tms: Client, tour: Tour) => {
   await expect.poll(async () => (await tms.tours.get({ id: tour.id })).category).toBe(kind);
   await expect(page.getByRole('button', { name: `Аяллын ангилал ${kind}` })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Хаах', exact: true }).click();
+  await page
+    .getByRole('complementary')
+    .filter({ hasText: kind })
+    .getByRole('button', { name: 'Хаах', exact: true })
+    .click();
 };
 
 const content = async (page: Page, tms: Client, tour: Tour) => {
