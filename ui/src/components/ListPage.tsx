@@ -24,6 +24,7 @@ import { type Action, useAccess } from '~/lib/access.tsx';
 import { label } from '~/lib/format.ts';
 import { useListFilter } from '~/lib/listFilter.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
+import { useRecordNavigation } from '~/lib/recordNavigation.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { CursorTable } from './CursorTable.tsx';
@@ -120,7 +121,7 @@ const Groups = <T extends { id: string }, P extends string, S extends string>({
   spec: ListSpec<T, P, S>;
   rows: T[];
 }) => {
-  const { open } = useOpenRecord();
+  const { openRecord } = useRecordNavigation();
   const [channel] = useChannel();
 
   const groups = spec.statuses
@@ -144,7 +145,7 @@ const Groups = <T extends { id: string }, P extends string, S extends string>({
             <button
               type="button"
               className="truncate font-medium hover:underline"
-              onClick={() => open({ contentType: spec.recordType, contentId: row.id })}
+              onClick={() => openRecord(spec.recordType, row.id)}
             >
               {spec.rowName(row)}
             </button>

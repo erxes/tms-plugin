@@ -8,10 +8,16 @@ import {
   IconWorldUpload,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { buttonVariants, PanelSection, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
+import {
+  buttonVariants,
+  PanelSection,
+  type TRecordSlotProps,
+  usePanelExpanded,
+  useRecordPanel,
+} from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { FormInput } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { type MenuItem, MoreMenu } from '~/components/MoreMenu.tsx';
@@ -22,6 +28,8 @@ import type { Tour } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { usePanelForm } from '~/lib/panelForm.ts';
+import { useChannelLink } from '@/channels/useChannel.ts';
+import { builderPath, tourPath, useRecordNavigation } from '~/lib/recordNavigation.ts';
 import { TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { TourImages } from './TourImages.tsx';
@@ -34,7 +42,7 @@ import { TourDetails, TourFacts } from './TourFacts.tsx';
 
 const useTour = (id: string) => useQuery(orpc.tours.get.queryOptions({ input: { id } }));
 
-export const TourTitle = ({ contentId }: TRecordSlotProps) => (
+const PageTitle = ({ contentId }: TRecordSlotProps) => (
   <PanelTitle
     query={useTour(contentId)}
     title={(tour) => tour.name}
@@ -42,15 +50,29 @@ export const TourTitle = ({ contentId }: TRecordSlotProps) => (
   />
 );
 
+/** Core can also open a saved tour from a panel link outside the TMS lists. */
+export const TourTitle = (props: TRecordSlotProps) => {
+  const expanded = usePanelExpanded();
+  const panel = useRecordPanel();
+  const link = useChannelLink();
+
+  if (expanded) return <PageTitle {...props} />;
+
+  const tab = panel?.tab;
+  const search = tab && tab !== 'detail' ? `?tab=${encodeURIComponent(tab)}` : '';
+
+  return <Navigate replace to={link(tourPath(props.contentId) + search)} />;
+};
+
 const DuplicateForm = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => {
   const { t } = useTranslation('tms');
-  const { open } = useOpenRecord();
+  const { openRecord } = useRecordNavigation();
 
   const duplicate = useMutation(
     orpc.tours.duplicate.mutationOptions(
       useAfterChange([orpc.tours.key()], (copy: { id: string }) => {
         onDone();
-        open({ contentType: TOUR, contentId: copy.id });
+        openRecord(TOUR, copy.id);
       }),
     ),
   );
@@ -79,6 +101,7 @@ const DuplicateForm = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => 
 const TourBody = ({ tour }: { tour: Tour }) => {
   const { t } = useTranslation('tms');
   const { form, close } = usePanelForm(TOUR, tour.id);
+  const link = useChannelLink();
 
   if (form === 'duplicate') return <DuplicateForm tour={tour} onDone={close} />;
 
@@ -86,7 +109,7 @@ const TourBody = ({ tour }: { tour: Tour }) => {
     <>
       <div className="px-2 pt-2">
         <Link
-          to={`/tms/tours/${tour.id}/builder`}
+          to={link(builderPath(tour.id))}
           className={buttonVariants({ variant: 'outline', size: 'sm' })}
         >
           <IconLayoutList />
@@ -112,7 +135,7 @@ const useTourMenu = (tour: Tour): MenuItem[] => {
 
   const status = useTourStatus(tour);
   const publisher = can('tms.tour.publish');
-  const navigate = useNavigate();
+  const { openBuilder } = useRecordNavigation();
 
   return [
     {
@@ -150,17 +173,33 @@ const useTourMenu = (tour: Tour): MenuItem[] => {
       label: t('Open tour builder'),
       icon: IconLayoutList,
       shown: true,
-      run: () => void navigate(`/tms/tours/${tour.id}/builder`),
+      run: () => openBuilder(tour.id),
     },
   ];
 };
 
 const Menu = ({ tour }: { tour: Tour }) => <MoreMenu items={useTourMenu(tour)} />;
 
+// Core skips a hidden toggle when routing Ctrl/⌘ + Shift + Enter. Scope it to this header.
+const hidePanelToggle = (actions: HTMLDivElement | null) => {
+  const toggle = actions?.parentElement?.querySelector<HTMLElement>('[data-panel-expand]');
+
+  if (!toggle) return;
+  toggle.hidden = true;
+
+  return () => {
+    toggle.hidden = false;
+  };
+};
+
 export const TourActions = ({ contentId }: TRecordSlotProps) => {
   const tour = useTour(contentId);
 
-  return tour.data ? <Menu tour={tour.data} /> : null;
+  return (
+    <div ref={hidePanelToggle} className="contents">
+      {tour.data && <Menu tour={tour.data} />}
+    </div>
+  );
 };
 
 const tab =

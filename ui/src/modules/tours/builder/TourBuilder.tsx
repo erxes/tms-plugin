@@ -18,6 +18,8 @@ import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { PlanGuard, useAccess } from '~/lib/access.tsx';
 import { dateTime } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
+import { tourPath } from '~/lib/recordNavigation.ts';
+import { useChannelLink } from '@/channels/useChannel.ts';
 import { TourDepartures } from '@/departures/TourDepartures.tsx';
 import { Addons } from '@/tours/Addons.tsx';
 import { Itinerary } from '@/tours/Itinerary.tsx';
@@ -245,12 +247,13 @@ const Builder = ({ facts }: { facts: Facts }) => {
 
 const Header = ({ facts: { tour, state } }: { facts: Facts }) => {
   const { t } = useTranslation('tms');
+  const link = useChannelLink();
 
   return (
     <div className="flex items-center gap-2">
       <StatusBadge status={tour.status} />
       {state.changed.length > 0 && <Badge variant="warning">{t('Not published yet')}</Badge>}
-      <Link to={`/tms/tours/${tour.id}`} className={buttonVariants({ variant: 'outline' })}>
+      <Link to={link(tourPath(tour.id))} className={buttonVariants({ variant: 'outline' })}>
         <IconExternalLink />
         {t('Open tour')}
       </Link>
@@ -262,6 +265,7 @@ const Header = ({ facts: { tour, state } }: { facts: Facts }) => {
 export const TourBuilder = () => {
   const { t } = useTranslation('tms');
   const id = useParams().id ?? '';
+  const link = useChannelLink();
   const { facts, error } = useFacts(id);
 
   return (
@@ -269,8 +273,8 @@ export const TourBuilder = () => {
       <Page
         icon={IconMap2}
         crumbs={[
-          { label: t('Tours'), to: '/tms/tours' },
-          { label: facts?.tour.name ?? '…', to: `/tms/tours/${id}` },
+          { label: t('Tours'), to: link('/tms/tours') },
+          { label: facts?.tour.name ?? '…', to: link(tourPath(id)) },
           { label: t('Tour builder') },
         ]}
         actions={facts && <Header facts={facts} />}

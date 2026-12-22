@@ -12,7 +12,7 @@ import {
 import { oneOf, type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useRecordNavigation } from '~/lib/recordNavigation.ts';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { int, optional, optionalInt, text, texts } from '~/lib/form.ts';
@@ -107,7 +107,7 @@ const TourFields = ({ currency }: { currency?: string }) => {
  */
 export const TourNew = ({ onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
-  const navigate = useNavigate();
+  const { openBuilder } = useRecordNavigation();
   const settings = useQuery(orpc.settings.get.queryOptions());
   const [values, setValues] = useState<Record<string, TDataValue>>({});
 
@@ -115,7 +115,7 @@ export const TourNew = ({ onCancel }: TRecordDraftProps) => {
     orpc.tours.create.mutationOptions(
       useAfterChange(
         [orpc.tours.key(), orpc.destinations.key(), orpc.tourCategories.key()],
-        (saved: { id: string }) => void navigate(`/tms/tours/${saved.id}/builder`),
+        (saved: { id: string }) => openBuilder(saved.id),
       ),
     ),
   );

@@ -1,10 +1,11 @@
 import { memberQueries } from '@erxes/core-contract/client';
 import { type Icon, IconUserCircle } from '@tabler/icons-react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { MemberLink, PanelField, Skeleton, Spinner, useOpenRecord } from 'erxes-ui';
+import { MemberLink, PanelField, Skeleton, Spinner } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { reasonsOf } from '~/lib/mutate.ts';
+import { useRecordNavigation } from '~/lib/recordNavigation.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { RowButton } from './Cells.tsx';
 import { ErrorText } from './Page.tsx';
@@ -95,7 +96,7 @@ export const RecordLink = ({
   contentId: string;
   children: string;
 }) => {
-  const { open } = useOpenRecord();
+  const { openRecord } = useRecordNavigation();
 
-  return <RowButton onClick={() => open({ contentType, contentId })}>{children}</RowButton>;
+  return <RowButton onClick={() => openRecord(contentType, contentId)}>{children}</RowButton>;
 };

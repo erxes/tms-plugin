@@ -59,9 +59,12 @@ The hourly `core.link` job gives bookings and passengers typed before this
 their core customer, a batch at a time. Until then they show the name as typed.
 Their typed columns stay in the tables, unread once linked.
 
-## In core's side panel
+## Record pages and panels
 
-Bookings, departures, tours, suppliers, resources and channels open in core's
+Saved tours open at `/tms/tours/<id>`. The row menu also opens the tour builder
+directly. Creating a tour opens its builder. Both views keep the selected channel.
+
+Bookings, departures, suppliers, resources and channels open in core's
 side panel (`recordTypes` in `ui/src/config.tsx`). Each has a title, a "more"
 menu, a Detail tab, its own tabs, a New form and a full page at
 `/tms/<list>/<id>`. A menu action such as Cancel opens its form on the Detail

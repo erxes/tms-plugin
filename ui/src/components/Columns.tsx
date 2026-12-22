@@ -1,5 +1,11 @@
 import { memberQueries } from '@erxes/core-contract/client';
-import { type Icon, IconExternalLink, IconPhoto, IconUserCircle } from '@tabler/icons-react';
+import {
+  type Icon,
+  IconExternalLink,
+  IconLayoutList,
+  IconPhoto,
+  IconUserCircle,
+} from '@tabler/icons-react';
 import {
   Combobox,
   Command,
@@ -8,11 +14,11 @@ import {
   RecordTable,
   type RecordTableColumnDef,
   RecordTableInlineCell,
-  useOpenRecord,
 } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { RecordType } from '~/lib/records.ts';
+import { useRecordNavigation } from '~/lib/recordNavigation.ts';
+import { type RecordType, TOUR } from '~/lib/records.ts';
 
 const Head = ({ icon, label }: { icon: Icon; label: string }) => {
   const { t } = useTranslation('tms');
@@ -52,7 +58,7 @@ export const column = <T extends { id: string }>(
 
 const MoreCell = ({ recordType, id }: { recordType: RecordType; id: string }) => {
   const { t } = useTranslation('tms');
-  const { open } = useOpenRecord();
+  const { openRecord, openBuilder } = useRecordNavigation();
 
   return (
     <Popover>
@@ -62,13 +68,16 @@ const MoreCell = ({ recordType, id }: { recordType: RecordType; id: string }) =>
       <Combobox.Content>
         <Command shouldFilter={false}>
           <Command.List>
-            <Command.Item
-              value="open"
-              onSelect={() => open({ contentType: recordType, contentId: id })}
-            >
+            <Command.Item value="open" onSelect={() => openRecord(recordType, id)}>
               <IconExternalLink />
-              {t('Open record')}
+              {recordType === TOUR ? t('Open tour') : t('Open record')}
             </Command.Item>
+            {recordType === TOUR && (
+              <Command.Item value="builder" onSelect={() => openBuilder(id)}>
+                <IconLayoutList />
+                {t('Open tour builder')}
+              </Command.Item>
+            )}
           </Command.List>
         </Command>
       </Combobox.Content>
@@ -98,13 +107,11 @@ const Name = ({
   id: string;
   children: string;
 }) => {
-  const { open } = useOpenRecord();
+  const { openRecord } = useRecordNavigation();
 
   return (
     <RecordTableInlineCell>
-      <RecordTableInlineCell.Anchor
-        onClick={() => open({ contentType: recordType, contentId: id })}
-      >
+      <RecordTableInlineCell.Anchor onClick={() => openRecord(recordType, id)}>
         {children}
       </RecordTableInlineCell.Anchor>
     </RecordTableInlineCell>

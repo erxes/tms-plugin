@@ -1,5 +1,6 @@
 import { expect, expectRefused, seeSettings, test, unique } from './fixtures.ts';
 import { act, openTab } from './records.ts';
+import { openDeparture } from './tours.ts';
 
 test('a member creates a tour, and picks its currency instead of getting the first one', async ({
   page,
@@ -93,6 +94,11 @@ test('a member prices a tour, publishes it, duplicates it and archives it', asyn
     .poll(async () => (await tms.tours.list({ search: `${tour.name} (хуулбар)` })).items)
     .toMatchObject([{ status: 'draft', currency: 'MNT' }]);
 
+  const [copy] = (await tms.tours.list({ search: `${tour.name} (хуулбар)` })).items;
+
+  if (!copy) throw new Error('Missing duplicate tour');
+
+  await expect(page).toHaveURL(`/tms/tours/${copy.id}`);
   await page.goto(`/tms/tours/${tour.id}`);
   await act(page, 'Архивлах');
   await expect(page.getByText('Архивласан').first()).toBeVisible();
@@ -114,4 +120,76 @@ test('what a member types in a new tour stays when the settings arrive late', as
   // The currency fills in from the settings, and the name stays.
   await expect(page.getByRole('button', { name: /^Валют/ })).toContainText('MNT');
   await expect(page.getByRole('textbox', { name: 'Нэр' })).toHaveValue(name);
+});
+
+test('tour rows open the full page or builder and keep their channel', async ({ page, tms }) => {
+  const tour = await tms.tours.create({
+    name: `Тал ${unique()}`,
+    durationDays: 2,
+    currency: 'MNT',
+  });
+
+  const channel = await tms.channels.create({ name: `Суваг ${unique()}`, kind: 'agent' });
+  await tms.listings.save({ channelId: channel.id, tourId: tour.id });
+  const filter = `?channel=${channel.id}`;
+  const list = `/tms/tours${filter}`;
+  const detail = `/tms/tours/${tour.id}${filter}`;
+  const builder = `/tms/tours/${tour.id}/builder${filter}`;
+  const row = page.getByRole('row').filter({ hasText: tour.name });
+  const actions = row.getByRole('button', { name: 'Үйлдэл', exact: true });
+  const build = page.getByRole('link', { name: 'Аялал бүтээгчийг нээх', exact: true });
+
+  await page.goto(list);
+  await row.getByText(tour.name, { exact: true }).click();
+  await expect(page).toHaveURL(detail);
+  await expect(build).toHaveAttribute('href', builder);
+  await expect(page.getByRole('button', { name: 'Хажуугийн самбарт нээх' })).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+Shift+Enter');
+  await expect(page).toHaveURL(detail);
+  await page.reload();
+  await build.click();
+  await expect(page).toHaveURL(builder);
+  await page.getByRole('link', { name: 'Аяллыг нээх', exact: true }).click();
+  await expect(page).toHaveURL(detail);
+  await page.goto(list);
+  await actions.click();
+  await page.getByText('Аялал бүтээгчийг нээх', { exact: true }).click();
+  await expect(page).toHaveURL(builder);
+  await expect(page.getByRole('textbox', { name: 'Нэр', exact: true })).toHaveValue(tour.name);
+  await page.goBack();
+  await expect(page).toHaveURL(list);
+  await actions.click();
+  await page.getByText('Аяллыг нээх', { exact: true }).click();
+  await expect(page).toHaveURL(detail);
+  await expect(build).toBeVisible();
+  await page.goBack();
+  await page.getByRole('button', { name: 'Харагдац', exact: true }).click();
+  await page.getByRole('button', { name: 'Жагсаалт', exact: true }).click();
+  await page.keyboard.press('Escape');
+  const item = page.getByRole('listitem').filter({ hasText: tour.name });
+  await expect(item.getByRole('checkbox')).toHaveCount(0);
+  await item.getByRole('button', { name: tour.name, exact: true }).click();
+  await expect(page).toHaveURL(detail);
+});
+
+test('a departure links to the full tour page', async ({ page, tms }) => {
+  const departure = await openDeparture(tms, 3);
+  const tour = await tms.tours.get({ id: departure.tourId });
+
+  await page.goto(`/tms/departures/${departure.id}`);
+  await page.getByRole('button', { name: tour.name, exact: true }).click();
+  await expect(page).toHaveURL(`/tms/tours/${tour.id}`);
+  await expect(page.getByRole('link', { name: 'Аялал бүтээгчийг нээх' })).toBeVisible();
+});
+
+test('a tour panel link resolves to the full tour page', async ({ page, tms }) => {
+  const tour = await tms.tours.create({
+    name: `Тал ${unique()}`,
+    durationDays: 1,
+    currency: 'MNT',
+  });
+
+  await page.goto(`/tms/tours?panel=/detail/tms:tour/${tour.id}`);
+  await expect(page).toHaveURL(`/tms/tours/${tour.id}`);
+  await expect(page.getByRole('link', { name: 'Аялал бүтээгчийг нээх' })).toBeVisible();
 });
