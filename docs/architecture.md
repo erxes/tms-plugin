@@ -101,7 +101,8 @@ operator is refused with `INVALID_FILTER`. Bookings filter by customer and
 suppliers by company. A column header sorts by the keys in `*_SORTABLE`, kept
 in the address. Lists page by cursor. Departures list upcoming first.
 
-Tours, departures and bookings tick rows for core's command bar: export the
+Record tables, detail lists and the resource schedule let members select a row or all
+loaded rows. Tours, departures and bookings also use core's command bar to export the
 ticked rows to CSV, archive tours (one `tours.setStatus` each, since each
 archives a core product), close or cancel departures (`departures.closeMany`,
 `departures.cancelMany`) and cancel bookings (`bookings.cancelMany`). A bulk

@@ -920,6 +920,8 @@
   "Switch channel": "Суваг солих",
   "Sales channels": "Борлуулалтын суваг",
   "Manage channels": "Сувгуудыг удирдах",
+  "Select all rows": "Бүх мөрийг сонгох",
+  "Select row": "Мөр сонгох",
   "{{total}} selected": "{{total}} сонгосон",
   "Cancel bookings": "Захиалгуудыг цуцлах",
   "Cancel {{count}} bookings?": "{{count}} захиалгыг цуцлах уу?",

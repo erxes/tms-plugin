@@ -24,11 +24,11 @@ export interface BulkCsv<T> {
 export const SelectionBar = <T extends { id: string }>({
   rows,
   csv,
-  actions,
+  actions = [],
 }: {
   rows: T[];
-  csv: BulkCsv<T>;
-  actions: BulkAction<T>[];
+  csv?: BulkCsv<T>;
+  actions?: BulkAction<T>[];
 }) => {
   const { t } = useTranslation('tms');
   const { table } = RecordTable.useRecordTable();
@@ -36,24 +36,30 @@ export const SelectionBar = <T extends { id: string }>({
   const selected = rows.filter((row) => selection[row.id]);
   const clear = () => table.resetRowSelection(true);
 
-  const exportCsv = () =>
-    downloadCsv(
-      csv.name,
-      csv.header.map((title) => t(title)),
-      selected.map(csv.line),
-    );
-
   return (
     <CommandBar open={selected.length > 0}>
       <CommandBar.Bar>
         <CommandBar.Value onClose={clear}>
           {t('{{total}} selected', { total: selected.length })}
         </CommandBar.Value>
-        <Separator.Inline />
-        <Button variant="secondary" onClick={exportCsv}>
-          <IconDownload />
-          {t('Export CSV')}
-        </Button>
+        {csv && (
+          <>
+            <Separator.Inline />
+            <Button
+              variant="secondary"
+              onClick={() =>
+                downloadCsv(
+                  csv.name,
+                  csv.header.map((title) => t(title)),
+                  selected.map(csv.line),
+                )
+              }
+            >
+              <IconDownload />
+              {t('Export CSV')}
+            </Button>
+          </>
+        )}
         {actions.map(({ label, icon: ActionIcon, run, destructive }) => (
           <Fragment key={label}>
             <Separator.Inline />

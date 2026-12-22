@@ -9,7 +9,6 @@ import {
   ListFilter,
   oneOf,
   RecordList,
-  RecordTable,
   type RecordTableColumnDef,
   type TListDisplayOption,
   type TListFilterField,
@@ -174,12 +173,8 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
   const [sort, setSort] = useListSort();
 
   const columns = useMemo(
-    () => [
-      moreColumn<T>(spec.recordType),
-      ...(Bulk ? [RecordTable.checkboxColumnOf<T>()] : []),
-      ...spec.columns,
-    ],
-    [Bulk, spec.recordType, spec.columns],
+    () => [moreColumn<T>(spec.recordType), ...spec.columns],
+    [spec.recordType, spec.columns],
   );
 
   if (grouped) {
@@ -208,7 +203,6 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
       sorting={{ sort, sortable: spec.sortable, onSortChange: (next) => void setSort(next) }}
       sticky={[
         'more',
-        ...(Bulk ? ['checkbox'] : []),
         ...(spec.columns.some((column) => column.id === 'picture') ? ['picture'] : []),
         'name',
       ]}

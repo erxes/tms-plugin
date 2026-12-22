@@ -1,5 +1,7 @@
 import { RecordTable, type RecordTableColumnDef, type TRecordTableSort } from 'erxes-ui';
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
+import { useChannel } from '@/channels/useChannel.ts';
+import { SelectionBar } from './SelectionBar.tsx';
 import { useTranslation } from 'react-i18next';
 import type { More } from './MoreOnScroll.tsx';
 
@@ -41,13 +43,20 @@ export const CursorTable = <T extends { id: string }>({
   children?: ReactNode;
 }) => {
   const { i18n } = useTranslation('tms');
+  const [channel] = useChannel();
+  const index = columns[0]?.id === 'more' ? 1 : 0;
+
+  const selectable = useMemo(
+    () => columns.toSpliced(index, 0, RecordTable.checkboxColumnOf<T>()),
+    [columns, index],
+  );
 
   return (
     <RecordTable.Provider
-      key={i18n.language}
-      columns={columns}
+      key={JSON.stringify([tableId, i18n.language, channel])}
+      columns={selectable}
       data={rows}
-      stickyColumns={sticky}
+      stickyColumns={sticky.toSpliced(index, 0, 'checkbox')}
       tableId={tableId}
       className={className}
       {...sorting}
@@ -64,7 +73,7 @@ export const CursorTable = <T extends { id: string }>({
           </RecordTable.Body>
         </RecordTable>
       </RecordTable.CursorProvider>
-      {children}
+      {children ?? <SelectionBar rows={rows} />}
     </RecordTable.Provider>
   );
 };
