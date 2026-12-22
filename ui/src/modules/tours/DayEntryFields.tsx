@@ -156,7 +156,7 @@ export const EntryFields = ({ entry, disabled, itinerary, titled }: EntryFieldsP
     return (
       <fieldset disabled={disabled} className="contents">
         <TemplateWords {...part} />
-        <div className="divide-y rounded-md border">
+        <div className="divide-y border-y">
           <DaySection
             label={t('Stay, meals and transport')}
             icon={IconBed}

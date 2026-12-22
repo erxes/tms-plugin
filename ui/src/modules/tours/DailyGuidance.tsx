@@ -106,15 +106,10 @@ export const DaySection = ({
     >
       <Collapsible.Trigger
         render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-auto min-h-8 w-full justify-start"
-          />
+          <Button type="button" variant="ghost" className="h-auto min-h-10 w-full justify-start" />
         }
       >
-        <Icon aria-hidden className="size-3.5 shrink-0" />
+        <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 text-left whitespace-normal">{label}</span>
         {(hasInput ?? filled) && (
           <IconCircleCheck aria-label={t('Written')} className="size-3.5 shrink-0 text-success" />

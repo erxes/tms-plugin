@@ -1,13 +1,13 @@
-import { IconArrowLeft, IconArrowRight, IconNotes } from '@tabler/icons-react';
-import { Button } from 'erxes-ui';
-import { type ReactNode, type SyntheticEvent, useRef, useState } from 'react';
+import { IconArrowLeft, IconArrowRight, IconCalendar, IconNotes } from '@tabler/icons-react';
+import { Button, cn } from 'erxes-ui';
+import { type RefObject, type ReactNode, type SyntheticEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormTextarea, useErrors } from '~/components/Forms.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
 import { useTourWrites } from './builder/writes.ts';
 import { DayRail } from './DayRail.tsx';
 import { DayActions } from './DayActions.tsx';
-import type { DayPlan, PlanDay } from './dayPlan.ts';
+import type { DayPlan } from './dayPlan.ts';
 import { type Entry, holdsWords } from './entries.ts';
 import { DayFields, useInvalid } from './ItineraryDays.tsx';
 import { ImageField } from './ImageField.tsx';
@@ -31,8 +31,8 @@ const useShownDay = (plan: DayPlan) => {
     plan.days[Math.min(picked.index, plan.days.length - 1)];
 
   return {
-    shown: wanted === SETTINGS || !day ? SETTINGS : day.key,
     invalid,
+    shown: wanted === SETTINGS || !day ? SETTINGS : day.key,
     pick: (key: string) =>
       setPicked({ key, index: plan.days.findIndex((each) => each.key === key), errors }),
   };
@@ -42,7 +42,7 @@ const useShownDay = (plan: DayPlan) => {
  * What the member has typed so far, by entry: its title, for the rail to name a day before it
  * is saved, and whether it holds any words, for an empty entry to ask for no title.
  */
-const useTyped = () => {
+const useTyped = (plan: DayPlan, invalid: ReturnType<typeof useInvalid>, template?: boolean) => {
   const [typed, setTyped] = useState<Record<string, { title?: string; written: boolean }>>({});
 
   const onInput = ({ target }: SyntheticEvent) => {
@@ -65,12 +65,27 @@ const useTyped = () => {
   const written = (entry: Entry) => typed[entry.key]?.written ?? !!entry.day?.title;
 
   const title = (entry: Entry) => (typed[entry.key]?.title ?? entry.day?.title ?? '').trim();
-  const titleOf = (day: PlanDay) => day.entries.map(title).filter(Boolean).join(' · ');
 
-  return { onInput, titleOf, title, written };
+  const days = plan.days.map((day) => {
+    const titles = day.entries.map(title).filter(Boolean);
+    const complete = titles.length > 0 && (!template || titles.length === day.entries.length);
+
+    return {
+      key: day.key,
+      title: titles.join(' · '),
+      complete,
+      invalid: invalid(day.entries) && (!template || !complete),
+    };
+  });
+
+  return { onInput, days, written };
 };
 
-const PANEL = 'flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-4';
+const panelStyle = (template?: boolean) =>
+  cn(
+    'flex min-w-0 flex-col',
+    template ? 'gap-4 p-4 @3xl:px-6 @3xl:pb-5' : 'gap-3 rounded-lg border bg-card p-4',
+  );
 
 /** Steps to the day before and the day after, under the day's fields. */
 const DaySteps = ({
@@ -108,6 +123,16 @@ const DaySteps = ({
   );
 };
 
+const focusNewTitle = (container: RefObject<HTMLElement | null>) => {
+  requestAnimationFrame(() => {
+    const titles = container.current?.querySelectorAll<HTMLInputElement>(
+      'section:not([hidden]) input[name^="title-"]',
+    );
+
+    titles?.item(titles.length - 1)?.focus();
+  });
+};
+
 /** One day in full: its number and menu, its entries and pictures, then the steps to its neighbours. */
 const DayPanel = ({
   tour,
@@ -130,15 +155,19 @@ const DayPanel = ({
 }) => {
   const { t } = useTranslation('tms');
   const busy = useTourWrites();
+  const section = useRef<HTMLElement>(null);
   const day = plan.days[index];
   const label = t('Day {{n}}', { n: index + 1 });
 
   if (!day) return null;
 
   return (
-    <section hidden={!shown} aria-label={label} className={PANEL}>
+    <section ref={section} hidden={!shown} aria-label={label} className={panelStyle(template)}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">{label}</h3>
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          {template && <IconCalendar aria-hidden className="size-4 text-primary-text" />}
+          {label}
+        </h3>
         {editable && <DayActions plan={plan} index={index} busy={busy} onAdded={pick} />}
       </div>
       <DayFields
@@ -147,7 +176,11 @@ const DayPanel = ({
         disabled={!editable}
         itinerary={template ? 'template' : 'tour'}
         written={written}
-        onAdd={() => plan.addEntry(day.key)}
+        onAdd={() => {
+          plan.addEntry(day.key);
+
+          if (template) focusNewTitle(section);
+        }}
         onRemove={(entry) => plan.removeEntry(day.key, entry)}
         onMove={(entry, direction) => plan.moveEntry(day.key, entry, direction)}
       >
@@ -155,6 +188,7 @@ const DayPanel = ({
           day={day}
           dayNumber={index + 1}
           plan={plan}
+          template={template}
           base={tour.contentLanguage}
           editable={editable}
         />
@@ -164,39 +198,30 @@ const DayPanel = ({
   );
 };
 
-/**
- * The days on the left and one day's fields beside them. Every day stays in the form while
- * another shows, so one save sends them all.
- */
-export const DayList = ({
-  tour,
-  template,
-  editable,
-  plan,
-  settings,
-}: {
+interface DayListProps {
   template?: boolean;
   tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
   editable: boolean;
   plan: DayPlan;
   /** The version's cover and notes, shown from the rail's last row. */
   settings: ReactNode;
-}) => {
+}
+
+/**
+ * The days on the left and one day's fields beside them. Every day stays in the form while
+ * another shows, so one save sends them all.
+ */
+export const DayList = ({ tour, template, editable, plan, settings }: DayListProps) => {
   const { t } = useTranslation('tms');
   const busy = useTourWrites();
   const { shown, invalid, pick } = useShownDay(plan);
-  const { onInput, titleOf, title, written } = useTyped();
+  const { onInput, days, written } = useTyped(plan, invalid, template);
   const body = useRef<HTMLDivElement>(null);
 
   const append = () => {
     pick(plan.insert(plan.days.length));
 
-    if (template)
-      requestAnimationFrame(() =>
-        body.current
-          ?.querySelector<HTMLInputElement>('section:not([hidden]) input[name^="title-"]')
-          ?.focus(),
-      );
+    if (template) focusNewTitle(body);
   };
 
   return (
@@ -212,22 +237,29 @@ export const DayList = ({
           )}
         </p>
       )}
-      <div className="flex min-w-0 flex-col gap-4 @3xl:flex-row @3xl:items-start">
+      <div
+        className={cn(
+          'flex min-w-0 flex-col @3xl:flex-row @3xl:items-start',
+          template ? 'rounded-lg border bg-muted/30' : 'gap-4',
+        )}
+      >
         <DayRail
           template={template}
-          days={plan.days.map((day) => ({
-            key: day.key,
-            title: titleOf(day),
-            invalid:
-              invalid(day.entries) && (!template || day.entries.some((entry) => !title(entry))),
-          }))}
+          days={days}
           shown={shown}
           onPick={pick}
           busy={busy}
           settings={SETTINGS}
           add={editable && plan.days.length < 365 ? append : undefined}
         />
-        <div ref={body} className="min-w-0 flex-1">
+        <div
+          ref={body}
+          className={cn(
+            'min-w-0 flex-1',
+            template &&
+              'self-stretch rounded-b-lg border-t bg-card @3xl:rounded-l-none @3xl:rounded-r-lg @3xl:border-t-0 @3xl:border-l',
+          )}
+        >
           {plan.days.map((day, index) => (
             <DayPanel
               key={day.key}
@@ -241,7 +273,11 @@ export const DayList = ({
               written={written}
             />
           ))}
-          <section hidden={shown !== SETTINGS} aria-label={t('Cover and notes')} className={PANEL}>
+          <section
+            hidden={shown !== SETTINGS}
+            aria-label={t('Cover and notes')}
+            className={panelStyle(template)}
+          >
             <h3 className="text-sm font-semibold">{t('Cover and notes')}</h3>
             {settings}
           </section>

@@ -152,3 +152,29 @@ test('catch an unnamed day and keep details when their sections close', async ({
   await day.getByRole('textbox', { name: 'Дотоод тэмдэглэл' }).scrollIntoViewIfNeeded();
   await expect(save).toBeInViewport();
 });
+
+test('a day is complete when every stop has a title', async ({ page }) => {
+  await page.goto('/tms/settings/itineraries');
+  await page.getByRole('button', { name: 'Шинэ загвар' }).click();
+  const name = `Тэрэлж ${unique()}`;
+  await page.getByRole('textbox', { name: 'Загварын нэр' }).fill(name);
+  const editor = itineraryEditor(page);
+  const progress = editor.rail.getByRole('progressbar');
+  await editor.titles(1).fill('Улаанбаатар');
+  await expect(progress).toHaveAttribute('value', '1');
+  await editor.day(1).getByRole('button', { name: 'Зогсоол нэмэх' }).click();
+  const next = editor.titles(1).nth(1);
+  await expect(next).toBeFocused();
+  await expect(progress).toHaveAttribute('value', '0');
+  await next.fill('Тэрэлж');
+  await expect(progress).toHaveAttribute('value', '1');
+  await expect(editor.row(1)).toContainText('Улаанбаатар · Тэрэлж');
+  await page.getByRole('button', { name: 'Загвар хадгалах' }).click();
+  const row = page.getByRole('listitem').filter({ hasText: name });
+  await expect(row).toBeVisible();
+  await page.reload();
+  await row.getByRole('button', { name: 'Засах' }).click();
+  await expect(editor.titles(1).first()).toHaveValue('Улаанбаатар');
+  await expect(next).toHaveValue('Тэрэлж');
+  await expect(progress).toHaveAttribute('value', '1');
+});

@@ -2,12 +2,14 @@ import {
   IconAlertTriangle,
   IconCircleCheck,
   IconCircleDashed,
+  IconMapPin,
   IconPhoto,
   IconPlus,
 } from '@tabler/icons-react';
 import { Button, cn } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ShareBar } from '~/components/ShareBar.tsx';
 
 export interface RailDay {
   key: string;
@@ -15,9 +17,10 @@ export interface RailDay {
   title: string;
   /** The last save found a problem in it. */
   invalid: boolean;
+  complete: boolean;
 }
 
-const DayStatus = ({ day }: { day: RailDay }) => {
+const DayStatus = ({ day, template }: { day: RailDay; template?: boolean }) => {
   const { t } = useTranslation('tms');
 
   return day.invalid ? (
@@ -25,8 +28,10 @@ const DayStatus = ({ day }: { day: RailDay }) => {
       aria-label={t('Needs fixing')}
       className="size-4 flex-none text-destructive"
     />
-  ) : day.title ? (
+  ) : day.complete ? (
     <IconCircleCheck aria-label={t('Written')} className="size-4 flex-none text-success" />
+  ) : template ? (
+    <IconMapPin aria-hidden className="size-4 flex-none" />
   ) : (
     <IconCircleDashed aria-hidden className="size-4 flex-none text-muted-foreground" />
   );
@@ -55,8 +60,8 @@ const Row = ({
     className={cn(ROW, shown && 'bg-primary/10 text-primary-text hover:bg-primary/10')}
   >
     {icon}
-    <span className="flex min-w-0 flex-col gap-0.5">
-      <span className="font-medium whitespace-nowrap">{label}</span>
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="font-medium @3xl:whitespace-nowrap">{label}</span>
       {detail && (
         <span className="hidden truncate text-xs text-muted-foreground @3xl:block">{detail}</span>
       )}
@@ -66,20 +71,28 @@ const Row = ({
 
 const DayCount = ({ days, template }: { days: RailDay[]; template?: boolean }) => {
   const { t } = useTranslation('tms');
-  const written = days.filter((day) => day.title && !day.invalid).length;
+  const written = days.filter((day) => day.complete && !day.invalid).length;
 
   if (template)
     return (
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h3 className="text-sm font-medium">{t('Day-by-day itinerary')}</h3>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          <span className="sr-only">
-            {t('{{written}} of {{count}} days written', { written, count: days.length })}
-          </span>
-          <span aria-hidden>
+      <div className="col-span-full flex flex-col gap-2 px-2 py-1">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">{t('Day-by-day itinerary')}</h3>
+          <span aria-hidden className="text-xs text-muted-foreground tabular-nums">
             {written} / {days.length}
           </span>
-        </span>
+        </div>
+        <progress
+          className="sr-only"
+          aria-label={t('{{written}} of {{count}} days written', { written, count: days.length })}
+          value={written}
+          max={days.length}
+        />
+        <ShareBar
+          className="h-1"
+          total={days.length}
+          parts={[{ key: 'written', value: written, fill: 'bg-primary' }]}
+        />
       </div>
     );
 
@@ -137,11 +150,13 @@ export const DayRail = ({
       aria-label={t('Days')}
       className={cn(
         'flex min-w-0 flex-col gap-2 @3xl:sticky @3xl:w-60 @3xl:flex-none',
-        template ? 'rounded-lg border bg-card p-3 @3xl:top-20' : '@3xl:top-2',
+        template
+          ? 'grid grid-cols-2 p-3 @3xl:flex @3xl:top-20 @3xl:w-64 @3xl:gap-3 @3xl:p-4'
+          : '@3xl:top-2',
       )}
     >
       <DayCount template={template} days={days} />
-      <ol className="flex min-w-0 gap-1 overflow-x-auto @3xl:max-h-80 @3xl:flex-col @3xl:overflow-y-auto">
+      <ol className="col-span-full flex min-w-0 gap-1 overflow-x-auto @3xl:max-h-80 @3xl:flex-col @3xl:overflow-y-auto">
         {days.map((day, index) => (
           <li
             ref={day.key === shown ? revealDay : undefined}
@@ -153,7 +168,7 @@ export const DayRail = ({
               onPick={() => onPick(day.key)}
               label={t('Day {{n}}', { n: index + 1 })}
               detail={day.title || (template ? t('Add a title') : t('Not written yet'))}
-              icon={<DayStatus day={day} />}
+              icon={<DayStatus day={day} template={template} />}
             />
           </li>
         ))}
@@ -162,7 +177,7 @@ export const DayRail = ({
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size={template ? 'default' : 'sm'}
           className={template ? 'w-full' : 'self-start'}
           disabled={busy}
           onClick={add}
@@ -171,7 +186,7 @@ export const DayRail = ({
           {t('Add day')}
         </Button>
       )}
-      <div className="border-t pt-2">
+      <div className={template ? '@3xl:border-t @3xl:pt-2' : 'border-t pt-2'}>
         <Row
           shown={shown === settings}
           onPick={() => onPick(settings)}

@@ -17,6 +17,7 @@ const EntryHeader = ({
   entry,
   index,
   count,
+  template,
   dayNumber,
   disabled,
   onRemove,
@@ -25,6 +26,7 @@ const EntryHeader = ({
   entry: Entry;
   index: number;
   count: number;
+  template: boolean;
   dayNumber: number;
   disabled: boolean;
 } & Omit<Changes, 'onAdd'>) => {
@@ -33,7 +35,9 @@ const EntryHeader = ({
 
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className="text-xs text-muted-foreground">{t('Entry {{n}}', { n: index + 1 })}</span>
+      <span className="text-xs font-medium text-muted-foreground">
+        {template ? t('Stop {{n}}', { n: index + 1 }) : t('Entry {{n}}', { n: index + 1 })}
+      </span>
       {!disabled && (
         <span className="flex items-center gap-1">
           {count > 1 && (
@@ -121,6 +125,7 @@ export const DayFields = ({
               entry={entry}
               index={index}
               count={entries.length}
+              template={itinerary === 'template'}
               dayNumber={dayNumber}
               disabled={disabled}
               {...changes}
@@ -137,20 +142,27 @@ export const DayFields = ({
       {!entries.length && (
         <p className="text-xs text-muted-foreground">{t('No plan for this day')}</p>
       )}
-      {!disabled && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" onClick={onAdd}>
-            <IconPlus />
-            {itinerary === 'template' ? t('Add another stop') : t('Add entry')}
-          </Button>
-          {itinerary !== 'template' && (
-            <p className="text-xs text-muted-foreground">
-              {t('For a day in parts, such as a morning and an afternoon.')}
-            </p>
-          )}
-        </div>
-      )}
-      {children}
+      <div className={itinerary === 'template' ? 'flex flex-wrap items-center gap-2' : 'contents'}>
+        {!disabled && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size={itinerary === 'template' ? 'sm' : 'default'}
+              onClick={onAdd}
+            >
+              <IconPlus />
+              {itinerary === 'template' ? t('Add another stop') : t('Add entry')}
+            </Button>
+            {itinerary !== 'template' && (
+              <p className="text-xs text-muted-foreground">
+                {t('For a day in parts, such as a morning and an afternoon.')}
+              </p>
+            )}
+          </div>
+        )}
+        {children}
+      </div>
     </>
   );
 };

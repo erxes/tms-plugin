@@ -70,7 +70,7 @@ export const TemplateFields = ({
   const id = useId();
 
   return (
-    <div className="flex flex-col gap-4 border-b pb-5 @3xl:flex-row">
+    <div className="flex flex-col gap-3 pb-1 @xl:flex-row @xl:gap-5">
       <div className="min-w-0 flex-1">
         <TemplateInput
           label={t('Template name')}
@@ -80,7 +80,7 @@ export const TemplateFields = ({
           required
         />
       </div>
-      <div className="flex flex-col gap-1.5 @3xl:w-60">
+      <div className="flex flex-col gap-1.5 @xl:w-60">
         <Label variant="muted" htmlFor={id}>
           {t('Content language')}
         </Label>
@@ -114,7 +114,7 @@ export const TemplateWords = ({ day, name }: { day?: Day; name: (key: string) =>
 
   return (
     <>
-      <div className="grid min-w-0 gap-3 @3xl:grid-cols-2">
+      <div className="grid min-w-0 gap-4 @3xl:grid-cols-2">
         <TemplateInput
           label={t('Title')}
           name={name('title')}
@@ -138,7 +138,7 @@ export const TemplateWords = ({ day, name }: { day?: Day; name: (key: string) =>
           name={name('description')}
           defaultValue={day?.description}
           text="sm"
-          rows={3}
+          rows={4}
           maxLength={5000}
           placeholder={t('What will travellers see and do?')}
         />

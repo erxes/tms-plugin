@@ -84,12 +84,14 @@ const ReusePhoto = ({
 export const DayPictures = ({
   day,
   dayNumber,
+  template,
   plan,
   base,
   editable,
 }: {
   day: PlanDay;
   dayNumber: number;
+  template?: boolean;
   plan: DayPlan;
   base: Language;
   editable: boolean;
@@ -112,19 +114,23 @@ export const DayPictures = ({
 
   if (!pictures.length && !editable) return null;
 
+  const picker = editable && (
+    <PickFiles
+      label={t('Add pictures')}
+      icon={IconPhotoPlus}
+      multiple
+      disabled={sending}
+      onFiles={(files) => send(files, (fileId, file) => add(newPicture(fileId, file.name)))}
+    />
+  );
+
+  if (template && !pictures.length && !candidates.length && !sending) return picker;
+
   return (
-    <div className="flex min-w-0 flex-col gap-2 border-t pt-3">
+    <div className="flex w-full min-w-0 flex-col gap-2 border-t pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-medium">{label}</span>
-        {editable && (
-          <PickFiles
-            label={t('Add pictures')}
-            icon={IconPhotoPlus}
-            multiple
-            disabled={sending}
-            onFiles={(files) => send(files, (fileId, file) => add(newPicture(fileId, file.name)))}
-          />
-        )}
+        {picker}
       </div>
       {editable && (
         <ReusePhoto

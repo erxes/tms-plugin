@@ -29,13 +29,18 @@ const TemplateHeading = ({ editing }: { editing: boolean }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <div className="min-w-0">
-      <h2 className="text-sm font-semibold text-foreground">
-        {editing ? t('Edit itinerary template') : t('New itinerary template')}
-      </h2>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {t('Name the template and give each day a title. Everything else is optional.')}
-      </p>
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-text @3xl:flex">
+        <IconRoute aria-hidden className="size-5" />
+      </span>
+      <div>
+        <h2 className="text-base font-semibold text-foreground">
+          {editing ? t('Edit itinerary template') : t('New itinerary template')}
+        </h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t('Name the template and give each day a title. Everything else is optional.')}
+        </p>
+      </div>
     </div>
   );
 };
