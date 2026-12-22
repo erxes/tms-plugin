@@ -36,6 +36,7 @@ export const MealsField = ({
         ))}
         <ToggleGroup
           multiple
+          className="max-w-full flex-wrap justify-start"
           variant="outline"
           size="sm"
           aria-label={t('Meals')}
@@ -45,7 +46,7 @@ export const MealsField = ({
           }
         >
           {STANDARD_MEALS.map((meal) => (
-            <ToggleGroup.Item key={meal} value={meal}>
+            <ToggleGroup.Item key={meal} value={meal} className="shrink-0">
               {standard.includes(meal) && <IconCheck aria-hidden />}
               {mealName(t, meal)}
             </ToggleGroup.Item>
