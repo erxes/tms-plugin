@@ -120,7 +120,9 @@ and waitlist entries use their own channel, even when several channels sell the 
 Departures offers Table and Calendar in the same display menu. Both use the selected channel,
 search and saved filters. The monthly calendar groups starts by local day and hour. Shift + scroll
 moves between days with the hours pinned. A separate row shows departures without a time.
-The date picker marks matching starts.
+The date picker marks matching starts. The calendar marks a departure as past at
+its return time in the operator's time zone, or after its last day if there is
+no return time. The recorded status stays in the details.
 Overview counts that channel's published tours, bookings, holds and enquiries. Departures,
 calendar and operations include its listed departures and those with bookings or live holds.
 A departure listing overrides the tour listing. Free seats must fit both shared capacity

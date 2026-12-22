@@ -1,4 +1,4 @@
-import { expect, it } from 'vite-plus/test';
+import { expect, it, vi } from 'vite-plus/test';
 import { clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
 
 it('counts starts in the selected month and pages that day in departure-time order', async () => {
@@ -90,4 +90,20 @@ it('keeps week starts, month marks and the next start in the same filtered view'
   await expect(clientAs(newOrg(), []).departures.calendar(view)).rejects.toMatchObject({
     status: 403,
   });
+});
+
+it('reports the same local instant for the calendar day and time when viewing another month', async () => {
+  const client = clientAs(newOrg());
+  await client.settings.update({ timezone: 'Asia/Ulaanbaatar' });
+  vi.useFakeTimers({ toFake: ['Date'] });
+
+  try {
+    vi.setSystemTime(new Date('2026-12-31T16:05:32Z'));
+    await expect(client.departures.calendar({ date: '2026-12-01' })).resolves.toMatchObject({
+      today: '2027-01-01',
+      localTime: '00:05',
+    });
+  } finally {
+    vi.useRealTimers();
+  }
 });

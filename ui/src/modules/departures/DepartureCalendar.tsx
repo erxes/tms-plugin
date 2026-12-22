@@ -224,6 +224,7 @@ const Schedule = ({ date, counts, select, scope }: Controls & { scope: Scope }) 
             rows={rows}
             days={days}
             today={counts.today}
+            localTime={counts.localTime}
             date={date}
             select={select}
           />

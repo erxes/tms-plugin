@@ -1,4 +1,4 @@
-import { IconListDetails, IconTicket, IconUsers } from '@tabler/icons-react';
+import { IconHistory, IconListDetails, IconTicket, IconUsers } from '@tabler/icons-react';
 import { Badge, Button, cn, Popover, useOpenRecord } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,14 +11,26 @@ import { day, label } from '~/lib/format.ts';
 import { BOOKING, DEPARTURE } from '~/lib/records.ts';
 
 /** Where the departure stands: its status, then how full it is. */
-const SeatState = ({ row }: { row: DepartureListed }) => {
+const SeatState = ({ row, past }: { row: DepartureListed; past: boolean }) => {
   const { t } = useTranslation('tms');
 
   return (
     <div className="flex w-full flex-col gap-1.5 text-xs">
       <div className="flex flex-wrap items-center gap-1.5">
-        <StatusBadge status={row.status} />
-        {row.status === 'open' && row.cutoffPassed && (
+        {past ? (
+          <>
+            <Badge variant="muted">
+              <IconHistory />
+              {t('Past')}
+            </Badge>
+            <span className="text-muted-foreground">
+              {t('Recorded status: {{status}}', { status: label(row.status) })}
+            </span>
+          </>
+        ) : (
+          <StatusBadge status={row.status} />
+        )}
+        {!past && row.status === 'open' && row.cutoffPassed && (
           <Badge variant="warning">{t('Booking cutoff passed')}</Badge>
         )}
         {row.waitlisted > 0 && (
@@ -50,11 +62,10 @@ const SeatState = ({ row }: { row: DepartureListed }) => {
   );
 };
 
-const Actions = ({ row }: { row: DepartureListed }) => {
+const Actions = ({ row, selling }: { row: DepartureListed; selling: boolean }) => {
   const { t } = useTranslation('tms');
   const { can, readOnly } = useAccess();
   const { open, openNew } = useOpenRecord();
-  const selling = row.status === 'open' && !row.cutoffPassed;
 
   return (
     <div className="flex flex-wrap gap-1">
@@ -93,16 +104,45 @@ const TONES = {
   cancelled: 'border-destructive bg-destructive/10 text-destructive-text',
 };
 
+const CardFooter = ({
+  row,
+  selling,
+  past,
+}: {
+  row: DepartureListed;
+  selling: boolean;
+  past: boolean;
+}) => {
+  const { t } = useTranslation('tms');
+  const final = row.status === 'cancelled' || row.status === 'completed';
+
+  return (
+    <span className="mt-1 flex w-full flex-wrap items-center justify-between gap-1">
+      <span className="truncate font-medium">{past ? t('Past') : label(row.status)}</span>
+      {selling && (
+        <span className="tabular-nums">{t('{{seats}} free', { seats: row.availableSeats })}</span>
+      )}
+      {past && final && <span>{label(row.status)}</span>}
+      {!selling && !(past && final) && (
+        <span className="underline underline-offset-2">{t('Details')}</span>
+      )}
+    </span>
+  );
+};
+
 export const DepartureCard = ({
   row,
+  past,
   selected,
   children,
 }: {
   row: DepartureListed;
+  past: boolean;
   selected: boolean;
   children: ReactNode;
 }) => {
   const { t } = useTranslation('tms');
+  const selling = !past && row.status === 'open' && !row.cutoffPassed;
   const time = row.departureTime ?? t('Time TBD');
 
   const end = [row.startDate !== row.endDate && day(row.endDate), row.returnTime]
@@ -113,7 +153,7 @@ export const DepartureCard = ({
     <div
       className={cn(
         'flex min-w-0 items-start gap-1.5 rounded-md border-l-3 px-1.5 py-1.5 transition-shadow hover:ring-1',
-        TONES[row.status],
+        past ? 'border-muted-foreground bg-background text-muted-foreground' : TONES[row.status],
         selected && 'ring-2 ring-primary',
       )}
     >
@@ -125,22 +165,17 @@ export const DepartureCard = ({
               <span className="line-clamp-2 break-words font-semibold text-foreground">
                 {row.tourName}
               </span>
-              <IconUsers className="size-3.5 shrink-0" />
+              {past ? (
+                <IconHistory className="size-3.5 shrink-0" />
+              ) : (
+                <IconUsers className="size-3.5 shrink-0" />
+              )}
             </span>
-            <span className="w-full text-foreground tabular-nums">
+            <span className={cn('w-full tabular-nums', !past && 'text-foreground')}>
               {time}
               {row.startDate === row.endDate && row.returnTime && ` – ${row.returnTime}`}
             </span>
-            <span className="mt-1 flex w-full flex-wrap items-center justify-between gap-1">
-              <span className="truncate font-medium">{label(row.status)}</span>
-              {row.status === 'open' && !row.cutoffPassed ? (
-                <span className="tabular-nums">
-                  {t('{{seats}} free', { seats: row.availableSeats })}
-                </span>
-              ) : (
-                <span className="underline underline-offset-2">{t('Details')}</span>
-              )}
-            </span>
+            <CardFooter row={row} selling={selling} past={past} />
           </span>
           <span className="sr-only">{row.code}</span>
         </Popover.Trigger>
@@ -156,8 +191,8 @@ export const DepartureCard = ({
                 {end && ` – ${end}`}
               </span>
             </div>
-            <SeatState row={row} />
-            <Actions row={row} />
+            <SeatState row={row} past={past} />
+            <Actions row={row} selling={selling} />
           </div>
         </Popover.Content>
       </Popover>

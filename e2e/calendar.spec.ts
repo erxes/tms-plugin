@@ -254,3 +254,55 @@ test('a whole month scrolls sideways with Shift, trackpad and drag while the tim
   await expect(dates).toHaveCount(28);
   await expect(dates.last()).toBeInViewport();
 });
+
+test('past calendar cards use the scheduled return and keep the recorded status in details', async ({
+  page,
+  tms,
+}, result) => {
+  const { today } = await tms.departures.calendar({});
+  const yesterday = dayBefore(today);
+  const startDate = dayBefore(yesterday);
+  const trip = await openDeparture(tms, 4, startDate);
+
+  const add = async (endDate: string, returnTime?: string) => {
+    const row = await tms.departures.create({
+      tourId: trip.tourId,
+      startDate,
+      endDate,
+      returnTime,
+      capacity: 5,
+      bookingCutoff: null,
+    });
+
+    await tms.departures.open({ id: row.id });
+
+    return row.code;
+  };
+
+  const midnight = await add(today, '00:00');
+  const running = await add(today);
+
+  await page.goto(`/tms/departures?date=${startDate}&searchValue=${trip.code}`);
+  await display(page, 'Хуанли');
+  const past = card(page, trip.code);
+  await expect(past).toContainText('Өнгөрсөн');
+  await expect(past).not.toContainText('Нээлттэй');
+  await expect(card(page, midnight)).toContainText('Өнгөрсөн');
+  await expect(card(page, running)).toContainText('Нээлттэй');
+  await expect(card(page, running)).not.toContainText('Өнгөрсөн');
+  await past.click();
+  const details = page.getByRole('dialog', { name: trip.code });
+  await expect(details).toContainText('Бүртгэл дэх төлөв: Нээлттэй');
+  await expect(details.getByRole('button', { name: /шинэ захиалга/u })).toHaveCount(0);
+  await expect(details.getByRole('button', { name: /аялагчдын жагсаалт/u })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await card(page, midnight).click();
+  await expect(
+    page.getByRole('dialog', { name: midnight }).getByRole('button', { name: /шинэ захиалга/u }),
+  ).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(past).toContainText('Өнгөрсөн');
+  await page.screenshot({ path: result.outputPath('past-calendar.png') });
+  await expectAccessible(page);
+});

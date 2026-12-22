@@ -261,6 +261,8 @@
   "Days with departures": "Аялал эхлэх өдөр",
   "{{date}}, departures: {{count}}": "{{date}}, {{count}} аялал эхэлнэ",
   "{{free}} of {{capacity}} seats free": "{{capacity}} суудлаас {{free}} сул",
+  "Past": "Өнгөрсөн",
+  "Recorded status: {{status}}": "Бүртгэл дэх төлөв: {{status}}",
   "Time TBD": "Цаг товлоогүй",
   "Booking cutoff passed": "Захиалга авах хугацаа дууссан",
   "New booking for {{code}}": "{{code}} хуваарьт шинэ захиалга",

@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { DepartureScope, departureScope } from './listFields.ts';
 import { PERMISSIONS } from '#/core.ts';
 import { departures } from '#/db/schema/catalog.ts';
-import { dayIn } from '#/lib/days.ts';
+import { dateTimeIn } from '#/lib/days.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { reads } from '#/orpc.ts';
-import { Day } from '../shared.ts';
+import { Day, TimeOfDay } from '../shared.ts';
 
 export const calendar = reads(PERMISSIONS.view)
   .route({
@@ -17,12 +17,15 @@ export const calendar = reads(PERMISSIONS.view)
   .output(
     z.object({
       today: Day,
+      localTime: TimeOfDay,
       nextStartDate: Day.nullable(),
       days: z.array(z.object({ startDate: Day, count: z.int() })),
     }),
   )
   .handler(async ({ input, context: { tx, member } }) => {
-    const today = dayIn(await timezoneOf(tx));
+    const now = dateTimeIn(new Date(), await timezoneOf(tx));
+    const today = now.slice(0, 10);
+    const localTime = now.slice(11);
     const month = Temporal.PlainDate.from(input.date ?? today);
     const first = month.with({ day: 1 }).toString();
     const last = month.with({ day: month.daysInMonth }).toString();
@@ -43,5 +46,5 @@ export const calendar = reads(PERMISSIONS.view)
       .orderBy(asc(departures.startDate))
       .limit(1);
 
-    return { today, days, nextStartDate: next?.date ?? null };
+    return { today, localTime, days, nextStartDate: next?.date ?? null };
   });

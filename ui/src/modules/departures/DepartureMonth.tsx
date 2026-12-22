@@ -77,7 +77,10 @@ const MonthHeader = ({ days, today, date, select, children }: Month & { children
             scope="col"
             key={value}
             data-date={value}
-            className="w-44 min-w-44 border-b border-l py-1 text-center font-medium"
+            className={cn(
+              'w-44 min-w-44 border-b border-l py-1 text-center font-medium',
+              value < today && 'bg-muted/60',
+            )}
           >
             <button
               type="button"
@@ -87,6 +90,7 @@ const MonthHeader = ({ days, today, date, select, children }: Month & { children
               onClick={() => select(value)}
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-muted-foreground hover:bg-muted',
+                value >= today && 'text-foreground',
                 value === date && 'text-primary-text',
               )}
             >
@@ -108,14 +112,20 @@ const MonthHeader = ({ days, today, date, select, children }: Month & { children
   );
 };
 
+// A multi-day tour remains current until its scheduled return, or through its final day.
+const isPast = (row: DepartureListed, today: string, localTime: string) =>
+  row.endDate < today ||
+  (row.endDate === today && row.returnTime !== null && row.returnTime <= localTime);
+
 export const DepartureMonth = ({
   rows,
   viewport,
+  localTime,
   days,
   today,
   date,
   select,
-}: Month & { rows: DepartureListed[]; viewport: Ref<HTMLElement> }) => {
+}: Month & { rows: DepartureListed[]; localTime: string; viewport: Ref<HTMLElement> }) => {
   const { t } = useTranslation('tms');
   const { slots, byHour, hours } = schedule(rows);
   const checks = useRowChecks(rows.map((row) => row.id));
@@ -148,13 +158,19 @@ export const DepartureMonth = ({
                       'h-14 w-44 min-w-44 max-w-44 border-b border-l p-1 align-top group-last:border-b-0',
                       !entries &&
                         'tms-calendar-free cursor-grab select-none active:cursor-grabbing',
+                      value < today && 'bg-muted/50',
                       value === date && 'bg-primary/5',
                     )}
                   >
                     {entries && (
                       <div className="flex flex-col gap-1">
                         {entries.map((row) => (
-                          <DepartureCard key={row.id} row={row} selected={checks.has(row.id)}>
+                          <DepartureCard
+                            key={row.id}
+                            row={row}
+                            past={isPast(row, today, localTime)}
+                            selected={checks.has(row.id)}
+                          >
                             {checks.row(row.id, row.code)}
                           </DepartureCard>
                         ))}
