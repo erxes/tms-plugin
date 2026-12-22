@@ -159,6 +159,7 @@ export const DepartureEdit = ({
 
   return (
     <SaveForm
+      lockWhileSaving
       save={(form) =>
         update.mutate({
           id: departure.id,

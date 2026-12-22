@@ -1,7 +1,9 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import type { Resource } from '~/lib/api.ts';
+import { useMutation } from '@tanstack/react-query';
 import { memberQueries } from '@erxes/core-contract/client';
 import {
   IconCategory,
+  IconCircleCheck,
   IconId,
   IconLanguage,
   IconNotes,
@@ -16,18 +18,19 @@ import {
   type TDataValue,
   type TRecordDraftProps,
   fromAmountInput,
+  toAmountInput,
 } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
-import { AmountWithCurrency } from '~/components/CurrencySelect.tsx';
+import { AmountWithCurrency, useDefaultCurrency } from '~/components/CurrencySelect.tsx';
 import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { TagsField } from '~/components/TagsField.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import { items, optionalInt, text } from '~/lib/form.ts';
+import { items, optional, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { isPerson, oneOf, RESOURCE_TYPES } from '~/lib/options.ts';
+import { isPerson, oneOf, RESOURCE_STATUSES, RESOURCE_TYPES } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 import { FieldRows } from '@/fields/FieldRows.tsx';
 import { useMemberName } from './ResourceFacts.tsx';
@@ -55,7 +58,15 @@ const fieldsOf = (form: FormData) => {
   };
 };
 
-const ResourceFields = ({ type, name }: { type: string; name?: string }) => {
+const ResourceFields = ({
+  type,
+  name,
+  resource,
+}: {
+  type: string;
+  name?: string;
+  resource?: Resource;
+}) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -70,15 +81,38 @@ const ResourceFields = ({ type, name }: { type: string; name?: string }) => {
         defaultValue={name}
       />
       {type === 'vehicle' && (
-        <FormInput icon={IconUsers} label={t('Seats')} name="capacity" type="number" min={1} />
+        <FormInput
+          icon={IconUsers}
+          label={t('Seats')}
+          name="capacity"
+          max={1000}
+          defaultValue={resource?.capacity ?? undefined}
+          type="number"
+          min={1}
+        />
       )}
       {(type === 'vehicle' || type === 'driver') && (
-        <FormInput icon={IconId} label={t('License')} name="license" />
+        <FormInput
+          icon={IconId}
+          label={t('License')}
+          name="license"
+          defaultValue={resource?.license ?? undefined}
+        />
       )}
       {isPerson(type) && (
         <>
-          <TagsField icon={IconSparkles} label={t('Skills')} name="skills" />
-          <TagsField icon={IconLanguage} label={t('Languages')} name="languages" />
+          <TagsField
+            icon={IconSparkles}
+            label={t('Skills')}
+            name="skills"
+            defaultValue={resource?.skills ?? undefined}
+          />
+          <TagsField
+            icon={IconLanguage}
+            label={t('Languages')}
+            name="languages"
+            defaultValue={resource?.languages ?? undefined}
+          />
         </>
       )}
     </>
@@ -87,13 +121,7 @@ const ResourceFields = ({ type, name }: { type: string; name?: string }) => {
 
 export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
-  const currency = useQuery(orpc.settings.get.queryOptions()).data?.defaultCurrency ?? undefined;
-  const nameOf = useMemberName();
-  const [member, setMember] = useState<string | null>(null);
-  const [type, setType] = useState<string>('guide');
   const [values, setValues] = useState<Record<string, TDataValue>>({});
-  const person = isPerson(type);
-  const rates = useAccess().can('tms.cost.view');
 
   const create = useMutation(
     orpc.resources.create.mutationOptions(
@@ -103,19 +131,39 @@ export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
 
   return (
     <SaveForm
-      save={(form) => create.mutate({ ...fieldsOf(form), userId: person ? member : null, values })}
+      save={(form) =>
+        create.mutate({ ...fieldsOf(form), userId: optional(form, 'userId'), values })
+      }
       error={create.error}
       pending={create.isPending}
       submit={t('Create resource')}
       onCancel={onCancel}
     >
+      <ResourceInputs />
+      <FieldRows recordType="tms.resource" appliesTo={{}} values={values} onChange={setValues} />
+    </SaveForm>
+  );
+};
+
+const ResourceInputs = ({ resource }: { resource?: Resource }) => {
+  const { t } = useTranslation('tms');
+  const fallback = useDefaultCurrency();
+  const nameOf = useMemberName();
+  const [member, setMember] = useState<string | null>(resource?.userId ?? null);
+  const [type, setType] = useState<string>(resource?.type ?? 'guide');
+  const person = isPerson(type);
+  const rates = useAccess().can('tms.cost.view');
+
+  return (
+    <>
+      <input type="hidden" name="userId" value={person ? (member ?? '') : ''} />
       <FormGroup title={t('Basic information')}>
         <FormSelect
           icon={IconCategory}
           label={t('Type')}
           name="type"
           options={RESOURCE_TYPES}
-          defaultValue="guide"
+          defaultValue={resource?.type ?? 'guide'}
           required
           onChange={setType}
         />
@@ -134,19 +182,81 @@ export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
             />
           </PanelFormRow>
         )}
-        <ResourceFields type={type} name={member ? nameOf(member) : undefined} />
+        <ResourceFields
+          type={type}
+          resource={resource}
+          name={member && member !== resource?.userId ? nameOf(member) : resource?.name}
+        />
+        {resource && (
+          <FormSelect
+            name="status"
+            label={t('Status')}
+            icon={IconCircleCheck}
+            options={RESOURCE_STATUSES}
+            defaultValue={resource.status}
+            required
+          />
+        )}
       </FormGroup>
       {rates && (
         <FormGroup title={t('Rates')}>
-          <AmountWithCurrency name="costRate" label={t('Day rate')} currency={currency} />
+          <AmountWithCurrency
+            name="costRate"
+            label={t('Day rate')}
+            currency={resource ? (resource.currency ?? undefined) : fallback}
+            defaultValue={
+              resource && resource.costRate !== null && resource.currency
+                ? toAmountInput(resource.costRate, resource.currency)
+                : undefined
+            }
+          />
         </FormGroup>
       )}
       <MoreFields>
-        <OptionalSection label={t('Notes')} icon={IconNotes}>
-          <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={3} />
+        <OptionalSection filled={!!resource?.notes} label={t('Notes')} icon={IconNotes}>
+          <FormTextarea
+            icon={IconNotes}
+            label={t('Notes')}
+            name="notes"
+            defaultValue={resource?.notes ?? undefined}
+            rows={3}
+          />
         </OptionalSection>
       </MoreFields>
-      <FieldRows recordType="tms.resource" appliesTo={{}} values={values} onChange={setValues} />
+    </>
+  );
+};
+
+export const ResourceEdit = ({ resource, done }: { resource: Resource; done: () => void }) => {
+  const rates = useAccess().can('tms.cost.view');
+
+  const update = useMutation(
+    orpc.resources.update.mutationOptions(useAfterChange([orpc.resources.key()], done)),
+  );
+
+  return (
+    <SaveForm
+      save={(form) => {
+        const { costRate, currency, capacity, skills, languages, license, ...base } =
+          fieldsOf(form);
+
+        update.mutate({
+          id: resource.id,
+          ...base,
+          status: oneOf(RESOURCE_STATUSES, text(form, 'status')),
+          userId: optional(form, 'userId'),
+          ...(base.type === 'vehicle' && { capacity }),
+          ...((base.type === 'driver' || base.type === 'vehicle') && { license }),
+          ...(isPerson(base.type) && { skills, languages }),
+          ...(rates && { costRate, currency }),
+        });
+      }}
+      onCancel={done}
+      error={update.error}
+      pending={update.isPending}
+      lockWhileSaving
+    >
+      <ResourceInputs resource={resource} />
     </SaveForm>
   );
 };

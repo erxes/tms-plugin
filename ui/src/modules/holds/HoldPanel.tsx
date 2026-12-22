@@ -1,3 +1,4 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
 import {
   IconCalendar,
   IconCalendarEvent,
@@ -8,13 +9,7 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  Button,
-  PanelSection,
-  type TRecordDraftProps,
-  type TRecordSlotProps,
-  useConfirm,
-} from 'erxes-ui';
+import { Button, type TRecordDraftProps, type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput } from '~/components/Forms.tsx';
 import { Field, Loaded, MemberRow, PanelTitle, RecordLink } from '~/components/Panel.tsx';
@@ -98,7 +93,7 @@ const HoldBody = ({ hold }: { hold: Hold }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <PanelSection title={t('Seat hold')}>
+    <RecordDetails title={t('Seat hold')}>
       <Field label="Departure" icon={IconCalendarEvent}>
         <RecordLink contentType={DEPARTURE} contentId={hold.departureId}>
           {`${hold.departureCode} · ${day(hold.startDate)}`}
@@ -123,7 +118,7 @@ const HoldBody = ({ hold }: { hold: Hold }) => {
         {dateTime(hold.createdAt)}
       </Field>
       <MemberRow label="Created by" memberId={hold.createdBy} />
-    </PanelSection>
+    </RecordDetails>
   );
 };
 

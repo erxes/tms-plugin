@@ -9,31 +9,33 @@ import { useTranslation } from 'react-i18next';
 import { type Action, useAccess } from '~/lib/access.tsx';
 import { MemberRow } from './Panel.tsx';
 
-export const useCanEdit = (permission: Action) => {
+export const useCanEdit = (permission?: Action) => {
   const { can, readOnly } = useAccess();
 
-  return can(permission) && !readOnly;
+  return !!permission && can(permission) && !readOnly;
 };
 
 /** Show saved values until the member opens the same form used to create this record. */
 export const RecordDetails = ({
   title,
   permission,
+  available = true,
   renderEdit,
   children,
   createdBy,
 }: {
   title: string;
-  permission: Action;
-  renderEdit: (done: () => void) => ReactNode;
   children: ReactNode;
   createdBy?: string | null;
-}) => {
+} & (
+  | { permission: Action; available?: boolean; renderEdit: (done: () => void) => ReactNode }
+  | { permission?: never; available?: never; renderEdit?: never }
+)) => {
   const { t } = useTranslation('tms');
   const [editing, setEditing] = useState(false);
-  const editable = useCanEdit(permission);
+  const editable = useCanEdit(permission) && available;
 
-  if (editing && editable) return renderEdit(() => setEditing(false));
+  if (editing && editable && renderEdit) return renderEdit(() => setEditing(false));
 
   return (
     <div className="flex min-w-0 flex-col gap-3 p-3 break-words">

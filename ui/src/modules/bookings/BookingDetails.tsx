@@ -1,6 +1,10 @@
 import { IconHash, IconNotes, IconPercentage, IconTicket, IconUserStar } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { PanelSection } from 'erxes-ui';
+import { fromAmountInput, toAmountInput } from 'erxes-ui';
+import { FormGroup, FormInput } from '~/components/Forms.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
+import { text, optional } from '~/lib/form.ts';
+import { BookingNotes } from './BookingNotes.tsx';
 import { useTranslation } from 'react-i18next';
 import { Editable, EditMoney, EditText } from '~/components/EditFields.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -12,8 +16,8 @@ import { orpc } from '~/orpc.ts';
 export const BookingDetails = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
-  const live = ['pending', 'on_hold', 'confirmed'].includes(booking.status);
-  const open = ['pending', 'on_hold'].includes(booking.status);
+  const live = bookingEditable(booking);
+  const open = priceEditable(booking);
   const scope = `${BOOKING}.${booking.id}`;
 
   const update = useMutation(
@@ -26,7 +30,7 @@ export const BookingDetails = ({ booking }: { booking: BookingDetail }) => {
     update.mutate({ id: booking.id, ...fields });
 
   return (
-    <PanelSection title={t('Details')}>
+    <FormGroup title={t('Details')}>
       <Editable editable={can('tms.booking.manage') && live}>
         <EditText
           label="Agent"
@@ -69,6 +73,80 @@ export const BookingDetails = ({ booking }: { booking: BookingDetail }) => {
           onSave={(notes) => save({ notes })}
         />
       </Editable>
-    </PanelSection>
+    </FormGroup>
+  );
+};
+
+export const bookingEditable = (booking: BookingDetail) =>
+  ['pending', 'on_hold', 'confirmed'].includes(booking.status);
+
+const priceEditable = (booking: BookingDetail) => ['pending', 'on_hold'].includes(booking.status);
+
+export const BookingEdit = ({ booking, done }: { booking: BookingDetail; done: () => void }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const allowPromo = priceEditable(booking) && !booking.quotationId;
+  const allowDiscount = priceEditable(booking) && can('tms.booking.price_override');
+  const code = booking.price.promotion?.code;
+
+  const update = useMutation(
+    orpc.bookings.update.mutationOptions(
+      useAfterChange([orpc.bookings.key(), orpc.departures.key()], done),
+    ),
+  );
+
+  const save = (form: FormData) => {
+    const promoCode = optional(form, 'promoCode');
+
+    const discount = allowDiscount
+      ? fromAmountInput(text(form, 'discount') || '0', booking.currency)
+      : booking.price.discount;
+
+    update.mutate({
+      id: booking.id,
+      agentName: text(form, 'agentName'),
+      externalReference: optional(form, 'externalReference'),
+      notes: text(form, 'notes'),
+      ...(allowPromo && promoCode !== (code ?? null) && { promoCode }),
+      ...(discount !== booking.price.discount && { discount }),
+    });
+  };
+
+  return (
+    <SaveForm
+      save={save}
+      onCancel={done}
+      error={update.error}
+      pending={update.isPending}
+      lockWhileSaving
+    >
+      <FormGroup title={t('Booking')}>
+        <FormInput
+          name="agentName"
+          label={t('Agent')}
+          icon={IconUserStar}
+          defaultValue={booking.agentName}
+        />
+        <FormInput
+          name="externalReference"
+          label={t('Reference')}
+          icon={IconHash}
+          defaultValue={booking.externalReference ?? ''}
+        />
+        {allowDiscount && (
+          <FormInput
+            name="discount"
+            label={t('Discount')}
+            icon={IconPercentage}
+            hint={booking.currency}
+            type="number"
+            step="any"
+            min={0}
+            defaultValue={toAmountInput(booking.price.discount, booking.currency)}
+          />
+        )}
+      </FormGroup>
+      <BookingNotes allowPromo={allowPromo} code={code} notes={booking.notes} />
+    </SaveForm>
   );
 };

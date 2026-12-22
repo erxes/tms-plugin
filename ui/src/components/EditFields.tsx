@@ -1,3 +1,4 @@
+import { useAccess } from '~/lib/access.tsx';
 import { memberQueries } from '@erxes/core-contract/client';
 import { type Icon, IconCoins, IconUserCircle } from '@tabler/icons-react';
 import {
@@ -31,14 +32,18 @@ interface Row<T> {
   onSave: (next: T) => void;
 }
 
-export const Editable = ({ editable, children }: { editable: boolean; children: ReactNode }) => (
-  <fieldset
-    disabled={!editable}
-    className="contents [&_button:disabled]:cursor-default [&_button:disabled]:opacity-100"
-  >
-    {children}
-  </fieldset>
-);
+export const Editable = ({ editable, children }: { editable: boolean; children: ReactNode }) => {
+  const { readOnly } = useAccess();
+
+  return (
+    <fieldset
+      disabled={!editable || readOnly}
+      className="contents [&_button:disabled]:cursor-default [&_button:disabled]:opacity-100"
+    >
+      {children}
+    </fieldset>
+  );
+};
 
 const useEmpty = () => useTranslation('tms').t('Empty');
 

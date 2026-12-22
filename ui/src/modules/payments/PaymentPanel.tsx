@@ -1,3 +1,4 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
 import {
   IconArrowBackUp,
   IconCalendar,
@@ -11,7 +12,7 @@ import {
   IconUser,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
+import { type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Field, Loaded, PanelTitle, RecordLink } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -42,7 +43,7 @@ const PaymentBody = ({ payment }: { payment: Payment }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <PanelSection title={t('Payment')}>
+    <RecordDetails title={t('Payment')}>
       <Field label="Booking" icon={IconTicket}>
         <RecordLink contentType={BOOKING} contentId={payment.bookingId}>
           {payment.bookingNumber}
@@ -75,7 +76,7 @@ const PaymentBody = ({ payment }: { payment: Payment }) => {
       <Field label="Created" icon={IconCalendar}>
         {dateTime(payment.createdAt)}
       </Field>
-    </PanelSection>
+    </RecordDetails>
   );
 };
 

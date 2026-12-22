@@ -1,5 +1,5 @@
 import { IconBuildingStore, IconMail, IconMapPin, IconPhone } from '@tabler/icons-react';
-import { PanelSection } from 'erxes-ui';
+import { FormGroup } from '~/components/Forms.tsx';
 import { useTranslation } from 'react-i18next';
 import { Field, RecordLink } from '~/components/Panel.tsx';
 import type { Enquiry } from '~/lib/api.ts';
@@ -9,11 +9,11 @@ export const EnquirySource = ({ enquiry }: { enquiry: Enquiry }) => {
   const { t } = useTranslation('tms');
   const { channelId, channelName, tourId, tourName, contactEmail, contactPhone } = enquiry;
 
-  if (!channelId) return null;
+  if (!channelId && !tourId && !contactEmail && !contactPhone) return null;
 
   return (
-    <PanelSection title={t('Website enquiry')}>
-      {channelName && (
+    <FormGroup title={channelId ? t('Website enquiry') : t('Details')}>
+      {channelId && channelName && (
         <Field label="Channel" icon={IconBuildingStore}>
           <RecordLink contentType={CHANNEL} contentId={channelId}>
             {channelName}
@@ -37,6 +37,6 @@ export const EnquirySource = ({ enquiry }: { enquiry: Enquiry }) => {
           {contactPhone}
         </Field>
       )}
-    </PanelSection>
+    </FormGroup>
   );
 };

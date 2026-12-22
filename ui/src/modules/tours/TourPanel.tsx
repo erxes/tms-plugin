@@ -1,3 +1,5 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
+import { TourEdit } from './TourForm.tsx';
 import {
   IconArchive,
   IconCopy,
@@ -106,8 +108,13 @@ const TourBody = ({ tour }: { tour: Tour }) => {
   if (form === 'duplicate') return <DuplicateForm tour={tour} onDone={close} />;
 
   return (
-    <>
-      <div className="px-2 pt-2">
+    <RecordDetails
+      key={tour.id}
+      title={t('Basic information')}
+      permission="tms.tour.manage"
+      renderEdit={(done) => <TourEdit tour={tour} done={done} />}
+    >
+      <div>
         <Link
           to={link(builderPath(tour.id))}
           className={buttonVariants({ variant: 'outline', size: 'sm' })}
@@ -120,7 +127,7 @@ const TourBody = ({ tour }: { tour: Tour }) => {
       <PublishChecklist tour={tour} />
       <TourDetails tour={tour} />
       <TourImages tour={tour} />
-    </>
+    </RecordDetails>
   );
 };
 

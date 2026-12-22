@@ -251,6 +251,7 @@ export const JobEdit = ({ job, onDone }: { job: Job; onDone: () => void }) => {
       error={update.error}
       pending={update.isPending}
       onCancel={onDone}
+      lockWhileSaving
     >
       <JobFields job={job} />
     </SaveForm>

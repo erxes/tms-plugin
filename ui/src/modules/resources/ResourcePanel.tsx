@@ -1,3 +1,5 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
+import { ResourceEdit } from './ResourceForm.tsx';
 import { useQuery } from '@tanstack/react-query';
 import type { TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
@@ -19,12 +21,21 @@ export const ResourceTitle = ({ contentId }: TRecordSlotProps) => (
   />
 );
 
-const ResourceBody = ({ resource }: { resource: Resource }) => (
-  <>
-    <ResourceFacts resource={resource} />
-    <ResourceDetails resource={resource} />
-  </>
-);
+const ResourceBody = ({ resource }: { resource: Resource }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <RecordDetails
+      key={resource.id}
+      title={t('Basic information')}
+      permission="tms.resource.manage"
+      renderEdit={(done) => <ResourceEdit resource={resource} done={done} />}
+    >
+      <ResourceFacts resource={resource} />
+      <ResourceDetails resource={resource} />
+    </RecordDetails>
+  );
+};
 
 export const ResourceDetail = ({ contentId }: TRecordSlotProps) => (
   <Loaded query={useResource(contentId)}>

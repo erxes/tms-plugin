@@ -1,3 +1,4 @@
+import type { Channel } from '~/lib/api.ts';
 import { IconCategory, IconNotes, IconPercentage, IconShare } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import type { TDataValue, TRecordDraftProps } from 'erxes-ui';
@@ -20,7 +21,13 @@ const fieldsOf = (form: FormData) => ({
   notes: text(form, 'notes'),
 });
 
-const ChannelFields = ({ onName }: { onName: (name: string) => void }) => {
+const ChannelFields = ({
+  channel,
+  onName,
+}: {
+  channel?: Channel;
+  onName?: (name: string) => void;
+}) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -29,16 +36,17 @@ const ChannelFields = ({ onName }: { onName: (name: string) => void }) => {
         icon={IconShare}
         label={t('Name')}
         name="name"
+        defaultValue={channel?.name ?? undefined}
         placeholder={t('e.g. Gobi Trails website')}
         required
-        onChange={(event) => onName(event.target.value)}
+        onChange={(event) => onName?.(event.target.value)}
       />
       <FormSelect
         icon={IconCategory}
         label={t('Kind')}
         name="kind"
         options={BOOKING_CHANNELS}
-        defaultValue="api"
+        defaultValue={channel?.kind ?? 'api'}
         required
       />
       <FormInput
@@ -46,6 +54,7 @@ const ChannelFields = ({ onName }: { onName: (name: string) => void }) => {
         label={t('Commission')}
         placeholder="%"
         name="commissionPercent"
+        defaultValue={channel?.commissionPercent ?? undefined}
         type="number"
         step="0.01"
         min={0}
@@ -91,11 +100,48 @@ export const ChannelNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
           allowNone
         />
       </FormGroup>
-      <MoreFields>
-        <OptionalSection label={t('Notes')} icon={IconNotes}>
-          <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={2} />
-        </OptionalSection>
-      </MoreFields>
+      <ChannelNotes />
+    </SaveForm>
+  );
+};
+
+const ChannelNotes = ({ channel }: { channel?: Channel }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <MoreFields>
+      <OptionalSection filled={!!channel?.notes} label={t('Notes')} icon={IconNotes}>
+        <FormTextarea
+          icon={IconNotes}
+          label={t('Notes')}
+          name="notes"
+          defaultValue={channel?.notes ?? undefined}
+          rows={2}
+        />
+      </OptionalSection>
+    </MoreFields>
+  );
+};
+
+export const ChannelEdit = ({ channel, done }: { channel: Channel; done: () => void }) => {
+  const { t } = useTranslation('tms');
+
+  const update = useMutation(
+    orpc.channels.update.mutationOptions(useAfterChange([orpc.channels.key()], done)),
+  );
+
+  return (
+    <SaveForm
+      save={(form) => update.mutate({ id: channel.id, ...fieldsOf(form) })}
+      onCancel={done}
+      error={update.error}
+      pending={update.isPending}
+      lockWhileSaving
+    >
+      <FormGroup title={t('Basic information')}>
+        <ChannelFields channel={channel} />
+      </FormGroup>
+      <ChannelNotes channel={channel} />
     </SaveForm>
   );
 };

@@ -1,8 +1,13 @@
+import { useQuery } from '@tanstack/react-query';
+import { orpc } from '~/orpc.ts';
 import { IconCoins } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { CURRENCY_CODES } from '~/lib/format.ts';
 import { useState } from 'react';
 import { FormInput, FormSelect } from './Forms.tsx';
+
+export const useDefaultCurrency = () =>
+  useQuery(orpc.settings.get.queryOptions()).data?.defaultCurrency ?? undefined;
 
 const NAMES = Object.fromEntries(CURRENCY_CODES.map((code) => [code, code]));
 

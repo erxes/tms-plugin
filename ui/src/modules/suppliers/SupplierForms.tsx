@@ -1,43 +1,29 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { FieldRows } from '@/fields/FieldRows.tsx';
+import { useMutation } from '@tanstack/react-query';
 import {
   IconCategory,
-  IconCoins,
+  IconStar,
+  IconWallet,
+  IconFileText,
   IconMail,
   IconMapPin,
   IconNotes,
   IconPhone,
-  IconPlus,
-  IconReceipt,
-  IconTool,
   IconUser,
 } from '@tabler/icons-react';
-import {
-  Button,
-  PanelSection,
-  type TDataValue,
-  type TRecordDraftProps,
-  fromAmountInput,
-} from 'erxes-ui';
+import { type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
-import { CurrencySelect } from '~/components/CurrencySelect.tsx';
-import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { CurrencySelect, useDefaultCurrency } from '~/components/CurrencySelect.tsx';
+import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
-import { Section } from '~/components/Page.tsx';
-import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import type { Outputs, Supplier } from '~/lib/api.ts';
-import { text } from '~/lib/form.ts';
-import { label, money } from '~/lib/format.ts';
+import type { Supplier } from '~/lib/api.ts';
+import { optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { COST_CATEGORIES, oneOf, SERVICE_UNITS } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
-import { FieldRows } from '@/fields/FieldRows.tsx';
 import { type CompanyChoice, CompanyField } from './CompanyField.tsx';
-
-type Service = Outputs['suppliers']['get']['services'][number];
 
 const fieldsOf = (form: FormData) => ({
   type: text(form, 'type'),
@@ -47,27 +33,51 @@ const fieldsOf = (form: FormData) => ({
   notes: text(form, 'notes'),
 });
 
-const useDefaultCurrency = () =>
-  useQuery(orpc.settings.get.queryOptions()).data?.defaultCurrency ?? undefined;
-
-const SupplierFields = () => {
+const SupplierFields = ({ supplier }: { supplier?: Supplier }) => {
   const { t } = useTranslation('tms');
   const currency = useDefaultCurrency();
 
   return (
-    <>
-      <FormGroup title={t('Service details')}>
-        <FormInput icon={IconCategory} label={t('Type')} name="type" placeholder={t('Hotel')} />
-        <FormInput icon={IconMapPin} label={t('Area')} name="serviceArea" />
-        <FormInput icon={IconUser} label={t('Contact')} name="contactName" />
-        <CurrencySelect defaultValue={currency} />
-      </FormGroup>
-      <MoreFields>
-        <OptionalSection label={t('Notes')} icon={IconNotes}>
-          <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={3} />
-        </OptionalSection>
-      </MoreFields>
-    </>
+    <FormGroup title={t('Service details')}>
+      <FormInput
+        icon={IconCategory}
+        label={t('Type')}
+        name="type"
+        defaultValue={supplier?.type ?? undefined}
+        placeholder={t('Hotel')}
+      />
+      <FormInput
+        icon={IconMapPin}
+        label={t('Area')}
+        name="serviceArea"
+        defaultValue={supplier?.serviceArea ?? undefined}
+      />
+      <FormInput
+        icon={IconUser}
+        label={t('Contact')}
+        name="contactName"
+        defaultValue={supplier?.contactName ?? undefined}
+      />
+      <CurrencySelect defaultValue={supplier ? supplier.currency : currency} />
+    </FormGroup>
+  );
+};
+
+const SupplierNotes = ({ supplier }: { supplier?: Supplier }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <MoreFields>
+      <OptionalSection filled={!!supplier?.notes} label={t('Notes')} icon={IconNotes}>
+        <FormTextarea
+          icon={IconNotes}
+          label={t('Notes')}
+          name="notes"
+          defaultValue={supplier?.notes ?? undefined}
+          rows={3}
+        />
+      </OptionalSection>
+    </MoreFields>
   );
 };
 
@@ -113,141 +123,67 @@ export const SupplierNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
         )}
       </FormGroup>
       <SupplierFields />
+      <SupplierNotes />
       <FieldRows recordType="tms.supplier" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );
 };
 
-const ToggleService = ({ service }: { service: Service }) => {
+export const SupplierEdit = ({ supplier, done }: { supplier: Supplier; done: () => void }) => {
   const { t } = useTranslation('tms');
+  const contracts = useAccess().can('tms.supplier.contract');
 
   const update = useMutation(
-    orpc.suppliers.updateService.mutationOptions(useAfterChange([orpc.suppliers.key()])),
+    orpc.suppliers.update.mutationOptions(useAfterChange([orpc.suppliers.key()], done)),
   );
 
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      disabled={update.isPending}
-      onClick={() => update.mutate({ id: service.id, active: !service.active })}
-    >
-      {service.active ? t('Turn off') : t('Turn on')}
-    </Button>
-  );
-};
-
-const SERVICE_COLUMNS: Column<Service>[] = [
-  { header: 'Service', cell: (row) => row.name },
-  { header: 'Category', cell: (row) => label(row.category) },
-  {
-    header: 'Rate',
-    cell: (row) =>
-      `${row.unitCost === null ? '•••' : money(row.unitCost, row.currency)} ${label(row.unit).toLowerCase()}`,
-  },
-  { header: 'Status', cell: (row) => <StatusBadge status={activeState(row)} /> },
-];
-
-const TOGGLE: Column<Service> = {
-  header: 'Actions',
-  cell: (row) => <ToggleService service={row} />,
-};
-
-const NewService = ({ supplier, onDone }: { supplier: Supplier; onDone: () => void }) => {
-  const { t } = useTranslation('tms');
-  const fallback = useDefaultCurrency();
-
-  const add = useMutation(
-    orpc.suppliers.addService.mutationOptions(useAfterChange([orpc.suppliers.key()], onDone)),
-  );
-
-  const save = (form: FormData) => {
-    const currency = text(form, 'currency').toUpperCase();
-
-    add.mutate({
-      supplierId: supplier.id,
-      name: text(form, 'name'),
-      category: oneOf(COST_CATEGORIES, text(form, 'category')),
-      unit: oneOf(SERVICE_UNITS, text(form, 'unit')),
-      unitCost: fromAmountInput(text(form, 'unitCost'), currency),
-      currency,
-    });
-  };
-
-  return (
-    <PanelSection title={t('New service')}>
-      <SaveForm
-        save={save}
-        error={add.error}
-        pending={add.isPending}
-        submit={t('Add service')}
-        onCancel={onDone}
-      >
-        <FormGroup title={t('Basic information')}>
-          <FormInput icon={IconTool} label={t('Service')} name="name" required />
-          <FormSelect
-            icon={IconCategory}
-            label={t('Category')}
-            name="category"
-            options={COST_CATEGORIES}
-            defaultValue="accommodation"
-          />
-        </FormGroup>
-        <FormGroup title={t('Rates')}>
-          <FormSelect
-            icon={IconReceipt}
-            label={t('Charged')}
-            name="unit"
-            options={SERVICE_UNITS}
-            defaultValue="per_person"
-          />
-          <FormInput
-            icon={IconCoins}
-            label={t('Rate')}
-            name="unitCost"
-            type="number"
-            step="any"
-            min={0}
-            required
-          />
-          <CurrencySelect required defaultValue={supplier.currency ?? fallback} />
-        </FormGroup>
-      </SaveForm>
-    </PanelSection>
-  );
-};
-
-/** The services a supplier sells, at the rates costs are planned with. */
-export const Services = ({ supplier }: { supplier: Supplier }) => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const manage = can('tms.supplier.manage');
-  const detail = useQuery(orpc.suppliers.get.queryOptions({ input: { id: supplier.id } }));
-  const [adding, setAdding] = useState(false);
-
-  if (adding) return <NewService supplier={supplier} onDone={() => setAdding(false)} />;
-
-  return (
-    <Section
-      title={t('Services')}
-      actions={
-        manage &&
-        can('tms.supplier.contract') && (
-          <Button variant="outline" onClick={() => setAdding(true)}>
-            <IconPlus />
-            {t('Add service')}
-          </Button>
-        )
+    <SaveForm
+      save={(form) =>
+        update.mutate({
+          id: supplier.id,
+          ...fieldsOf(form),
+          rating: optionalInt(form, 'rating'),
+          ...(contracts && {
+            contractReference: text(form, 'contractReference'),
+            paymentTerms: text(form, 'paymentTerms'),
+          }),
+        })
       }
+      onCancel={done}
+      error={update.error}
+      pending={update.isPending}
+      lockWhileSaving
     >
-      <DataList
-        rows={detail.data?.services ?? []}
-        pending={detail.isPending}
-        error={detail.error}
-        rowKey={(row) => row.id}
-        columns={manage ? [...SERVICE_COLUMNS, TOGGLE] : SERVICE_COLUMNS}
-        empty={t('No services yet')}
-      />
-    </Section>
+      <SupplierFields supplier={supplier} />
+      <FormGroup title={t('Terms')}>
+        <FormInput
+          icon={IconStar}
+          name="rating"
+          type="number"
+          label={t('Rating (1–5)')}
+          min={1}
+          max={5}
+          defaultValue={supplier.rating ?? undefined}
+        />
+        {contracts && (
+          <>
+            <FormInput
+              icon={IconFileText}
+              name="contractReference"
+              label={t('Contract')}
+              defaultValue={supplier.contractReference}
+            />
+            <FormInput
+              icon={IconWallet}
+              name="paymentTerms"
+              label={t('Payment terms')}
+              defaultValue={supplier.paymentTerms}
+            />
+          </>
+        )}
+      </FormGroup>
+      <SupplierNotes supplier={supplier} />
+    </SaveForm>
   );
 };

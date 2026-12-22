@@ -1,3 +1,4 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
 import {
   IconCalendar,
   IconCalendarEvent,
@@ -12,7 +13,7 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import { type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '~/components/ContactName.tsx';
@@ -51,7 +52,7 @@ const EntryBody = ({ entry }: { entry: Entry }) => {
   if (booking) return <ConvertForm entry={entry} onClose={() => setBooking(false)} />;
 
   return (
-    <PanelSection title={t('Waitlist')}>
+    <RecordDetails title={t('Waitlist')}>
       <Field label="Traveller" icon={IconUser}>
         <ContactName kind="customer" id={entry.customerId} name={entry.customerName} />
       </Field>
@@ -88,7 +89,7 @@ const EntryBody = ({ entry }: { entry: Entry }) => {
           <EntryActions entry={entry} onConvert={() => setBooking(true)} />
         </div>
       )}
-    </PanelSection>
+    </RecordDetails>
   );
 };
 

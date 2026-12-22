@@ -20,7 +20,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { PanelSection } from 'erxes-ui';
+import { FormGroup } from '~/components/Forms.tsx';
 import { useTranslation } from 'react-i18next';
 import { Editable, EditChoice, EditItems, EditNumber, EditText } from '~/components/EditFields.tsx';
 import { Field, MemberRow } from '~/components/Panel.tsx';
@@ -60,30 +60,29 @@ export const TourFacts = ({ tour }: { tour: Tour }) => {
 
   return (
     <>
-      <PanelSection title={t('Basic information')}>
-        <Field label="Status" icon={IconCircleCheck}>
-          <StatusBadge status={tour.status} />
+      <Field label="Status" icon={IconCircleCheck}>
+        <StatusBadge status={tour.status} />
+      </Field>
+      {tour.kind === 'private' && (
+        <Field label="Kind" icon={IconLock}>
+          <span className="text-sm">
+            {t('Private trip: one booking’s, never listed. Copy it to sell it.')}
+          </span>
         </Field>
-        {tour.kind === 'private' && (
-          <Field label="Kind" icon={IconLock}>
-            <span className="text-sm">
-              {t('Private trip: one booking’s, never listed. Copy it to sell it.')}
-            </span>
-          </Field>
-        )}
-        <Editable editable={can('tms.tour.manage')}>
-          <EditText label="Name" icon={IconLetterCase} {...text('name')} />
-          <EditText label="Code" icon={IconHash} {...text('code')} />
-          <EditNumber
-            label="Days"
-            icon={IconCalendar}
-            scope={`${scope}.durationDays`}
-            value={tour.durationDays}
-            onSave={(days) => save({ durationDays: days || 1 })}
-          />
-        </Editable>
-        <MemberRow label="Created by" memberId={tour.createdBy} />
-      </PanelSection>
+      )}
+      <Editable editable={can('tms.tour.manage')}>
+        <EditText label="Name" icon={IconLetterCase} {...text('name')} />
+        <EditText label="Code" icon={IconHash} {...text('code')} />
+        <EditNumber
+          label="Days"
+          icon={IconCalendar}
+          scope={`${scope}.durationDays`}
+          value={tour.durationDays}
+          onSave={(days) => save({ durationDays: days || 1 })}
+        />
+      </Editable>
+      <MemberRow label="Created by" memberId={tour.createdBy} />
+
       <TourSelling tour={tour} />
     </>
   );
@@ -95,7 +94,7 @@ const TourSelling = ({ tour }: { tour: Tour }) => {
   const { scope, save } = useTourEdit(tour);
 
   return (
-    <PanelSection title={t('Selling')}>
+    <FormGroup title={t('Selling')}>
       <Editable editable={can('tms.tour.manage')}>
         <EditChoice
           label="Runs"
@@ -144,7 +143,7 @@ const TourSelling = ({ tour }: { tour: Tour }) => {
           onSave={(currency) => save({ currency })}
         />
       </Editable>
-    </PanelSection>
+    </FormGroup>
   );
 };
 
@@ -154,7 +153,7 @@ export const TourDetails = ({ tour }: { tour: Tour }) => {
   const { scope, save, text } = useTourEdit(tour);
 
   return (
-    <PanelSection title={t('Details')}>
+    <FormGroup title={t('Details')}>
       <Editable editable={can('tms.tour.manage')}>
         <TourPlaces tour={tour} />
         <EditText label="Difficulty" icon={IconMountain} {...text('difficulty')} />
@@ -196,6 +195,6 @@ export const TourDetails = ({ tour }: { tour: Tour }) => {
           onSave={(description) => save({ description })}
         />
       </Editable>
-    </PanelSection>
+    </FormGroup>
   );
 };

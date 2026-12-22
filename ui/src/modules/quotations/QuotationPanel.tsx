@@ -1,6 +1,7 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
 import { IconMessageQuestion } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
+import { type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Field, Loaded, PanelTitle, RecordLink, TabBody } from '~/components/Panel.tsx';
 import { ENQUIRY, QUOTATION } from '~/lib/records.ts';
@@ -29,13 +30,13 @@ const QuotationBody = ({ enquiryId, contentId }: { enquiryId: string; contentId:
     <Loaded query={enquiry}>
       {(loaded) => (
         <TabBody>
-          <PanelSection title={t('Enquiry')}>
+          <RecordDetails title={t('Enquiry')}>
             <Field label="Enquiry" icon={IconMessageQuestion}>
               <RecordLink contentType={ENQUIRY} contentId={loaded.id}>
                 {[`E-${loaded.number}`, loaded.contactName].filter(Boolean).join(' · ')}
               </RecordLink>
             </Field>
-          </PanelSection>
+          </RecordDetails>
           {quotation.data && (
             <QuotationView
               quotation={quotation.data}
