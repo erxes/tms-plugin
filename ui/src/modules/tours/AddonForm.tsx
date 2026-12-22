@@ -1,3 +1,4 @@
+import type { Addon } from './AddonPanel.tsx';
 import {
   IconCalendar,
   IconCoins,
@@ -9,7 +10,7 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
+import { toAmountInput, fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
@@ -34,7 +35,53 @@ const fieldsOf = (form: FormData, currency: string) => ({
   position: int(form, 'position'),
 });
 
-const AddonFields = ({ tour }: { tour: Tour }) => {
+const AddonLimits = ({ tour, addon }: { tour: Tour; addon?: Addon }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <MoreFields>
+      <OptionalSection
+        filled={!!(addon?.dayNumber ?? addon?.maxQuantity ?? addon?.position)}
+        label={t('Day, quantity and order')}
+        icon={IconListNumbers}
+      >
+        <FormInput
+          icon={IconCalendar}
+          label={t('Day')}
+          name="dayNumber"
+          defaultValue={addon?.dayNumber ?? undefined}
+          type="number"
+          min={1}
+          max={tour.durationDays}
+          hint={t('The itinerary day of an optional excursion.')}
+        />
+        <FormInput
+          icon={IconHash}
+          label={t('At most')}
+          name="maxQuantity"
+          max={10000}
+          defaultValue={addon?.maxQuantity ?? undefined}
+          placeholder={t('No limit')}
+          type="number"
+          min={1}
+          hint={t('Most one booking or passenger can take.')}
+        />
+        <FormInput
+          icon={IconListNumbers}
+          label={t('Order')}
+          name="position"
+          max={10000}
+          defaultValue={addon?.position === 0 ? undefined : addon?.position}
+          type="number"
+          min={0}
+          placeholder="0"
+        />
+      </OptionalSection>
+    </MoreFields>
+  );
+};
+
+const AddonFields = ({ tour, addon }: { tour: Tour; addon?: Addon }) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -44,16 +91,24 @@ const AddonFields = ({ tour }: { tour: Tour }) => {
           icon={IconTag}
           label={t('Name')}
           name="name"
+          maxLength={200}
+          defaultValue={addon?.name ?? undefined}
           placeholder={t('e.g. Airport pickup')}
           required
         />
-        <FormTextarea icon={IconNotes} label={t('Description')} name="description" />
+        <FormTextarea
+          icon={IconNotes}
+          label={t('Description')}
+          name="description"
+          defaultValue={addon?.description ?? undefined}
+        />
       </FormGroup>
       <FormGroup title={t('Selling')}>
         <FormInput
           icon={IconCoins}
           label={t('Price')}
           name="price"
+          defaultValue={addon ? toAmountInput(addon.price, tour.currency) : undefined}
           type="number"
           step="any"
           min={0}
@@ -65,40 +120,16 @@ const AddonFields = ({ tour }: { tour: Tour }) => {
           label={t('Charged')}
           name="unit"
           options={ADDON_UNITS}
-          defaultValue="per_passenger"
+          defaultValue={addon?.unit ?? 'per_passenger'}
         />
-        <FormCheck icon={IconToggleRight} label={t('On sale')} name="active" defaultChecked />
+        <FormCheck
+          icon={IconToggleRight}
+          label={t('On sale')}
+          name="active"
+          defaultChecked={addon?.active ?? true}
+        />
       </FormGroup>
-      <MoreFields>
-        <OptionalSection label={t('Day, quantity and order')} icon={IconListNumbers}>
-          <FormInput
-            icon={IconCalendar}
-            label={t('Day')}
-            name="dayNumber"
-            type="number"
-            min={1}
-            max={tour.durationDays}
-            hint={t('The itinerary day of an optional excursion.')}
-          />
-          <FormInput
-            icon={IconHash}
-            label={t('At most')}
-            name="maxQuantity"
-            placeholder={t('No limit')}
-            type="number"
-            min={1}
-            hint={t('Most one booking or passenger can take.')}
-          />
-          <FormInput
-            icon={IconListNumbers}
-            label={t('Order')}
-            name="position"
-            type="number"
-            min={0}
-            placeholder="0"
-          />
-        </OptionalSection>
-      </MoreFields>
+      <AddonLimits tour={tour} addon={addon} />
     </>
   );
 };
@@ -133,3 +164,29 @@ const NewAddon = ({
 export const AddonNew = ({ defaults, ...draft }: TRecordDraftProps) => (
   <Loaded query={useDraftTour(defaults)}>{(tour) => <NewAddon tour={tour} {...draft} />}</Loaded>
 );
+
+export const AddonEdit = ({
+  tour,
+  addon,
+  done,
+}: {
+  tour: Tour;
+  addon: Addon;
+  done: () => void;
+}) => {
+  const update = useMutation(
+    orpc.addons.update.mutationOptions(useAfterChange([orpc.addons.key()], done)),
+  );
+
+  return (
+    <SaveForm
+      save={(form) => update.mutate({ id: addon.id, ...fieldsOf(form, tour.currency) })}
+      error={update.error}
+      pending={update.isPending}
+      lockWhileSaving
+      onCancel={done}
+    >
+      <AddonFields tour={tour} addon={addon} />
+    </SaveForm>
+  );
+};

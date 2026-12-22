@@ -29,6 +29,7 @@ import { PLUGIN } from '~/orpc.ts';
 import { registerTranslations } from '~/i18n/i18n.ts';
 import { SETTINGS_HOME, SETTINGS_RECORDS, settingsAction } from '@/settings/sections.ts';
 import { SettingsLayout } from '@/settings/SettingsLayout.tsx';
+import { RecordBodyHost } from '~/components/RecordBody.tsx';
 import { TmsSidebar } from '~/components/TmsSidebar.tsx';
 import css from './styles.css?inline';
 
@@ -40,6 +41,10 @@ registerTranslations();
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(async () => ({ default: (await loader())[name] }));
 
+const SingleRecordPage = lazy(async () => ({
+  default: (await import('~/components/SingleRecordPage.tsx')).SingleRecordPage,
+}));
+
 /** A record's own page; `list` is the page it goes back to when it has no list of its own. */
 const RecordAt = ({
   contentType,
@@ -49,14 +54,23 @@ const RecordAt = ({
   list?: string;
 }) => {
   const link = useChannelLink();
+  const contentId = useParams().id ?? '';
+  const listPath = link(`/${PLUGIN}/${list}`);
+  const section = SETTINGS_RECORDS.find((item) => item.recordType === contentType);
 
-  return (
-    <RecordPage
-      contentType={contentType}
-      contentId={useParams().id ?? ''}
-      listPath={link(`/${PLUGIN}/${list}`)}
-    />
-  );
+  if (section || contentType === PRICE || contentType === TOUR_ADDON) {
+    return (
+      <SingleRecordPage
+        key={contentId}
+        contentType={contentType}
+        contentId={contentId}
+        listPath={listPath}
+        listName={section?.name ?? 'Tours'}
+      />
+    );
+  }
+
+  return <RecordPage contentType={contentType} contentId={contentId} listPath={listPath} />;
 };
 
 const recordPage = (contentType: RecordType, name: string, action: Action, list?: string) => ({
@@ -290,9 +304,11 @@ export const Tms = () => {
   useMtoFirstVisit(home);
 
   return (
-    <Routes>
-      <Route path="settings/*" element={<SettingsPages home={home} wayOut={wayOut} />} />
-      <Route path="*" element={<Pages home={home} wayOut={wayOut} />} />
-    </Routes>
+    <RecordBodyHost>
+      <Routes>
+        <Route path="settings/*" element={<SettingsPages home={home} wayOut={wayOut} />} />
+        <Route path="*" element={<Pages home={home} wayOut={wayOut} />} />
+      </Routes>
+    </RecordBodyHost>
   );
 };

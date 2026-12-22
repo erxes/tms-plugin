@@ -16,3 +16,12 @@ export const pricedFor = (tour: Tour, rule: Rule) =>
 /** `Adult · MNT 1,200,000.00`. */
 export const priceName = (tour: Tour, rule: Rule) =>
   `${pricedFor(tour, rule)} · ${money(rule.amount, tour.currency)}`;
+
+export const hasLimits = (rule: Rule) =>
+  Boolean(
+    rule.departureId ||
+    rule.validFrom ||
+    rule.validUntil ||
+    rule.channelId ||
+    rule.minPassengers > 1,
+  );

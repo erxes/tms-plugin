@@ -1,6 +1,7 @@
+import { departureOf, type Rule, hasLimits } from './price.ts';
 import { IconBed, IconCalendar, IconCoins, IconTag, IconUsers } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
+import { toAmountInput, fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
@@ -34,7 +35,7 @@ const fieldsOf = (form: FormData, currency: string) => {
   };
 };
 
-const RuleLimits = ({ tourId }: { tourId: string }) => {
+const RuleLimits = ({ tourId, rule }: { tourId: string; rule?: Rule }) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -42,10 +43,12 @@ const RuleLimits = ({ tourId }: { tourId: string }) => {
       <OptionalSection
         label={t('Limit by date, departure, group or channel')}
         icon={IconCalendar}
+        filled={!!rule && hasLimits(rule)}
         hasValues={(box) =>
           hasFieldValue(
             box,
             ({ name, value }) =>
+              !(name === 'minPassengers' && value === '1') &&
               !(name === 'channelId' && value === OFFICE) &&
               !(name === 'departureId' && value === EVERY_DEPARTURE),
           )
@@ -54,25 +57,44 @@ const RuleLimits = ({ tourId }: { tourId: string }) => {
         <DeparturePicker
           name="departureId"
           filter={{ tourId }}
+          defaultValue={
+            rule?.departureId ? { id: rule.departureId, name: departureOf(rule) } : null
+          }
           none={{ value: EVERY_DEPARTURE, label: t('Every departure') }}
         />
-        <FormDate icon={IconCalendar} label={t('Starts from')} name="validFrom" />
-        <FormDate icon={IconCalendar} label={t('Starts until')} name="validUntil" />
+        <FormDate
+          icon={IconCalendar}
+          label={t('Starts from')}
+          name="validFrom"
+          defaultValue={rule?.validFrom ?? undefined}
+        />
+        <FormDate
+          icon={IconCalendar}
+          label={t('Starts until')}
+          name="validUntil"
+          defaultValue={rule?.validUntil ?? undefined}
+        />
         <FormInput
           icon={IconUsers}
           label={t('Group of')}
           name="minPassengers"
+          max={10000}
+          defaultValue={rule?.minPassengers ?? undefined}
           type="number"
           min={1}
           hint={t('Applies from this many passengers.')}
         />
-        <ChannelSelect label={t('Channel')} none={t('Every channel')} />
+        <ChannelSelect
+          defaultValue={rule?.channelId}
+          label={t('Channel')}
+          none={t('Every channel')}
+        />
       </OptionalSection>
     </MoreFields>
   );
 };
 
-const RuleFields = ({ tour }: { tour: Tour }) => {
+const RuleFields = ({ tour, rule }: { tour: Tour; rule?: Rule }) => {
   const { t } = useTranslation('tms');
 
   const perGroup = tour.pricingMode === 'per_group';
@@ -88,7 +110,7 @@ const RuleFields = ({ tour }: { tour: Tour }) => {
             label={t('Passenger')}
             name="passengerType"
             options={PASSENGER_TYPES}
-            defaultValue="adult"
+            defaultValue={rule?.passengerType ?? 'adult'}
           />
         )}
         <FormInput
@@ -96,6 +118,7 @@ const RuleFields = ({ tour }: { tour: Tour }) => {
           label={perGroup ? t('Group price') : t('Price')}
           hint={perGroup ? t('One price for the whole group, whatever its passengers.') : undefined}
           name="amount"
+          defaultValue={rule ? toAmountInput(rule.amount, tour.currency) : undefined}
           type="number"
           step="any"
           min={0}
@@ -106,15 +129,22 @@ const RuleFields = ({ tour }: { tour: Tour }) => {
           icon={IconBed}
           label={t('Single room')}
           name="singleSupplement"
+          defaultValue={rule ? toAmountInput(rule.singleSupplement, tour.currency) : undefined}
           type="number"
           step="any"
           min={0}
           hint={t('Extra per passenger in a room alone.')}
           placeholder={tour.currency}
         />
-        <FormInput icon={IconTag} label={t('Label')} name="label" />
+        <FormInput
+          icon={IconTag}
+          label={t('Label')}
+          name="label"
+          defaultValue={rule?.label}
+          maxLength={200}
+        />
       </FormGroup>
-      <RuleLimits tourId={tour.id} />
+      <RuleLimits tourId={tour.id} rule={rule} />
     </>
   );
 };
@@ -152,3 +182,23 @@ const NewRule = ({
 export const PriceNew = ({ defaults, ...draft }: TRecordDraftProps) => (
   <Loaded query={useDraftTour(defaults)}>{(tour) => <NewRule tour={tour} {...draft} />}</Loaded>
 );
+
+export const PriceEdit = ({ tour, rule, done }: { tour: Tour; rule: Rule; done: () => void }) => {
+  const update = useMutation(
+    orpc.prices.update.mutationOptions(
+      useAfterChange([orpc.prices.key(), orpc.tours.publishCheck.key()], done),
+    ),
+  );
+
+  return (
+    <SaveForm
+      save={(form) => update.mutate({ id: rule.id, ...fieldsOf(form, tour.currency) })}
+      error={update.error}
+      pending={update.isPending}
+      lockWhileSaving
+      onCancel={done}
+    >
+      <RuleFields tour={tour} rule={rule} />
+    </SaveForm>
+  );
+};

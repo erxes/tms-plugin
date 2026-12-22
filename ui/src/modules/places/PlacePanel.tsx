@@ -1,4 +1,5 @@
-import { EditChannel } from '@/channels/ChannelScope.tsx';
+import { FormGroup } from '~/components/Forms.tsx';
+import { ChannelRow } from '@/channels/ChannelScope.tsx';
 import {
   IconCircleCheck,
   IconMap2,
@@ -9,126 +10,72 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps, useConfirm, useRecordPanel } from 'erxes-ui';
-import { useState } from 'react';
+import { type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { Editable, EditText } from '~/components/EditFields.tsx';
+import { useCanEdit, RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
-import { Field, Loaded, MemberRow, PanelTitle } from '~/components/Panel.tsx';
+import { Field, Loaded, PanelTitle } from '~/components/Panel.tsx';
 import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
-import { useAccess } from '~/lib/access.tsx';
-import type { Inputs } from '~/lib/api.ts';
-import { texts } from '~/lib/form.ts';
+import { PlaceEdit } from './PlaceForm.tsx';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { ImageField, ImageForm } from '@/tours/ImageField.tsx';
+import { ImageField } from '@/tours/ImageField.tsx';
 import { CATEGORIES, DESTINATIONS, type Place, type PlaceKind } from './kinds.ts';
-
-type Changes = Omit<Inputs['destinations']['update'], 'id'>;
 
 const usePlace = (kind: PlaceKind, id: string) =>
   useQuery(kind.api.get.queryOptions({ input: { id } }));
 
-const useSave = (kind: PlaceKind, id: string) => {
-  const update = useMutation(kind.api.update.mutationOptions(useAfterChange([kind.api.key()])));
-
-  return { save: (changes: Changes) => update.mutate({ id, ...changes }), update };
-};
-
-/** The record's one picture: uploaded, swapped or taken off, then saved. */
-const PictureSection = ({ kind, place }: { kind: PlaceKind; place: Place }) => {
-  const { t } = useTranslation('tms');
-  const { can, readOnly } = useAccess();
-  const { save, update } = useSave(kind, place.id);
-  const [round, setRound] = useState(0);
-  const editable = can('tms.tour.manage') && !readOnly;
-
-  const field = (
-    <ImageField
-      key={`${place.imageId ?? ''}-${round}`}
-      name="imageId"
-      label={t('Picture')}
-      limit={1}
-      hideLabel
-      initial={place.imageId ? [place.imageId] : []}
-      disabled={!editable}
-    />
-  );
-
-  return (
-    <PanelSection title={t('Picture')}>
-      {editable ? (
-        <ImageForm
-          inline
-          save={(form) => save({ imageId: texts(form, 'imageId')[0] ?? null })}
-          pending={update.isPending}
-          error={update.error}
-          submit={t('Save picture')}
-          onCancel={() => setRound(round + 1)}
-        >
-          {field}
-        </ImageForm>
-      ) : (
-        field
-      )}
-    </PanelSection>
-  );
-};
-
 const PlaceBody = ({ kind, place }: { kind: PlaceKind; place: Place }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const { save } = useSave(kind, place.id);
-  const scope = `${kind.recordType}.${place.id}`;
 
   return (
-    <>
-      <PanelSection title={t(kind.one)}>
-        <Field label="Status" icon={IconCircleCheck}>
-          <StatusBadge status={activeState(place)} />
-        </Field>
-        <Editable editable={can('tms.tour.manage')}>
-          <EditChannel
-            scope={scope}
-            channelId={place.channelId}
-            onSave={(channelId) => save({ channelId })}
-          />
-          <EditText
-            label="Name"
-            icon={IconTag}
-            scope={`${scope}.name`}
-            value={place.name}
-            onSave={(name) => save({ name })}
-          />
-          <EditText
-            label="Description"
-            icon={IconNotes}
-            scope={`${scope}.description`}
-            value={place.description}
-            onSave={(description) => save({ description })}
-          />
-        </Editable>
-        <Field label="Tours" icon={IconMap2}>
-          <span className="text-sm tabular-nums">{place.tours}</span>
-        </Field>
-        <MemberRow label="Created by" memberId={place.createdBy} />
-      </PanelSection>
-      <PictureSection kind={kind} place={place} />
-    </>
+    <RecordDetails
+      key={place.id}
+      title={t('Basic information')}
+      permission="tms.tour.manage"
+      createdBy={place.createdBy}
+      renderEdit={(done) => <PlaceEdit kind={kind} place={place} done={done} />}
+    >
+      <ChannelRow channelId={place.channelId} />
+      <Field label="Name" icon={IconTag}>
+        {place.name}
+      </Field>
+      <Field label="Status" icon={IconCircleCheck}>
+        <StatusBadge status={activeState(place)} />
+      </Field>
+      <Field label="Tours" icon={IconMap2}>
+        {place.tours}
+      </Field>
+      {(place.description || place.imageId) && (
+        <FormGroup title={t('Description and images')}>
+          {place.description && (
+            <Field label="Description" icon={IconNotes}>
+              {place.description}
+            </Field>
+          )}
+          {place.imageId && (
+            <ImageField
+              key={place.imageId}
+              name="imageId"
+              label={t('Picture')}
+              limit={1}
+              initial={[place.imageId]}
+              disabled
+            />
+          )}
+        </FormGroup>
+      )}
+    </RecordDetails>
   );
 };
 
 const useRemove = (kind: PlaceKind, place: Place) => {
   const { t } = useTranslation('tms');
   const { confirm } = useConfirm();
-  const panel = useRecordPanel();
+  const dismiss = useDismissRecord(kind.recordType);
 
   const remove = useMutation(
     kind.api.remove.mutationOptions(
-      useAfterChange(
-        [kind.api.key()],
-        () => panel?.dismiss(),
-        kind.api.get.queryKey({ input: { id: place.id } }),
-      ),
+      useAfterChange([kind.api.key()], dismiss, kind.api.get.queryKey({ input: { id: place.id } })),
     ),
   );
 
@@ -145,8 +92,8 @@ const useRemove = (kind: PlaceKind, place: Place) => {
 
 const Menu = ({ kind, place }: { kind: PlaceKind; place: Place }) => {
   const { t } = useTranslation('tms');
-  const manage = useAccess().can('tms.tour.manage');
-  const { save } = useSave(kind, place.id);
+  const manage = useCanEdit('tms.tour.manage');
+  const update = useMutation(kind.api.update.mutationOptions(useAfterChange([kind.api.key()])));
   const remove = useRemove(kind, place);
 
   return (
@@ -156,7 +103,7 @@ const Menu = ({ kind, place }: { kind: PlaceKind; place: Place }) => {
           label: place.active ? t('Switch off') : t('Switch on'),
           icon: place.active ? IconPlayerPause : IconPlayerPlay,
           shown: manage,
-          run: () => save({ active: !place.active }),
+          run: () => update.mutate({ id: place.id, active: !place.active }),
         },
         { label: t('Delete'), icon: IconTrash, shown: manage, run: remove, destructive: true },
       ]}

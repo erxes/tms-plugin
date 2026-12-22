@@ -41,14 +41,16 @@ export const AmountWithCurrency = ({
   currency,
   hint,
   currencyRequired = false,
+  defaultValue,
 }: {
   name: string;
   label: string;
   currency?: string;
   hint?: string;
   currencyRequired?: boolean;
+  defaultValue?: string;
 }) => {
-  const [entered, setEntered] = useState(false);
+  const [entered, setEntered] = useState(!!defaultValue);
 
   return (
     <>
@@ -57,6 +59,7 @@ export const AmountWithCurrency = ({
         name={name}
         icon={IconCoins}
         type="number"
+        defaultValue={defaultValue}
         min={0}
         step="any"
         hint={hint}

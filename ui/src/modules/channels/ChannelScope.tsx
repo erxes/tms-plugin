@@ -1,8 +1,8 @@
 import { IconShare } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { Field } from '~/components/Panel.tsx';
 import { column } from '~/components/Columns.tsx';
-import { EditChoice } from '~/components/EditFields.tsx';
-import { ChannelSelect, channelIdOf, OFFICE, useChannelChoices } from './ChannelSelect.tsx';
+import { ChannelSelect } from './ChannelSelect.tsx';
 import { useChannel, useChannelRecord } from './useChannel.ts';
 
 interface Scoped {
@@ -25,32 +25,21 @@ const Scope = ({ channelId }: Scoped) => {
 export const channelColumn = <T extends Scoped & { id: string }>() =>
   column<T>('channel', 'Channel', IconShare, (row) => <Scope channelId={row.channelId} />, 185);
 
-export const ChannelField = () => {
+export const ChannelRow = ({ channelId }: Scoped) => (
+  <Field label="Channel" icon={IconShare}>
+    <Scope channelId={channelId} />
+  </Field>
+);
+
+export const ChannelField = ({ channelId }: { channelId?: string | null }) => {
   const { t } = useTranslation('tms');
   const [channel] = useChannel();
 
-  return <ChannelSelect label={t('Channel')} none={t('Every channel')} defaultValue={channel} />;
-};
-
-export const EditChannel = ({
-  scope,
-  channelId,
-  onSave,
-}: Scoped & {
-  scope: string;
-  onSave: (id: string | null) => void;
-}) => {
-  const { t } = useTranslation('tms');
-  const channels = useChannelChoices({ none: t('Every channel'), chosen: channelId });
-
   return (
-    <EditChoice
-      label="Channel only"
-      icon={IconShare}
-      scope={scope + '.channelId'}
-      value={channelId ?? OFFICE}
-      {...channels}
-      onSave={(channel) => onSave(channelIdOf(channel))}
+    <ChannelSelect
+      label={t('Channel')}
+      none={t('Every channel')}
+      defaultValue={channelId === undefined ? channel : channelId}
     />
   );
 };

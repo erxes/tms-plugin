@@ -73,6 +73,16 @@ test('a promo code made in the side panel takes its percent off a booking, count
   await expect(row).toContainText('1 / 5');
   await expect(row).toContainText('Унтраасан');
   await page.screenshot({ path: result.outputPath('promotions.png') });
+  await row.getByRole('cell', { name: code, exact: true }).click();
+  await page.getByRole('button', { name: 'Засах', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Код', exact: true })).not.toBeEditable();
+  await expect(page.getByRole('combobox', { name: 'Хөнгөлөлт' })).toHaveCount(0);
+  await expect(page.getByText('Ашиглагдсан промо кодын код, төрөл өөрчлөгдөхгүй')).toBeVisible();
+  await page.getByRole('spinbutton', { name: 'Хувь' }).fill('12');
+  await page.getByRole('button', { name: 'Хадгалах', exact: true }).click();
+  await expect
+    .poll(async () => (await tms.promotions.list({ search: code })).items)
+    .toMatchObject([{ code, uses: 1, kind: 'percent', percent: 12, state: 'disabled' }]);
 
   await page.goto(`/tms/bookings/${booking.id}`);
   await expect(page.getByText(`${code} · −`)).toBeVisible();

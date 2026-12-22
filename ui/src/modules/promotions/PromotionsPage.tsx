@@ -25,7 +25,7 @@ import { PROMOTION } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { useSettingsCrumb } from '@/settings/sections.ts';
 import { PROMOTION_KINDS } from './PromotionForm.tsx';
-import { type Promotion, usesOf } from './PromotionPanel.tsx';
+import { type Promotion, takesOff, usesOf } from './PromotionPanel.tsx';
 
 const STATES = [
   'live',
@@ -34,9 +34,6 @@ const STATES = [
   'used_up',
   'disabled',
 ] as const satisfies readonly Promotion['state'][];
-
-const takesOff = (row: Promotion) =>
-  row.percent === null ? money(row.amount ?? 0, row.currency ?? '') : `${row.percent}%`;
 
 const validity = (row: Promotion) =>
   row.validFrom || row.validUntil

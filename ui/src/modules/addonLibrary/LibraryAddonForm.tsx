@@ -2,7 +2,8 @@ import { ChannelField } from '@/channels/ChannelScope.tsx';
 import { channelOf } from '@/channels/ChannelSelect.tsx';
 import { IconCoins, IconNotes, IconTag, IconUsers } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
+import type { LibraryAddon } from './LibraryAddonPanel.tsx';
+import { toAmountInput, fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
@@ -26,6 +27,76 @@ const itemOf = (form: FormData) => {
   };
 };
 
+const LibraryFields = ({ item, currency }: { item?: LibraryAddon; currency?: string | null }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <>
+      <FormGroup title={t('Basic information')}>
+        <ChannelField channelId={item?.channelId} />
+        <FormInput
+          label={t('Name')}
+          icon={IconTag}
+          name="name"
+          defaultValue={item?.name}
+          placeholder={t('e.g. Airport pickup')}
+          required
+          maxLength={200}
+        />
+        <FormTextarea
+          label={t('Description')}
+          icon={IconNotes}
+          name="description"
+          defaultValue={item?.description}
+        />
+      </FormGroup>
+      <FormGroup title={t('Selling')}>
+        <FormSelect
+          label={t('Charged')}
+          icon={IconUsers}
+          name="unit"
+          options={ADDON_UNITS}
+          defaultValue={item?.unit ?? 'per_passenger'}
+          required
+        />
+        <FormInput
+          label={t('Price')}
+          icon={IconCoins}
+          name="price"
+          defaultValue={item ? toAmountInput(item.price, item.currency) : undefined}
+          type="number"
+          step="any"
+          min={0}
+          required
+        />
+        <CurrencySelect
+          defaultValue={currency}
+          required
+          hint={t('Only tours in this currency can take it.')}
+        />
+      </FormGroup>
+    </>
+  );
+};
+
+export const LibraryAddonEdit = ({ item, done }: { item: LibraryAddon; done: () => void }) => {
+  const update = useMutation(
+    orpc.addonLibrary.update.mutationOptions(useAfterChange([orpc.addonLibrary.key()], done)),
+  );
+
+  return (
+    <SaveForm
+      save={(form) => update.mutate({ id: item.id, ...itemOf(form) })}
+      error={update.error}
+      pending={update.isPending}
+      lockWhileSaving
+      onCancel={done}
+    >
+      <LibraryFields item={item} currency={item.currency} />
+    </SaveForm>
+  );
+};
+
 /** The side panel's form for a new library add-on, priced in the organisation's currency at first. */
 export const LibraryAddonNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
@@ -45,43 +116,7 @@ export const LibraryAddonNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       submit={t('Create library add-on')}
       onCancel={onCancel}
     >
-      <FormGroup title={t('Basic information')}>
-        <ChannelField />
-        <FormInput
-          label={t('Name')}
-          icon={IconTag}
-          name="name"
-          placeholder={t('e.g. Airport pickup')}
-          required
-          maxLength={200}
-        />
-        <FormTextarea label={t('Description')} icon={IconNotes} name="description" />
-      </FormGroup>
-      <FormGroup title={t('Selling')}>
-        <FormSelect
-          label={t('Charged')}
-          icon={IconUsers}
-          name="unit"
-          options={ADDON_UNITS}
-          defaultValue="per_passenger"
-          required
-        />
-        <FormInput
-          label={t('Price')}
-          icon={IconCoins}
-          name="price"
-          type="number"
-          step="any"
-          min={0}
-          required
-        />
-        <CurrencySelect
-          key={currency}
-          defaultValue={currency}
-          required
-          hint={t('Only tours in this currency can take it.')}
-        />
-      </FormGroup>
+      <LibraryFields currency={currency} />
     </SaveForm>
   );
 };
