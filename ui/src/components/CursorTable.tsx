@@ -1,7 +1,6 @@
 import { RecordTable, type RecordTableColumnDef, type TRecordTableSort } from 'erxes-ui';
 import { type ReactNode, useMemo } from 'react';
 import { useChannel } from '@/channels/useChannel.ts';
-import { SelectionBar } from './SelectionBar.tsx';
 import { useTranslation } from 'react-i18next';
 import type { More } from './MoreOnScroll.tsx';
 
@@ -46,10 +45,16 @@ export const CursorTable = <T extends { id: string }>({
   const [channel] = useChannel();
   const index = columns[0]?.id === 'more' ? 1 : 0;
 
-  const selectable = useMemo(
-    () => columns.toSpliced(index, 0, RecordTable.checkboxColumnOf<T>()),
-    [columns, index],
-  );
+  const hasRows = rows.length > 0;
+
+  // Keep column widths and saved pinning stable while the table is empty or loading.
+  const selectable = useMemo(() => {
+    const checkbox = RecordTable.checkboxColumnOf<T>();
+
+    if (!hasRows) checkbox.header = '';
+
+    return columns.toSpliced(index, 0, checkbox);
+  }, [columns, index, hasRows]);
 
   return (
     <RecordTable.Provider
@@ -73,7 +78,7 @@ export const CursorTable = <T extends { id: string }>({
           </RecordTable.Body>
         </RecordTable>
       </RecordTable.CursorProvider>
-      {children ?? <SelectionBar rows={rows} />}
+      {children}
     </RecordTable.Provider>
   );
 };

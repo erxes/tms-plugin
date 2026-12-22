@@ -22,11 +22,14 @@ test('suppliers can be selected individually, all together and cleared', async (
   await expect(rows).toHaveCount(2);
   await rows.first().click();
   await expect(all).toHaveAttribute('aria-checked', 'mixed');
-  await expect(page.getByText('1 сонгосон', { exact: true })).toBeVisible();
+  await expect(rows.first()).toBeChecked();
+  await expect(rows.last()).not.toBeChecked();
+  await expect(page.getByText('1 сонгосон', { exact: true })).toHaveCount(0);
   await all.click();
   await expect(all).toBeChecked();
   await expect(rows.last()).toBeChecked();
-  await expect(page.getByText('2 сонгосон', { exact: true })).toBeVisible();
+  await expect(rows.first()).toBeChecked();
+  await expect(page.getByText('2 сонгосон', { exact: true })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('suppliers.png') });
   await expectAccessible(page);
   await all.click();
@@ -35,6 +38,14 @@ test('suppliers can be selected individually, all together and cleared', async (
   await rows.last().click();
   await page.reload();
   await expect(rows.last()).not.toBeChecked();
+});
+
+test('an empty filtered table has no select-all checkbox', async ({ page }) => {
+  await page.goto(`/tms/suppliers?searchValue=${unique()}`);
+  await expect(page.getByText('0 бүртгэл', { exact: true })).toBeVisible();
+  const table = page.getByRole('table');
+  await expect(table).toBeVisible();
+  await expect(table.getByRole('checkbox')).toHaveCount(0);
 });
 
 test('service selection follows the same supplier from table to mobile cards', async ({
@@ -95,6 +106,7 @@ test('departures keep one selection column and their export action', async ({ pa
   await all.click();
   await expect(rows).toBeChecked();
   await expect(page.getByRole('button', { name: 'CSV татах' })).toBeEnabled();
+  await expect(page.getByText('1 сонгосон', { exact: true })).toBeVisible();
 });
 
 test('a grouped list shows checkboxes without hover and selects across status groups', async ({

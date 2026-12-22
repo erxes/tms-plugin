@@ -27,7 +27,7 @@ export const SelectionBar = <T extends { id: string }>({
   actions = [],
 }: {
   rows: T[];
-  csv?: BulkCsv<T>;
+  csv: BulkCsv<T>;
   actions?: BulkAction<T>[];
 }) => {
   const { t } = useTranslation('tms');
@@ -42,24 +42,21 @@ export const SelectionBar = <T extends { id: string }>({
         <CommandBar.Value onClose={clear}>
           {t('{{total}} selected', { total: selected.length })}
         </CommandBar.Value>
-        {csv && (
-          <>
-            <Separator.Inline />
-            <Button
-              variant="secondary"
-              onClick={() =>
-                downloadCsv(
-                  csv.name,
-                  csv.header.map((title) => t(title)),
-                  selected.map(csv.line),
-                )
-              }
-            >
-              <IconDownload />
-              {t('Export CSV')}
-            </Button>
-          </>
-        )}
+
+        <Separator.Inline />
+        <Button
+          variant="secondary"
+          onClick={() =>
+            downloadCsv(
+              csv.name,
+              csv.header.map((title) => t(title)),
+              selected.map(csv.line),
+            )
+          }
+        >
+          <IconDownload />
+          {t('Export CSV')}
+        </Button>
         {actions.map(({ label, icon: ActionIcon, run, destructive }) => (
           <Fragment key={label}>
             <Separator.Inline />

@@ -70,6 +70,7 @@ test('a member opens a scheduled day, sees live seats and books the chosen depar
   await expectAccessible(page);
   await tripCard.click();
   await item.getByRole('button', { name: `${trip.code} хуваарьт шинэ захиалга` }).click();
+  await expect(item).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Холбоо барих' }).fill('Номин');
   await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill('Туяа');
   await page.getByRole('button', { name: 'Захиалга үүсгэх' }).click();
@@ -98,6 +99,7 @@ test('the guide finds passengers by name, booking and attendance and exports the
   await openCalendar(page, trip.startDate);
   await card(page, trip.code).click();
   await page.getByRole('button', { name: `${trip.code} хуваарийн аялагчдын жагсаалт` }).click();
+  await expect(page.getByRole('dialog', { name: trip.code, exact: true })).toHaveCount(0);
   const search = page.getByRole('searchbox', { name: 'Зорчигч хайх' });
   await search.fill('дорж ТУЯА');
   await expect(page.getByText('Нийт 2 зорчигчоос 1 харагдаж байна')).toBeVisible();
@@ -146,10 +148,7 @@ test('the read-only calendar shows seats and limits the actions to the member’
   await expect(item.getByRole('button', { name: /аялагчдын жагсаалт/u })).toHaveCount(0);
 });
 
-test('the monthly grid stacks starts by time and follows the channel across both displays', async ({
-  page,
-  tms,
-}, result) => {
+test('the grid groups starts by hour and follows the channel', async ({ page, tms }, result) => {
   const trip = await openDeparture(tms, 6, await quietDay(tms, 1100));
   const channel = await tms.channels.create({ name: `Говь ${unique()}`, kind: 'agent' });
   const other = await tms.channels.create({ name: `Орхон ${unique()}`, kind: 'agent' });
@@ -186,6 +185,7 @@ test('the monthly grid stacks starts by time and follows the channel across both
   const picks = morning.getByRole('cell').getByRole('checkbox');
   const evening = page.getByRole('cell').getByRole('checkbox', { name: `${late.code} сонгох` });
 
+  await expect(page.getByRole('rowheader').getByRole('checkbox')).toHaveCount(2);
   await expect(picks).toHaveCount(2);
   await picks.first().click();
   await expect(hour).toHaveAttribute('aria-checked', 'mixed');
@@ -212,7 +212,7 @@ test('the monthly grid stacks starts by time and follows the channel across both
   await page.getByRole('menuitemradio', { name: other.name }).click();
   await expect(page.getByText('Энэ сард эхлэх аялал алга.')).toBeVisible();
   await expect(page.getByText('0 бүртгэл', { exact: true })).toBeVisible();
-  await expect(all).toBeDisabled();
+  await expect(page.getByRole('table').getByRole('checkbox')).toHaveCount(0);
   await expect(card(page, trip.code)).toHaveCount(0);
   await display(page, 'Хүснэгт');
   await expect(page.getByRole('table', { name: 'Сарын хуваарь' })).toHaveCount(0);

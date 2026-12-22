@@ -102,8 +102,9 @@ suppliers by company. A column header sorts by the keys in `*_SORTABLE`, kept
 in the address. Lists page by cursor. Departures list upcoming first.
 
 Record tables, grouped lists, departure operations, detail lists and the resource
-schedule let members select one or all loaded records. The monthly calendar also
-selects departures by hour across the month. Tours, departures and bookings
+schedule let members select one or all loaded records. Empty tables and calendar
+hours have no selection box. The calendar selects departures by hour across the
+month. Only tables with bulk actions show a command bar. Tours, departures and bookings
 use core's command bar to export the ticked rows to CSV, archive tours (one `tours.setStatus` each, since each
 archives a core product), close or cancel departures (`departures.closeMany`,
 `departures.cancelMany`) and cancel bookings (`bookings.cancelMany`). A bulk

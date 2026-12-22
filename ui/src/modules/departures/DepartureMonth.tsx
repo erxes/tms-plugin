@@ -56,8 +56,8 @@ const Hour = ({ hour, ids }: { hour: number | null; ids: string[] }) => {
       className="sticky left-0 z-1 border-b bg-background px-2 text-xs font-medium text-muted-foreground tabular-nums group-last:border-b-0"
     >
       <div className="flex items-center gap-1.5">
-        {checks.all}
-        <span>{time}</span>
+        <span className="flex w-4 shrink-0">{checks.all}</span>
+        {time}
       </div>
     </th>
   );
@@ -139,7 +139,7 @@ export const DepartureMonth = ({
       <table className="h-full w-max table-fixed border-separate border-spacing-0 text-sm">
         <caption className="sr-only">{t('Monthly schedule')}</caption>
         <MonthHeader days={days} today={today} date={date} select={select}>
-          {checks.all}
+          <span className="flex w-4 shrink-0">{checks.all}</span>
           <span aria-live="polite">
             {checks.count ? `${checks.count}/${rows.length}` : t('Time')}
           </span>

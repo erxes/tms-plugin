@@ -10,11 +10,10 @@ export const useRowChecks = (ids: string[], label?: string) => {
   const count = ids.filter(has).length;
   const title = label ?? t('Select all rows');
 
-  const all = (
+  const all = ids.length > 0 && (
     <Checkbox
       id={allId}
       aria-label={title}
-      disabled={!ids.length}
       checked={count > 0 && count === ids.length}
       indeterminate={count > 0 && count < ids.length}
       onCheckedChange={() => toggleAll(ids)}
@@ -25,7 +24,7 @@ export const useRowChecks = (ids: string[], label?: string) => {
     all,
     has,
     count,
-    labelled: (
+    labelled: all && (
       <label htmlFor={allId} className="flex items-center gap-2 text-xs text-muted-foreground">
         {all}
         {title}

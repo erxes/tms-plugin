@@ -70,26 +70,24 @@ const Actions = ({ row, selling }: { row: DepartureListed; selling: boolean }) =
   return (
     <div className="flex flex-wrap gap-1">
       {can('tms.booking.view') && (
-        <Button
-          size="sm"
-          variant="ghost"
+        <Popover.Close
+          render={<Button size="sm" variant="ghost" />}
           aria-label={t('Manifest for {{code}}', { code: row.code })}
           onClick={() => open({ contentType: DEPARTURE, contentId: row.id, tab: 'manifest' })}
         >
           <IconListDetails />
           {t('Manifest')}
-        </Button>
+        </Popover.Close>
       )}
       {selling && !row.soldOut && !readOnly && can('tms.booking.manage') && (
-        <Button
-          variant="outline"
-          size="sm"
+        <Popover.Close
+          render={<Button size="sm" variant="outline" />}
           aria-label={t('New booking for {{code}}', { code: row.code })}
           onClick={() => openNew(BOOKING, { departureId: row.id })}
         >
           <IconTicket />
           {t('New booking')}
-        </Button>
+        </Popover.Close>
       )}
     </div>
   );
