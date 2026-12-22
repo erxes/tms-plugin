@@ -1,15 +1,8 @@
-import {
-  IconAlertTriangle,
-  IconArrowLeft,
-  IconArrowRight,
-  IconExternalLink,
-  IconInfoCircle,
-  IconMap2,
-} from '@tabler/icons-react';
+import { IconAlertTriangle, IconExternalLink, IconInfoCircle, IconMap2 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Badge, Button, buttonVariants, oneOf, Spinner } from 'erxes-ui';
+import { Alert, Badge, buttonVariants, oneOf, Spinner } from 'erxes-ui';
 import { useQueryState } from 'nuqs';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
@@ -32,6 +25,8 @@ import { PublishStep } from './PublishStep.tsx';
 import { useTourWrites } from './writes.ts';
 import { BuilderState, useBuilder } from './state.tsx';
 import { StepNav } from './StepNav.tsx';
+import { StepFooter } from './StepActions.tsx';
+import { FormActions } from '~/components/FormLayout.tsx';
 import {
   type Facts,
   type Lacks,
@@ -58,45 +53,6 @@ const SaveState = () => {
       {t('Saved {{at}}', { at: dateTime(savedAt.toISOString()) })}
     </output>
   ) : null;
-};
-
-/** Back and on through the steps, below the step: the step nav's order, with its guard. */
-const StepFooter = ({ step, onPick }: { step: Step; onPick: (step: Step) => void }) => {
-  const { t } = useTranslation('tms');
-  const index = STEPS.indexOf(step);
-  const previous = STEPS[index - 1];
-  const next = STEPS[index + 1];
-
-  return (
-    <nav
-      aria-label={t('Previous and next step')}
-      className="flex flex-wrap justify-between gap-2 border-t pt-4"
-    >
-      {previous ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="max-w-full whitespace-normal text-start"
-          onClick={() => onPick(previous)}
-        >
-          <IconArrowLeft />
-          {t('Back')}: {t(STEP_NAMES[previous])}
-        </Button>
-      ) : (
-        <span />
-      )}
-      {next && (
-        <Button
-          type="button"
-          className="ml-auto max-w-full whitespace-normal text-start"
-          onClick={() => onPick(next)}
-        >
-          {t('Next')}: {t(STEP_NAMES[next])}
-          <IconArrowRight />
-        </Button>
-      )}
-    </nav>
-  );
 };
 
 const StepBody = ({ step, facts }: { step: Step; facts: Facts }) => {
@@ -170,6 +126,7 @@ const Builder = ({
   const { dirty, discard } = useBuilder();
   const confirmDiscard = useConfirmDiscard();
   const writes = useTourWrites();
+  const [actions, setActions] = useState<HTMLDivElement | null>(null);
 
   const pick = async (next: Step) => {
     if (next === step || writes) return;
@@ -184,9 +141,18 @@ const Builder = ({
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:flex-row md:items-start md:p-6">
-      <StepNav facts={facts} step={step} onPick={(next) => void pick(next)} />
-      <main className="flex w-full max-w-4xl min-w-0 flex-1 flex-col gap-4">
+    <div className="flex h-full min-h-0 flex-col gap-4 p-4 md:flex-row md:items-start md:gap-6 md:p-6">
+      <aside className="flex min-h-0 shrink-0 flex-col gap-2 md:max-h-full md:w-72 md:rounded-lg md:border md:bg-card md:p-2">
+        <StepNav facts={facts} step={step} onPick={(next) => void pick(next)} />
+        <div className="flex shrink-0 flex-col gap-2 border-t pt-2">
+          <div ref={setActions} className="empty:hidden" />
+          <StepFooter step={step} disabled={writes} onPick={(next) => void pick(next)} />
+        </div>
+      </aside>
+      <main
+        key={step}
+        className="flex min-h-0 w-full max-w-4xl min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-2 md:h-full [&>*]:shrink-0"
+      >
         <header className="flex flex-wrap items-start justify-between gap-2 border-b pb-3">
           <div className="flex flex-col gap-0.5">
             <span className="text-xs text-muted-foreground">
@@ -213,8 +179,9 @@ const Builder = ({
             </Alert.Description>
           </Alert>
         )}
-        <StepBody key={step} step={step} facts={facts} />
-        <StepFooter step={step} onPick={(next) => void pick(next)} />
+        <FormActions value={{ target: actions, dirty }}>
+          <StepBody step={step} facts={facts} />
+        </FormActions>
       </main>
       <LeaveGuard dirty={dirty || writes} />
     </div>

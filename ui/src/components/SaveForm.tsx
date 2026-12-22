@@ -1,7 +1,8 @@
-import { Button, PanelFormLayout, Spinner } from 'erxes-ui';
-import { type ReactNode, type SubmitEvent, useRef, useState } from 'react';
+import { Button, Spinner } from 'erxes-ui';
+import { type ReactNode, type SubmitEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormErrors, FormReadOnly, PICKED } from './Forms.tsx';
+import { FormLayout } from './FormLayout.tsx';
 import { ErrorText } from './Page.tsx';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -95,11 +96,13 @@ export const SaveForm = ({
 }: SaveFormProps) => {
   const { t } = useTranslation('tms');
   const form = useRef<HTMLFormElement>(null);
+  const id = useId();
   const { problems, onSubmit } = useChecked(save);
 
   return (
     <form
       ref={form}
+      id={id}
       noValidate
       onSubmit={(event) => {
         if (pending || readOnly) event.preventDefault();
@@ -110,7 +113,9 @@ export const SaveForm = ({
       <FormErrors value={problems}>
         <FormReadOnly value={readOnly}>
           <fieldset disabled={readOnly} className="contents">
-            <PanelFormLayout
+            <FormLayout
+              formId={id}
+              readOnly={readOnly}
               onCancel={onCancel ?? (() => form.current?.reset())}
               saving={pending}
               saveLabel={submit ?? t('Save')}
@@ -121,7 +126,7 @@ export const SaveForm = ({
                 </fieldset>
                 <ErrorText error={error} />
               </div>
-            </PanelFormLayout>
+            </FormLayout>
           </fieldset>
         </FormReadOnly>
       </FormErrors>

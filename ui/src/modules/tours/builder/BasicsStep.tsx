@@ -15,14 +15,13 @@ import { oneOf } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
-import { SaveForm } from '~/components/SaveForm.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { int, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
-import { Tracked, useBuilder } from './state.tsx';
+import { TrackedForm, useBuilder } from './state.tsx';
 import { LANGUAGE_NAMES } from '@/tours/languages.ts';
 
 const CONTENT_LANGUAGES = ['mn', 'en'] as const;
@@ -158,18 +157,16 @@ export const BasicsStep = ({ tour }: { tour: Tour }) => {
   );
 
   return (
-    <Tracked>
-      <SaveForm
-        save={(form) => update.mutate({ id: tour.id, ...fieldsOf(form) })}
-        error={update.error}
-        lockWhileSaving
-        pending={update.isPending}
-        readOnly={!can('tms.tour.manage')}
-        submit={t('Save basics')}
-      >
-        <TourGroup tour={tour} />
-        <SellingGroup tour={tour} />
-      </SaveForm>
-    </Tracked>
+    <TrackedForm
+      save={(form) => update.mutate({ id: tour.id, ...fieldsOf(form) })}
+      error={update.error}
+      lockWhileSaving
+      pending={update.isPending}
+      readOnly={!can('tms.tour.manage')}
+      submit={t('Save basics')}
+    >
+      <TourGroup tour={tour} />
+      <SellingGroup tour={tour} />
+    </TrackedForm>
   );
 };

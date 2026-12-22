@@ -74,21 +74,18 @@ export const StepNav = ({
   const nav = useRef<HTMLElement>(null);
   const states = STEPS.map((each) => stateOf(lacksOf(each, facts)));
 
-  // On a narrow screen the steps scroll sideways: keep the current one in sight.
+  // Keep the active step in sight on a narrow screen or a short sidebar.
   useEffect(() => {
     const current = nav.current?.querySelector<HTMLElement>(`[data-step="${step}"]`);
-    const list = nav.current;
 
-    if (current && list && list.scrollWidth > list.clientWidth) {
-      list.scrollTo({ left: current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2 });
-    }
+    current?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [step]);
 
   return (
     <nav
       ref={nav}
       aria-label={t('Tour builder steps')}
-      className="-mx-4 shrink-0 self-stretch overflow-x-auto px-4 md:sticky md:top-4 md:mx-0 md:w-72 md:self-start md:rounded-lg md:border md:bg-card md:p-2"
+      className="-mx-4 shrink-0 overflow-x-auto px-4 md:mx-0 md:min-h-0 md:shrink md:overflow-y-auto md:px-0"
     >
       <Progress done={states.filter((state) => state === 'done').length} />
       <ol className="flex gap-1 md:flex-col">

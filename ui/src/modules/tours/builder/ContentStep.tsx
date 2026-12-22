@@ -3,13 +3,12 @@ import { Badge, Button, useConfirm } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirmDiscard } from '~/components/LeaveGuard.tsx';
-import { SaveForm } from '~/components/SaveForm.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { Tracked, useBuilder } from './state.tsx';
+import { TrackedForm, useBuilder } from './state.tsx';
 import { type Language, LANGUAGE_NAMES, otherLanguage } from '@/tours/languages.ts';
 import { useTourWrites } from './writes.ts';
 import type { Translation } from './steps.ts';
@@ -17,32 +16,23 @@ import { WordFields, wordsOf } from './WordFields.tsx';
 
 const OwnWords = ({ tour, editable }: { tour: Tour; editable: boolean }) => {
   const { t } = useTranslation('tms');
-  const { saved, discard } = useBuilder();
-  // Cancel starts the form over from what is saved, its lists included.
-  const [round, setRound] = useState(0);
+  const { saved } = useBuilder();
 
   const update = useMutation(
     orpc.tours.update.mutationOptions(useAfterChange([orpc.tours.key()], saved)),
   );
 
   return (
-    <Tracked>
-      <SaveForm
-        key={round}
-        save={(form) => update.mutate({ id: tour.id, ...wordsOf(form) })}
-        onCancel={() => {
-          setRound(round + 1);
-          discard();
-        }}
-        error={update.error}
-        lockWhileSaving
-        pending={update.isPending}
-        readOnly={!editable}
-        submit={t('Save content')}
-      >
-        <WordFields values={tour} />
-      </SaveForm>
-    </Tracked>
+    <TrackedForm
+      save={(form) => update.mutate({ id: tour.id, ...wordsOf(form) })}
+      error={update.error}
+      lockWhileSaving
+      pending={update.isPending}
+      readOnly={!editable}
+      submit={t('Save content')}
+    >
+      <WordFields values={tour} />
+    </TrackedForm>
   );
 };
 
@@ -58,7 +48,7 @@ const TranslatedWords = ({
   editable: boolean;
 }) => {
   const { t } = useTranslation('tms');
-  const { saved, discard } = useBuilder();
+  const { saved } = useBuilder();
   const { confirm } = useConfirm();
   const client = useQueryClient();
   const [round, setRound] = useState(0);
@@ -94,36 +84,30 @@ const TranslatedWords = ({
   };
 
   return (
-    <Tracked>
-      <SaveForm
-        key={round}
-        save={(form) =>
-          save.mutate({ tourId: tour.id, language, name: text(form, 'name'), ...wordsOf(form) })
-        }
-        onCancel={() => {
-          setRound((old) => old + 1);
-          discard();
-        }}
-        error={save.error ?? remove.error}
-        lockWhileSaving
-        pending={save.isPending || remove.isPending}
-        readOnly={!editable}
-        submit={t('Save {{language}} translation', { language: t(LANGUAGE_NAMES[language]) })}
-      >
-        <WordFields
-          values={translation ?? {}}
-          own={tour}
-          ownName={t(LANGUAGE_NAMES[tour.contentLanguage])}
-        />
-        {translation && editable && (
-          <div className="px-2">
-            <Button type="button" variant="ghost" onClick={() => void drop()}>
-              {t('Remove translation')}
-            </Button>
-          </div>
-        )}
-      </SaveForm>
-    </Tracked>
+    <TrackedForm
+      key={round}
+      save={(form) =>
+        save.mutate({ tourId: tour.id, language, name: text(form, 'name'), ...wordsOf(form) })
+      }
+      error={save.error ?? remove.error}
+      lockWhileSaving
+      pending={save.isPending || remove.isPending}
+      readOnly={!editable}
+      submit={t('Save {{language}} translation', { language: t(LANGUAGE_NAMES[language]) })}
+    >
+      <WordFields
+        values={translation ?? {}}
+        own={tour}
+        ownName={t(LANGUAGE_NAMES[tour.contentLanguage])}
+      />
+      {translation && editable && (
+        <div className="px-2">
+          <Button type="button" variant="ghost" onClick={() => void drop()}>
+            {t('Remove translation')}
+          </Button>
+        </div>
+      )}
+    </TrackedForm>
   );
 };
 
