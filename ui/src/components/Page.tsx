@@ -41,16 +41,18 @@ export const Page = ({
 /** A titled block inside a page. */
 export const Section = ({
   title,
+  compact = false,
   actions,
   children,
 }: {
   title: ReactNode;
+  compact?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }) => (
-  <section className="flex flex-col gap-3">
+  <section className={cn('flex flex-col', compact ? 'gap-2' : 'gap-3')}>
     <header className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-sm font-semibold">{title}</h2>
+      <h2 className={compact ? 'text-xs font-medium' : 'text-sm font-semibold'}>{title}</h2>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
     {children}

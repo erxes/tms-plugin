@@ -200,7 +200,9 @@ test('finance-only staff export neutral FIT titles in their authorised profitabi
     const page = await context.newPage();
 
     await page.goto('/tms/reports');
-    await expect(page.getByText(tour.name, { exact: true })).toBeVisible();
+    await expect(page.getByRole('table').getByText(tour.name, { exact: true })).toBeVisible();
+    await expect(page.getByRole('figure')).not.toContainText(name);
+    await expect(page.getByRole('figure')).not.toContainText(email);
     await expect(page.getByText('Outstanding supplier payables')).toHaveCount(0);
     await page.getByRole('button', { name: 'All columns', exact: true }).click();
     await expect(page.getByRole('columnheader', { name: 'Actual margin' })).toBeVisible();

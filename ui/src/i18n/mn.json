@@ -2388,5 +2388,11 @@
   "After commission": "Шимтгэл хассан дүн",
   "Costs apply to the whole departure. Select all channels to see profit.": "Зардлыг хуваарь тус бүрээр тооцдог. Ашгийг харахын тулд бүх сувгийг сонгоно уу.",
   "Show all channels": "Бүх сувгийг харах",
-  "Confirmed bookings": "Баталгаажсан захиалга"
+  "Confirmed bookings": "Баталгаажсан захиалга",
+  "By tour": "Аяллаар",
+  "By date": "Огноогоор",
+  "Revenue and expenses": "Орлого ба зардал",
+  "Cost and commission": "Зардал ба шимтгэл",
+  "Forecast loss": "Хүлээгдэж буй алдагдал",
+  "Group by": "Бүлэглэх"
 }

@@ -24,7 +24,11 @@ const channelName = (row: ChannelRow) => row.channelName ?? channelLabel(row.cha
 const CHANNEL_COLUMNS: Column<ChannelRow>[] = [
   {
     header: 'Channel',
-    cell: (row) => <span className="py-1.5 font-medium">{channelName(row)}</span>,
+    cell: (row) => (
+      <span className="min-w-0 max-w-64 truncate" title={channelName(row)}>
+        {channelName(row)}
+      </span>
+    ),
   },
   { header: 'Confirmed bookings', cell: (row) => row.bookings, align: 'end' },
   { header: 'Cancelled', cell: (row) => row.cancelled, align: 'end' },
@@ -56,7 +60,7 @@ const salesColumns = (rows: ChannelRow[], scoped: boolean): Column<ChannelRow>[]
         return total ? (
           <span className="flex items-center gap-2">
             <ShareBar
-              className="w-20"
+              className="h-1.5 w-16"
               total={total}
               parts={[{ key: 'sales', value: row.revenue, fill: 'bg-primary' }]}
             />
@@ -80,6 +84,47 @@ const channelExported = (row: ChannelRow) => [
   toAmountInput(row.revenue, row.currency),
   toAmountInput(row.commission, row.currency),
 ];
+
+const ChannelBreakdown = ({ rows }: { rows: ChannelRow[] }) => {
+  const { t } = useTranslation('tms');
+
+  return [...Map.groupBy(rows, (row) => row.currency)].map(([currency, group]) => {
+    const revenue = group.reduce((total, row) => total + row.revenue, 0);
+    const commission = group.reduce((total, row) => total + row.commission, 0);
+
+    if (!revenue) return null;
+    const net = revenue - commission;
+
+    return (
+      <figure
+        key={currency}
+        className="flex flex-col gap-2 rounded-lg border p-3 text-xs tabular-nums"
+      >
+        <figcaption className="flex flex-wrap items-center justify-between gap-1 font-medium">
+          <span>{t('After commission')}</span>
+          <span className="text-lg">{money(net, currency)}</span>
+        </figcaption>
+        <ShareBar
+          total={revenue}
+          parts={[
+            { key: 'net', value: net, fill: 'bg-primary' },
+            { key: 'commission', value: commission, fill: 'bg-warning' },
+          ]}
+        />
+        <div className="flex flex-wrap justify-between gap-2 text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-primary" />
+            {t('After commission')} {percent(net, revenue)}%
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-warning" />
+            {t('Commission')} {percent(commission, revenue)}% · {money(commission, currency)}
+          </span>
+        </div>
+      </figure>
+    );
+  });
+};
 
 /** Profit per departure. Cost is each line's actual where recorded, its plan otherwise. */
 const ReportResults = ({ range }: { range: Inputs['reports']['profitability'] }) => {
@@ -111,8 +156,9 @@ const ReportResults = ({ range }: { range: Inputs['reports']['profitability'] })
           name={name}
         />
       )}
-      <div className={channel ? undefined : 'border-t pt-4'}>
+      <div className={channel ? undefined : 'border-t pt-3'}>
         <Section
+          compact
           title={t('Sales by channel')}
           actions={
             <ExportCsv
@@ -123,7 +169,7 @@ const ReportResults = ({ range }: { range: Inputs['reports']['profitability'] })
           }
         >
           {channel && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-xs">
               <span>
                 {t('Costs apply to the whole departure. Select all channels to see profit.')}
               </span>
@@ -132,7 +178,9 @@ const ReportResults = ({ range }: { range: Inputs['reports']['profitability'] })
               </Button>
             </div>
           )}
+          {channel && <ChannelBreakdown rows={channelRows} />}
           <DataList
+            compact
             rows={channelRows}
             rowKey={(row) => `${row.channelId ?? ''}|${row.channel}|${row.currency}`}
             columns={salesColumns(channelRows, !!channel)}
@@ -206,7 +254,7 @@ export const ReportsPage = () => {
         />
       }
     >
-      <div className="flex min-w-0 flex-col gap-5 p-3 md:p-4">
+      <div className="flex min-w-0 flex-col gap-4 p-3">
         <ReportResults range={{ ...period.range, tourId }} />
       </div>
     </Page>

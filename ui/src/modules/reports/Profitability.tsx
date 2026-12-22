@@ -64,7 +64,7 @@ const exported = (row: Row) => {
 
 /** A notice the figures need a look before anyone relies on them. */
 const Caution = ({ children }: { children: string }) => (
-  <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-sm text-warning-text">
+  <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-xs text-warning-text">
     <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
     {children}
   </p>
@@ -99,6 +99,7 @@ export const Profitability = ({
 
   return (
     <Section
+      compact
       title={t('Profit per departure')}
       actions={
         <>
@@ -120,9 +121,11 @@ export const Profitability = ({
       <ReportTotals rows={rows} />
       {rows.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <h3 className="flex items-center gap-1.5 text-xs font-medium">
             {t('Departures')}
-            <Badge variant="secondary">{rows.length}</Badge>
+            <Badge variant="secondary" size="sm">
+              {rows.length}
+            </Badge>
           </h3>
           <ToggleGroup
             variant="outline"
@@ -142,6 +145,7 @@ export const Profitability = ({
         </div>
       )}
       <DataList
+        compact
         rows={rows}
         rowKey={(row) => row.departureId}
         columns={visible}

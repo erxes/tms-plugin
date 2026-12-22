@@ -48,15 +48,17 @@ const knownCell =
 const DEPARTURE_CELL: Column<Row> = {
   header: 'Departure',
   cell: (row) => (
-    <span className="flex min-w-0 max-w-64 flex-col gap-0.5 py-1.5">
-      <span className="truncate font-medium" title={row.tourName}>
+    <span className="flex min-w-0 max-w-64 flex-col gap-0.5 py-1">
+      <span className="truncate" title={row.tourName}>
         {row.tourName}
       </span>
-      <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+      <span className="flex flex-wrap items-center gap-x-2 text-2xs text-muted-foreground">
         <RecordLink contentType={DEPARTURE} contentId={row.departureId}>
           {row.code}
         </RecordLink>
-        <span>{day(row.startDate)}</span>
+        <time dateTime={row.startDate} title={day(row.startDate)}>
+          {row.startDate}
+        </time>
       </span>
     </span>
   ),
@@ -72,7 +74,7 @@ const PASSENGERS: Column<Row> = {
   cell: (row) => (
     <span className="flex items-center gap-2 whitespace-nowrap">
       <ShareBar
-        className="w-12"
+        className="h-1.5 w-10"
         total={row.capacity}
         parts={[{ key: 'sold', value: row.passengers, fill: SEAT_FILLS.sold }]}
       />
@@ -83,7 +85,7 @@ const PASSENGERS: Column<Row> = {
 };
 
 const REVENUE: Column<Row> = {
-  header: 'Confirmed booking value',
+  header: 'Revenue',
   cell: amountCell((row) => row.revenue),
   align: 'end',
 };
@@ -91,7 +93,7 @@ const REVENUE: Column<Row> = {
 const FORECAST: Column<Row> = {
   header: 'Forecast margin',
   cell: (row) => (
-    <span className="flex flex-wrap items-baseline gap-1.5 md:justify-end">
+    <span className="flex flex-wrap items-center gap-1.5 md:flex-nowrap md:justify-end">
       <Amount value={row.margin} currency={row.currency} signed />
       <MarginRate margin={row.margin} revenue={row.revenue} />
     </span>

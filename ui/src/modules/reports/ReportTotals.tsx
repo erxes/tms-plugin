@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { percent } from '~/components/Tile.tsx';
 import { money } from '~/lib/format.ts';
+import { RevenueChart } from './RevenueChart.tsx';
 import type { Row } from './columns.tsx';
 
 export const CalculationHelp = () => {
@@ -53,15 +54,15 @@ const Metric = ({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm',
-        !operation && 'mt-1 border-t pt-2',
+        'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs',
+        !operation && 'mt-1 border-t pt-1.5',
       )}
     >
       <dt className="flex min-w-0 flex-wrap items-center gap-1.5 text-muted-foreground">
         {operation && <Sign aria-hidden className="size-3.5 shrink-0" />}
         {label}
       </dt>
-      <dd className="ml-auto font-medium tabular-nums">{amount}</dd>
+      <dd className="ml-auto tabular-nums">{amount}</dd>
     </div>
   );
 };
@@ -81,20 +82,20 @@ const Total = ({
   badge?: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="flex min-w-0 flex-col gap-3 rounded-lg border bg-background p-4">
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-        <Icon aria-hidden className="size-4" />
+  <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-1">
+      <div className="flex items-center gap-1.5 text-xs font-medium">
+        <Icon aria-hidden className="size-3.5" />
         {name}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className={cn('text-xl font-semibold tabular-nums', loss && 'text-destructive-text')}>
+        <span className={cn('text-lg font-medium tabular-nums', loss && 'text-destructive-text')}>
           {value}
         </span>
         {badge}
       </div>
     </div>
-    <dl className="flex flex-col gap-1.5">{children}</dl>
+    <dl className="flex flex-col gap-1">{children}</dl>
   </div>
 );
 
@@ -106,6 +107,7 @@ export const MarginRate = ({ margin, revenue }: { margin: number; revenue: numbe
 
   return (
     <Badge
+      size="sm"
       variant={margin < 0 ? 'destructive' : margin > 0 ? 'success' : 'muted'}
       title={t('{{share}}% of revenue', { share: rate })}
     >
@@ -130,51 +132,59 @@ export const ReportTotals = ({ rows }: { rows: Row[] }) => {
       <section
         key={currency}
         aria-label={t('Totals in {{currency}}', { currency })}
-        className="grid grid-cols-1 gap-3 lg:grid-cols-2"
+        className="grid grid-cols-1 gap-2 lg:grid-cols-2"
       >
-        <Total
-          name={t('Forecast margin')}
-          icon={IconChartBar}
-          value={money(margin, currency)}
-          loss={margin < 0}
-          badge={
-            <>
-              <MarginRate margin={margin} revenue={revenue} />
-              {planned && <Badge variant="warning">{t('Includes estimates')}</Badge>}
-            </>
-          }
-        >
-          <Metric
-            label={t('Confirmed booking value')}
-            amount={money(revenue, currency)}
-            operation="plus"
-          />
-          <Metric
-            label={t('Commission')}
-            amount={amount((row) => row.commission)}
-            operation="minus"
-          />
-          <Metric label={t('Cost')} amount={money(cost, currency)} operation="minus" />
-          {plan !== cost && <Metric label={t('Planned cost')} amount={money(plan, currency)} />}
-        </Total>
-        <Total name={t('Net cash received')} icon={IconCash} value={amount((row) => row.paid)}>
-          <Metric
-            label={t('Cash received')}
-            amount={amount((row) => row.cashReceived)}
-            operation="plus"
-          />
-          <Metric
-            label={t('Cash refunds')}
-            amount={amount((row) => row.cashRefunded)}
-            operation="minus"
-          />
-          {group.every((row) => row.outstandingPayables !== null) && (
+        <RevenueChart rows={group} currency={currency} />
+        <div className="flex min-w-0 flex-col gap-3 rounded-lg border bg-background p-3">
+          <Total
+            name={t('Forecast margin')}
+            icon={IconChartBar}
+            value={money(margin, currency)}
+            loss={margin < 0}
+            badge={
+              <>
+                <MarginRate margin={margin} revenue={revenue} />
+                {planned && (
+                  <Badge size="sm" variant="warning">
+                    {t('Includes estimates')}
+                  </Badge>
+                )}
+              </>
+            }
+          >
             <Metric
-              label={t('Outstanding supplier payables')}
-              amount={amount((row) => row.outstandingPayables ?? 0)}
+              label={t('Confirmed booking value')}
+              amount={money(revenue, currency)}
+              operation="plus"
             />
-          )}
-        </Total>
+            <Metric
+              label={t('Commission')}
+              amount={amount((row) => row.commission)}
+              operation="minus"
+            />
+            <Metric label={t('Cost')} amount={money(cost, currency)} operation="minus" />
+            {plan !== cost && <Metric label={t('Planned cost')} amount={money(plan, currency)} />}
+          </Total>
+          <div className="border-t" />
+          <Total name={t('Net cash received')} icon={IconCash} value={amount((row) => row.paid)}>
+            <Metric
+              label={t('Cash received')}
+              amount={amount((row) => row.cashReceived)}
+              operation="plus"
+            />
+            <Metric
+              label={t('Cash refunds')}
+              amount={amount((row) => row.cashRefunded)}
+              operation="minus"
+            />
+            {group.every((row) => row.outstandingPayables !== null) && (
+              <Metric
+                label={t('Outstanding supplier payables')}
+                amount={amount((row) => row.outstandingPayables ?? 0)}
+              />
+            )}
+          </Total>
+        </div>
       </section>
     );
   });

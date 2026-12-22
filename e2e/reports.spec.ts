@@ -1,5 +1,20 @@
+import type { Page } from '@playwright/test';
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
 import { openDeparture, quietDay } from './tours.ts';
+
+const checkChart = async (page: Page) => {
+  const chart = page.getByRole('figure');
+  const points = chart.getByRole('listitem');
+  await expect(points).toHaveCount(2);
+  await expect(points.first()).toContainText('20,000.00');
+  await expect(points.first()).toContainText('8,000.00');
+  await expect(points.last()).toContainText('-MNT 1,000.00');
+  await chart.getByRole('button', { name: 'Огноогоор' }).click();
+  await expect(points).toHaveCount(1);
+  await expect(points).toContainText('30,000.00');
+  await expect(points).toContainText('19,000.00');
+  await expect(points).toContainText('11,000.00');
+};
 
 test('profit, cash and channel sales use the same departure period', async ({
   page,
@@ -58,17 +73,21 @@ test('profit, cash and channel sales use the same departure period', async ({
   await expect(sales).toContainText('67%');
   await expectAccessible(page);
   await page.screenshot({ path: info.outputPath('report.png') });
+  await checkChart(page);
   await page.getByRole('button', { name: 'Хэрхэн тооцдог вэ?' }).click();
   await expect(page.getByText(/Баталгаажсан захиалгын дүнгээс/)).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Төлбөр', exact: true }).click();
   await expect(page).toHaveURL(/columns=payments/);
   await page.reload();
+  await expect(page.getByRole('figure').getByRole('listitem')).toHaveCount(1);
   await expect(page.getByRole('columnheader', { name: 'Буцаан олгосон төлбөр' })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: dep.code })).toContainText('7,500.00');
   await page.goto(url + '&channel=' + channel.id);
   await expect(sales).toContainText('18,000.00');
   await expect(totals).toHaveCount(0);
+  await expect(page.getByRole('figure')).toContainText('Шимтгэл 10%');
+  await expect(page.getByRole('figure')).toContainText('18,000.00');
   await expect(page.getByRole('columnheader', { name: 'Борлуулалтын хувь' })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('channel.png') });
   await page.getByRole('button', { name: 'Бүх сувгийг харах' }).click();
