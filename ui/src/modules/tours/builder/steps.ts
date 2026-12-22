@@ -161,7 +161,7 @@ export const lacksOf = (
       return {
         required: when(
           tour.status !== 'published' && checks.some((check) => !check.met),
-          'Everything publishing needs',
+          'A complete checklist',
         ),
         recommended: when(state.changed.length > 0, 'Publish the changes'),
       };

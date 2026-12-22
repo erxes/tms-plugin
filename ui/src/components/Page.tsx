@@ -7,6 +7,7 @@ export const Page = ({
   icon: Icon,
   crumbs,
   actions,
+  wrapHeader,
   bar,
   bodyClassName,
   children,
@@ -14,18 +15,23 @@ export const Page = ({
   icon: ComponentType<{ className?: string }>;
   crumbs: Crumb[];
   actions?: ReactNode;
+  wrapHeader?: boolean;
   bar?: ReactNode;
   bodyClassName?: string;
   children: ReactNode;
 }) => (
   <PageContainer>
-    <PageHeader>
-      <PageHeader.Start>
+    <PageHeader variant={wrapHeader ? 'wrap' : 'default'}>
+      <PageHeader.Start className={wrapHeader ? 'min-w-0 max-w-full overflow-x-auto' : undefined}>
         <AppBreadcrumb
           items={crumbs.map((crumb, index) => (index === 0 ? { ...crumb, icon: Icon } : crumb))}
         />
       </PageHeader.Start>
-      {actions && <PageHeader.End>{actions}</PageHeader.End>}
+      {actions && (
+        <PageHeader.End className={wrapHeader ? 'ml-auto min-w-0 max-w-full' : undefined}>
+          {actions}
+        </PageHeader.End>
+      )}
     </PageHeader>
     {bar}
     <div className={cn('relative min-h-0 flex-1 overflow-auto', bodyClassName)}>{children}</div>

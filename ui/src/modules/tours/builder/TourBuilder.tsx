@@ -42,46 +42,6 @@ import {
   STEPS,
 } from './steps.ts';
 
-/**
- * What the step still needs to publish, in a red frame no member can miss, or else what would
- * make it better, as a plain notice.
- */
-const StepLacks = ({ lacks: { required, recommended } }: { lacks: Lacks }) => {
-  const { t } = useTranslation('tms');
-  const names = (list: string[]) => list.map((name) => t(name)).join(', ');
-
-  if (required.length)
-    return (
-      <div
-        role="note"
-        className="flex gap-3 rounded-lg border border-destructive bg-background p-3"
-      >
-        <IconAlertTriangle aria-hidden className="mt-0.5 size-4 flex-none text-destructive" />
-        <div className="flex min-w-0 flex-col gap-1 text-sm">
-          <p className="font-medium text-destructive-text">{t('Needed to publish')}</p>
-          <p>{names(required)}</p>
-          {recommended.length > 0 && (
-            <p className="text-muted-foreground">
-              {t('Recommended')}: {names(recommended)}
-            </p>
-          )}
-        </div>
-      </div>
-    );
-
-  if (!recommended.length) return null;
-
-  return (
-    <Alert>
-      <IconInfoCircle />
-      <Alert.Title>{t('Recommended')}</Alert.Title>
-      <Alert.Description>
-        <p>{names(recommended)}</p>
-      </Alert.Description>
-    </Alert>
-  );
-};
-
 /** Saved or not, said where the member looks for it. */
 const SaveState = () => {
   const { t } = useTranslation('tms');
@@ -194,13 +154,21 @@ const useFacts = (id: string) => {
   };
 };
 
-const Builder = ({ facts }: { facts: Facts }) => {
+const Builder = ({
+  facts,
+  step,
+  recommended,
+  onPick,
+}: {
+  facts: Facts;
+  step: Step;
+  recommended: Lacks['recommended'];
+  onPick: (step: Step) => void;
+}) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const { dirty, discard } = useBuilder();
   const confirmDiscard = useConfirmDiscard();
-  const [picked, setPicked] = useQueryState('step');
-  const step = oneOf(STEPS, picked) ?? 'basics';
   const writes = useTourWrites();
 
   const pick = async (next: Step) => {
@@ -212,7 +180,7 @@ const Builder = ({ facts }: { facts: Facts }) => {
       discard();
     }
 
-    void setPicked(next);
+    onPick(next);
   };
 
   return (
@@ -236,7 +204,15 @@ const Builder = ({ facts }: { facts: Facts }) => {
             )}
           </p>
         )}
-        <StepLacks lacks={lacksOf(step, facts)} />
+        {recommended.length > 0 && (
+          <Alert>
+            <IconInfoCircle />
+            <Alert.Title>{t('Recommended')}</Alert.Title>
+            <Alert.Description>
+              <p>{recommended.map((name) => t(name)).join(', ')}</p>
+            </Alert.Description>
+          </Alert>
+        )}
         <StepBody key={step} step={step} facts={facts} />
         <StepFooter step={step} onPick={(next) => void pick(next)} />
       </main>
@@ -245,17 +221,43 @@ const Builder = ({ facts }: { facts: Facts }) => {
   );
 };
 
-const Header = ({ facts: { tour, state } }: { facts: Facts }) => {
+const Header = ({
+  facts: { tour, state },
+  required,
+}: {
+  facts: Facts;
+  required: Lacks['required'];
+}) => {
   const { t } = useTranslation('tms');
   const link = useChannelLink();
 
   return (
-    <div className="flex items-center gap-2">
-      <StatusBadge status={tour.status} />
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+      <div className="flex min-w-0 items-center gap-2 max-sm:flex-1">
+        <StatusBadge status={tour.status} />
+        {required.length > 0 && (
+          <Badge
+            role="note"
+            title={t('Needed to publish')}
+            variant="destructive"
+            className="h-auto min-h-6 min-w-0 whitespace-normal"
+          >
+            <IconAlertTriangle aria-hidden />
+            <span>
+              <span className="max-sm:sr-only">{t('Needed to publish')} · </span>
+              {required.map((name) => t(name)).join(', ')}
+            </span>
+          </Badge>
+        )}
+      </div>
       {state.changed.length > 0 && <Badge variant="warning">{t('Not published yet')}</Badge>}
-      <Link to={link(tourPath(tour.id))} className={buttonVariants({ variant: 'outline' })}>
+      <Link
+        to={link(tourPath(tour.id))}
+        title={t('Open tour')}
+        className={buttonVariants({ variant: 'outline' })}
+      >
         <IconExternalLink />
-        {t('Open tour')}
+        <span className="max-sm:sr-only">{t('Open tour')}</span>
       </Link>
     </div>
   );
@@ -267,6 +269,9 @@ export const TourBuilder = () => {
   const id = useParams().id ?? '';
   const link = useChannelLink();
   const { facts, error } = useFacts(id);
+  const [picked, setPicked] = useQueryState('step');
+  const step = oneOf(STEPS, picked) ?? 'basics';
+  const current = facts && { facts, ...lacksOf(step, facts) };
 
   return (
     <BuilderState>
@@ -277,11 +282,17 @@ export const TourBuilder = () => {
           { label: facts?.tour.name ?? '…', to: link(tourPath(id)) },
           { label: t('Tour builder') },
         ]}
-        actions={facts && <Header facts={facts} />}
+        wrapHeader
+        actions={current && <Header facts={current.facts} required={current.required} />}
       >
         <ErrorText error={error} />
-        {facts ? (
-          <Builder facts={facts} />
+        {current ? (
+          <Builder
+            facts={current.facts}
+            step={step}
+            recommended={current.recommended}
+            onPick={(next) => void setPicked(next)}
+          />
         ) : (
           !error && (
             <div className="flex justify-center p-8">

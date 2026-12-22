@@ -20,9 +20,14 @@ const step = (page: Page, name: string) =>
     .getByRole('button', { name: new RegExp(name) })
     .click();
 
+const publishWarning = (page: Page) => page.locator('header').getByRole('note');
+
 const basics = async (page: Page, tms: Client, tour: Tour) => {
   // Basics: the market publishing needs, saved; a step left unsaved asks first.
   await expect(page.getByRole('heading', { name: 'Үндсэн мэдээлэл' })).toBeVisible();
+  await expect(publishWarning(page)).toContainText('Нийтлэхэд шаардлагатай');
+  await expect(publishWarning(page)).toContainText('Жуулчны урсгал');
+  await expect(page.getByRole('note')).toHaveCount(1);
   await page.getByRole('combobox', { name: 'Жуулчны урсгал' }).click();
   await page.getByRole('option', { name: 'Дотоодын' }).click();
   await expect(page.getByText('Хадгалаагүй өөрчлөлт')).toBeVisible();
@@ -32,6 +37,7 @@ const basics = async (page: Page, tms: Client, tour: Tour) => {
   await page.getByRole('button', { name: 'Үндсэн мэдээлэл хадгалах' }).click();
   await expect.poll(async () => (await tms.tours.get({ id: tour.id })).market).toBe('domestic');
   await expect(page.getByText('Хадгалаагүй өөрчлөлт')).toBeHidden();
+  await expect(publishWarning(page)).toHaveCount(0);
   await expectAccessible(page);
 };
 
@@ -72,6 +78,7 @@ const places = async (page: Page, tms: Client, tour: Tour) => {
 const content = async (page: Page, tms: Client, tour: Tour) => {
   // Content in the tour's own language, then its English translation.
   await step(page, 'Тайлбар ба агуулга');
+  await expect(publishWarning(page)).toContainText('Дэлгэрэнгүй тайлбар');
   await page.getByRole('textbox', { name: 'Товч тайлбар' }).fill('Элс, хавцал, гэр.');
   await page
     .getByRole('textbox', { name: 'Дэлгэрэнгүй тайлбар' })
