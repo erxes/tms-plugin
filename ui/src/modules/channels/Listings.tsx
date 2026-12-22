@@ -4,7 +4,7 @@ import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormInput } from '~/components/Forms.tsx';
+import { FormGroup, FormInput } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { DeparturePicker, TourPicker } from '~/components/RecordPickers.tsx';
 import { Section } from '~/components/Page.tsx';
@@ -111,40 +111,44 @@ const NewListing = ({ channel, onDone }: { channel: Channel; onDone: () => void 
         submit={t('List it')}
         onCancel={onDone}
       >
-        <TourPicker name="tourId" required onChange={(choice) => setTourId(choice?.id ?? '')} />
-        {tourId && <DepartureChoice tourId={tourId} />}
-        <FormInput
-          icon={IconUsers}
-          label={t('Seats')}
-          name="allocation"
-          type="number"
-          min={0}
-          placeholder={t('No limit')}
-        />
-        <FormInput
-          icon={IconCalendar}
-          label={t('Stops selling')}
-          name="cutoffDays"
-          placeholder={t('Days before')}
-          type="number"
-          min={0}
-        />
-        <FormInput
-          icon={IconPercentage}
-          label={t('Commission')}
-          name="commissionPercent"
-          type="number"
-          step="0.01"
-          min={0}
-          max={100}
-          placeholder={`${channel.commissionPercent}%`}
-        />
-        <FormInput
-          icon={IconHash}
-          label={t('External id')}
-          hint={t('The channel’s own id for this tour.')}
-          name="externalProductId"
-        />
+        <FormGroup title={t('Basic information')}>
+          <TourPicker name="tourId" required onChange={(choice) => setTourId(choice?.id ?? '')} />
+          {tourId && <DepartureChoice tourId={tourId} />}
+        </FormGroup>
+        <FormGroup title={t('Selling')}>
+          <FormInput
+            icon={IconUsers}
+            label={t('Seats')}
+            name="allocation"
+            type="number"
+            min={0}
+            placeholder={t('No limit')}
+          />
+          <FormInput
+            icon={IconCalendar}
+            label={t('Stops selling')}
+            name="cutoffDays"
+            placeholder={t('Days before')}
+            type="number"
+            min={0}
+          />
+          <FormInput
+            icon={IconPercentage}
+            label={t('Commission')}
+            name="commissionPercent"
+            type="number"
+            step="0.01"
+            min={0}
+            max={100}
+            placeholder={`${channel.commissionPercent}%`}
+          />
+          <FormInput
+            icon={IconHash}
+            label={t('External id')}
+            hint={t('The channel’s own id for this tour.')}
+            name="externalProductId"
+          />
+        </FormGroup>
       </SaveForm>
     </PanelSection>
   );

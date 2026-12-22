@@ -13,9 +13,10 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CurrencySelect } from '~/components/CurrencySelect.tsx';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
+import { AmountWithCurrency } from '~/components/CurrencySelect.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
-import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { TourPicker } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { optional, optionalInt, text } from '~/lib/form.ts';
@@ -75,6 +76,7 @@ const DiscountFields = ({ currency }: { currency: string | undefined }) => {
           label={t('Percent')}
           icon={IconPercentage}
           name="percent"
+          placeholder="1–100%"
           type="number"
           min={1}
           max={100}
@@ -91,19 +93,11 @@ const DiscountFields = ({ currency }: { currency: string | undefined }) => {
           required
         />
       )}
-      <CurrencySelect
-        key={currency}
-        defaultValue={currency}
-        required={kind === 'amount'}
-        hint={t('The bookings’ currency; an amount off and a minimum booking are in it.')}
-      />
-      <FormInput
-        label={t('Minimum booking')}
-        icon={IconCoins}
+      <AmountWithCurrency
         name="minSubtotal"
-        type="number"
-        step="any"
-        min={0}
+        label={t('Minimum booking')}
+        currency={currency}
+        currencyRequired={kind === 'amount'}
         hint={t('Before the code, after any discount.')}
       />
     </>
@@ -118,26 +112,24 @@ const LimitFields = () => {
     <>
       <FormDate label={t('Valid from')} icon={IconCalendar} name="validFrom" />
       <FormDate label={t('Valid until')} icon={IconCalendar} name="validUntil" />
-      <TourPicker
-        name="tourId"
-        hint={t('Leave empty for every tour.')}
-        none={{ value: '', label: t('Every tour') }}
-      />
+      <TourPicker name="tourId" none={{ value: '', label: t('Every tour') }} />
       <FormInput
         label={t('Bookings in all')}
         icon={IconUsers}
         name="usageLimit"
+        max={1_000_000}
         type="number"
         min={1}
-        hint={t('Leave empty for no limit.')}
+        placeholder={t('No limit')}
       />
       <FormInput
         label={t('Bookings per traveller')}
         icon={IconUser}
         name="perCustomerLimit"
+        max={1000}
         type="number"
         min={1}
-        hint={t('Leave empty for no limit.')}
+        placeholder={t('No limit')}
       />
     </>
   );
@@ -162,19 +154,28 @@ export const PromotionNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       submit={t('Create promo code')}
       onCancel={onCancel}
     >
-      <FormInput
-        label={t('Code')}
-        icon={IconTicket}
-        name="code"
-        required
-        maxLength={40}
-        pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,39}"
-        hint={t('3 to 40 letters, digits, - or _. Travellers type it in any case.')}
-      />
-      <ChannelField />
-      <FormInput label={t('Name')} icon={IconTag} name="name" />
-      <DiscountFields currency={settings.data?.defaultCurrency ?? undefined} />
-      <LimitFields />
+      <FormGroup title={t('Basic information')}>
+        <FormInput
+          label={t('Code')}
+          icon={IconTicket}
+          name="code"
+          placeholder="SPRING10"
+          required
+          maxLength={40}
+          pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,39}"
+          hint={t('3 to 40 letters, digits, - or _. Travellers type it in any case.')}
+        />
+        <ChannelField />
+        <FormInput label={t('Name')} icon={IconTag} name="name" />
+      </FormGroup>
+      <FormGroup title={t('Discount')}>
+        <DiscountFields currency={settings.data?.defaultCurrency ?? undefined} />
+      </FormGroup>
+      <MoreFields>
+        <OptionalSection label={t('Dates, tours and usage limits')} icon={IconCalendar}>
+          <LimitFields />
+        </OptionalSection>
+      </MoreFields>
     </SaveForm>
   );
 };

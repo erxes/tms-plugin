@@ -49,7 +49,11 @@ const problemsOf = (form: HTMLFormElement, t: Translate) => {
     if (!element.name || found[element.name]) continue;
 
     if (element.type === 'hidden') {
-      if (element.hasAttribute(PICKED) && !element.value) found[element.name] = t('Pick one');
+      if (element.hasAttribute(PICKED) && !element.value) {
+        found[element.name] = t('Pick one');
+        // Pickers store the value in a hidden input, outside native validation.
+        element.dispatchEvent(new Event('invalid'));
+      }
     } else if (!element.checkValidity()) {
       found[element.name] = problemOf(element, t);
     }

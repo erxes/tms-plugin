@@ -3,7 +3,8 @@ import { useMutation } from '@tanstack/react-query';
 import type { TDataValue, TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
+import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -28,6 +29,7 @@ const ChannelFields = ({ onName }: { onName: (name: string) => void }) => {
         icon={IconShare}
         label={t('Name')}
         name="name"
+        placeholder={t('e.g. Gobi Trails website')}
         required
         onChange={(event) => onName(event.target.value)}
       />
@@ -49,7 +51,6 @@ const ChannelFields = ({ onName }: { onName: (name: string) => void }) => {
         min={0}
         max={100}
       />
-      <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={2} />
     </>
   );
 };
@@ -78,9 +79,23 @@ export const ChannelNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       submit={t('Create channel')}
       onCancel={onCancel}
     >
-      <ChannelFields onName={setName} />
+      <FormGroup title={t('Basic information')}>
+        <ChannelFields onName={setName} />
+      </FormGroup>
       <FieldRows recordType="tms.channel" appliesTo={{}} values={values} onChange={setValues} />
-      <PortalChoiceField value={portal} onChange={setPortal} channelName={name.trim()} allowNone />
+      <FormGroup title={t('Portal')}>
+        <PortalChoiceField
+          value={portal}
+          onChange={setPortal}
+          channelName={name.trim()}
+          allowNone
+        />
+      </FormGroup>
+      <MoreFields>
+        <OptionalSection label={t('Notes')} icon={IconNotes}>
+          <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={2} />
+        </OptionalSection>
+      </MoreFields>
     </SaveForm>
   );
 };

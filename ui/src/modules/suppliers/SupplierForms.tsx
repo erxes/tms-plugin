@@ -20,9 +20,10 @@ import {
 } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { Section } from '~/components/Page.tsx';
 import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
@@ -55,11 +56,17 @@ const SupplierFields = () => {
 
   return (
     <>
-      <FormInput icon={IconCategory} label={t('Type')} name="type" placeholder={t('Hotel')} />
-      <FormInput icon={IconMapPin} label={t('Area')} name="serviceArea" />
-      <FormInput icon={IconUser} label={t('Contact')} name="contactName" />
-      <CurrencySelect defaultValue={currency} />
-      <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={3} />
+      <FormGroup title={t('Service details')}>
+        <FormInput icon={IconCategory} label={t('Type')} name="type" placeholder={t('Hotel')} />
+        <FormInput icon={IconMapPin} label={t('Area')} name="serviceArea" />
+        <FormInput icon={IconUser} label={t('Contact')} name="contactName" />
+        <CurrencySelect defaultValue={currency} />
+      </FormGroup>
+      <MoreFields>
+        <OptionalSection label={t('Notes')} icon={IconNotes}>
+          <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={3} />
+        </OptionalSection>
+      </MoreFields>
     </>
   );
 };
@@ -96,13 +103,15 @@ export const SupplierNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       submit={t('Create supplier')}
       onCancel={onCancel}
     >
-      <CompanyField value={company} onChange={setCompany} />
-      {company && !company.companyId && (
-        <>
-          <FormInput icon={IconPhone} label={t('Phone')} name="phone" type="tel" />
-          <FormInput icon={IconMail} label={t('Email')} name="email" type="email" />
-        </>
-      )}
+      <FormGroup title={t('Company')}>
+        <CompanyField value={company} onChange={setCompany} />
+        {company && !company.companyId && (
+          <>
+            <FormInput icon={IconPhone} label={t('Phone')} name="phone" type="tel" />
+            <FormInput icon={IconMail} label={t('Email')} name="email" type="email" />
+          </>
+        )}
+      </FormGroup>
       <SupplierFields />
       <FieldRows recordType="tms.supplier" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
@@ -174,31 +183,35 @@ const NewService = ({ supplier, onDone }: { supplier: Supplier; onDone: () => vo
         submit={t('Add service')}
         onCancel={onDone}
       >
-        <FormInput icon={IconTool} label={t('Service')} name="name" required />
-        <FormSelect
-          icon={IconCategory}
-          label={t('Category')}
-          name="category"
-          options={COST_CATEGORIES}
-          defaultValue="accommodation"
-        />
-        <FormSelect
-          icon={IconReceipt}
-          label={t('Charged')}
-          name="unit"
-          options={SERVICE_UNITS}
-          defaultValue="per_person"
-        />
-        <FormInput
-          icon={IconCoins}
-          label={t('Rate')}
-          name="unitCost"
-          type="number"
-          step="any"
-          min={0}
-          required
-        />
-        <CurrencySelect required defaultValue={supplier.currency ?? fallback} />
+        <FormGroup title={t('Basic information')}>
+          <FormInput icon={IconTool} label={t('Service')} name="name" required />
+          <FormSelect
+            icon={IconCategory}
+            label={t('Category')}
+            name="category"
+            options={COST_CATEGORIES}
+            defaultValue="accommodation"
+          />
+        </FormGroup>
+        <FormGroup title={t('Rates')}>
+          <FormSelect
+            icon={IconReceipt}
+            label={t('Charged')}
+            name="unit"
+            options={SERVICE_UNITS}
+            defaultValue="per_person"
+          />
+          <FormInput
+            icon={IconCoins}
+            label={t('Rate')}
+            name="unitCost"
+            type="number"
+            step="any"
+            min={0}
+            required
+          />
+          <CurrencySelect required defaultValue={supplier.currency ?? fallback} />
+        </FormGroup>
       </SaveForm>
     </PanelSection>
   );

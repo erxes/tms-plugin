@@ -46,3 +46,19 @@ export const optionalInstant = (form: FormData, name: string) => {
 
   return value ? new Date(value).toISOString() : null;
 };
+
+/** Check a collapsed section for values, including IDs from pickers and uploaded files. */
+export const hasFieldValue = (
+  box: Element,
+  include: (field: HTMLInputElement | HTMLTextAreaElement) => boolean = () => true,
+) =>
+  [...box.querySelectorAll('input, textarea')].some((field) => {
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return false;
+
+    if (!field.name || !include(field)) return false;
+
+    if (field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio'))
+      return field.checked;
+
+    return field.value.trim() !== '';
+  });

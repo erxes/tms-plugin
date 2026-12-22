@@ -18,6 +18,7 @@ import { Button, type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccess } from '~/lib/access.tsx';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
 import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
@@ -108,7 +109,13 @@ const ContactFields = () => {
 
   return (
     <>
-      <FormInput label={t('Contact')} icon={IconUser} name="contactName" required />
+      <FormInput
+        label={t('Contact')}
+        icon={IconUser}
+        name="contactName"
+        placeholder={t('Customer name')}
+        required
+      />
       <FormInput label={t('Phone')} icon={IconPhone} name="contactPhone" type="tel" />
       <FormInput label={t('Email')} icon={IconMail} name="contactEmail" type="email" />
       <FormSelect
@@ -183,8 +190,10 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
       submit={t('Create booking')}
       onCancel={onCancel}
     >
-      {!departureId && <OpenDeparture onPick={setPicked} />}
-      <ContactFields />
+      <FormGroup title={t('Booking')}>
+        {!departureId && <OpenDeparture onPick={setPicked} />}
+        <ContactFields />
+      </FormGroup>
       {rows.map((id, index) => (
         <PassengerRow
           key={id}
@@ -206,14 +215,18 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
         </Button>
       </div>
       {!needs('addons') && <NewBookingAddons departureId={departureId ?? picked} rows={rows} />}
-      <FormInput
-        label={t('Promo code')}
-        icon={IconTicket}
-        name="promoCode"
-        hint={t('Its terms come off the price after any discount.')}
-        maxLength={40}
-      />
-      <FormTextarea label={t('Notes')} icon={IconNotes} name="notes" rows={2} />
+      <MoreFields>
+        <OptionalSection label={t('Promo code and notes')} icon={IconTicket}>
+          <FormInput
+            label={t('Promo code')}
+            icon={IconTicket}
+            name="promoCode"
+            hint={t('Its terms come off the price after any discount.')}
+            maxLength={40}
+          />
+          <FormTextarea label={t('Notes')} icon={IconNotes} name="notes" rows={2} />
+        </OptionalSection>
+      </MoreFields>
       <FieldRows recordType="tms.booking" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );

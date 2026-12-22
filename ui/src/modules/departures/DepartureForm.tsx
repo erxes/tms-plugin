@@ -9,7 +9,8 @@ import {
 import type { TDataValue, TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
+import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { FormDate, FormDateTime, FormTime } from '~/components/DateFields.tsx';
 import { TourPicker } from '~/components/RecordPickers.tsx';
@@ -79,15 +80,14 @@ const NewSeats = ({ tour }: { tour?: Tour }) => {
   );
 };
 
-const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: Tour }) => {
+const DepartureFields = ({ departure }: { departure?: Departure }) => {
   const { t } = useTranslation('tms');
   const settings = useQuery({ ...orpc.settings.get.queryOptions(), enabled: !departure });
   const closeHours = departure ? null : settings.data?.salesCloseHours;
 
   return (
     <>
-      <Dates departure={departure} />
-      {!departure && <NewSeats tour={tour} />}
+      {departure && <Dates departure={departure} />}
       <FormTime
         label={t('Leaves at')}
         icon={IconClock}
@@ -126,13 +126,15 @@ const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: To
         }
         defaultValue={localInput(departure?.bookingCutoff ?? null)}
       />
-      <FormTextarea
-        label={t('Notes')}
-        icon={IconNotes}
-        name="notes"
-        rows={3}
-        defaultValue={departure?.notes}
-      />
+      {departure && (
+        <FormTextarea
+          label={t('Notes')}
+          icon={IconNotes}
+          name="notes"
+          rows={3}
+          defaultValue={departure.notes}
+        />
+      )}
     </>
   );
 };
@@ -212,10 +214,21 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
       submit={t('Create departure')}
       onCancel={onCancel}
     >
-      {!given && (
-        <TourPicker name="tourId" required onChange={(choice) => setPicked(choice?.id ?? '')} />
-      )}
-      <DepartureFields tour={tour.data} />
+      <FormGroup title={t('Departure details')}>
+        {!given && (
+          <TourPicker name="tourId" required onChange={(choice) => setPicked(choice?.id ?? '')} />
+        )}
+        <Dates />
+        <NewSeats tour={tour.data} />
+      </FormGroup>
+      <MoreFields>
+        <OptionalSection label={t('Times and sales cutoff')} icon={IconClock}>
+          <DepartureFields />
+        </OptionalSection>
+        <OptionalSection label={t('Notes')} icon={IconNotes}>
+          <FormTextarea label={t('Notes')} icon={IconNotes} name="notes" rows={3} />
+        </OptionalSection>
+      </MoreFields>
       <FieldRows recordType="tms.departure" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );

@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
-import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -45,32 +45,43 @@ export const LibraryAddonNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       submit={t('Create library add-on')}
       onCancel={onCancel}
     >
-      <ChannelField />
-      <FormInput label={t('Name')} icon={IconTag} name="name" required maxLength={200} />
-      <FormTextarea label={t('Description')} icon={IconNotes} name="description" />
-      <FormSelect
-        label={t('Charged')}
-        icon={IconUsers}
-        name="unit"
-        options={ADDON_UNITS}
-        defaultValue="per_passenger"
-        required
-      />
-      <FormInput
-        label={t('Price')}
-        icon={IconCoins}
-        name="price"
-        type="number"
-        step="any"
-        min={0}
-        required
-      />
-      <CurrencySelect
-        key={currency}
-        defaultValue={currency}
-        required
-        hint={t('Only tours in this currency can take it.')}
-      />
+      <FormGroup title={t('Basic information')}>
+        <ChannelField />
+        <FormInput
+          label={t('Name')}
+          icon={IconTag}
+          name="name"
+          placeholder={t('e.g. Airport pickup')}
+          required
+          maxLength={200}
+        />
+        <FormTextarea label={t('Description')} icon={IconNotes} name="description" />
+      </FormGroup>
+      <FormGroup title={t('Selling')}>
+        <FormSelect
+          label={t('Charged')}
+          icon={IconUsers}
+          name="unit"
+          options={ADDON_UNITS}
+          defaultValue="per_passenger"
+          required
+        />
+        <FormInput
+          label={t('Price')}
+          icon={IconCoins}
+          name="price"
+          type="number"
+          step="any"
+          min={0}
+          required
+        />
+        <CurrencySelect
+          key={currency}
+          defaultValue={currency}
+          required
+          hint={t('Only tours in this currency can take it.')}
+        />
+      </FormGroup>
     </SaveForm>
   );
 };

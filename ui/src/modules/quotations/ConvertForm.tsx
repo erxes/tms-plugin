@@ -184,14 +184,16 @@ const NewPlan = ({ quotation, enquiry, onDone }: Props) => {
             submit={t('Review plan')}
             onCancel={onDone}
           >
-            <FormDate
-              label={t('Starts')}
-              icon={IconCalendar}
-              name="startDate"
-              required
-              defaultValue={enquiry.travelFrom ?? ''}
-            />
-            <CustomerTravels seats={types} onPick={setCustomerSlot} />
+            <FormGroup title={t('Basic information')}>
+              <FormDate
+                label={t('Starts')}
+                icon={IconCalendar}
+                name="startDate"
+                required
+                defaultValue={enquiry.travelFrom ?? ''}
+              />
+              <CustomerTravels seats={types} onPick={setCustomerSlot} />
+            </FormGroup>
             <Travellers seats={types} customer={enquiry.contactName} customerSlot={customerSlot} />
           </SaveForm>
         </PanelSection>

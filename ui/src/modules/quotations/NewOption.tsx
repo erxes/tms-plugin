@@ -4,7 +4,7 @@ import { PanelSection, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
-import { FormInput } from '~/components/Forms.tsx';
+import { FormGroup, FormInput } from '~/components/Forms.tsx';
 import { EnquiryPicker } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { text } from '~/lib/form.ts';
@@ -56,15 +56,22 @@ const OptionForm = ({
       submit={t('Start option')}
       onCancel={onCancel}
     >
-      {!enquiryId && (
-        <EnquiryPicker name="enquiryId" required onChange={(next) => setPicked(next?.id ?? '')} />
-      )}
-      <FormInput label={t('Label')} icon={IconLetterCase} name="label" />
-      <CurrencySelect
-        key={enquiry?.id ?? 'none'}
-        required
-        defaultValue={enquiry?.budgetCurrency ?? settings.data?.defaultCurrency ?? undefined}
-      />
+      <FormGroup title={t('Basic information')}>
+        {!enquiryId && (
+          <EnquiryPicker name="enquiryId" required onChange={(next) => setPicked(next?.id ?? '')} />
+        )}
+        <FormInput
+          label={t('Label')}
+          icon={IconLetterCase}
+          name="label"
+          placeholder={t('e.g. Private tour')}
+        />
+        <CurrencySelect
+          key={enquiry?.id ?? 'none'}
+          required
+          defaultValue={enquiry?.budgetCurrency ?? settings.data?.defaultCurrency ?? undefined}
+        />
+      </FormGroup>
     </SaveForm>
   );
 };

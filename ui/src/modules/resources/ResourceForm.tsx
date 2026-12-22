@@ -2,7 +2,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { memberQueries } from '@erxes/core-contract/client';
 import {
   IconCategory,
-  IconCoins,
   IconId,
   IconLanguage,
   IconNotes,
@@ -20,8 +19,9 @@ import {
 } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CurrencySelect } from '~/components/CurrencySelect.tsx';
-import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
+import { AmountWithCurrency } from '~/components/CurrencySelect.tsx';
+import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { TagsField } from '~/components/TagsField.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -55,17 +55,8 @@ const fieldsOf = (form: FormData) => {
   };
 };
 
-const ResourceFields = ({
-  type,
-  name,
-  currency,
-}: {
-  type: string;
-  name?: string;
-  currency?: string;
-}) => {
+const ResourceFields = ({ type, name }: { type: string; name?: string }) => {
   const { t } = useTranslation('tms');
-  const rates = useAccess().can('tms.cost.view');
 
   return (
     <>
@@ -74,6 +65,7 @@ const ResourceFields = ({
         icon={IconUser}
         label={t('Name')}
         name="name"
+        placeholder={isPerson(type) ? t('Full name') : undefined}
         required
         defaultValue={name}
       />
@@ -89,20 +81,6 @@ const ResourceFields = ({
           <TagsField icon={IconLanguage} label={t('Languages')} name="languages" />
         </>
       )}
-      {rates && (
-        <>
-          <FormInput
-            icon={IconCoins}
-            label={t('Day rate')}
-            name="costRate"
-            type="number"
-            step="any"
-            min={0}
-          />
-          <CurrencySelect defaultValue={currency} />
-        </>
-      )}
-      <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={3} />
     </>
   );
 };
@@ -115,6 +93,7 @@ export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
   const [type, setType] = useState<string>('guide');
   const [values, setValues] = useState<Record<string, TDataValue>>({});
   const person = isPerson(type);
+  const rates = useAccess().can('tms.cost.view');
 
   const create = useMutation(
     orpc.resources.create.mutationOptions(
@@ -130,31 +109,43 @@ export const ResourceNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       submit={t('Create resource')}
       onCancel={onCancel}
     >
-      <FormSelect
-        icon={IconCategory}
-        label={t('Type')}
-        name="type"
-        options={RESOURCE_TYPES}
-        defaultValue="guide"
-        required
-        onChange={setType}
-      />
-      {person && (
-        <PanelFormRow
-          label={t('Team member')}
-          icon={IconUserCircle}
-          hint={t('Empty for a freelancer.')}
-        >
-          <SelectMember.Field
-            value={member}
-            onValueChange={setMember}
-            members={memberQueries}
-            noneLabel={t('Not on the team')}
-            placeholder={t('Pick a member')}
-          />
-        </PanelFormRow>
+      <FormGroup title={t('Basic information')}>
+        <FormSelect
+          icon={IconCategory}
+          label={t('Type')}
+          name="type"
+          options={RESOURCE_TYPES}
+          defaultValue="guide"
+          required
+          onChange={setType}
+        />
+        {person && (
+          <PanelFormRow
+            label={t('Team member')}
+            icon={IconUserCircle}
+            hint={t('Empty for a freelancer.')}
+          >
+            <SelectMember.Field
+              value={member}
+              onValueChange={setMember}
+              members={memberQueries}
+              noneLabel={t('Not on the team')}
+              placeholder={t('Pick a member')}
+            />
+          </PanelFormRow>
+        )}
+        <ResourceFields type={type} name={member ? nameOf(member) : undefined} />
+      </FormGroup>
+      {rates && (
+        <FormGroup title={t('Rates')}>
+          <AmountWithCurrency name="costRate" label={t('Day rate')} currency={currency} />
+        </FormGroup>
       )}
-      <ResourceFields type={type} name={member ? nameOf(member) : undefined} currency={currency} />
+      <MoreFields>
+        <OptionalSection label={t('Notes')} icon={IconNotes}>
+          <FormTextarea icon={IconNotes} label={t('Notes')} name="notes" rows={3} />
+        </OptionalSection>
+      </MoreFields>
       <FieldRows recordType="tms.resource" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );

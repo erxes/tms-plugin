@@ -4,7 +4,8 @@ import { IconNotes, IconTag } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import type { TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
+import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { text, texts } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { ImageField, ImageForm } from '@/tours/ImageField.tsx';
@@ -35,10 +36,23 @@ const PlaceNew = ({ kind, onCreated, onCancel }: TRecordDraftProps & { kind: Pla
       submit={t(kind.create)}
       onCancel={onCancel}
     >
-      <ChannelField />
-      <FormInput label={t('Name')} icon={IconTag} name="name" required maxLength={200} />
-      <FormTextarea label={t('Description')} icon={IconNotes} name="description" rows={3} />
-      <ImageField name="imageId" label={t('Picture')} limit={1} />
+      <FormGroup title={t('Basic information')}>
+        <ChannelField />
+        <FormInput
+          label={t('Name')}
+          icon={IconTag}
+          name="name"
+          placeholder={kind === DESTINATIONS ? t('e.g. Terelj National Park') : t('e.g. Hiking')}
+          required
+          maxLength={200}
+        />
+      </FormGroup>
+      <MoreFields>
+        <OptionalSection label={t('Description and images')} icon={IconNotes}>
+          <FormTextarea label={t('Description')} icon={IconNotes} name="description" rows={3} />
+          <ImageField name="imageId" label={t('Picture')} limit={1} />
+        </OptionalSection>
+      </MoreFields>
     </ImageForm>
   );
 };

@@ -2,9 +2,10 @@ import { IconClock, IconMapPin } from '@tabler/icons-react';
 import { Label, Textarea } from 'erxes-ui';
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { OptionalSection } from '~/components/OptionalSection.tsx';
 import { FormTime } from '~/components/DateFields.tsx';
 import { FormInput } from '~/components/Forms.tsx';
-import { TourSection } from './TourSection.tsx';
+import { holdsWords } from './entries.ts';
 
 interface Guidance {
   meetingPoint?: string;
@@ -93,7 +94,8 @@ export const DailyGuidance = ({
   const { t } = useTranslation('tms');
 
   return (
-    <TourSection
+    <OptionalSection
+      hasValues={holdsWords}
       filled={filled || written(values)}
       icon={IconClock}
       label={t('Times and traveller details (optional)')}
@@ -104,6 +106,6 @@ export const DailyGuidance = ({
       <GuidanceFields name={name} values={values}>
         {children}
       </GuidanceFields>
-    </TourSection>
+    </OptionalSection>
   );
 };

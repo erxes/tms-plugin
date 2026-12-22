@@ -4,7 +4,6 @@ import {
   IconBus,
   IconCalendar,
   IconCalendarRepeat,
-  IconCoins,
   IconLanguage,
   IconMail,
   IconMapPin,
@@ -18,14 +17,15 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { fromAmountInput, oneOf, type TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
-import { CurrencySelect } from '~/components/CurrencySelect.tsx';
+import { AmountWithCurrency } from '~/components/CurrencySelect.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
 import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { TagsField } from '~/components/TagsField.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { TourPicker } from '~/components/RecordPickers.tsx';
-import { checked, int, items, optional, optionalInt, text } from '~/lib/form.ts';
+import { checked, hasFieldValue, int, items, optional, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { TOUR_MARKETS } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
@@ -64,7 +64,13 @@ const Customer = () => {
 
   return (
     <FormGroup title={t('Customer')}>
-      <FormInput label={t('Name')} icon={IconUser} name="contactName" required />
+      <FormInput
+        label={t('Name')}
+        icon={IconUser}
+        name="contactName"
+        placeholder={t('Customer name')}
+        required
+      />
       <FormInput label={t('Phone')} icon={IconPhone} name="contactPhone" type="tel" />
       <FormInput label={t('Email')} icon={IconMail} name="contactEmail" type="email" />
       <FormInput
@@ -84,6 +90,7 @@ const Count = ({ name, label, value }: { name: string; label: string; value: num
     name={name}
     type="number"
     min={0}
+    max={500}
     defaultValue={value}
   />
 );
@@ -102,15 +109,6 @@ const Trip = () => {
         required
       />
       <TagsField label={t('Destinations')} icon={IconMapPin} name="destinations" />
-      <FormDate label={t('From')} icon={IconCalendar} name="travelFrom" />
-      <FormDate label={t('Until')} icon={IconCalendar} name="travelUntil" />
-      <FormCheck
-        label={t('Flexible dates')}
-        icon={IconCalendarRepeat}
-        name="flexibleDates"
-        hint={t('The dates are a window the trip fits in.')}
-      />
-      <FormInput label={t('Days')} icon={IconCalendar} name="durationDays" type="number" min={1} />
       <Count name="adults" label={t('Adults')} value={1} />
       <Count name="children" label={t('Children')} value={0} />
       <Count name="infants" label={t('Infants')} value={0} />
@@ -123,27 +121,43 @@ const Requirements = ({ currency }: { currency?: string }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <FormGroup title={t('Requirements')}>
-      <FormInput label={t('Accommodation')} icon={IconBed} name="accommodation" />
-      <FormInput label={t('Transport')} icon={IconBus} name="transport" />
-      <FormCheck label={t('Guide needed')} icon={IconUserStar} name="guideNeeded" />
-      <TagsField label={t('Guide languages')} icon={IconLanguage} name="guideLanguages" />
-      <FormInput
-        label={t('Budget')}
-        icon={IconCoins}
-        name="budget"
-        type="number"
-        step="any"
-        min={0}
-      />
-      <CurrencySelect defaultValue={currency} />
-      <FormTextarea
-        label={t('Special requests')}
-        icon={IconNotes}
-        name="specialRequests"
-        rows={3}
-      />
-    </FormGroup>
+    <MoreFields>
+      <OptionalSection label={t('Dates and duration')} icon={IconCalendar}>
+        <FormDate label={t('From')} icon={IconCalendar} name="travelFrom" />
+        <FormDate label={t('Until')} icon={IconCalendar} name="travelUntil" />
+        <FormCheck
+          label={t('Flexible dates')}
+          icon={IconCalendarRepeat}
+          name="flexibleDates"
+          hint={t('The dates are a window the trip fits in.')}
+        />
+        <FormInput
+          label={t('Days')}
+          icon={IconCalendar}
+          name="durationDays"
+          max={365}
+          type="number"
+          min={1}
+        />
+      </OptionalSection>
+      <OptionalSection
+        label={t('Requirements')}
+        icon={IconBed}
+        hasValues={(box) => hasFieldValue(box, (field) => field.name !== 'currency')}
+      >
+        <FormInput label={t('Accommodation')} icon={IconBed} name="accommodation" />
+        <FormInput label={t('Transport')} icon={IconBus} name="transport" />
+        <FormCheck label={t('Guide needed')} icon={IconUserStar} name="guideNeeded" />
+        <TagsField label={t('Guide languages')} icon={IconLanguage} name="guideLanguages" />
+        <AmountWithCurrency name="budget" label={t('Budget')} currency={currency} />
+        <FormTextarea
+          label={t('Special requests')}
+          icon={IconNotes}
+          name="specialRequests"
+          rows={3}
+        />
+      </OptionalSection>
+    </MoreFields>
   );
 };
 

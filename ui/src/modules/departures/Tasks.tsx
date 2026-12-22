@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
 import { FormDateTime } from '~/components/DateFields.tsx';
@@ -195,30 +195,32 @@ const NewTask = ({ departure, onDone }: { departure: Departure; onDone: () => vo
         submit={t('Add task')}
         onCancel={onDone}
       >
-        <FormInput icon={IconChecklist} label={t('Task')} name="title" required />
-        <FormSelect
-          icon={IconCategory}
-          label={t('Kind')}
-          name="kind"
-          options={TASK_KINDS}
-          defaultValue="preparation"
-        />
-        <PanelFormRow label={t('Assignee')} icon={IconUserCircle}>
-          <SelectMember.Field
-            value={assignee}
-            onValueChange={setAssignee}
-            members={memberQueries}
-            noneLabel={t('No one')}
-            placeholder={t('Pick a member')}
+        <FormGroup title={t('Basic information')}>
+          <FormInput icon={IconChecklist} label={t('Task')} name="title" required />
+          <FormSelect
+            icon={IconCategory}
+            label={t('Kind')}
+            name="kind"
+            options={TASK_KINDS}
+            defaultValue="preparation"
           />
-        </PanelFormRow>
-        <FormDateTime icon={IconCalendar} label={t('Due')} name="dueAt" />
-        <FormCheck
-          icon={IconAlertCircle}
-          label={t('Required')}
-          name="required"
-          hint={t('Blocks the departure until done.')}
-        />
+          <PanelFormRow label={t('Assignee')} icon={IconUserCircle}>
+            <SelectMember.Field
+              value={assignee}
+              onValueChange={setAssignee}
+              members={memberQueries}
+              noneLabel={t('No one')}
+              placeholder={t('Pick a member')}
+            />
+          </PanelFormRow>
+          <FormDateTime icon={IconCalendar} label={t('Due')} name="dueAt" />
+          <FormCheck
+            icon={IconAlertCircle}
+            label={t('Required')}
+            name="required"
+            hint={t('Blocks the departure until done.')}
+          />
+        </FormGroup>
       </SaveForm>
     </PanelSection>
   );

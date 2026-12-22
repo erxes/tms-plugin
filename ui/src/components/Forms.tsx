@@ -219,7 +219,7 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: SelectField) 
       hint={typeof hint === 'function' ? hint(value) : hint}
       htmlFor={id}
       required={required}
-      error={value ? undefined : error}
+      error={value || !required ? undefined : error}
     >
       <span ref={marker} hidden />
       {options.length > SEARCH_FROM ? (
@@ -266,7 +266,9 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: SelectField) 
 };
 
 export const FormGroup = ({ title, children }: { title: string; children: ReactNode }) => (
-  <PanelSection title={title} nested>
-    <div className="flex min-w-0 flex-col gap-3">{children}</div>
-  </PanelSection>
+  <div className="min-w-0 border-t first:border-t-0">
+    <PanelSection title={title} nested>
+      <div className="flex min-w-0 flex-col gap-3">{children}</div>
+    </PanelSection>
+  </div>
 );

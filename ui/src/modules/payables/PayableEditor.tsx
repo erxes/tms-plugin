@@ -5,7 +5,7 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Commitment } from '@/suppliers/CommitmentFields.tsx';
 import { RateField, rateInput } from '~/components/CurrencyRateField.tsx';
-import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { CardForm } from '~/components/SaveForm.tsx';
 import type { Inputs, Outputs } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
@@ -100,23 +100,25 @@ export const DraftPayableForm = ({
       <p className="text-sm">
         {t('Agreed supplier amount')}: {money(commitment.agreedAmount ?? 0, currency)}
       </p>
-      <FormInput
-        icon={IconCalendar}
-        label={t('Payable due date')}
-        name="dueDate"
-        type="date"
-        required
-      />
-      <FormInput
-        icon={IconReceipt}
-        label={t('Supplier invoice reference')}
-        name="reference"
-        defaultValue={commitment.reference}
-        required
-        maxLength={200}
-      />
-      <RateField from={currency} to={tourCurrency} />
-      <Attachment />
+      <FormGroup title={t('Basic information')}>
+        <FormInput
+          icon={IconCalendar}
+          label={t('Payable due date')}
+          name="dueDate"
+          type="date"
+          required
+        />
+        <FormInput
+          icon={IconReceipt}
+          label={t('Supplier invoice reference')}
+          name="reference"
+          defaultValue={commitment.reference}
+          required
+          maxLength={200}
+        />
+        <RateField from={currency} to={tourCurrency} />
+        <Attachment />
+      </FormGroup>
     </CardForm>
   );
 };
@@ -219,35 +221,43 @@ export const SupplierPaymentForm = ({ payable, close }: EditorProps & { payable:
       submit={t('Record supplier payment')}
     >
       <p className="text-sm">{t('Record money already paid to the supplier outside TMS.')}</p>
-      <FormInput
-        icon={IconCash}
-        label={t('Supplier payment amount ({{currency}})', { currency: payable.currency })}
-        name="amount"
-        type="number"
-        step={toAmountInput(1, payable.currency)}
-        min={toAmountInput(1, payable.currency)}
-        required
-        max={toAmountInput(payable.remainingAmount, payable.currency)}
-        defaultValue={toAmountInput(payable.remainingAmount, payable.currency)}
-      />
-      <FormInput icon={IconCalendar} label={t('Payment date')} name="paidOn" type="date" required />
-      <FormSelect
-        icon={IconCash}
-        label={t('Payment method')}
-        name="method"
-        options={METHODS}
-        defaultValue="bank_transfer"
-        required
-      />
-      <FormInput
-        icon={IconReceipt}
-        label={t('Transfer or receipt reference')}
-        name="reference"
-        required
-        maxLength={200}
-      />
-      <RateField from={payable.currency} to={payable.tourCurrency} />
-      <Attachment />
+      <FormGroup title={t('Payment details')}>
+        <FormInput
+          icon={IconCash}
+          label={t('Supplier payment amount ({{currency}})', { currency: payable.currency })}
+          name="amount"
+          type="number"
+          step={toAmountInput(1, payable.currency)}
+          min={toAmountInput(1, payable.currency)}
+          required
+          max={toAmountInput(payable.remainingAmount, payable.currency)}
+          defaultValue={toAmountInput(payable.remainingAmount, payable.currency)}
+        />
+        <FormInput
+          icon={IconCalendar}
+          label={t('Payment date')}
+          name="paidOn"
+          type="date"
+          required
+        />
+        <FormSelect
+          icon={IconCash}
+          label={t('Payment method')}
+          name="method"
+          options={METHODS}
+          defaultValue="bank_transfer"
+          required
+        />
+        <FormInput
+          icon={IconReceipt}
+          label={t('Transfer or receipt reference')}
+          name="reference"
+          required
+          maxLength={200}
+        />
+        <RateField from={payable.currency} to={payable.tourCurrency} />
+        <Attachment />
+      </FormGroup>
     </CardForm>
   );
 };

@@ -4,12 +4,12 @@ import { type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecordNavigation } from '~/lib/recordNavigation.ts';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
 import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { optional, text, texts } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { SellingGroup, sellingFieldsOf } from './SellingGroup.tsx';
-import { TourSection } from './TourSection.tsx';
 import { TemplateChoice } from './TemplateChoice.tsx';
 import { ImageField, ImageForm } from './ImageField.tsx';
 import { FieldRows } from '@/fields/FieldRows.tsx';
@@ -52,15 +52,13 @@ const TourFields = ({ currency }: { currency?: string }) => {
         />
         <TemplateChoice />
       </FormGroup>
-      <div className="border-t">
-        <SellingGroup currency={currency} />
-      </div>
-      <div className="divide-y rounded-lg border">
-        <TourSection label={t('Destinations and category')} icon={IconMapPin}>
+      <SellingGroup currency={currency} />
+      <MoreFields>
+        <OptionalSection label={t('Destinations and category')} icon={IconMapPin}>
           <DestinationsPicker places={places} name="destinations" onChange={setPlaces} />
           <CategoryField defaultValue="" />
-        </TourSection>
-        <TourSection label={t('Description and images')} icon={IconNotes}>
+        </OptionalSection>
+        <OptionalSection label={t('Description and images')} icon={IconNotes}>
           <FormTextarea
             label={t('Description')}
             icon={IconNotes}
@@ -69,8 +67,8 @@ const TourFields = ({ currency }: { currency?: string }) => {
             maxLength={5000}
           />
           <ImageField name="imageIds" label={t('Tour images')} limit={20} thumbnail />
-        </TourSection>
-      </div>
+        </OptionalSection>
+      </MoreFields>
     </>
   );
 };

@@ -15,6 +15,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import type { TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
@@ -55,6 +56,7 @@ const OfferFields = ({ job }: { job?: Job }) => {
         icon={IconLetterCase}
         label={t('Title')}
         name="title"
+        placeholder={t('e.g. Tour guide')}
         required
         maxLength={200}
         defaultValue={job?.title}
@@ -88,6 +90,15 @@ const OfferFields = ({ job }: { job?: Job }) => {
         name="deadline"
         defaultValue={job?.deadline ?? ''}
       />
+      {!job && (
+        <FormSelect
+          icon={IconCircleCheck}
+          label={t('Status')}
+          name="status"
+          options={MTO_JOB_STATUSES}
+          required
+        />
+      )}
     </FormGroup>
   );
 };
@@ -131,59 +142,75 @@ const JobFields = ({ job }: { job?: Job }) => {
     <>
       <OfferFields job={job} />
       <SalaryFields job={job} />
-      <FormGroup title={t('Description')}>
-        <FormTextarea
-          icon={IconNotes}
-          label={t('Summary')}
-          name="summary"
-          rows={2}
-          maxLength={2000}
-          defaultValue={job?.summary}
-        />
-        <FormTextarea
-          icon={IconNotes}
+      <MoreFields>
+        <OptionalSection
           label={t('Description')}
-          name="description"
-          rows={6}
-          maxLength={20_000}
-          defaultValue={job?.description}
-        />
-        <ListField
-          icon={IconList}
-          label={t('Responsibilities')}
-          name="responsibilities"
-          defaultValue={job?.responsibilities ?? []}
-        />
-        <ListField
-          icon={IconList}
-          label={t('Requirements')}
-          name="requirements"
-          defaultValue={job?.requirements ?? []}
-        />
-        <ListField
-          icon={IconList}
-          label={t('Benefits')}
-          name="benefits"
-          defaultValue={job?.benefits ?? []}
-        />
-      </FormGroup>
-      <FormGroup title={t('Contact')}>
-        <FormInput
+          icon={IconNotes}
+          filled={Boolean(
+            job?.description ||
+            job?.summary ||
+            job?.responsibilities.length ||
+            job?.requirements.length ||
+            job?.benefits.length,
+          )}
+        >
+          <FormTextarea
+            icon={IconNotes}
+            label={t('Summary')}
+            name="summary"
+            rows={2}
+            maxLength={2000}
+            defaultValue={job?.summary}
+          />
+          <FormTextarea
+            icon={IconNotes}
+            label={t('Description')}
+            name="description"
+            rows={6}
+            maxLength={20_000}
+            defaultValue={job?.description}
+          />
+          <ListField
+            icon={IconList}
+            label={t('Responsibilities')}
+            name="responsibilities"
+            defaultValue={job?.responsibilities ?? []}
+          />
+          <ListField
+            icon={IconList}
+            label={t('Requirements')}
+            name="requirements"
+            defaultValue={job?.requirements ?? []}
+          />
+          <ListField
+            icon={IconList}
+            label={t('Benefits')}
+            name="benefits"
+            defaultValue={job?.benefits ?? []}
+          />
+        </OptionalSection>
+        <OptionalSection
+          label={t('Contact')}
           icon={IconMail}
-          label={t('Email')}
-          name="contactEmail"
-          type="email"
-          defaultValue={job?.contactEmail}
-        />
-        <FormInput
-          icon={IconPhone}
-          label={t('Phone')}
-          name="contactPhone"
-          type="tel"
-          maxLength={50}
-          defaultValue={job?.contactPhone}
-        />
-      </FormGroup>
+          filled={Boolean(job?.contactEmail || job?.contactPhone)}
+        >
+          <FormInput
+            icon={IconMail}
+            label={t('Email')}
+            name="contactEmail"
+            type="email"
+            defaultValue={job?.contactEmail}
+          />
+          <FormInput
+            icon={IconPhone}
+            label={t('Phone')}
+            name="contactPhone"
+            type="tel"
+            maxLength={50}
+            defaultValue={job?.contactPhone}
+          />
+        </OptionalSection>
+      </MoreFields>{' '}
     </>
   );
 };
@@ -208,13 +235,6 @@ export const JobNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       submit={t('Create job offer')}
       onCancel={onCancel}
     >
-      <FormSelect
-        icon={IconCircleCheck}
-        label={t('Status')}
-        name="status"
-        options={MTO_JOB_STATUSES}
-        required
-      />
       <JobFields />
     </SaveForm>
   );

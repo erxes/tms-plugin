@@ -2,7 +2,7 @@ import { IconCalendarEvent, IconCategory, IconNotes } from '@tabler/icons-react'
 import { useMutation } from '@tanstack/react-query';
 import { oneOf } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { CardForm } from '~/components/SaveForm.tsx';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -48,54 +48,58 @@ export const AvailabilityEditor = ({ resourceId, timezone, row, done }: EditorPr
         else create.mutate({ resourceId, ...fields });
       }}
     >
-      <p className="text-sm text-muted-foreground">
-        {t('Times are shown in {{timezone}}.', { timezone })}
-      </p>
-      <FormInput
-        icon={IconCalendarEvent}
-        label={t('From')}
-        name="startsLocal"
-        type="datetime-local"
-        defaultValue={row?.startsLocal}
-        required
-      />
-      <FormInput
-        icon={IconCalendarEvent}
-        label={t('Until')}
-        name="endsLocal"
-        type="datetime-local"
-        defaultValue={row?.endsLocal}
-        required
-      />
-      <FormSelect
-        icon={IconCategory}
-        label={t('Kind')}
-        name="kind"
-        defaultValue={row?.kind ?? 'other'}
-        options={AVAILABILITY_KINDS}
-        names={kinds}
-      />
-      <FormSelect
-        icon={IconCategory}
-        label={t('Status')}
-        name="status"
-        defaultValue={oneOf(OPEN_STATUSES, row?.status ?? '') ?? 'active'}
-        options={OPEN_STATUSES}
-        names={statuses}
-      />
-      <p className="text-sm text-muted-foreground">
-        {t(
-          'Use Pending resolution for a period with an existing assignment. Advisory periods do not block assignments or readiness.',
-        )}
-      </p>
-      <FormTextarea
-        icon={IconNotes}
-        label={t('Description')}
-        name="description"
-        maxLength={5000}
-        rows={2}
-        defaultValue={row?.description}
-      />
+      <FormGroup title={t('Dates')}>
+        <p className="text-sm text-muted-foreground">
+          {t('Times are shown in {{timezone}}.', { timezone })}
+        </p>
+        <FormInput
+          icon={IconCalendarEvent}
+          label={t('From')}
+          name="startsLocal"
+          type="datetime-local"
+          defaultValue={row?.startsLocal}
+          required
+        />
+        <FormInput
+          icon={IconCalendarEvent}
+          label={t('Until')}
+          name="endsLocal"
+          type="datetime-local"
+          defaultValue={row?.endsLocal}
+          required
+        />
+      </FormGroup>
+      <FormGroup title={t('Unavailability')}>
+        <FormSelect
+          icon={IconCategory}
+          label={t('Kind')}
+          name="kind"
+          defaultValue={row?.kind ?? 'other'}
+          options={AVAILABILITY_KINDS}
+          names={kinds}
+        />
+        <FormSelect
+          icon={IconCategory}
+          label={t('Status')}
+          name="status"
+          defaultValue={oneOf(OPEN_STATUSES, row?.status ?? '') ?? 'active'}
+          options={OPEN_STATUSES}
+          names={statuses}
+        />
+        <p className="text-sm text-muted-foreground">
+          {t(
+            'Use Pending resolution for a period with an existing assignment. Advisory periods do not block assignments or readiness.',
+          )}
+        </p>
+        <FormTextarea
+          icon={IconNotes}
+          label={t('Description')}
+          name="description"
+          maxLength={5000}
+          rows={2}
+          defaultValue={row?.description}
+        />
+      </FormGroup>
     </CardForm>
   );
 };

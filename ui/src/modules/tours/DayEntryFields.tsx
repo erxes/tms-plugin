@@ -9,15 +9,15 @@ import {
   IconTag,
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { MoreFields, OptionalSection } from '~/components/OptionalSection.tsx';
 import { FormTime } from '~/components/DateFields.tsx';
 import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { TagsField } from '~/components/TagsField.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
 import { TemplateWords } from './TemplateFields.tsx';
 import { DailyGuidance } from './DailyGuidance.tsx';
-import { TourSection } from './TourSection.tsx';
 import { MealsField } from './MealsField.tsx';
-import { type Entry, NO_SUPPLIER } from './entries.ts';
+import { type Entry, holdsWords, NO_SUPPLIER } from './entries.ts';
 
 interface EntryFieldsProps {
   entry: Entry;
@@ -157,8 +157,9 @@ export const EntryFields = ({ entry, disabled, itinerary, titled }: EntryFieldsP
     return (
       <fieldset disabled={disabled} className="contents">
         <TemplateWords {...part} titled={titled} />
-        <div className="divide-y border-y">
-          <TourSection
+        <MoreFields>
+          <OptionalSection
+            hasValues={holdsWords}
             label={t('Stay, meals and transport')}
             icon={IconBed}
             filled={
@@ -171,16 +172,17 @@ export const EntryFields = ({ entry, disabled, itinerary, titled }: EntryFieldsP
             }
           >
             <Logistics {...part} />
-          </TourSection>
+          </OptionalSection>
           {guidance}
-          <TourSection
+          <OptionalSection
+            hasValues={holdsWords}
             label={t('Supplier and private notes')}
             icon={IconLock}
             filled={!!(day?.supplierId || day?.notes)}
           >
             <Staff {...part} notes={t('Private staff notes')} />
-          </TourSection>
-        </div>
+          </OptionalSection>
+        </MoreFields>
       </fieldset>
     );
 

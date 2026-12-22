@@ -12,10 +12,11 @@ import { useQuery } from '@tanstack/react-query';
 import { amountStep, fromAmountInput, toAmountInput } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MoreFields, OptionalSection } from '~/components/OptionalSection.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { ErrorText } from '~/components/Page.tsx';
-import { FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
@@ -173,32 +174,37 @@ const ServiceDates = ({ departure, row }: { departure: Departure; row?: Commitme
         defaultValue={row?.endDate ?? departure.endDate}
         required
       />
-      <details className="rounded-md border p-2">
-        <summary className="cursor-pointer text-sm">{t('Service times and deadlines')}</summary>
-        <FormInput
+      <MoreFields>
+        <OptionalSection
+          label={t('Service times and deadlines')}
           icon={IconClock}
-          label={t('Service start time')}
-          name="startTime"
-          type="time"
-          defaultValue={row?.startTime ?? ''}
-          hint={t('Times use the organisation time zone. Leave both blank for a full day.')}
-        />
-        <FormInput
-          icon={IconClock}
-          label={t('Service end time')}
-          name="endTime"
-          type="time"
-          defaultValue={row?.endTime ?? ''}
-        />
-        <FormInput
-          icon={IconCalendar}
-          label={t('Confirm by')}
-          name="confirmBy"
-          type="date"
-          defaultValue={row?.confirmBy ?? ''}
-        />
-        <CancellationDeadline row={row} />
-      </details>
+          filled={Boolean(row?.startTime || row?.endTime || row?.confirmBy || row?.cancelBy)}
+        >
+          <FormInput
+            icon={IconClock}
+            label={t('Service start time')}
+            name="startTime"
+            type="time"
+            defaultValue={row?.startTime ?? ''}
+            hint={t('Times use the organisation time zone. Leave both blank for a full day.')}
+          />
+          <FormInput
+            icon={IconClock}
+            label={t('Service end time')}
+            name="endTime"
+            type="time"
+            defaultValue={row?.endTime ?? ''}
+          />
+          <FormInput
+            icon={IconCalendar}
+            label={t('Confirm by')}
+            name="confirmBy"
+            type="date"
+            defaultValue={row?.confirmBy ?? ''}
+          />
+          <CancellationDeadline row={row} />
+        </OptionalSection>
+      </MoreFields>
     </>
   );
 };
@@ -283,23 +289,32 @@ export const RequirementFields = ({
 
   return (
     <>
-      <FormInput
-        icon={IconTool}
-        label={t('Service requirement')}
-        name="title"
-        defaultValue={row?.title}
-        maxLength={200}
-        required
-      />
-      <ServiceFields row={row} />
-      <QuantityField value={row?.quantity} />
-      <ServiceDates departure={departure} row={row} />
-      <NotesAndRequirement row={row} />
+      <FormGroup title={t('Service details')}>
+        <FormInput
+          icon={IconTool}
+          label={t('Service requirement')}
+          name="title"
+          defaultValue={row?.title}
+          maxLength={200}
+          required
+        />
+        <ServiceFields row={row} />
+        <QuantityField value={row?.quantity} />
+      </FormGroup>
+      <FormGroup title={t('Departure details')}>
+        <ServiceDates departure={departure} row={row} />
+        <NotesAndRequirement row={row} />
+      </FormGroup>
       {finance && (
-        <details className="rounded-md border p-2">
-          <summary className="cursor-pointer text-sm">{t('Supplier price')}</summary>
-          <AgreedPrice row={row} />
-        </details>
+        <MoreFields>
+          <OptionalSection
+            label={t('Supplier price')}
+            icon={IconCoins}
+            filled={row?.agreedAmount != null}
+          >
+            <AgreedPrice row={row} />
+          </OptionalSection>
+        </MoreFields>
       )}
     </>
   );

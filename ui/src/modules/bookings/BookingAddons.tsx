@@ -4,7 +4,7 @@ import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { Section } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -66,41 +66,43 @@ const AddonForm = ({ booking, onClose }: { booking: BookingDetail; onClose: () =
         submit={t('Add add-on')}
         onCancel={onClose}
       >
-        <FormSelect
-          icon={IconPuzzle}
-          label={t('Add-on')}
-          name="addonId"
-          required
-          onChange={setPicked}
-          options={addons.map((addon) => addon.id)}
-          names={Object.fromEntries(
-            addons.map((addon) => [
-              addon.id,
-              `${addon.name} · ${money(addon.price, booking.currency)}`,
-            ]),
-          )}
-        />
-        {chosen?.unit === 'per_passenger' && (
+        <FormGroup title={t('Basic information')}>
           <FormSelect
-            icon={IconUser}
-            label={t('Passenger')}
-            name="passengerId"
+            icon={IconPuzzle}
+            label={t('Add-on')}
+            name="addonId"
             required
-            options={booking.passengers.map((passenger) => passenger.id)}
+            onChange={setPicked}
+            options={addons.map((addon) => addon.id)}
             names={Object.fromEntries(
-              booking.passengers.map((passenger) => [passenger.id, nameOf(passenger)]),
+              addons.map((addon) => [
+                addon.id,
+                `${addon.name} · ${money(addon.price, booking.currency)}`,
+              ]),
             )}
           />
-        )}
-        <FormInput
-          icon={IconHash}
-          label={t('Quantity')}
-          name="quantity"
-          type="number"
-          min={1}
-          max={chosen?.maxQuantity ?? undefined}
-          defaultValue={1}
-        />
+          {chosen?.unit === 'per_passenger' && (
+            <FormSelect
+              icon={IconUser}
+              label={t('Passenger')}
+              name="passengerId"
+              required
+              options={booking.passengers.map((passenger) => passenger.id)}
+              names={Object.fromEntries(
+                booking.passengers.map((passenger) => [passenger.id, nameOf(passenger)]),
+              )}
+            />
+          )}
+          <FormInput
+            icon={IconHash}
+            label={t('Quantity')}
+            name="quantity"
+            type="number"
+            min={1}
+            max={chosen?.maxQuantity ?? undefined}
+            defaultValue={1}
+          />
+        </FormGroup>
       </SaveForm>
     </PanelSection>
   );

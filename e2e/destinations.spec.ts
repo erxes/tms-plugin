@@ -17,6 +17,7 @@ test('a member adds a destination with a picture in settings, then picks it in t
   await page.goto('/tms/settings/destinations');
   await page.getByRole('button', { name: 'Шинэ очих газар' }).first().click();
   await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill(name);
+  await page.getByRole('button', { name: 'Тайлбар ба зургууд' }).click();
   await page.getByRole('textbox', { name: 'Тайлбар' }).fill('Элсэн манхан.');
 
   const picture = page.getByRole('group', { name: 'Зураг' });

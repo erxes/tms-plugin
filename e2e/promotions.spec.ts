@@ -1,25 +1,50 @@
-import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { expect, expectAccessible, seeSettings, test, unique } from './fixtures.ts';
 import { act } from './records.ts';
 import { openDeparture } from './tours.ts';
 
 test('a promo code made in the side panel takes its percent off a booking, counts the use and switches off', async ({
   page,
+  pluginURL,
   tms,
 }, result) => {
   const code = `SPRING${unique().toUpperCase()}`;
   const departure = await openDeparture(tms, 5);
 
+  await seeSettings(page, pluginURL, { defaultCurrency: null });
   await page.goto('/tms/settings/promotions');
   await page.getByRole('button', { name: 'Шинэ промо код' }).first().click();
   await page.getByRole('textbox', { name: 'Код' }).fill(code.toLowerCase());
   await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill('Хаврын урамшуулал');
   await page.getByRole('spinbutton', { name: 'Хувь' }).fill('10');
-  await page.getByRole('spinbutton', { name: 'Нийт захиалгын тоо' }).fill('5');
+  const minimum = page.getByRole('spinbutton', { name: 'Захиалгын доод дүн' });
+  await minimum.fill('100');
+  await page.getByRole('button', { name: 'Промо код үүсгэх' }).click();
+  await expect(page.getByRole('button', { name: /^Валют/ })).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await page.getByRole('button', { name: /^Валют/ }).click();
+  await page.getByPlaceholder('Хайх').fill('MNT');
+  await page.getByRole('option', { name: 'MNT' }).click();
+  const limits = page.getByRole('button', { name: /Огноо, аялал ба ашиглах хязгаар/ });
+  const usage = page.getByRole('spinbutton', { name: 'Нийт захиалгын тоо' });
+  await limits.click();
+  await usage.fill('0');
+  await limits.click();
+  await expect(usage).toBeHidden();
+  await page.getByRole('button', { name: 'Промо код үүсгэх' }).click();
+  await expect(usage).toBeVisible();
+  await expect(page.getByText('Хамгийн багадаа 1', { exact: true })).toBeVisible();
+  await usage.fill('5');
+  await limits.click();
+  await expect(usage).toBeHidden();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Промо код үүсгэх' }).click();
   await expect
     .poll(async () => (await tms.promotions.list({ search: code })).items)
-    .toMatchObject([{ code, percent: 10, usageLimit: 5, state: 'live' }]);
+    .toMatchObject([
+      { code, percent: 10, usageLimit: 5, state: 'live', currency: 'MNT', minSubtotal: 10_000 },
+    ]);
 
   // The new code opens in the panel, as every record does.
   await expect(page.getByText('Хаврын урамшуулал').last()).toBeVisible();

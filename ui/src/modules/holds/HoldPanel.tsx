@@ -16,7 +16,7 @@ import {
   useConfirm,
 } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { FormInput } from '~/components/Forms.tsx';
+import { FormGroup, FormInput } from '~/components/Forms.tsx';
 import { Field, Loaded, MemberRow, PanelTitle, RecordLink } from '~/components/Panel.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
@@ -168,33 +168,35 @@ export const HoldNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =>
       submit={t('Hold seats')}
       onCancel={onCancel}
     >
-      {!departureId && (
-        <DeparturePicker
-          name="departureId"
+      <FormGroup title={t('Seat hold')}>
+        {!departureId && (
+          <DeparturePicker
+            name="departureId"
+            required
+            filter={{ status: 'open', from: isoDay(0), channelId: channel ?? undefined }}
+            keep={(row) => row.availableSeats > 0}
+            nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
+          />
+        )}
+        <FormInput
+          label={t('Seats')}
+          icon={IconUsers}
+          name="seats"
+          type="number"
+          min={1}
+          max={1000}
+          defaultValue={1}
           required
-          filter={{ status: 'open', from: isoDay(0), channelId: channel ?? undefined }}
-          keep={(row) => row.availableSeats > 0}
-          nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
         />
-      )}
-      <FormInput
-        label={t('Seats')}
-        icon={IconUsers}
-        name="seats"
-        type="number"
-        min={1}
-        max={1000}
-        defaultValue={1}
-        required
-      />
-      <FormInput
-        label={t('Minutes')}
-        icon={IconClockHour4}
-        name="minutes"
-        type="number"
-        min={1}
-        hint={t('Leave empty for the time set in Settings.')}
-      />
+        <FormInput
+          label={t('Minutes')}
+          icon={IconClockHour4}
+          name="minutes"
+          type="number"
+          min={1}
+          hint={t('Leave empty for the time set in Settings.')}
+        />
+      </FormGroup>
     </SaveForm>
   );
 };

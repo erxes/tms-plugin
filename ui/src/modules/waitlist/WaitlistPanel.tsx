@@ -16,7 +16,7 @@ import { PanelSection, type TRecordDraftProps, type TRecordSlotProps } from 'erx
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '~/components/ContactName.tsx';
-import { FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { Field, Loaded, PanelTitle, RecordLink } from '~/components/Panel.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
@@ -130,27 +130,37 @@ export const WaitlistNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps
       submit={t('Add to waitlist')}
       onCancel={onCancel}
     >
-      {!departureId && (
-        <DeparturePicker
-          name="departureId"
-          required
-          filter={{ status: 'open', from: isoDay(0), channelId: channel ?? undefined }}
-          nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
+      <FormGroup title={t('Departure details')}>
+        {!departureId && (
+          <DeparturePicker
+            name="departureId"
+            required
+            filter={{ status: 'open', from: isoDay(0), channelId: channel ?? undefined }}
+            nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
+          />
+        )}
+        <FormInput
+          label={t('Seats')}
+          icon={IconUsers}
+          name="seats"
+          type="number"
+          min={1}
+          max={500}
+          defaultValue={1}
         />
-      )}
-      <FormInput label={t('Traveller')} icon={IconUser} name="contactName" required />
-      <FormInput label={t('Phone')} icon={IconPhone} name="contactPhone" type="tel" />
-      <FormInput label={t('Email')} icon={IconMail} name="contactEmail" type="email" />
-      <FormInput
-        label={t('Seats')}
-        icon={IconUsers}
-        name="seats"
-        type="number"
-        min={1}
-        max={500}
-        defaultValue={1}
-      />
-      <FormTextarea label={t('Note')} icon={IconNotes} name="note" rows={2} />
+      </FormGroup>
+      <FormGroup title={t('Contact')}>
+        <FormInput
+          label={t('Traveller')}
+          icon={IconUser}
+          name="contactName"
+          placeholder={t('Customer name')}
+          required
+        />
+        <FormInput label={t('Phone')} icon={IconPhone} name="contactPhone" type="tel" />
+        <FormInput label={t('Email')} icon={IconMail} name="contactEmail" type="email" />
+        <FormTextarea label={t('Note')} icon={IconNotes} name="note" rows={2} />
+      </FormGroup>
     </SaveForm>
   );
 };
