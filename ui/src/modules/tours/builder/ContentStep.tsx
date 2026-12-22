@@ -144,28 +144,28 @@ const missingCount = (section: Section, tour: Tour, translation?: Translation) =
   return translation?.missing.filter((field) => field !== 'difficulty').length;
 };
 
-/** The tour's words in its own language, and its translation, edited one language at a time. */
-export const ContentStep = ({
-  section,
-  tour,
-  translations,
-}: {
+interface ContentProps {
   tour: Tour;
   section: Section;
   translations: Translation[];
-}) => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const { dirty, discard } = useBuilder();
-  const confirmDiscard = useConfirmDiscard();
+}
+
+const useContentLanguage = (tour: Tour, translations: Translation[]) => {
   // The host can remount the builder when switching between mobile and desktop.
   const [picked, setLanguage] = useQueryState('translation');
   const other = otherLanguage(tour.contentLanguage);
   const language = picked === other ? other : tour.contentLanguage;
   const translation = translations.find((row) => row.language === other);
-  const missing = missingCount(section, tour, translation);
-  const editable = can('tms.tour.manage');
 
+  return { language, other, translation, setLanguage };
+};
+
+export const LanguagePicker = ({ section, tour, translations }: ContentProps) => {
+  const { t } = useTranslation('tms');
+  const { language, other, translation, setLanguage } = useContentLanguage(tour, translations);
+  const missing = missingCount(section, tour, translation);
+  const { dirty, discard } = useBuilder();
+  const confirmDiscard = useConfirmDiscard();
   const writes = useTourWrites();
 
   const pick = async (next: Language) => {
@@ -181,47 +181,52 @@ export const ContentStep = ({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <fieldset className="flex w-fit flex-wrap items-center gap-1 rounded-lg bg-muted p-1">
-        <legend className="sr-only">{t('Content language')}</legend>
-        {[tour.contentLanguage, other].map((each) => (
-          <Button
-            key={each}
-            variant={each === language ? 'outline' : 'ghost'}
-            aria-pressed={each === language}
-            onClick={() => void pick(each)}
-          >
-            {t(LANGUAGE_NAMES[each])}
-            {each === tour.contentLanguage ? (
-              <Badge variant="muted">{t('Base')}</Badge>
-            ) : (
-              <Badge variant={translation && !missing ? 'success' : 'warning'}>
-                {!translation
-                  ? t('Not translated')
-                  : missing
-                    ? t('Not translated: {{fields}}', { fields: missing })
-                    : t('Translated')}
-              </Badge>
-            )}
-          </Button>
-        ))}
-      </fieldset>
-      {language === tour.contentLanguage ? (
-        section === 'basics' ? (
-          <BasicsStep tour={tour} />
-        ) : (
-          <OwnWords tour={tour} editable={editable} />
-        )
-      ) : (
-        <TranslatedWords
-          section={section}
-          key={language}
-          tour={tour}
-          language={language}
-          translation={translation}
-          editable={editable}
-        />
-      )}
-    </div>
+    <fieldset className="flex w-fit min-w-0 max-w-full flex-wrap items-center gap-1 rounded-lg bg-muted p-1">
+      <legend className="sr-only">{t('Content language')}</legend>
+      {[tour.contentLanguage, other].map((each) => (
+        <Button
+          key={each}
+          variant={each === language ? 'outline' : 'ghost'}
+          aria-pressed={each === language}
+          onClick={() => void pick(each)}
+        >
+          {t(LANGUAGE_NAMES[each])}
+          {each === tour.contentLanguage ? (
+            <Badge variant="muted">{t('Base')}</Badge>
+          ) : (
+            <Badge variant={translation && !missing ? 'success' : 'warning'}>
+              {!translation
+                ? t('Not translated')
+                : missing
+                  ? t('Not translated: {{fields}}', { fields: missing })
+                  : t('Translated')}
+            </Badge>
+          )}
+        </Button>
+      ))}
+    </fieldset>
+  );
+};
+
+export const ContentStep = ({ section, tour, translations }: ContentProps) => {
+  const { can } = useAccess();
+  const { language, translation } = useContentLanguage(tour, translations);
+  const editable = can('tms.tour.manage');
+
+  return language === tour.contentLanguage ? (
+    section === 'basics' ? (
+      <BasicsStep tour={tour} />
+    ) : (
+      <OwnWords tour={tour} editable={editable} />
+    )
+  ) : (
+    <TranslatedWords
+      section={section}
+      key={language}
+      tour={tour}
+      language={language}
+      translation={translation}
+      editable={editable}
+    />
   );
 };

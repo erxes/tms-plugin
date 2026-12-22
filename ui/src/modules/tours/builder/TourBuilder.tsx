@@ -16,7 +16,7 @@ import { useChannelLink } from '@/channels/useChannel.ts';
 import { TourDepartures } from '@/departures/TourDepartures.tsx';
 import { Addons } from '@/tours/Addons.tsx';
 import { Itinerary } from '@/tours/Itinerary.tsx';
-import { ContentStep } from './ContentStep.tsx';
+import { ContentStep, LanguagePicker } from './ContentStep.tsx';
 import { MediaStep } from './MediaStep.tsx';
 import { PlacesStep } from './PlacesStep.tsx';
 import { PricingStep } from './PricingStep.tsx';
@@ -110,6 +110,28 @@ const useFacts = (id: string) => {
   };
 };
 
+const StepHeader = ({ step, facts }: { step: Step; facts: Facts }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <header className="flex flex-wrap items-start justify-between gap-2 border-b pb-3">
+      <div className="flex flex-col gap-0.5">
+        <span className="text-xs text-muted-foreground">
+          {t('Step {{n}} of {{total}}', { n: STEPS.indexOf(step) + 1, total: STEPS.length })}
+        </span>
+        <h1 className="text-lg font-semibold">{t(STEP_NAMES[step])}</h1>
+        <p className="text-sm text-muted-foreground">{t(STEP_HINTS[step])}</p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1 sm:items-end">
+        {(step === 'basics' || step === 'content') && (
+          <LanguagePicker section={step} tour={facts.tour} translations={facts.translations} />
+        )}
+        <SaveState />
+      </div>
+    </header>
+  );
+};
+
 const Builder = ({
   facts,
   step,
@@ -153,16 +175,7 @@ const Builder = ({
         key={step}
         className="flex min-h-0 w-full max-w-4xl min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-2 md:h-full [&>*]:shrink-0"
       >
-        <header className="flex flex-wrap items-start justify-between gap-2 border-b pb-3">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">
-              {t('Step {{n}} of {{total}}', { n: STEPS.indexOf(step) + 1, total: STEPS.length })}
-            </span>
-            <h1 className="text-lg font-semibold">{t(STEP_NAMES[step])}</h1>
-            <p className="text-sm text-muted-foreground">{t(STEP_HINTS[step])}</p>
-          </div>
-          <SaveState />
-        </header>
+        <StepHeader step={step} facts={facts} />
         {!can('tms.tour.manage') && (
           <p role="note" className="text-sm text-muted-foreground">
             {t(
