@@ -15,6 +15,7 @@ import { BranchPicker } from './BranchPicker.tsx';
 import { registrationDraftState, type SavedDraft } from './draft.ts';
 import { FormGroup } from './FormGroup.tsx';
 import { FormStepper } from './FormStepper.tsx';
+import { ReviewDialog } from './ReviewDialog.tsx';
 import {
   type Answers,
   branchTabOf,
@@ -218,13 +219,21 @@ const useRegistrationForm = ({ draftKey, form, initial, onSubmit }: FormProps) =
   const { draft, onAnswers, onBranches, dirty, markSaved } = useDraft(initial, saved);
   const steps = useSteps(form.tabs, saved, top);
 
+  const [reviewing, setReviewing] = useState(false);
+
+  /** Checks every answer, then opens the review; `send` sends from there. */
   const submit = () => {
     const [first] = issuesIn(form.tabs, draft.answers);
 
     steps.setValidate(true);
 
     if (first !== undefined) steps.show(first);
-    else onSubmit(initial.branchIds ? draft : { answers: draft.answers });
+    else setReviewing(true);
+  };
+
+  const send = () => {
+    setReviewing(false);
+    onSubmit(initial.branchIds ? draft : { answers: draft.answers });
   };
 
   const save = () => {
@@ -232,14 +241,16 @@ const useRegistrationForm = ({ draftKey, form, initial, onSubmit }: FormProps) =
     markSaved();
   };
 
-  return { top, draft, onAnswers, onBranches, dirty, steps, submit, save };
+  const review = { open: reviewing, onClose: () => setReviewing(false), onSubmit: send };
+
+  return { top, draft, onAnswers, onBranches, dirty, steps, submit, save, review };
 };
 
 export const RegistrationForm = (props: FormProps) => {
   const { id, form, branches, tools, saving } = props;
   const { t } = useTranslation('tms');
 
-  const { top, draft, onAnswers, onBranches, dirty, steps, submit, save } =
+  const { top, draft, onAnswers, onBranches, dirty, steps, submit, save, review } =
     useRegistrationForm(props);
 
   const tab = form.tabs[steps.current];
@@ -295,6 +306,16 @@ export const RegistrationForm = (props: FormProps) => {
         onBack={() => steps.show(steps.current - 1)}
         onNext={() => steps.goTo(steps.current + 1, draft.answers)}
         onSave={save}
+      />
+      <ReviewDialog
+        {...review}
+        form={form}
+        answers={draft.answers}
+        branchIds={props.initial.branchIds && draft.branchIds}
+        branchTab={props.initial.branchIds && branchTab}
+        branches={branches}
+        tools={tools}
+        busy={busy}
       />
     </form>
   );

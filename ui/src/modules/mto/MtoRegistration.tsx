@@ -14,13 +14,11 @@ import { Page } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+import { codeOf, mtoLanguage } from './membership.ts';
 import { RegistrationView } from './RegistrationView.tsx';
 
 /** Core's Settings › Integrations › MTO, where the connection code is pasted. */
 export const MTO_INTEGRATION_PATH = '/settings/integrations/mto';
-
-export const codeOf = (error: Error | null) =>
-  error && 'code' in error && typeof error.code === 'string' ? error.code : '';
 
 export const Notice = ({
   icon,
@@ -161,8 +159,6 @@ export const ReloadButton = ({ fetching, reload }: { fetching: boolean; reload: 
     </Button>
   );
 };
-
-export const mtoLanguage = (language: string) => (language.startsWith('en') ? 'en' : 'mn');
 
 /**
  * `/tms/mto/registration`: the company's MTO membership registration, its review and payment, and MTO's form

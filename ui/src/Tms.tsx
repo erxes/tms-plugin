@@ -27,6 +27,7 @@ import {
   WAITLIST,
 } from '~/lib/records.ts';
 import { NAV } from '~/lib/nav.ts';
+import { useMtoFirstVisit } from '@/mto/firstVisit.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { registerTranslations } from '~/i18n/i18n.ts';
 import { SETTINGS_HOME, settingsAction } from '@/settings/sections.ts';
@@ -303,6 +304,8 @@ export const Tms = () => {
 
   const home = `/tms/${first?.path ?? 'overview'}`;
   const wayOut = first && { to: home, name: t(first.name) };
+
+  useMtoFirstVisit(home);
 
   return (
     <Routes>

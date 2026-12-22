@@ -18,11 +18,11 @@ const needs = (plan: 'Plus' | 'Pro') => ({
   data: { tier: plan.toLowerCase() },
 });
 
-const channelLimit = (max: number, plan: 'Plus' | 'Pro') => ({
+const channelLimit = (current: 'Free' | 'Starter' | 'Plus', max: number, plan: 'Plus' | 'Pro') => ({
   code: 'PLAN_LIMIT',
   status: 402,
-  message: `Your plan holds ${max} active sales channels: buy ${plan} for more`,
-  data: { max, tier: plan.toLowerCase() },
+  message: `Your ${current} plan holds ${max} active sales ${max === 1 ? 'channel' : 'channels'}: buy ${plan} for more`,
+  data: { max, current: current.toLowerCase(), tier: plan.toLowerCase() },
 });
 
 const YEAR = { from: '2026-01-01', to: '2026-12-31' };
@@ -83,13 +83,13 @@ describe('TMS plans', () => {
     const first = await client.channels.create({ name: 'Website', kind: 'api' });
 
     await expect(client.channels.create({ name: 'Agency', kind: 'agent' })).rejects.toMatchObject(
-      channelLimit(1, 'Plus'),
+      channelLimit('Starter', 1, 'Plus'),
     );
 
     const spare = await client.channels.create({ name: 'Agency', kind: 'agent', active: false });
 
     await expect(client.channels.update({ id: spare.id, active: true })).rejects.toMatchObject(
-      channelLimit(1, 'Plus'),
+      channelLimit('Starter', 1, 'Plus'),
     );
 
     await client.channels.update({ id: first.id, active: false });
@@ -98,13 +98,27 @@ describe('TMS plans', () => {
     });
   });
 
+  it('names Free, and Starter for an organisation with no tier, in the channel limit', async () => {
+    for (const [tier, current] of [
+      ['free', 'Free'],
+      [null, 'Starter'],
+    ] as const) {
+      const client = onPlan({ tier, saas: true });
+
+      await client.channels.create({ name: 'Website', kind: 'api' });
+      await expect(client.channels.create({ name: 'Agency', kind: 'agent' })).rejects.toMatchObject(
+        channelLimit(current, 1, 'Plus'),
+      );
+    }
+  });
+
   it('holds three active sales channels on Plus', async () => {
     const client = onPlan({ tier: 'plus', saas: true });
 
     for (const name of ['One', 'Two', 'Three']) await client.channels.create({ name, kind: 'api' });
 
     await expect(client.channels.create({ name: 'Four', kind: 'api' })).rejects.toMatchObject(
-      channelLimit(3, 'Pro'),
+      channelLimit('Plus', 3, 'Pro'),
     );
   });
 
@@ -116,8 +130,8 @@ describe('TMS plans', () => {
     await expect(free.tours.create(tour('Four'))).rejects.toMatchObject({
       code: 'PLAN_LIMIT',
       status: 402,
-      message: 'Your plan holds 3 tours: buy Starter for more',
-      data: { max: 3, tier: 'starter' },
+      message: 'Your Free plan holds 3 tours: buy Starter for more',
+      data: { max: 3, current: 'free', tier: 'starter' },
     });
 
     const starter = onPlan({ tier: 'starter', saas: true });

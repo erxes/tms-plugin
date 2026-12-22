@@ -6,6 +6,13 @@ const REFRESH_MS = 5 * 60 * 1000;
 
 export const MTO_REGISTRATION_PATH = '/tms/mto/registration';
 
+/** The language MTO answers its pages in, from the UI's. */
+export const mtoLanguage = (language: string) => (language.startsWith('en') ? 'en' : 'mn');
+
+/** The code of a refused MTO call (`NOT_CONNECTED`, `NO_REGISTRATION`…), or ''. */
+export const codeOf = (error: Error | null) =>
+  error && 'code' in error && typeof error.code === 'string' ? error.code : '';
+
 /** The company's MTO membership: its members' pages stay locked until `active`. */
 export const useMtoMembership = () =>
   useQuery({

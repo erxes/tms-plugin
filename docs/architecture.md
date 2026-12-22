@@ -809,7 +809,12 @@ rows, places chosen from MTO's `locations`, required answers, an eight-digit
 phone, an email and a website address, and up to three branch associations
 when the company joins them. `mto.uploadFile` takes one file (a PDF or an
 image, at most 5 MB) and sends MTO its bytes, the name URI-encoded in
-`X-MTO-Filename`; the answer holds the key MTO gives back.
+`X-MTO-Filename`; the answer holds the key MTO gives back. Send to MTO checks the
+answers, then lists every one, read only, to check before sending.
+The first time a member with `tms.mto.register` opens Tours at its start page in a
+workspace connected to MTO, the registration opens instead while it is not sent. The
+browser keeps that it happened per organisation and member
+(`tms:mto-first-visit:<orgId>:<userId>`); a deep link never redirects.
 A company MTO connected by hand has no registration yet (`NO_REGISTRATION`):
 the page offers Start registration, and `mto.startRegistration({ language })`
 has MTO start it as a draft, of the membership type MTO gave the company, and
@@ -877,7 +882,8 @@ permissions that mean nothing without their feature (resource, supplier and
 cost permissions, and `tms.channel.publish`), so `settings.me` leaves them out
 and answers `outOfPlan`, each missing feature with its tier. A channel created
 active, or switched on, past the plan's count of active channels is refused with
-`402 PLAN_LIMIT`; inactive channels don't count. The sidebar hides the pages of
+`402 PLAN_LIMIT`; inactive channels don't count. Both limits name the plan the
+organisation is on and the one to buy (`data.current`, `data.tier`). The sidebar hides the pages of
 a missing feature, and its pages and tabs show which plan adds it, with a link
 to core's Settings › Plan.
 
