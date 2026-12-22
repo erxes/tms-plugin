@@ -31,7 +31,7 @@ export const LIST_PATHS = {
   [CHANNEL]: 'channels',
   [ENQUIRY]: 'enquiries',
   [MTO_JOB]: 'mto/jobs',
-  [PROMOTION]: 'promotions',
+  [PROMOTION]: 'settings/promotions',
   [QUOTATION]: 'quotations',
   [WAITLIST]: 'waitlist',
   [HOLD]: 'holds',

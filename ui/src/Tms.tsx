@@ -5,9 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { type Action, AccessFailed, AccessGuard, useAccess, type WayOut } from '~/lib/access.tsx';
 import {
-  ADDON_LIBRARY,
   BOOKING,
-  DESTINATION,
   CHANNEL,
   ENQUIRY,
   DEPARTURE,
@@ -16,20 +14,18 @@ import {
   HOLD,
   PAYMENT,
   PRICE,
-  PROMOTION,
   QUOTATION,
   RESOURCE,
   type RecordType,
   SUPPLIER,
   TOUR,
   TOUR_ADDON,
-  TOUR_CATEGORY,
   WAITLIST,
 } from '~/lib/records.ts';
 import { NAV } from '~/lib/nav.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { registerTranslations } from '~/i18n/i18n.ts';
-import { SETTINGS_HOME, settingsAction } from '@/settings/sections.ts';
+import { SETTINGS_HOME, SETTINGS_RECORDS, settingsAction } from '@/settings/sections.ts';
 import { SettingsLayout } from '@/settings/SettingsLayout.tsx';
 import { TmsSidebar } from '~/components/TmsSidebar.tsx';
 import css from './styles.css?inline';
@@ -64,23 +60,9 @@ const recordPage = (contentType: RecordType, name: string, action: Action, list?
   Component: () => <RecordAt contentType={contentType} list={list} />,
 });
 
-/** Records kept in Tour settings, each opened at `/tms/settings/<page>/<id>`. */
-const SETTINGS_RECORDS = [ADDON_LIBRARY, DESTINATION, TOUR_CATEGORY] as const;
-
-const SettingsRecord = ({ contentType }: { contentType: RecordType }) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <AccessGuard action="tms.tour.manage" page={t('Settings')}>
-      <RecordAt contentType={contentType} />
-    </AccessGuard>
-  );
-};
-
 const ROUTES: { path: string; name: string; action: Action; Component: ComponentType }[] = [
   recordPage(BOOKING, 'Bookings', 'tms.booking.view'),
   recordPage(DEPARTURE, 'Departures', 'tms.tour.view'),
-  recordPage(PROMOTION, 'Promo codes', 'tms.tour.view'),
   recordPage(QUOTATION, 'Quotations', 'tms.enquiry.view'),
   recordPage(WAITLIST, 'Waitlist', 'tms.booking.view'),
   recordPage(HOLD, 'Seat holds', 'tms.booking.view'),
@@ -152,12 +134,6 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     name: 'Seat holds',
     action: 'tms.booking.view',
     Component: page(() => import('@/holds/SeatHoldsPage.tsx'), 'SeatHoldsPage'),
-  },
-  {
-    path: 'promotions',
-    name: 'Promo codes',
-    action: 'tms.tour.view',
-    Component: page(() => import('@/promotions/PromotionsPage.tsx'), 'PromotionsPage'),
   },
   {
     path: 'payments',
@@ -244,11 +220,15 @@ const SettingsPages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
         <AccessGuard action={settingsAction(can)} page={t('Settings')} wayOut={wayOut}>
           <Routes>
             <Route path=":section?" element={<SettingsPage />} />
-            {SETTINGS_RECORDS.map((contentType) => (
+            {SETTINGS_RECORDS.map(({ id, name, action, recordType }) => (
               <Route
-                key={contentType}
-                path={`${LIST_PATHS[contentType].replace('settings/', '')}/:id`}
-                element={<SettingsRecord contentType={contentType} />}
+                key={id}
+                path={`${id}/:id`}
+                element={
+                  <AccessGuard action={action} page={t(name)} wayOut={wayOut}>
+                    <RecordAt contentType={recordType} />
+                  </AccessGuard>
+                }
               />
             ))}
             <Route path="*" element={<Navigate to={SETTINGS_HOME} replace />} />

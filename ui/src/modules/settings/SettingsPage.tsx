@@ -22,6 +22,7 @@ import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
 import { SiteSettings } from './site/SiteSettings.tsx';
 import { AddonLibraryPage } from '@/addonLibrary/AddonLibraryPage.tsx';
 import { DestinationsPage, TourCategoriesPage } from '@/places/PlacesPage.tsx';
+import { PromotionsPage } from '@/promotions/PromotionsPage.tsx';
 import { WebsiteApi } from './website/WebsiteApi.tsx';
 
 /** Asks before leaving settings with changes; moving between settings pages keeps them. */
@@ -151,7 +152,7 @@ export const SettingsPage = () => {
   const crumbs = [{ label: t('Settings'), to: SETTINGS_HOME }, { label: t(section.name) }];
 
   // A list page brings its own header; the form stays mounted, so a change waiting elsewhere is kept.
-  if (section.list) {
+  if (section.recordType) {
     return (
       <>
         {section.id === 'addons' && (
@@ -161,6 +162,7 @@ export const SettingsPage = () => {
         )}
         {section.id === 'destinations' && <DestinationsPage />}
         {section.id === 'categories' && <TourCategoriesPage />}
+        {section.id === 'promotions' && <PromotionsPage />}
         {ofForm && settings.data && <SettingsForm settings={settings.data} readOnly={readOnly} />}
       </>
     );

@@ -12,7 +12,6 @@ const PAGES = [
   'bookings',
   'waitlist',
   'holds',
-  'promotions',
   'resources',
   'suppliers',
   'payments',
@@ -51,3 +50,13 @@ for (const path of PAGES) {
     expect(errors).toEqual([]);
   });
 }
+
+test('promo codes open from Settings and pass axe', async ({ page, errors }) => {
+  await page.goto('/tms/overview');
+  await page.getByRole('link', { name: 'Тохиргоо', exact: true }).click();
+  await page.getByRole('link', { name: 'Промо код', exact: true }).click();
+  await expect(page).toHaveURL('/tms/settings/promotions');
+  await expect(page.locator('header').nth(1)).toContainText('Промо код');
+  await expectAccessible(page);
+  expect(errors).toEqual([]);
+});

@@ -9,7 +9,7 @@ test('a promo code made in the side panel takes its percent off a booking, count
   const code = `SPRING${unique().toUpperCase()}`;
   const departure = await openDeparture(tms, 5);
 
-  await page.goto('/tms/promotions');
+  await page.goto('/tms/settings/promotions');
   await page.getByRole('button', { name: 'Шинэ промо код' }).first().click();
   await page.getByRole('textbox', { name: 'Код' }).fill(code.toLowerCase());
   await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill('Хаврын урамшуулал');
@@ -40,7 +40,7 @@ test('a promo code made in the side panel takes its percent off a booking, count
     .poll(async () => (await tms.promotions.list({ search: code })).items)
     .toMatchObject([{ state: 'disabled', uses: 1 }]);
 
-  await page.goto('/tms/promotions');
+  await page.goto('/tms/settings/promotions');
 
   const row = page.getByRole('row').filter({ hasText: code });
 

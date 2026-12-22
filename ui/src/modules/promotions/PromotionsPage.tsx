@@ -17,6 +17,7 @@ import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { day, money } from '~/lib/format.ts';
 import { PROMOTION } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
+import { useSettingsCrumb } from '@/settings/sections.ts';
 import { PROMOTION_KINDS } from './PromotionForm.tsx';
 import { type Promotion, usesOf } from './PromotionPanel.tsx';
 
@@ -112,6 +113,7 @@ const SPEC: ListSpec<Promotion, FilterPaths['promotions'], SortKeys['promotions'
 export const PromotionsPage = () => (
   <ListPage
     spec={SPEC}
+    parent={useSettingsCrumb()}
     query={useInfiniteQuery(orpc.promotions.list.infiniteOptions(useListInput(SPEC)))}
   />
 );
