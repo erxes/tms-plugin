@@ -285,10 +285,17 @@ departure is unfinished. A published itinerary never changes; database triggers 
 (`drizzle/0020_itinerary_published_guard.sql`). The free-text `tour_type` is retired: the link
 job moves values naming a scheduling or market exactly and leaves the rest in the column.
 
+Members with `tms.tour.manage` can save a complete day plan under Settings → Itinerary builder.
+Templates created under All channels are shared. A channel also shows its own templates.
+When `tours.create` receives an `itineraryTemplateId`, it checks the length and copies the days,
+cover, notes and photo references into the tour's first editable itinerary. Changing or deleting
+the template leaves existing tours intact. The usual itinerary publishing rules still apply.
+
 ## Tour content and pictures
 
-A tour's own text is in its `content_language` (`mn` or `en`; new tours take the organisation's
-`content_language`). Content is structured: name, summary (a line or two), description,
+A tour's own text is in its `content_language` (`mn` or `en`). New tours use the selected
+template's language or default to the organisation's language. The content includes a name,
+a short summary, a description,
 highlights, included, excluded, important information, terms, an SEO title (70) and description
 (160), and its places as an ordered `destinations` list. `destination` keeps them joined for lists,
 filters and the v1 API; a client that sends only `destination` gets the list split from it, and

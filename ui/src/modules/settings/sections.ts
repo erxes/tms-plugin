@@ -13,6 +13,7 @@ import {
   IconListCheck,
   IconMapPin,
   IconPuzzle,
+  IconRoute,
   IconReceipt,
   IconReceiptRefund,
   IconUserCheck,
@@ -77,6 +78,7 @@ const LIST = { group: 'Tours', saves: 'instant', action: 'tms.tour.manage' } as 
 /** The settings pages in the sidebar's order, group by group: `/tms/settings/<id>`. */
 const SETTINGS_SECTIONS = [
   { id: 'general', group: 'General', name: 'General', icon: IconAdjustmentsHorizontal, ...FORM },
+  { id: 'itineraries', name: 'Itinerary builder', icon: IconRoute, wide: true, ...LIST },
   { id: 'addons', recordType: ADDON_LIBRARY, name: 'Add-ons library', icon: IconPuzzle, ...LIST },
   { id: 'destinations', recordType: DESTINATION, name: 'Destinations', icon: IconMapPin, ...LIST },
   {

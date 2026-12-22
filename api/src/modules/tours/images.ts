@@ -12,6 +12,7 @@ export const checkImages = async (orgId: string, ids: string[]) => {
     wanted.slice(i * 100, (i + 1) * 100),
   );
 
+  const verified = new Map<string, { name: string; contentType: string }>();
   await Promise.all(
     batches.map(async (batch) => {
       const { data } = await core
@@ -19,13 +20,15 @@ export const checkImages = async (orgId: string, ids: string[]) => {
         .files.list({ ids: batch.join(',') })
         .catch(passFileError);
 
-      const images = new Set(
-        data.filter((file) => file.contentType.startsWith('image/')).map((file) => file.id),
-      );
+      for (const { id, name, contentType } of data) {
+        if (contentType.startsWith('image/')) verified.set(id, { name, contentType });
+      }
 
-      if (batch.some((id) => !images.has(id))) {
+      if (batch.some((id) => !verified.has(id))) {
         throw refuse('BAD_REQUEST', 'Choose an uploaded image from this organisation');
       }
     }),
   );
+
+  return verified;
 };

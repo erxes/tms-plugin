@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { Outputs } from '~/lib/api.ts';
 import {
   type Day,
   type Entry,
@@ -12,7 +11,7 @@ import {
 import type { Picture } from './pictures/Pictures.tsx';
 import { fileUrl } from './pictures/upload.tsx';
 
-type Version = Outputs['itineraries']['get'];
+type Version = { days: Day[]; pictures: (Picture & { dayNumber: number })[] };
 
 export interface DraftPicture extends Picture {
   savedId?: string;

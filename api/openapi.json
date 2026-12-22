@@ -911,6 +911,11 @@
                       }
                     ]
                   },
+                  "itineraryTemplateId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
                   "values": {
                     "type": "object",
                     "propertyNames": {
@@ -5364,6 +5369,1019 @@
                   "required": [
                     "id",
                     "released"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
+      }
+    },
+    "/itineraryTemplates/list": {
+      "post": {
+        "operationId": "itineraryTemplates.list",
+        "summary": "List reusable itinerary templates for a sales channel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 50
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "contentLanguage": {
+                            "enum": [
+                              "mn",
+                              "en"
+                            ],
+                            "type": "string"
+                          },
+                          "durationDays": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "createdBy": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "name",
+                          "channelId",
+                          "contentLanguage",
+                          "durationDays",
+                          "createdBy"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/itineraryTemplates/get": {
+      "post": {
+        "operationId": "itineraryTemplates.get",
+        "summary": "Read an itinerary template with its days and photos",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "contentLanguage": {
+                      "enum": [
+                        "mn",
+                        "en"
+                      ],
+                      "type": "string"
+                    },
+                    "durationDays": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "coverImageId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000,
+                            "default": ""
+                          },
+                          "location": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "startTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "endTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "activities": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "default": []
+                          },
+                          "meals": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "default": []
+                          },
+                          "accommodation": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "transport": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "supplierId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "notes": {
+                            "type": "string",
+                            "maxLength": 5000,
+                            "default": ""
+                          },
+                          "meetingPoint": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "meetingTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparation": {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          "safety": {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          "optionalActivities": {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          "supplierName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "dayNumber",
+                          "title",
+                          "supplierName"
+                        ]
+                      }
+                    },
+                    "pictures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "altMn": {
+                            "type": "string",
+                            "maxLength": 250
+                          },
+                          "altEn": {
+                            "type": "string",
+                            "maxLength": 250
+                          },
+                          "captionMn": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "captionEn": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "decorative": {
+                            "type": "boolean"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
+                          },
+                          "fileId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "contentType": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "altMn",
+                          "altEn",
+                          "captionMn",
+                          "captionEn",
+                          "decorative",
+                          "dayNumber",
+                          "fileId",
+                          "name",
+                          "contentType"
+                        ]
+                      }
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "name",
+                    "channelId",
+                    "contentLanguage",
+                    "durationDays",
+                    "notes",
+                    "coverImageId",
+                    "days",
+                    "pictures",
+                    "createdBy"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/itineraryTemplates/save": {
+      "post": {
+        "operationId": "itineraryTemplates.save",
+        "summary": "Create or update a reusable itinerary without changing existing tours",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "contentLanguage": {
+                    "enum": [
+                      "mn",
+                      "en"
+                    ],
+                    "type": "string"
+                  },
+                  "durationDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "default": ""
+                  },
+                  "coverImageId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "days": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "dayNumber": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "description": {
+                          "type": "string",
+                          "maxLength": 5000,
+                          "default": ""
+                        },
+                        "location": {
+                          "type": "string",
+                          "maxLength": 200,
+                          "default": ""
+                        },
+                        "startTime": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "endTime": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "activities": {
+                          "type": "array",
+                          "maxItems": 50,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "default": []
+                        },
+                        "meals": {
+                          "type": "array",
+                          "maxItems": 50,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "default": []
+                        },
+                        "accommodation": {
+                          "type": "string",
+                          "maxLength": 200,
+                          "default": ""
+                        },
+                        "transport": {
+                          "type": "string",
+                          "maxLength": 200,
+                          "default": ""
+                        },
+                        "supplierId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "notes": {
+                          "type": "string",
+                          "maxLength": 5000,
+                          "default": ""
+                        },
+                        "meetingPoint": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "meetingTime": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "preparation": {
+                          "type": "string",
+                          "maxLength": 5000
+                        },
+                        "safety": {
+                          "type": "string",
+                          "maxLength": 5000
+                        },
+                        "optionalActivities": {
+                          "type": "string",
+                          "maxLength": 5000
+                        }
+                      },
+                      "required": [
+                        "dayNumber",
+                        "title"
+                      ]
+                    }
+                  },
+                  "pictures": {
+                    "type": "array",
+                    "maxItems": 4000,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "altMn": {
+                          "type": "string",
+                          "maxLength": 250
+                        },
+                        "altEn": {
+                          "type": "string",
+                          "maxLength": 250
+                        },
+                        "captionMn": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "captionEn": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "decorative": {
+                          "type": "boolean"
+                        },
+                        "dayNumber": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365
+                        },
+                        "fileId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "altMn",
+                        "altEn",
+                        "captionMn",
+                        "captionEn",
+                        "decorative",
+                        "dayNumber",
+                        "fileId"
+                      ]
+                    },
+                    "default": []
+                  }
+                },
+                "required": [
+                  "name",
+                  "contentLanguage",
+                  "durationDays",
+                  "days"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "contentLanguage": {
+                      "enum": [
+                        "mn",
+                        "en"
+                      ],
+                      "type": "string"
+                    },
+                    "durationDays": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "coverImageId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000,
+                            "default": ""
+                          },
+                          "location": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "startTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "endTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "activities": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "default": []
+                          },
+                          "meals": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "default": []
+                          },
+                          "accommodation": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "transport": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "supplierId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "notes": {
+                            "type": "string",
+                            "maxLength": 5000,
+                            "default": ""
+                          },
+                          "meetingPoint": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "meetingTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparation": {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          "safety": {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          "optionalActivities": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        },
+                        "required": [
+                          "dayNumber",
+                          "title"
+                        ]
+                      }
+                    },
+                    "pictures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "altMn": {
+                            "type": "string",
+                            "maxLength": 250
+                          },
+                          "altEn": {
+                            "type": "string",
+                            "maxLength": 250
+                          },
+                          "captionMn": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "captionEn": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "decorative": {
+                            "type": "boolean"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
+                          },
+                          "fileId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "contentType": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "altMn",
+                          "altEn",
+                          "captionMn",
+                          "captionEn",
+                          "decorative",
+                          "dayNumber",
+                          "fileId",
+                          "name",
+                          "contentType"
+                        ]
+                      }
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "name",
+                    "channelId",
+                    "contentLanguage",
+                    "durationDays",
+                    "notes",
+                    "coverImageId",
+                    "days",
+                    "pictures",
+                    "createdBy"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
+      }
+    },
+    "/itineraryTemplates/remove": {
+      "post": {
+        "operationId": "itineraryTemplates.remove",
+        "summary": "Delete an itinerary template and keep existing tours",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "id"
                   ]
                 }
               }

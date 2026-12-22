@@ -98,3 +98,8 @@ export const writeGallery = async (
 
   if (rows.length) await tx.insert(itineraryDayMedia).values(rows);
 };
+
+export const TemplatePhoto = PictureInput.omit({ id: true }).extend({
+  name: z.string(),
+  contentType: z.string(),
+});

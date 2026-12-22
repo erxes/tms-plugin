@@ -59,6 +59,7 @@ import { commitmentReads } from '#/modules/suppliers/commitment-reads.ts';
 import { commitmentWrites } from '#/modules/suppliers/commitments.ts';
 import { supplierProcedures } from '#/modules/suppliers/suppliers.ts';
 import { tourContentProcedures } from '#/modules/tours/content.ts';
+import { templateProcedures } from '#/modules/tours/templates.ts';
 import { itineraryProcedures } from '#/modules/tours/itineraries.ts';
 import { mediaProcedures } from '#/modules/tours/media.ts';
 import { productPhotoProcedures } from '#/modules/tours/productPhotos.ts';
@@ -100,6 +101,7 @@ export const router = {
     ...publicationProcedures,
   },
   itineraries: itineraryProcedures,
+  itineraryTemplates: templateProcedures,
   translations: translationProcedures,
   tourContent: tourContentProcedures,
   media: { ...mediaProcedures, ...productPhotoProcedures },

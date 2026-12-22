@@ -1,6 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
-  IconCalendar,
   IconCalendarRepeat,
   IconHash,
   IconLetterCase,
@@ -19,6 +18,7 @@ import { int, optional, optionalInt, text, texts } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
+import { TemplateChoice } from './TemplateChoice.tsx';
 import { ImageField, ImageForm } from './ImageField.tsx';
 import { FieldRows } from '@/fields/FieldRows.tsx';
 import { CategoryField, DestinationsPicker } from '@/places/PlaceFields.tsx';
@@ -27,6 +27,7 @@ const fieldsOf = (form: FormData) => ({
   name: text(form, 'name'),
   imageIds: texts(form, 'imageIds'),
   code: optional(form, 'code') ?? undefined,
+  itineraryTemplateId: optional(form, 'itineraryTemplateId') ?? undefined,
   durationDays: int(form, 'durationDays'),
   scheduling: oneOf(TOUR_SCHEDULINGS, text(form, 'scheduling')) ?? undefined,
   market: oneOf(TOUR_MARKETS, text(form, 'market')),
@@ -52,15 +53,7 @@ const TourFields = ({ currency }: { currency?: string }) => {
         maxLength={40}
         hint={t('Left empty, one is made from the name and days')}
       />
-      <FormInput
-        label={t('Days')}
-        icon={IconCalendar}
-        name="durationDays"
-        type="number"
-        min={1}
-        required
-        defaultValue={1}
-      />
+      <TemplateChoice />
       <FormSelect
         label={t('Runs')}
         icon={IconCalendarRepeat}

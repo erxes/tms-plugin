@@ -70,5 +70,22 @@ test('a member who may not change tours sees the builder read-only and is refuse
 
   expect(refused.status()).toBe(403);
   expect((await tms.tours.get({ id: tour.id })).summary).toBe('');
+  await page.goto('/tms/settings/itineraries');
+  await expect(page).not.toHaveURL(/settings\/itineraries/);
+  await expect(page.getByRole('button', { name: 'Шинэ загвар' })).toHaveCount(0);
+
+  const blocked = await context.request.post(`${pluginURL}/api/rpc/itineraryTemplates/save`, {
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    data: {
+      json: {
+        name: 'Blocked',
+        durationDays: 1,
+        contentLanguage: 'en',
+        days: [{ dayNumber: 1, title: 'Test' }],
+      },
+    },
+  });
+
+  expect(blocked.status()).toBe(403);
   await context.close();
 });

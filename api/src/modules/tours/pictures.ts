@@ -9,6 +9,7 @@ import { type Tx, uniqueViolation } from '#/db/client.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { type CONTENT_LANGUAGES, itineraries, itineraryDays, tours } from '#/db/schema/catalog.ts';
 import { itineraryDayMedia, tourMedia, tourRevisions } from '#/db/schema/content.ts';
+import { itineraryTemplates } from '#/db/schema/itineraryTemplates.ts';
 import { conflict, refuse } from '../shared.ts';
 
 type Language = (typeof CONTENT_LANGUAGES)[number];
@@ -120,6 +121,17 @@ export const stillUsed = async (
   fileId: string,
   without: { tourMediaId?: string; dayMediaId?: string },
 ) =>
+  (await used(
+    tx
+      .select({ count: count() })
+      .from(itineraryTemplates)
+      .where(
+        or(
+          eq(itineraryTemplates.coverImageId, fileId),
+          sql`${itineraryTemplates.pictures} @> ${JSON.stringify([{ fileId }])}::jsonb`,
+        ),
+      ),
+  )) ||
   (await used(
     tx
       .select({ count: count() })

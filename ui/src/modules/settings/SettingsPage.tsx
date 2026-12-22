@@ -13,6 +13,7 @@ import { orpc } from '~/orpc.ts';
 import { GeneralSection } from './GeneralSection.tsx';
 import { ChecklistSection, DetailsSection, ReasonsSection } from './OperationsSections.tsx';
 import { NotificationsSection } from './NotificationsSection.tsx';
+import { ItineraryLibrary } from './ItineraryLibrary.tsx';
 import { PaymentsPage } from './payments/PaymentsPage.tsx';
 import { ReceiptsSection } from './ReceiptsSection.tsx';
 import { ChannelSales } from './ChannelSales.tsx';
@@ -220,6 +221,7 @@ export const SettingsPage = () => {
               {section.id === 'sales' && channel && settings.data && (
                 <ChannelSales settings={settings.data} />
               )}
+              {section.id === 'itineraries' && <ItineraryLibrary key={channel} channel={channel} />}
               {section?.id === 'payments' && <PaymentsPage />}
               {section?.id === 'receipts' && <ReceiptsSection />}
               {section?.id === 'site' && <SiteSettings />}

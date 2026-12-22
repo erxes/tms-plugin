@@ -23,9 +23,7 @@ import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS } from '~/lib/options.ts'
 import { orpc } from '~/orpc.ts';
 import { TrackedForm, useBuilder } from './state.tsx';
 import type { Translation } from './steps.ts';
-import { LANGUAGE_NAMES } from '@/tours/languages.ts';
-
-const CONTENT_LANGUAGES = ['mn', 'en'] as const;
+import { CONTENT_LANGUAGES, LANGUAGE_NAMES } from '@/tours/languages.ts';
 
 const fieldsOf = (form: FormData) => ({
   name: text(form, 'name'),

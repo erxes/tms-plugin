@@ -129,7 +129,7 @@ const DayPanel = ({
   pick,
   written,
 }: {
-  tour: Tour;
+  tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
   plan: DayPlan;
   index: number;
   shown: boolean;
@@ -183,7 +183,7 @@ export const DayList = ({
   plan,
   settings,
 }: {
-  tour: Tour;
+  tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
   editable: boolean;
   plan: DayPlan;
   /** The version's cover and notes, shown from the rail's last row. */
@@ -252,7 +252,7 @@ export const VersionFields = ({
   editable,
   onEdit,
 }: {
-  version: Version;
+  version: Pick<Version, 'notes' | 'coverImageId'>;
   editable: boolean;
   onEdit: () => void;
 }) => {

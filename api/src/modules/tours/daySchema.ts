@@ -1,7 +1,7 @@
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { itineraryDays } from '#/db/schema/catalog.ts';
-import { Id, Name, Short, Tags, Text, TimeOfDay } from '../shared.ts';
+import { conflict, say, Id, Name, Short, Tags, Text, TimeOfDay } from '../shared.ts';
 import { DayTranslations } from './dayWords.ts';
 
 const ItineraryDay = createSelectSchema(itineraryDays, {
@@ -64,3 +64,32 @@ export const ItineraryDayInput = DayFields.extend(Guidance.shape)
   .refine(inOrder, endsAfterStart);
 
 export const EditedDay = ItineraryDay.extend({ supplierName: z.string().nullable() });
+
+export const TemplateDay = DayFields.extend(Guidance.shape).refine(inOrder, endsAfterStart);
+
+/** Every day of the tour has a plan, and no plan falls after the last day. */
+export const checkDays = (days: { dayNumber: number }[], durationDays: number) => {
+  const numbers = new Set(days.map((day) => day.dayNumber));
+
+  const missing = Array.from({ length: durationDays }, (_, index) => index + 1).filter(
+    (day) => !numbers.has(day),
+  );
+
+  const beyond = [...numbers].filter((day) => day > durationDays);
+
+  if (missing.length || beyond.length) {
+    throw conflict(
+      'The itinerary must cover days 1 to {{days}}: {{problems}}',
+      {
+        days: durationDays,
+        problems: [
+          ...(missing.length ? [say('days missing: {{days}}', { days: missing.join(', ') })] : []),
+          ...(beyond.length
+            ? [say('days past the end: {{days}}', { days: beyond.join(', ') })]
+            : []),
+        ],
+      },
+      { missing, beyond },
+    );
+  }
+};
