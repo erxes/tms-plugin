@@ -8,11 +8,10 @@ import {
   IconStack2,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, cn, oneOf, RecordList, ToggleGroup, useFormat } from 'erxes-ui';
+import { Button, cn, oneOf, ToggleGroup, useFormat } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText, Page, Section } from '~/components/Page.tsx';
-import { useRowChecks } from '~/components/RowChecks.tsx';
 import { ShareBar } from '~/components/ShareBar.tsx';
 import { Kpi, KpiStrip, percent, Tile } from '~/components/Tile.tsx';
 import type { Outputs } from '~/lib/api.ts';
@@ -181,7 +180,6 @@ const Departures = ({
   setTrail: (next: string[]) => void;
 }) => {
   const { t } = useTranslation('tms');
-  const checks = useRowChecks(data.items.map((item) => item.id));
 
   return (
     <Section
@@ -196,18 +194,9 @@ const Departures = ({
       }
     >
       {data.items.length ? (
-        <>
-          {checks.labelled}
-          {data.items.map((departure) => (
-            <DashboardDeparture
-              key={departure.id}
-              departure={departure}
-              selected={checks.has(departure.id)}
-            >
-              {checks.row(departure.id, departure.code)}
-            </DashboardDeparture>
-          ))}
-        </>
+        data.items.map((departure) => (
+          <DashboardDeparture key={departure.id} departure={departure} />
+        ))
       ) : (
         <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
           {t('No departures match these filters.')}
@@ -276,9 +265,7 @@ export const OperationsDashboard = () => {
               <Readiness data={data.summary} risk={filters.risk} pick={(risk) => setRisk(risk)} />
               <AssignedFollowUps items={data.assignedSupplierFollowUps} />
             </div>
-            <RecordList.Provider listId={JSON.stringify([filterKey, trail.at(-1)])}>
-              <Departures data={data} busy={query.isFetching} trail={trail} setTrail={setTrail} />
-            </RecordList.Provider>
+            <Departures data={data} busy={query.isFetching} trail={trail} setTrail={setTrail} />
           </>
         )}
       </div>

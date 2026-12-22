@@ -180,26 +180,8 @@ test('the grid groups starts by hour and follows the channel', async ({ page, tm
   await expect(page.getByRole('row').filter({ hasText: '22:00' })).toContainText('22:45');
   await expect(card(page, late.code)).toBeVisible();
 
-  const all = page.getByRole('columnheader').getByRole('checkbox');
-  const hour = morning.getByRole('rowheader').getByRole('checkbox');
-  const picks = morning.getByRole('cell').getByRole('checkbox');
-  const evening = page.getByRole('cell').getByRole('checkbox', { name: `${late.code} сонгох` });
-
-  await expect(page.getByRole('rowheader').getByRole('checkbox')).toHaveCount(2);
-  await expect(picks).toHaveCount(2);
-  await picks.first().click();
-  await expect(hour).toHaveAttribute('aria-checked', 'mixed');
-  await expect(all).toHaveAttribute('aria-checked', 'mixed');
-  await hour.click();
-  await expect(picks.last()).toBeChecked();
-  await expect(evening).not.toBeChecked();
-  await all.click();
-  await expect(evening).toBeChecked();
-  await expect(all).toBeChecked();
-  await all.click();
-  await expect(picks.first()).not.toBeChecked();
-  await expect(hour).not.toBeChecked();
-  await expect(evening).not.toBeChecked();
+  await expect(page.getByRole('table').getByRole('checkbox')).toHaveCount(0);
+  await expect(morning.getByRole('cell').filter({ hasText: '07:30' })).toHaveCount(1);
   await page.screenshot({ path: result.outputPath('calendar.png') });
   const area = page.getByRole('region', { name: 'Сарын хуваарь' });
   const header = area.getByRole('columnheader').nth(1);

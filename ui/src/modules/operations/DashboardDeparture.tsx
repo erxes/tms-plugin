@@ -13,7 +13,6 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { Badge, buttonVariants, cn } from 'erxes-ui';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAccess } from '~/lib/access.tsx';
@@ -226,15 +225,7 @@ const Workflows = ({ path }: { path: string }) => {
 };
 
 /** One departure on a few lines: what it is, who goes, who runs it and what stops it leaving. */
-export const DashboardDeparture = ({
-  departure,
-  selected,
-  children,
-}: {
-  departure: Row;
-  selected: boolean;
-  children: ReactNode;
-}) => {
+export const DashboardDeparture = ({ departure }: { departure: Row }) => {
   const riskLabel = useRiskLabel();
   const path = detailPath(DEPARTURE)(departure.id);
 
@@ -244,12 +235,10 @@ export const DashboardDeparture = ({
       className={cn(
         'grid min-w-0 gap-2 rounded-lg border border-l-4 bg-background px-4 py-3',
         EDGES[departure.risk],
-        selected && 'bg-primary/10',
       )}
     >
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          {children}
           <h3 className="font-semibold break-words">
             <Link to={path} className={LINK}>
               {departure.code}

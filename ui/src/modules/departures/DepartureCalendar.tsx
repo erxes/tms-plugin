@@ -10,7 +10,6 @@ import {
   Calendar,
   IconTip,
   Popover,
-  RecordList,
   Separator,
   Skeleton,
   toIsoDay,
@@ -261,17 +260,15 @@ const Schedule = ({
         </output>
       )}
       {query.data && (
-        <RecordList.Provider listId={JSON.stringify([from, scope])}>
-          <DepartureMonth
-            viewport={viewport}
-            rows={rows}
-            days={days}
-            today={counts.today}
-            localTime={counts.localTime}
-            date={date}
-            select={select}
-          />
-        </RecordList.Provider>
+        <DepartureMonth
+          viewport={viewport}
+          rows={rows}
+          days={days}
+          today={counts.today}
+          localTime={counts.localTime}
+          date={date}
+          select={select}
+        />
       )}
     </section>
   );

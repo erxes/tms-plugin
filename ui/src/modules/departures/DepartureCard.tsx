@@ -1,6 +1,5 @@
 import { IconHistory, IconListDetails, IconTicket, IconUsers } from '@tabler/icons-react';
 import { Badge, Button, cn, Popover, useOpenRecord } from 'erxes-ui';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RecordLink } from '~/components/Panel.tsx';
 import { SEAT_FILLS, ShareBar } from '~/components/ShareBar.tsx';
@@ -128,17 +127,7 @@ const CardFooter = ({
   );
 };
 
-export const DepartureCard = ({
-  row,
-  past,
-  selected,
-  children,
-}: {
-  row: DepartureListed;
-  past: boolean;
-  selected: boolean;
-  children: ReactNode;
-}) => {
+export const DepartureCard = ({ row, past }: { row: DepartureListed; past: boolean }) => {
   const { t } = useTranslation('tms');
   const selling = !past && row.status === 'open' && !row.cutoffPassed;
   const time = row.departureTime ?? t('Time TBD');
@@ -148,52 +137,50 @@ export const DepartureCard = ({
     .join(' ');
 
   return (
-    <div
-      className={cn(
-        'flex min-w-0 items-start gap-1.5 rounded-md border-l-3 px-1.5 py-1.5 transition-shadow hover:ring-1',
-        past ? 'border-muted-foreground bg-background text-muted-foreground' : TONES[row.status],
-        selected && 'ring-2 ring-primary',
-      )}
-    >
-      {children}
-      <Popover>
-        <Popover.Trigger className="min-w-0 flex-1">
-          <span className="flex w-full flex-col gap-0.5 text-left text-xs">
-            <span className="flex w-full items-center justify-between gap-1">
-              <span className="line-clamp-2 break-words font-semibold text-foreground">
-                {row.tourName}
-              </span>
-              {past ? (
-                <IconHistory className="size-3.5 shrink-0" />
-              ) : (
-                <IconUsers className="size-3.5 shrink-0" />
-              )}
+    <Popover>
+      <Popover.Trigger className="w-full min-w-0">
+        <span
+          className={cn(
+            'flex w-full min-w-0 flex-col gap-0.5 rounded-md border-l-3 px-2 py-1.5 text-left text-xs transition-shadow hover:ring-1',
+            past
+              ? 'border-muted-foreground bg-background text-muted-foreground'
+              : TONES[row.status],
+          )}
+        >
+          <span className="flex w-full items-center justify-between gap-1">
+            <span className="line-clamp-2 break-words font-semibold text-foreground">
+              {row.tourName}
             </span>
-            <span className={cn('w-full tabular-nums', !past && 'text-foreground')}>
-              {time}
-              {row.startDate === row.endDate && row.returnTime && ` – ${row.returnTime}`}
-            </span>
-            <CardFooter row={row} selling={selling} past={past} />
+            {past ? (
+              <IconHistory className="size-3.5 shrink-0" />
+            ) : (
+              <IconUsers className="size-3.5 shrink-0" />
+            )}
           </span>
-          <span className="sr-only">{row.code}</span>
-        </Popover.Trigger>
-        <Popover.Content className="w-72" aria-label={row.code}>
-          <div className="flex flex-col items-start gap-3">
-            <div className="grid w-full gap-1">
-              <p className="font-semibold break-words">{row.tourName}</p>
-              <RecordLink contentType={DEPARTURE} contentId={row.id}>
-                {row.code}
-              </RecordLink>
-              <span className="text-xs text-muted-foreground">
-                {day(row.startDate)} · {time}
-                {end && ` – ${end}`}
-              </span>
-            </div>
-            <SeatState row={row} past={past} />
-            <Actions row={row} selling={selling} />
+          <span className={cn('w-full tabular-nums', !past && 'text-foreground')}>
+            {time}
+            {row.startDate === row.endDate && row.returnTime && ` – ${row.returnTime}`}
+          </span>
+          <CardFooter row={row} selling={selling} past={past} />
+        </span>
+        <span className="sr-only">{row.code}</span>
+      </Popover.Trigger>
+      <Popover.Content className="w-72" aria-label={row.code}>
+        <div className="flex flex-col items-start gap-3">
+          <div className="grid w-full gap-1">
+            <p className="font-semibold break-words">{row.tourName}</p>
+            <RecordLink contentType={DEPARTURE} contentId={row.id}>
+              {row.code}
+            </RecordLink>
+            <span className="text-xs text-muted-foreground">
+              {day(row.startDate)} · {time}
+              {end && ` – ${end}`}
+            </span>
           </div>
-        </Popover.Content>
-      </Popover>
-    </div>
+          <SeatState row={row} past={past} />
+          <Actions row={row} selling={selling} />
+        </div>
+      </Popover.Content>
+    </Popover>
   );
 };

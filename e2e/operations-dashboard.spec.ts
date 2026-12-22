@@ -99,17 +99,13 @@ for (const language of ['mn', 'en'] as const) {
       'href',
       `/tms/resources/${guide.id}?tab=assignments`,
     );
-    const pick = row.getByRole('checkbox');
-
-    const all = page.getByRole('checkbox', {
-      name: language === 'mn' ? 'Бүх мөрийг сонгох' : 'Select all rows',
-      exact: true,
-    });
-
-    await pick.click();
-    await expect(all).toBeChecked();
-    await all.click();
-    await expect(pick).not.toBeChecked();
+    await expect(row.getByRole('checkbox')).toHaveCount(0);
+    await expect(
+      page.getByRole('checkbox', {
+        name: language === 'mn' ? 'Бүх мөрийг сонгох' : 'Select all rows',
+        exact: true,
+      }),
+    ).toHaveCount(0);
     await checkLayout(page, row, widths.desktop);
     await page.screenshot({
       path: result.outputPath(`departure-operations-desktop-${language}.png`),

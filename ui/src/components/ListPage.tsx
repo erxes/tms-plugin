@@ -26,7 +26,6 @@ import { useListFilter } from '~/lib/listFilter.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
-import { SelectRows } from './RowChecks.tsx';
 import { CursorTable } from './CursorTable.tsx';
 import { MoreOnScroll } from './MoreOnScroll.tsx';
 import { moreColumn } from './Columns.tsx';
@@ -135,13 +134,8 @@ const Groups = <T extends { id: string }, P extends string, S extends string>({
 
   return (
     <RecordList.Provider key={channel} listId={`${PLUGIN}-${spec.name}`}>
-      {rows.length > 0 && (
-        <div className="border-b px-4 py-2">
-          <SelectRows rows={rows} />
-        </div>
-      )}
       <RecordList
-        className="[&_span:has(>[role=checkbox])]:opacity-100"
+        selectable={false}
         groups={groups}
         rowId={(row) => row.id}
         rowLabel={spec.rowName}
@@ -170,7 +164,7 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
   rows,
   query,
   grouped,
-  bulk: Bulk,
+  bulk,
 }: {
   spec: ListSpec<T, P, S>;
   rows: T[];
@@ -215,9 +209,8 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
         'name',
       ]}
       className="m-3 tms-list-table"
-    >
-      {Bulk && <Bulk rows={rows} />}
-    </CursorTable>
+      bulk={bulk}
+    />
   );
 };
 

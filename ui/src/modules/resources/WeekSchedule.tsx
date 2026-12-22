@@ -1,5 +1,3 @@
-import { cn, RecordList } from 'erxes-ui';
-import { useRowChecks } from '~/components/RowChecks.tsx';
 import { useTranslation } from 'react-i18next';
 import { RecordLink } from '~/components/Panel.tsx';
 import type { Outputs } from '~/lib/api.ts';
@@ -65,7 +63,6 @@ const inDay = (slots: Slot[] | undefined, date: Day) =>
 
 const DesktopWeek = ({ week, resources, slots }: Schedule) => {
   const { t } = useTranslation('tms');
-  const checks = useRowChecks(resources.map((row) => row.id));
 
   return (
     <section
@@ -78,9 +75,6 @@ const DesktopWeek = ({ week, resources, slots }: Schedule) => {
         </caption>
         <thead className="border-b bg-muted/40 text-left">
           <tr>
-            <th scope="col" className="sticky left-0 w-8 bg-background text-center">
-              {checks.all}
-            </th>
             <th scope="col" className="w-36 p-2">
               {t('Resource')}
             </th>
@@ -93,8 +87,7 @@ const DesktopWeek = ({ week, resources, slots }: Schedule) => {
         </thead>
         <tbody className="divide-y">
           {resources.map((row) => (
-            <tr key={row.id} className={cn(checks.has(row.id) && 'bg-primary/10')}>
-              <td className="sticky left-0 bg-background text-center">{checks.row(row.id)}</td>
+            <tr key={row.id}>
               <th
                 scope="row"
                 className="bg-background p-2 text-left align-top font-medium break-words"
@@ -118,27 +111,16 @@ const DesktopWeek = ({ week, resources, slots }: Schedule) => {
 
 const MobileWeek = ({ week, resources, slots }: Schedule) => {
   const { t } = useTranslation('tms');
-  const checks = useRowChecks(resources.map((row) => row.id));
 
   return (
     <section aria-label={t('Weekly schedule')} className="grid gap-3 md:hidden">
-      {checks.labelled}
       {resources.map((row) => {
         const list = slots.get(row.id);
 
         return (
-          <article
-            key={row.id}
-            className={cn(
-              'grid min-w-0 gap-2 rounded-md border p-3',
-              checks.has(row.id) && 'bg-primary/10',
-            )}
-          >
-            <header className="flex items-center gap-2 wrap-anywhere">
-              {checks.row(row.id)}
-              <div>
-                <ResourceName row={row} />
-              </div>
+          <article key={row.id} className="grid min-w-0 gap-2 rounded-md border p-3">
+            <header className="wrap-anywhere">
+              <ResourceName row={row} />
             </header>
             {!list?.length && (
               <p className="text-sm text-muted-foreground">
@@ -175,9 +157,9 @@ export const WeekSchedule = ({ week, pages }: { week: Week; pages: Week[] }) => 
   );
 
   return (
-    <RecordList.Provider listId={week.days[0]?.date ?? 'resources'}>
+    <>
       <DesktopWeek week={week} resources={resources} slots={slots} />
       <MobileWeek week={week} resources={resources} slots={slots} />
-    </RecordList.Provider>
+    </>
   );
 };

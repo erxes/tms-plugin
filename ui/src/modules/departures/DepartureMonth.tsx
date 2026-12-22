@@ -1,13 +1,11 @@
-import type { ReactNode, Ref } from 'react';
+import type { Ref } from 'react';
 import { cn, useFormat } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { useRowChecks } from '~/components/RowChecks.tsx';
 import type { DepartureListed } from '~/lib/api.ts';
 import { DepartureCard } from './DepartureCard.tsx';
 
 /** Each cell stacks starts, including simultaneous departures. Times are local to the operator. */
 const schedule = (rows: DepartureListed[]) => {
-  const byHour = new Map<number | null, string[]>();
   const slots = new Map<string, DepartureListed[]>();
   let first = 8;
   let last = 17;
@@ -24,9 +22,6 @@ const schedule = (rows: DepartureListed[]) => {
       last = Math.max(last, hour);
     }
 
-    const ids = byHour.get(hour) ?? [];
-    ids.push(row.id);
-    byHour.set(hour, ids);
     const key = `${row.startDate}/${hour}`;
     const entries = slots.get(key) ?? [];
     entries.push(row);
@@ -35,7 +30,7 @@ const schedule = (rows: DepartureListed[]) => {
 
   const hours = Array.from({ length: last - first + 1 }, (_, index) => first + index);
 
-  return { slots, byHour, hours: untimed ? [null, ...hours] : hours };
+  return { slots, hours: untimed ? [null, ...hours] : hours };
 };
 
 interface Month {
@@ -45,32 +40,15 @@ interface Month {
   select: (value: string) => void;
 }
 
-const Hour = ({ hour, ids }: { hour: number | null; ids: string[] }) => {
+const MonthHeader = ({ days, today, date, select }: Month) => {
   const { t } = useTranslation('tms');
-  const time = hour === null ? t('Time TBD') : `${String(hour).padStart(2, '0')}:00`;
-  const checks = useRowChecks(ids, t('Select departures at {{time}}', { time }));
-
-  return (
-    <th
-      scope="row"
-      className="sticky left-0 z-1 border-b bg-background px-2 text-xs font-medium text-muted-foreground tabular-nums group-last:border-b-0"
-    >
-      <div className="flex items-center gap-1.5">
-        <span className="flex w-4 shrink-0">{checks.all}</span>
-        {time}
-      </div>
-    </th>
-  );
-};
-
-const MonthHeader = ({ days, today, date, select, children }: Month & { children: ReactNode }) => {
   const format = useFormat();
 
   return (
     <thead className="sticky top-0 z-10 bg-background">
       <tr>
-        <th scope="col" className="sticky left-0 z-10 w-24 min-w-24 border-b bg-background">
-          <div className="flex items-center gap-1.5 px-2 text-xs font-medium">{children}</div>
+        <th scope="col" className="sticky left-0 z-10 w-20 min-w-20 border-b bg-background">
+          <span className="text-xs font-medium">{t('Time')}</span>
         </th>
         {days.map((value) => (
           <th
@@ -127,27 +105,26 @@ export const DepartureMonth = ({
   select,
 }: Month & { rows: DepartureListed[]; localTime: string; viewport: Ref<HTMLElement> }) => {
   const { t } = useTranslation('tms');
-  const { slots, byHour, hours } = schedule(rows);
-  const checks = useRowChecks(rows.map((row) => row.id));
+  const { slots, hours } = schedule(rows);
 
   return (
     <section
       ref={viewport}
       aria-label={t('Monthly schedule')}
-      className="board-scroll min-h-0 flex-1 scroll-pt-12 scroll-pl-24 overflow-auto overscroll-contain rounded-lg border"
+      className="board-scroll min-h-0 flex-1 scroll-pt-12 scroll-pl-20 overflow-auto overscroll-contain rounded-lg border"
     >
       <table className="h-full w-max table-fixed border-separate border-spacing-0 text-sm">
         <caption className="sr-only">{t('Monthly schedule')}</caption>
-        <MonthHeader days={days} today={today} date={date} select={select}>
-          <span className="flex w-4 shrink-0">{checks.all}</span>
-          <span aria-live="polite">
-            {checks.count ? `${checks.count}/${rows.length}` : t('Time')}
-          </span>
-        </MonthHeader>
+        <MonthHeader days={days} today={today} date={date} select={select} />
         <tbody>
           {hours.map((hour) => (
             <tr key={hour ?? 'untimed'} className="group">
-              <Hour hour={hour} ids={byHour.get(hour) ?? []} />
+              <th
+                scope="row"
+                className="sticky left-0 z-1 border-b bg-background px-2 text-center text-xs font-medium text-muted-foreground tabular-nums group-last:border-b-0"
+              >
+                {hour === null ? t('Time TBD') : `${String(hour).padStart(2, '0')}:00`}
+              </th>
               {days.map((value) => {
                 const entries = slots.get(`${value}/${hour}`);
 
@@ -169,10 +146,7 @@ export const DepartureMonth = ({
                             key={row.id}
                             row={row}
                             past={isPast(row, today, localTime)}
-                            selected={checks.has(row.id)}
-                          >
-                            {checks.row(row.id, row.code)}
-                          </DepartureCard>
+                          />
                         ))}
                       </div>
                     )}
