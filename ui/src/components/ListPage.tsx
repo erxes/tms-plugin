@@ -26,6 +26,7 @@ import { useListFilter } from '~/lib/listFilter.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
+import { SelectRows } from './RowChecks.tsx';
 import { CursorTable } from './CursorTable.tsx';
 import { MoreOnScroll } from './MoreOnScroll.tsx';
 import { moreColumn } from './Columns.tsx';
@@ -121,6 +122,7 @@ const Groups = <T extends { id: string }, P extends string, S extends string>({
   rows: T[];
 }) => {
   const { open } = useOpenRecord();
+  const [channel] = useChannel();
 
   const groups = spec.statuses
     .map((status) => ({
@@ -132,8 +134,14 @@ const Groups = <T extends { id: string }, P extends string, S extends string>({
     .filter((group) => group.rows.length);
 
   return (
-    <RecordList.Provider listId={`${PLUGIN}-${spec.name}`}>
+    <RecordList.Provider key={channel} listId={`${PLUGIN}-${spec.name}`}>
+      {rows.length > 0 && (
+        <div className="border-b px-4 py-2">
+          <SelectRows rows={rows} />
+        </div>
+      )}
       <RecordList
+        className="[&_span:has(>[role=checkbox])]:opacity-100"
         groups={groups}
         rowId={(row) => row.id}
         rowLabel={spec.rowName}

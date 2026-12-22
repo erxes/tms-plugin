@@ -93,7 +93,7 @@ departures" tile.
 
 ## Lists
 
-The six lists use core's view bar, filter and display menu. Core keeps saved
+Record lists use core's view bar, filter and display menu. Core keeps saved
 views under `tms:<record>`. A list's `filter` is core's condition group as
 JSON. `compileFilter` from `@erxes/plugin-sdk/filter` turns it into
 parameterised SQL over the list's allow-list (`*_FILTER`); any other path or
@@ -101,9 +101,10 @@ operator is refused with `INVALID_FILTER`. Bookings filter by customer and
 suppliers by company. A column header sorts by the keys in `*_SORTABLE`, kept
 in the address. Lists page by cursor. Departures list upcoming first.
 
-Record tables, detail lists and the resource schedule let members select a row or all
-loaded rows. Tours, departures and bookings also use core's command bar to export the
-ticked rows to CSV, archive tours (one `tours.setStatus` each, since each
+Record tables, grouped lists, departure operations, detail lists and the resource
+schedule let members select one or all loaded records. The monthly calendar also
+selects departures by hour across the month. Tours, departures and bookings
+use core's command bar to export the ticked rows to CSV, archive tours (one `tours.setStatus` each, since each
 archives a core product), close or cancel departures (`departures.closeMany`,
 `departures.cancelMany`) and cancel bookings (`bookings.cancelMany`). A bulk
 change runs in one transaction, so it lands whole or not at all.

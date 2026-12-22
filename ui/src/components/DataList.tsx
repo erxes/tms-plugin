@@ -33,7 +33,7 @@ const Cards = <T,>({ columns, rows, rowKey }: Rows<T>) => {
 
   return (
     <div className="grid gap-2">
-      {checks.mobile}
+      {checks.labelled}
       <ul className="flex flex-col gap-2">
         {rows.map((row) => (
           <li

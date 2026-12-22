@@ -1,5 +1,6 @@
 import { IconListDetails, IconTicket, IconUsers } from '@tabler/icons-react';
 import { Badge, Button, cn, Popover, useOpenRecord } from 'erxes-ui';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RecordLink } from '~/components/Panel.tsx';
 import { SEAT_FILLS, ShareBar } from '~/components/ShareBar.tsx';
@@ -92,7 +93,15 @@ const TONES = {
   cancelled: 'border-destructive bg-destructive/10 text-destructive-text',
 };
 
-export const DepartureCard = ({ row }: { row: DepartureListed }) => {
+export const DepartureCard = ({
+  row,
+  selected,
+  children,
+}: {
+  row: DepartureListed;
+  selected: boolean;
+  children: ReactNode;
+}) => {
   const { t } = useTranslation('tms');
   const time = row.departureTime ?? t('Time TBD');
 
@@ -101,53 +110,57 @@ export const DepartureCard = ({ row }: { row: DepartureListed }) => {
     .join(' ');
 
   return (
-    <Popover>
-      <Popover.Trigger className="w-full min-w-0">
-        <span
-          className={cn(
-            'flex w-full min-w-0 flex-col gap-0.5 rounded-md border-l-3 px-2 py-1.5 text-left text-xs transition-shadow hover:ring-1',
-            TONES[row.status],
-          )}
-        >
-          <span className="flex w-full items-center justify-between gap-1">
-            <span className="line-clamp-2 break-words font-semibold text-foreground">
-              {row.tourName}
-            </span>
-            <IconUsers className="size-3.5 shrink-0" />
-          </span>
-          <span className="w-full text-foreground tabular-nums">
-            {time}
-            {row.startDate === row.endDate && row.returnTime && ` – ${row.returnTime}`}
-          </span>
-          <span className="mt-1 flex w-full flex-wrap items-center justify-between gap-1">
-            <span className="truncate font-medium">{label(row.status)}</span>
-            {row.status === 'open' && !row.cutoffPassed ? (
-              <span className="tabular-nums">
-                {t('{{seats}} free', { seats: row.availableSeats })}
+    <div
+      className={cn(
+        'flex min-w-0 items-start gap-1.5 rounded-md border-l-3 px-1.5 py-1.5 transition-shadow hover:ring-1',
+        TONES[row.status],
+        selected && 'ring-2 ring-primary',
+      )}
+    >
+      {children}
+      <Popover>
+        <Popover.Trigger className="min-w-0 flex-1">
+          <span className="flex w-full flex-col gap-0.5 text-left text-xs">
+            <span className="flex w-full items-center justify-between gap-1">
+              <span className="line-clamp-2 break-words font-semibold text-foreground">
+                {row.tourName}
               </span>
-            ) : (
-              <span className="underline underline-offset-2">{t('Details')}</span>
-            )}
-          </span>
-        </span>
-        <span className="sr-only">{row.code}</span>
-      </Popover.Trigger>
-      <Popover.Content className="w-72" aria-label={row.code}>
-        <div className="flex flex-col items-start gap-3">
-          <div className="grid w-full gap-1">
-            <p className="font-semibold break-words">{row.tourName}</p>
-            <RecordLink contentType={DEPARTURE} contentId={row.id}>
-              {row.code}
-            </RecordLink>
-            <span className="text-xs text-muted-foreground">
-              {day(row.startDate)} · {time}
-              {end && ` – ${end}`}
+              <IconUsers className="size-3.5 shrink-0" />
             </span>
+            <span className="w-full text-foreground tabular-nums">
+              {time}
+              {row.startDate === row.endDate && row.returnTime && ` – ${row.returnTime}`}
+            </span>
+            <span className="mt-1 flex w-full flex-wrap items-center justify-between gap-1">
+              <span className="truncate font-medium">{label(row.status)}</span>
+              {row.status === 'open' && !row.cutoffPassed ? (
+                <span className="tabular-nums">
+                  {t('{{seats}} free', { seats: row.availableSeats })}
+                </span>
+              ) : (
+                <span className="underline underline-offset-2">{t('Details')}</span>
+              )}
+            </span>
+          </span>
+          <span className="sr-only">{row.code}</span>
+        </Popover.Trigger>
+        <Popover.Content className="w-72" aria-label={row.code}>
+          <div className="flex flex-col items-start gap-3">
+            <div className="grid w-full gap-1">
+              <p className="font-semibold break-words">{row.tourName}</p>
+              <RecordLink contentType={DEPARTURE} contentId={row.id}>
+                {row.code}
+              </RecordLink>
+              <span className="text-xs text-muted-foreground">
+                {day(row.startDate)} · {time}
+                {end && ` – ${end}`}
+              </span>
+            </div>
+            <SeatState row={row} />
+            <Actions row={row} />
           </div>
-          <SeatState row={row} />
-          <Actions row={row} />
-        </div>
-      </Popover.Content>
-    </Popover>
+        </Popover.Content>
+      </Popover>
+    </div>
   );
 };

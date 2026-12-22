@@ -921,6 +921,7 @@
   "Sales channels": "Борлуулалтын суваг",
   "Manage channels": "Сувгуудыг удирдах",
   "Select all rows": "Бүх мөрийг сонгох",
+  "Select departures at {{time}}": "{{time}} мөрийн гаралтуудыг сонгох",
   "Select row": "Мөр сонгох",
   "{{total}} selected": "{{total}} сонгосон",
   "Cancel bookings": "Захиалгуудыг цуцлах",

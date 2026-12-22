@@ -96,3 +96,33 @@ test('departures keep one selection column and their export action', async ({ pa
   await expect(rows).toBeChecked();
   await expect(page.getByRole('button', { name: 'CSV татах' })).toBeEnabled();
 });
+
+test('a grouped list shows checkboxes without hover and selects across status groups', async ({
+  page,
+  tms,
+}) => {
+  const name = `Бааз ${unique()}`;
+  const first = await tms.suppliers.create({ name: `${name} A` });
+  await tms.suppliers.create({ name: `${name} B` });
+  await tms.suppliers.setStatus({ id: first.id, status: 'approved' });
+  await page.goto(`/tms/suppliers?searchValue=${encodeURIComponent(name)}`);
+  await page.getByRole('button', { name: 'Харагдац', exact: true }).click();
+  await page.getByRole('button', { name: 'Жагсаалт', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.mouse.move(0, 0);
+
+  const all = page.getByRole('checkbox', { name: 'Бүх мөрийг сонгох', exact: true });
+  const rows = page.getByRole('listitem').filter({ hasText: name }).getByRole('checkbox');
+  await expect(rows).toHaveCount(2);
+  await expect
+    .poll(() => rows.first().evaluate((box) => box.checkVisibility({ opacityProperty: true })))
+    .toBe(true);
+  await rows.first().click();
+  await expect(all).toHaveAttribute('aria-checked', 'mixed');
+  await all.click();
+  await expect(rows.last()).toBeChecked();
+  await expect(page.getByText('2 сонгосон', { exact: true })).toBeVisible();
+  await all.click();
+  await expect(rows.first()).not.toBeChecked();
+  await expect(rows.last()).not.toBeChecked();
+});

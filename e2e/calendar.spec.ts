@@ -174,6 +174,26 @@ test('the monthly grid stacks starts by time and follows the channel across both
   await expect(card(page, alongside.code)).toContainText('07:30');
   await expect(page.getByRole('row').filter({ hasText: '22:00' })).toContainText('22:45');
   await expect(card(page, late.code)).toBeVisible();
+
+  const all = page.getByRole('columnheader').getByRole('checkbox');
+  const hour = morning.getByRole('rowheader').getByRole('checkbox');
+  const picks = morning.getByRole('cell').getByRole('checkbox');
+  const evening = page.getByRole('cell').getByRole('checkbox', { name: `${late.code} сонгох` });
+
+  await expect(picks).toHaveCount(2);
+  await picks.first().click();
+  await expect(hour).toHaveAttribute('aria-checked', 'mixed');
+  await expect(all).toHaveAttribute('aria-checked', 'mixed');
+  await hour.click();
+  await expect(picks.last()).toBeChecked();
+  await expect(evening).not.toBeChecked();
+  await all.click();
+  await expect(evening).toBeChecked();
+  await expect(all).toBeChecked();
+  await all.click();
+  await expect(picks.first()).not.toBeChecked();
+  await expect(hour).not.toBeChecked();
+  await expect(evening).not.toBeChecked();
   await page.screenshot({ path: result.outputPath('calendar.png') });
   const area = page.getByRole('region', { name: 'Сарын хуваарь' });
   const header = area.getByRole('columnheader').nth(1);
@@ -185,6 +205,7 @@ test('the monthly grid stacks starts by time and follows the channel across both
   await page.getByRole('button', { name: /Суваг солих/ }).click();
   await page.getByRole('menuitemradio', { name: other.name }).click();
   await expect(page.getByText('Энэ сард эхлэх аялал алга.')).toBeVisible();
+  await expect(all).toBeDisabled();
   await expect(card(page, trip.code)).toHaveCount(0);
   await display(page, 'Хүснэгт');
   await expect(page.getByRole('table', { name: 'Сарын хуваарь' })).toHaveCount(0);

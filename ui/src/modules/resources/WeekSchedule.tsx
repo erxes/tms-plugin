@@ -122,7 +122,7 @@ const MobileWeek = ({ week, resources, slots }: Schedule) => {
 
   return (
     <section aria-label={t('Weekly schedule')} className="grid gap-3 md:hidden">
-      {checks.mobile}
+      {checks.labelled}
       {resources.map((row) => {
         const list = slots.get(row.id);
 

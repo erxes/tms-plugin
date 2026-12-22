@@ -99,6 +99,17 @@ for (const language of ['mn', 'en'] as const) {
       'href',
       `/tms/resources/${guide.id}?tab=assignments`,
     );
+    const pick = row.getByRole('checkbox');
+
+    const all = page.getByRole('checkbox', {
+      name: language === 'mn' ? 'Бүх мөрийг сонгох' : 'Select all rows',
+      exact: true,
+    });
+
+    await pick.click();
+    await expect(all).toBeChecked();
+    await all.click();
+    await expect(pick).not.toBeChecked();
     await checkLayout(page, row, widths.desktop);
     await page.screenshot({
       path: result.outputPath(`departure-operations-desktop-${language}.png`),

@@ -5,7 +5,7 @@ import {
   IconArrowRight,
 } from '@tabler/icons-react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Button, Calendar, Popover, Skeleton, toIsoDay, useFormat } from 'erxes-ui';
+import { Button, Calendar, Popover, RecordList, Skeleton, toIsoDay, useFormat } from 'erxes-ui';
 import { parseAsIsoDate, useQueryState } from 'nuqs';
 import { useState } from 'react';
 import { useChannel } from '@/channels/useChannel.ts';
@@ -218,14 +218,16 @@ const Schedule = ({ date, counts, select, scope }: Controls & { scope: Scope }) 
         </output>
       )}
       {query.data && (
-        <DepartureMonth
-          viewport={setGrid}
-          rows={rows}
-          days={days}
-          today={counts.today}
-          date={date}
-          select={select}
-        />
+        <RecordList.Provider listId={JSON.stringify([from, scope])}>
+          <DepartureMonth
+            viewport={setGrid}
+            rows={rows}
+            days={days}
+            today={counts.today}
+            date={date}
+            select={select}
+          />
+        </RecordList.Provider>
       )}
     </section>
   );
