@@ -2,7 +2,7 @@ import { IconAlertTriangle, IconRefresh, IconSettings } from '@tabler/icons-reac
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, cn, Empty, Form, Skeleton, toast } from 'erxes-ui';
 import { useForm, useFormState } from 'react-hook-form';
-import { useChannelLink } from '@/channels/useChannel.ts';
+import { useChannel, useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { LeaveGuard } from '~/components/LeaveGuard.tsx';
@@ -15,6 +15,7 @@ import { ChecklistSection, DetailsSection, ReasonsSection } from './OperationsSe
 import { NotificationsSection } from './NotificationsSection.tsx';
 import { PaymentsPage } from './payments/PaymentsPage.tsx';
 import { ReceiptsSection } from './ReceiptsSection.tsx';
+import { ChannelSales } from './ChannelSales.tsx';
 import { SalesSection } from './SalesSection.tsx';
 import { SETTINGS_HOME, sectionOf, settingsByGroup } from './sections.ts';
 import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSections.tsx';
@@ -40,7 +41,12 @@ const Guard = () => {
 const SaveBar = ({ saving }: { saving: boolean }) => {
   const { t } = useTranslation('tms');
   const { isDirty } = useFormState<Values>();
-  const ofForm = sectionOf(useParams().section)?.saves === 'form';
+  const section = sectionOf(useParams().section);
+  const [channel] = useChannel();
+
+  if (section?.id === 'sales' && channel) return null;
+
+  const ofForm = section?.saves === 'form';
 
   if (!ofForm && !isDirty) return null;
 
@@ -51,6 +57,7 @@ const SaveBar = ({ saving }: { saving: boolean }) => {
 const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: boolean }) => {
   const { t } = useTranslation('tms');
   const navigate = useNavigate();
+  const [channel] = useChannel();
   const link = useChannelLink();
   const form = useForm<Values>({ defaultValues: valuesOf(settings), disabled: readOnly });
 
@@ -71,7 +78,11 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
         ?.closest('[data-settings-section]')
         ?.getAttribute('data-settings-section');
 
-      if (page) void navigate(link(`${SETTINGS_HOME}/${page}`));
+      if (!page) return;
+
+      const path = `${SETTINGS_HOME}/${page}`;
+
+      void navigate(page === 'sales' ? path : link(path));
     });
 
   const submit = form.handleSubmit(
@@ -93,7 +104,9 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
         <DetailsSection />
         <ReasonsSection />
         <WaitlistSection />
-        <SalesSection />
+        <div hidden={Boolean(channel)} className={channel ? undefined : 'contents'}>
+          <SalesSection />
+        </div>
         <RefundsSection />
         <ChecklistSection />
         <NotificationsSection />
@@ -140,6 +153,7 @@ export const SettingsPage = () => {
   const { can, readOnly } = useAccess();
   const settings = useQuery(orpc.settings.get.queryOptions());
   const { section: id } = useParams();
+  const [channel] = useChannel();
   const link = useChannelLink();
   const section = sectionOf(id);
   const ofForm = can('tms.settings.manage');
@@ -187,12 +201,23 @@ export const SettingsPage = () => {
             <Failed error={failure} retry={() => void settings.refetch()} />
           ) : (
             <>
+              {channel &&
+                section.id !== 'general' &&
+                section.id !== 'sales' &&
+                (section.saves === 'form' || section.id === 'receipts') && (
+                  <p className="text-sm text-muted-foreground">
+                    {t('These settings apply to all channels.')}
+                  </p>
+                )}
               {readOnly && section?.saves === 'form' && (
                 <p className="rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">
                   {t('You can see these settings but not change them.')}
                 </p>
               )}
               {/* The pages that save at once, each drawn only while it is open. */}
+              {section.id === 'sales' && channel && settings.data && (
+                <ChannelSales settings={settings.data} />
+              )}
               {section?.id === 'payments' && <PaymentsPage />}
               {section?.id === 'receipts' && <ReceiptsSection />}
               {section?.id === 'site' && <SiteSettings />}

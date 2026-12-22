@@ -1,3 +1,4 @@
+import { useChannel } from '@/channels/useChannel.ts';
 import { IconPhoto } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -32,7 +33,12 @@ export const PlaceThumb = ({
 
 /** The organisation's records of one kind, each found by its name in any case. */
 export const usePlaces = (kind: PlaceKind) => {
-  const list = useQuery(kind.api.list.queryOptions({ input: { limit: 200 } }));
+  const [channel] = useChannel();
+
+  const list = useQuery(
+    kind.api.list.queryOptions({ input: { channelId: channel ?? undefined, limit: 200 } }),
+  );
+
   const all = list.data?.items ?? [];
 
   return {

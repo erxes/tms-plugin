@@ -1,3 +1,4 @@
+import { useChannel } from '@/channels/useChannel.ts';
 import { IconBooks } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, Combobox, EntityPicker, Popover } from 'erxes-ui';
@@ -29,7 +30,15 @@ const Item = ({ item, currency }: { item: LibraryAddon; currency: string }) => {
   );
 };
 
-const Picker = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => {
+const Picker = ({
+  tour,
+  channel,
+  onDone,
+}: {
+  tour: Tour;
+  channel: string | null;
+  onDone: () => void;
+}) => {
   const { t } = useTranslation('tms');
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
@@ -37,7 +46,7 @@ const Picker = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => {
 
   const library = useQuery(
     orpc.addonLibrary.list.queryOptions({
-      input: { search: term || undefined, limit: MATCHES },
+      input: { channelId: channel ?? undefined, search: term || undefined, limit: MATCHES },
     }),
   );
 
@@ -82,6 +91,7 @@ const Picker = ({ tour, onDone }: { tour: Tour; onDone: () => void }) => {
 /** Copies add-ons from the organisation's library into the tour, in the tour's currency only. */
 export const AddFromLibrary = ({ tour }: { tour: Tour }) => {
   const { t } = useTranslation('tms');
+  const [channel] = useChannel();
   const [open, setOpen] = useState(false);
 
   return (
@@ -91,7 +101,9 @@ export const AddFromLibrary = ({ tour }: { tour: Tour }) => {
         {t('Add from library')}
       </Popover.Trigger>
       <Combobox.Content align="end" aria-label={t('Add from library')}>
-        {open && <Picker tour={tour} onDone={() => setOpen(false)} />}
+        {open && (
+          <Picker key={channel} channel={channel} tour={tour} onDone={() => setOpen(false)} />
+        )}
       </Combobox.Content>
     </Popover>
   );

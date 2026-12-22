@@ -1,3 +1,4 @@
+import { EditChannel } from '@/channels/ChannelScope.tsx';
 import {
   IconCircleCheck,
   IconCoins,
@@ -54,6 +55,11 @@ const LibraryAddonBody = ({ item }: { item: LibraryAddon }) => {
         <StatusBadge status={activeState(item)} />
       </Field>
       <Editable editable={can('tms.tour.manage')}>
+        <EditChannel
+          scope={scope}
+          channelId={item.channelId}
+          onSave={(channelId) => save({ channelId })}
+        />
         <EditText
           label="Name"
           icon={IconTag}

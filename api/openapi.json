@@ -13344,6 +13344,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -13375,6 +13380,16 @@
                             "type": "string",
                             "format": "date-time",
                             "x-native-type": "date"
+                          },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "name": {
                             "type": "string"
@@ -13408,6 +13423,7 @@
                           "id",
                           "createdAt",
                           "updatedAt",
+                          "channelId",
                           "name",
                           "description",
                           "unit",
@@ -13489,6 +13505,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -13521,6 +13547,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "unit",
@@ -13551,6 +13578,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -13610,6 +13649,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -13642,6 +13691,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "unit",
@@ -13671,6 +13721,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -13733,6 +13795,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -13765,6 +13837,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "unit",
@@ -13882,6 +13955,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -13913,6 +13991,16 @@
                             "type": "string",
                             "format": "date-time",
                             "x-native-type": "date"
+                          },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "name": {
                             "type": "string"
@@ -13951,6 +14039,7 @@
                           "id",
                           "createdAt",
                           "updatedAt",
+                          "channelId",
                           "name",
                           "description",
                           "imageId",
@@ -14032,6 +14121,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14069,6 +14168,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -14099,6 +14199,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -14157,6 +14269,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14194,6 +14316,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -14223,6 +14346,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -14286,6 +14421,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14323,6 +14468,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -14440,6 +14586,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -14471,6 +14622,16 @@
                             "type": "string",
                             "format": "date-time",
                             "x-native-type": "date"
+                          },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "name": {
                             "type": "string"
@@ -14509,6 +14670,7 @@
                           "id",
                           "createdAt",
                           "updatedAt",
+                          "channelId",
                           "name",
                           "description",
                           "imageId",
@@ -14590,6 +14752,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14627,6 +14799,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -14657,6 +14830,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -14715,6 +14900,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14752,6 +14947,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -14781,6 +14977,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -14844,6 +15052,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14881,6 +15099,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -26204,6 +26423,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -26235,6 +26459,16 @@
                             "type": "string",
                             "format": "date-time",
                             "x-native-type": "date"
+                          },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "code": {
                             "type": "string"
@@ -26375,6 +26609,7 @@
                           "id",
                           "createdAt",
                           "updatedAt",
+                          "channelId",
                           "code",
                           "name",
                           "kind",
@@ -26464,6 +26699,16 @@
                       "type": "string",
                       "format": "date-time",
                       "x-native-type": "date"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "code": {
                       "type": "string"
@@ -26604,6 +26849,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "code",
                     "name",
                     "kind",
@@ -26646,6 +26892,18 @@
                   "code": {
                     "type": "string",
                     "pattern": "^[A-Z0-9][A-Z0-9_-]{2,39}$"
+                  },
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "name": {
                     "type": "string",
@@ -26796,6 +27054,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "code": {
                       "type": "string"
                     },
@@ -26935,6 +27203,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "code",
                     "name",
                     "kind",
@@ -26976,6 +27245,18 @@
                   "code": {
                     "type": "string",
                     "pattern": "^[A-Z0-9][A-Z0-9_-]{2,39}$"
+                  },
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "name": {
                     "type": "string",
@@ -27130,6 +27411,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "code": {
                       "type": "string"
                     },
@@ -27269,6 +27560,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "code",
                     "name",
                     "kind",

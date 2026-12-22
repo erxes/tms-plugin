@@ -1,3 +1,5 @@
+import { ChannelField } from '@/channels/ChannelScope.tsx';
+import { channelOf } from '@/channels/ChannelSelect.tsx';
 import {
   IconCalendar,
   IconCoins,
@@ -36,6 +38,7 @@ const termsOf = (form: FormData) => {
 
   return {
     code: text(form, 'code'),
+    channelId: channelOf(form),
     name: text(form, 'name'),
     kind,
     percent: kind === 'percent' ? optionalInt(form, 'percent') : null,
@@ -168,6 +171,7 @@ export const PromotionNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
         pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,39}"
         hint={t('3 to 40 letters, digits, - or _. Travellers type it in any case.')}
       />
+      <ChannelField />
       <FormInput label={t('Name')} icon={IconTag} name="name" />
       <DiscountFields currency={settings.data?.defaultCurrency ?? undefined} />
       <LimitFields />

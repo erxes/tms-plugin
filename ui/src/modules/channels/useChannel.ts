@@ -18,8 +18,7 @@ export const useChannelLink = () => {
 };
 
 /** Resolve a direct link beyond the first page before showing any editable defaults. */
-export const useChannelOptions = () => {
-  const [picked, setChannel] = useChannel();
+export const useChannelRecord = (picked: string | null) => {
   const list = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
   const match = list.data?.items.find((item) => item.id === picked);
 
@@ -31,11 +30,21 @@ export const useChannelOptions = () => {
   const channel = match ?? (picked ? linked.data : undefined);
 
   return {
-    channels: withSaved(list.data?.items ?? [], [channel]),
+    items: list.data?.items ?? [],
     channel,
-    picked,
     loading: list.isPending || Boolean(picked && !channel && linked.isPending),
     error: list.error ?? (picked && !match ? linked.error : null),
+  };
+};
+
+export const useChannelOptions = () => {
+  const [picked, setChannel] = useChannel();
+  const { items, ...record } = useChannelRecord(picked);
+
+  return {
+    ...record,
+    channels: withSaved(items, [record.channel]),
+    picked,
     pick: (id: string) => void setChannel(id === ALL_CHANNELS ? null : id),
   };
 };

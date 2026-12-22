@@ -1,3 +1,4 @@
+import { availableOn, checkChannel } from '../distribution/allocation.ts';
 import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
 import { type AnyColumn, and, eq, getTableColumns, inArray, type SQL } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -45,6 +46,7 @@ const SORTS = {
 } satisfies Record<(typeof ADDON_LIBRARY_SORTABLE)[number], AnyColumn | SQL>;
 
 const Fields = z.object({
+  channelId: Id.nullable(),
   name: Name,
   description: Text,
   unit: z.enum(ADDON_UNITS),
@@ -56,7 +58,8 @@ const Fields = z.object({
 type LibraryRow = z.infer<typeof LibraryAddon>;
 
 /** What a member sets on an item, as the audit records it. */
-const termsOf = ({ name, description, unit, price, currency, active }: LibraryRow) => ({
+const termsOf = ({ channelId, name, description, unit, price, currency, active }: LibraryRow) => ({
+  channelId,
   name,
   description,
   unit,
@@ -88,7 +91,7 @@ const list = reads(PERMISSIONS.view)
     summary:
       "List the organisation's library add-ons, searched by name, filtered and sorted, newest first",
   })
-  .input(Page.extend(listQuery(ADDON_LIBRARY_SORTABLE)))
+  .input(Page.extend({ ...listQuery(ADDON_LIBRARY_SORTABLE), channelId: Id.optional() }))
   .output(z.object({ items: z.array(LibraryAddon), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const page = sortedKeyset(
@@ -105,6 +108,7 @@ const list = reads(PERMISSIONS.view)
       .from(addonLibrary)
       .where(
         and(
+          availableOn(addonLibrary.channelId, input.channelId),
           searchSql(input.search, addonLibrary.name, addonLibrary.description),
           compileFilter(ADDON_LIBRARY_FILTER, input.filter, { me: member.userId }),
           page.after,
@@ -130,6 +134,8 @@ const create = writes(PERMISSIONS.tourManage)
   .input(Fields.partial().required({ name: true, price: true, currency: true }))
   .output(LibraryAddon)
   .handler(async ({ input, context: { tx, member } }) => {
+    await checkChannel(tx, input.channelId);
+
     const [saved] = await tx
       .insert(addonLibrary)
       .values({ ...input, orgId: member.orgId, createdBy: member.userId })
@@ -158,6 +164,8 @@ const update = writes(PERMISSIONS.tourManage)
   .input(Fields.partial().extend({ id: Id }))
   .output(LibraryAddon)
   .handler(async ({ input: { id, ...fields }, context: { tx, member } }) => {
+    await checkChannel(tx, fields.channelId);
+
     const before = await loadLibraryAddon(tx, id);
 
     const [saved] = await tx

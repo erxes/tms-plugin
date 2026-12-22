@@ -4,11 +4,10 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { LeaveGuard } from '~/components/LeaveGuard.tsx';
 import { ErrorText } from '~/components/Page.tsx';
-import { useContext, useEffect } from 'react';
 import { useAccess } from '~/lib/access.tsx';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { ChannelDirty } from '@/settings/SettingsLayout.tsx';
+import { useChannelDirty } from '@/settings/SettingsLayout.tsx';
 import { ChooseChannel, NoChannels, useWebChannel } from '@/settings/website/channels.tsx';
 import { BrandCard, ContactCard, FooterCard, HomeCard, LanguagesCard } from './cards.tsx';
 import { DomainsCard } from './DomainsCard.tsx';
@@ -22,7 +21,6 @@ import { StatusCard } from './StatusCard.tsx';
 const WebsiteForm = ({ website }: { website: SiteWebsite }) => {
   const { t } = useTranslation('tms');
   const { readOnly } = useAccess();
-  const setDirty = useContext(ChannelDirty);
   const queryClient = useQueryClient();
   const { channelId } = website;
   const form = useForm<Draft>({ defaultValues: website.draft, disabled: readOnly });
@@ -44,13 +42,7 @@ const WebsiteForm = ({ website }: { website: SiteWebsite }) => {
     ),
   );
 
-  const { isDirty } = form.formState;
-
-  useEffect(() => {
-    setDirty?.(isDirty);
-
-    return () => setDirty?.(false);
-  }, [isDirty, setDirty]);
+  useChannelDirty(form.formState.isDirty);
 
   return (
     <Form {...form}>

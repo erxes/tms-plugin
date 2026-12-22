@@ -1,6 +1,6 @@
 import { IconChevronLeft } from '@tabler/icons-react';
 import { AppLayout, NavigationMenuLinkItem, Sidebar } from 'erxes-ui';
-import { createContext, type ReactNode, useState } from 'react';
+import { createContext, useContext, useEffect, type ReactNode, useState } from 'react';
 import { useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { ChannelSwitcher } from '@/channels/ChannelSwitcher.tsx';
@@ -9,7 +9,17 @@ import { NavLabel } from '~/components/NavLabel.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { SETTINGS_HOME, settingsByGroup } from './sections.ts';
 
-export const ChannelDirty = createContext<((dirty: boolean) => void) | null>(null);
+const ChannelDirty = createContext<((dirty: boolean) => void) | null>(null);
+
+export const useChannelDirty = (dirty: boolean) => {
+  const setDirty = useContext(ChannelDirty);
+
+  useEffect(() => {
+    setDirty?.(dirty);
+
+    return () => setDirty?.(false);
+  }, [dirty, setDirty]);
+};
 
 /** Settings have the sidebar to themselves: a way back, then each group's pages. */
 export const SettingsLayout = ({ back, children }: { back: string; children: ReactNode }) => {

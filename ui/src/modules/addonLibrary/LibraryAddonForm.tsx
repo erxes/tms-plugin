@@ -1,3 +1,5 @@
+import { ChannelField } from '@/channels/ChannelScope.tsx';
+import { channelOf } from '@/channels/ChannelSelect.tsx';
 import { IconCoins, IconNotes, IconTag, IconUsers } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
@@ -15,6 +17,7 @@ const itemOf = (form: FormData) => {
   const currency = text(form, 'currency');
 
   return {
+    channelId: channelOf(form),
     name: text(form, 'name'),
     description: text(form, 'description'),
     unit: oneOf(ADDON_UNITS, text(form, 'unit')),
@@ -42,6 +45,7 @@ export const LibraryAddonNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       submit={t('Create library add-on')}
       onCancel={onCancel}
     >
+      <ChannelField />
       <FormInput label={t('Name')} icon={IconTag} name="name" required maxLength={200} />
       <FormTextarea label={t('Description')} icon={IconNotes} name="description" />
       <FormSelect

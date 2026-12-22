@@ -3,7 +3,6 @@ import {
   IconCalendar,
   IconCoins,
   IconMap2,
-  IconShare,
   IconTag,
   IconTrash,
   IconUsers,
@@ -22,7 +21,7 @@ import {
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, PanelTitle, RecordLink } from '~/components/Panel.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
-import { channelIdOf, OFFICE, useChannelChoices } from '@/channels/ChannelSelect.tsx';
+import { EditChannel } from '@/channels/ChannelScope.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Inputs, Tour } from '~/lib/api.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -117,7 +116,6 @@ const LimitRows = ({ rule }: { rule: Rule }) => {
   const { t } = useTranslation('tms');
   const save = useSave(rule.id);
   const scope = `${PRICE}.${rule.id}`;
-  const channels = useChannelChoices({ none: t('Every channel'), chosen: rule.channelId });
 
   return (
     <>
@@ -151,13 +149,10 @@ const LimitRows = ({ rule }: { rule: Rule }) => {
         value={rule.minPassengers}
         onSave={(minPassengers) => save({ minPassengers: Math.max(1, minPassengers) })}
       />
-      <EditChoice
-        label="Channel only"
-        icon={IconShare}
-        scope={`${scope}.channelId`}
-        value={rule.channelId ?? OFFICE}
-        {...channels}
-        onSave={(channel) => save({ channelId: channelIdOf(channel) })}
+      <EditChannel
+        scope={scope}
+        channelId={rule.channelId}
+        onSave={(channelId) => save({ channelId })}
       />
     </>
   );

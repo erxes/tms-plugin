@@ -1,3 +1,4 @@
+import { availableOn, checkChannel } from '../distribution/allocation.ts';
 import { compileFilter } from '@erxes/plugin-sdk/filter';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -49,7 +50,7 @@ const listOf = (kind: Kind) => {
     .route({
       summary: `List the organisation's ${kind.noun} records with how many tours use each, searched by name, filtered and sorted, newest first`,
     })
-    .input(Page.extend(listQuery(PLACE_SORTABLE)))
+    .input(Page.extend({ ...listQuery(PLACE_SORTABLE), channelId: Id.optional() }))
     .output(z.object({ items: z.array(Place), nextCursor: z.string().nullable() }))
     .handler(async ({ input, context: { tx, member } }) => {
       const page = sortedKeyset(
@@ -66,6 +67,7 @@ const listOf = (kind: Kind) => {
         .from(table)
         .where(
           and(
+            availableOn(table.channelId, input.channelId),
             searchSql(input.search, table.name, table.description),
             compileFilter(filter, input.filter, { me: member.userId }),
             page.after,
@@ -96,6 +98,8 @@ const createOf = (kind: Kind) =>
       if (input.imageId) await checkImages(member.orgId, [input.imageId]);
 
       return withOrg(member.orgId, async (tx) => {
+        await checkChannel(tx, input.channelId);
+
         const [inserted] = await tx
           .insert(kind.use.table)
           .values({ ...input, orgId: member.orgId, createdBy: member.userId })
@@ -121,6 +125,8 @@ const updateOf = (kind: Kind) =>
       if (fields.imageId) await checkImages(member.orgId, [fields.imageId]);
 
       return withOrg(member.orgId, async (tx) => {
+        await checkChannel(tx, fields.channelId);
+
         const before = await loadOf(kind)(tx, id);
 
         await tx

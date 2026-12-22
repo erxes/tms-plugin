@@ -1,3 +1,4 @@
+import { channelColumn } from '@/channels/ChannelScope.tsx';
 import {
   IconCalendar,
   IconCircleCheck,
@@ -12,7 +13,12 @@ import {
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
-import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
+import {
+  type ListField,
+  ListPage,
+  type ListSpec,
+  useChannelListInput,
+} from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { day, money } from '~/lib/format.ts';
 import { PROMOTION } from '~/lib/records.ts';
@@ -39,6 +45,7 @@ const validity = (row: Promotion) =>
 
 const COLUMNS = [
   nameColumn<Promotion>('Code', IconTicket, PROMOTION, (row) => row.code, 160),
+  channelColumn<Promotion>(),
   column('label', 'Name', IconTag, (row: Promotion) => row.name, 200),
   column('takesOff', 'Takes off', IconDiscount, takesOff, 120, 'end'),
   column(
@@ -114,6 +121,6 @@ export const PromotionsPage = () => (
   <ListPage
     spec={SPEC}
     parent={useSettingsCrumb()}
-    query={useInfiniteQuery(orpc.promotions.list.infiniteOptions(useListInput(SPEC)))}
+    query={useInfiniteQuery(orpc.promotions.list.infiniteOptions(useChannelListInput(SPEC)))}
   />
 );

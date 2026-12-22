@@ -1,3 +1,5 @@
+import { ChannelField } from '@/channels/ChannelScope.tsx';
+import { channelOf } from '@/channels/ChannelSelect.tsx';
 import { IconNotes, IconTag } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import type { TRecordDraftProps } from 'erxes-ui';
@@ -10,6 +12,7 @@ import { CATEGORIES, DESTINATIONS, type PlaceKind } from './kinds.ts';
 
 /** The record the member typed, with the picture they uploaded, if any. */
 const placeOf = (form: FormData) => ({
+  channelId: channelOf(form),
   name: text(form, 'name'),
   description: text(form, 'description'),
   imageId: texts(form, 'imageId')[0] ?? null,
@@ -32,6 +35,7 @@ const PlaceNew = ({ kind, onCreated, onCancel }: TRecordDraftProps & { kind: Pla
       submit={t(kind.create)}
       onCancel={onCancel}
     >
+      <ChannelField />
       <FormInput label={t('Name')} icon={IconTag} name="name" required maxLength={200} />
       <FormTextarea label={t('Description')} icon={IconNotes} name="description" rows={3} />
       <ImageField name="imageId" label={t('Picture')} limit={1} />

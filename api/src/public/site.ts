@@ -1,4 +1,5 @@
-import { desc, eq, inArray, sql } from 'drizzle-orm';
+import { availableOn } from '#/modules/distribution/allocation.ts';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   CONTENT_LANGUAGES,
@@ -96,7 +97,7 @@ const counted = (values: string[]) =>
     .toSorted((a, b) => b.count - a.count || a.value.localeCompare(b.value));
 
 /** The organisation's own records of these destinations, by name in lower case. */
-const listedPlaces = async (tx: Tx, names: string[]) => {
+const listedPlaces = async (tx: Tx, channelId: string, names: string[]) => {
   const rows = names.length
     ? await tx
         .select({
@@ -107,9 +108,12 @@ const listedPlaces = async (tx: Tx, names: string[]) => {
         })
         .from(destinations)
         .where(
-          inArray(
-            sql`lower(${destinations.name})`,
-            names.map((name) => name.toLowerCase()),
+          and(
+            availableOn(destinations.channelId, channelId),
+            inArray(
+              sql`lower(${destinations.name})`,
+              names.map((name) => name.toLowerCase()),
+            ),
           ),
         )
     : [];
@@ -166,6 +170,7 @@ const facets = fetches('catalog:read')
 
     const own = await listedPlaces(
       tx,
+      channelId,
       places.map((place) => place.value),
     );
 

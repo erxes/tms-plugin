@@ -119,7 +119,13 @@ A departure listing overrides the tour listing. Free seats must fit both shared 
 and the channel allocation. Readiness and incidents concern the whole departure.
 One channel shows its revenue and commission. Only All channels shows margin, since costs
 belong to the departure. General settings apply to the organisation. Payments can override
-the default per channel. Website and Website API require a selected channel.
+the default per channel. Sales and deposits edits the selected channel's terms. All channels
+edits the shared sales rules. Website and Website API require a selected channel.
+
+Library add-ons, destinations, tour categories and promo codes can belong to one channel.
+A null channel shares the record with every channel. A channel's lists and pickers show both.
+The tour keeps its own copies of add-ons and its own place names. A booking can only use
+a shared code or one for its channel, including when staff change the code later.
 
 Quotations, like other rows that belong to a record, have a plain list
 (`PlainListPage`): every organisation's rows by status and search, each opening

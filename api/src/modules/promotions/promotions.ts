@@ -1,3 +1,4 @@
+import { availableOn, checkChannel } from '../distribution/allocation.ts';
 import { compileFilter } from '@erxes/plugin-sdk/filter';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -34,6 +35,7 @@ import {
 
 const Terms = z.object({
   code: PromoCode,
+  channelId: Id.nullable(),
   name: Short,
   kind: z.enum(PROMOTION_KINDS),
   percent: z.int().min(1).max(100).nullable(),
@@ -52,6 +54,7 @@ type Terms = z.infer<typeof Terms>;
 
 /** What a new code has unless it says otherwise: every tour, any day, no limits, on. */
 const BLANK = {
+  channelId: null,
   name: '',
   percent: null,
   amount: null,
@@ -89,6 +92,8 @@ const checked = async (tx: Tx, terms: Terms) => {
     throw conflict('The code ends before it starts');
   }
 
+  await checkChannel(tx, kept.channelId);
+
   if (kept.tourId) {
     found(
       (await tx.select({ id: tours.id }).from(tours).where(eq(tours.id, kept.tourId)))[0],
@@ -112,7 +117,7 @@ const list = reads(PERMISSIONS.view)
     summary:
       "List the organisation's promo codes with their uses and state today, searched, filtered and sorted, newest first",
   })
-  .input(Page.extend(listQuery(PROMOTION_SORTABLE)))
+  .input(Page.extend({ ...listQuery(PROMOTION_SORTABLE), channelId: Id.optional() }))
   .output(z.object({ items: z.array(Promotion), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const today = await todayOf(tx);
@@ -132,6 +137,7 @@ const list = reads(PERMISSIONS.view)
       .from(promotions)
       .where(
         and(
+          availableOn(promotions.channelId, input.channelId),
           searchSql(input.search, promotions.code, promotions.name),
           compileFilter(promotionFilter(today), input.filter, { me: member.userId }),
           page.after,

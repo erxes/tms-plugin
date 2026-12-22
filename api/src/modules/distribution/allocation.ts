@@ -1,4 +1,15 @@
-import { and, eq, exists, getTableColumns, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import {
+  type AnyColumn,
+  and,
+  eq,
+  exists,
+  getTableColumns,
+  gt,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { bookings, holds } from '#/db/schema/bookings.ts';
 import { channels, departures, tours } from '#/db/schema/catalog.ts';
@@ -36,6 +47,14 @@ export const loadChannel = async (tx: Tx, id: string) =>
     (await tx.select(channelColumns).from(channels).where(eq(channels.id, id)))[0],
     'No such channel',
   );
+
+/** Shared records apply everywhere. Without a filter the member sees the entire catalogue. */
+export const availableOn = (column: AnyColumn, channelId?: string) =>
+  channelId ? or(isNull(column), eq(column, channelId)) : undefined;
+
+export const checkChannel = async (tx: Tx, channelId?: string | null) => {
+  if (channelId) await loadChannel(tx, channelId);
+};
 
 type Target = Pick<DepartureRow, 'id' | 'tourId'>;
 

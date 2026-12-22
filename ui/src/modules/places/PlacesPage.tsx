@@ -1,8 +1,14 @@
+import { channelColumn } from '@/channels/ChannelScope.tsx';
 import { IconCalendar, IconCircleCheck, IconMap2, IconNotes, IconTag } from '@tabler/icons-react';
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, memberColumn, nameColumn, pictureColumn } from '~/components/Columns.tsx';
-import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
+import {
+  type ListField,
+  ListPage,
+  type ListSpec,
+  useChannelListInput,
+} from '~/components/ListPage.tsx';
 import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
 import { useSettingsCrumb } from '@/settings/sections.ts';
 import { CATEGORIES, DESTINATIONS, type Place, type PlaceKind } from './kinds.ts';
@@ -37,6 +43,7 @@ const specOf = (kind: PlaceKind): ListSpec<Place, Paths, SortKeys['destinations'
       (row) => row.name,
     ),
     nameColumn<Place>('Name', IconTag, kind.recordType, (row) => row.name, 200),
+    channelColumn<Place>(),
     column('description', 'Description', IconNotes, (row: Place) => row.description, 280),
     column('tours', 'Tours', IconMap2, (row: Place) => row.tours, 100, 'end'),
     column(
@@ -63,7 +70,9 @@ export const DestinationsPage = () => (
   <ListPage
     spec={DESTINATION_SPEC}
     parent={useSettingsCrumb()}
-    query={useInfiniteQuery(DESTINATIONS.api.list.infiniteOptions(useListInput(DESTINATION_SPEC)))}
+    query={useInfiniteQuery(
+      DESTINATIONS.api.list.infiniteOptions(useChannelListInput(DESTINATION_SPEC)),
+    )}
   />
 );
 
@@ -72,6 +81,8 @@ export const TourCategoriesPage = () => (
   <ListPage
     spec={CATEGORY_SPEC}
     parent={useSettingsCrumb()}
-    query={useInfiniteQuery(CATEGORIES.api.list.infiniteOptions(useListInput(CATEGORY_SPEC)))}
+    query={useInfiniteQuery(
+      CATEGORIES.api.list.infiniteOptions(useChannelListInput(CATEGORY_SPEC)),
+    )}
   />
 );

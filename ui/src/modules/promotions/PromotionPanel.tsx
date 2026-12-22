@@ -1,3 +1,4 @@
+import { EditChannel } from '@/channels/ChannelScope.tsx';
 import {
   IconCalendar,
   IconCircleCheck,
@@ -181,6 +182,7 @@ const LimitRows = ({ promotion }: { promotion: Promotion }) => {
 const PromotionBody = ({ promotion }: { promotion: Promotion }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
+  const save = useSave(promotion.id);
   const settings = useQuery(orpc.settings.get.queryOptions());
   const currency = promotion.currency ?? settings.data?.defaultCurrency ?? 'MNT';
 
@@ -193,6 +195,11 @@ const PromotionBody = ({ promotion }: { promotion: Promotion }) => {
         {usesOf(promotion)}
       </Field>
       <Editable editable={can('tms.price.manage')}>
+        <EditChannel
+          scope={`${PROMOTION}.${promotion.id}`}
+          channelId={promotion.channelId}
+          onSave={(channelId) => save({ channelId })}
+        />
         <DiscountRows promotion={promotion} currency={currency} />
         <LimitRows promotion={promotion} />
       </Editable>
