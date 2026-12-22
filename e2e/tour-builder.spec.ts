@@ -109,6 +109,9 @@ const pictures = async (page: Page, tms: Client, tour: Tour) => {
     .locator('input[type=file]')
     .first()
     .setInputFiles([picture('a.png'), picture('b.png'), picture('c.png')]);
+  await expect(page.getByRole('region', { name: 'Мэдэгдлүүд' })).toContainText(
+    'Файл байршуулж дууслаа',
+  );
   await expect(page.getByRole('list', { name: 'Зургууд' }).locator('img')).toHaveCount(3);
   await expect.poll(async () => (await tms.media.list({ tourId: tour.id })).length).toBe(3);
 

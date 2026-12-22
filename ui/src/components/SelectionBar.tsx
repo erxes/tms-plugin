@@ -1,8 +1,9 @@
-import { type Icon, IconDownload } from '@tabler/icons-react';
+import { type Icon } from '@tabler/icons-react';
 import { Button, CommandBar, RecordTable, Separator } from 'erxes-ui';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type Cell, downloadCsv } from '~/lib/csv.ts';
+import type { Cell } from '~/lib/csv.ts';
+import { ExportCsv } from './ExportCsv.tsx';
 
 export interface BulkAction<T> {
   /** English source text. */
@@ -44,19 +45,12 @@ export const SelectionBar = <T extends { id: string }>({
         </CommandBar.Value>
 
         <Separator.Inline />
-        <Button
+        <ExportCsv
           variant="secondary"
-          onClick={() =>
-            downloadCsv(
-              csv.name,
-              csv.header.map((title) => t(title)),
-              selected.map(csv.line),
-            )
-          }
-        >
-          <IconDownload />
-          {t('Export CSV')}
-        </Button>
+          name={csv.name}
+          header={csv.header}
+          rows={() => selected.map(csv.line)}
+        />
         {actions.map(({ label, icon: ActionIcon, run, destructive }) => (
           <Fragment key={label}>
             <Separator.Inline />

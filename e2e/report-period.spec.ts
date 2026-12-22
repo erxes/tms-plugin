@@ -17,6 +17,9 @@ test('reports only export departures in the applied period', async ({ page, tms 
   await expect(row).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
 
+  await expect(page.getByRole('region', { name: 'Мэдэгдлүүд' })).toContainText(
+    'CSV файл бэлэн боллоо',
+  );
   expect(await readFile(await file.path(), 'utf8')).toContain(departure.code);
   await page.getByRole('button', { name: /^Тайлангийн хугацаа:/ }).click();
 

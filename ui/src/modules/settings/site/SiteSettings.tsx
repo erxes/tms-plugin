@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Form, Skeleton, toast } from 'erxes-ui';
+import { Form, Skeleton } from 'erxes-ui';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { LeaveGuard } from '~/components/LeaveGuard.tsx';
 import { ErrorText } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { notifyInvalid, notifySuccess, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { useChannelDirty } from '@/settings/SettingsLayout.tsx';
 import { ChooseChannel, NoChannels, useWebChannel } from '@/settings/website/channels.tsx';
@@ -35,9 +35,9 @@ const WebsiteForm = ({ website }: { website: SiteWebsite }) => {
 
   const save = useMutation(
     orpc.website.save.mutationOptions(
-      useAfterChange([orpc.website.key()], (saved: SiteWebsite) => {
+      useChangeEffects([orpc.website.key()], (saved: SiteWebsite) => {
         landed(saved);
-        toast({ title: t('Website draft saved. Preview it, then publish.') });
+        notifySuccess(t('Website draft saved. Preview it, then publish.'));
       }),
     ),
   );
@@ -50,7 +50,7 @@ const WebsiteForm = ({ website }: { website: SiteWebsite }) => {
         className="flex min-w-0 flex-col gap-4"
         noValidate
         onSubmit={(event) =>
-          void form.handleSubmit((draft) => save.mutate({ channelId, draft }))(event)
+          void form.handleSubmit((draft) => save.mutate({ channelId, draft }), notifyInvalid)(event)
         }
       >
         <StatusCard website={website} origins={domains.data?.origins ?? []} onChange={landed} />

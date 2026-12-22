@@ -190,7 +190,8 @@ export const AssignResource = ({
   const assign = useMutation(
     orpc.assignments.assign.mutationOptions({
       ...afterChange,
-      onError: () => {
+      onError: (error) => {
+        afterChange.onError(error);
         void query.refetch();
       },
     }),

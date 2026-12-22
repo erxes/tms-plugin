@@ -1,6 +1,7 @@
 import { Button, Spinner } from 'erxes-ui';
 import { type ReactNode, type SubmitEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { notifyInvalid } from '~/lib/mutate.ts';
 import { FormErrors, FormReadOnly, PICKED } from './Forms.tsx';
 import { FormLayout } from './FormLayout.tsx';
 import { ErrorText } from './Page.tsx';
@@ -77,7 +78,8 @@ const useChecked = (save: (form: FormData) => void) => {
 
     setProblems(found);
 
-    if (!Object.keys(found).length) save(new FormData(event.currentTarget));
+    if (Object.keys(found).length) notifyInvalid();
+    else save(new FormData(event.currentTarget));
   };
 
   return { problems, onSubmit };

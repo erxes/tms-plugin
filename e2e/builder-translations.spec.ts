@@ -34,6 +34,7 @@ test('basic translations survive reload and leave the original and translated de
   await expect(name).toHaveValue('Gobi tour');
   await difficulty.fill('Easy');
   await save.click();
+  await expect(page.getByText('Орчуулга хадгалагдлаа', { exact: true })).toBeVisible();
   await expect(english).toContainText('Орчуулсан');
   await expect
     .poll(async () => (await tms.tourContent.listTranslations({ tourId }))[0])

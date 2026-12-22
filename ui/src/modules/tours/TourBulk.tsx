@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { type BulkAction, type BulkCsv, SelectionBar } from '~/components/SelectionBar.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
-import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
+import { reasonsOf, notifySuccess, useChangeEffects } from '~/lib/mutate.ts';
 import { client, orpc } from '~/orpc.ts';
 
 const CSV: BulkCsv<Tour> = {
@@ -33,7 +33,7 @@ const useArchive = (): BulkAction<Tour> => {
 
   const archive = useMutation({
     mutationFn: archiveAll,
-    ...useAfterChange([orpc.tours.key()], (refused: Error[]) => {
+    ...useChangeEffects([orpc.tours.key()], (refused: Error[]) => {
       const [first] = refused;
 
       if (first)
@@ -42,6 +42,7 @@ const useArchive = (): BulkAction<Tour> => {
           title: t('{{count}} tours were not archived', { count: refused.length }),
           description: reasonsOf(first).join('; '),
         });
+      else notifySuccess(t('Tours archived'));
     }),
   });
 

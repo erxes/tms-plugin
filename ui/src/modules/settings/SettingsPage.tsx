@@ -1,6 +1,6 @@
 import { IconAlertTriangle, IconRefresh, IconSettings } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, cn, Empty, Form, Skeleton, toast } from 'erxes-ui';
+import { Button, cn, Empty, Form, Skeleton } from 'erxes-ui';
 import { useForm, useFormState } from 'react-hook-form';
 import { useChannel, useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { LeaveGuard } from '~/components/LeaveGuard.tsx';
 import { Page } from '~/components/Page.tsx';
 import { PlanGuard, useAccess } from '~/lib/access.tsx';
-import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
+import { reasonsOf, notifyInvalid, notifySuccess, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { GeneralSection } from './GeneralSection.tsx';
 import { ChecklistSection, DetailsSection, ReasonsSection } from './OperationsSections.tsx';
@@ -63,15 +63,16 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
 
   const update = useMutation(
     orpc.settings.update.mutationOptions(
-      useAfterChange([orpc.settings.key()], (saved: Settings) => {
+      useChangeEffects([orpc.settings.key()], (saved: Settings) => {
         form.reset(valuesOf(saved));
-        toast({ title: t('Settings saved') });
+        notifySuccess(t('Settings saved'));
       }),
     ),
   );
 
   // A wrong value may be on another page: Save opens the page it is on, and its field takes the focus.
-  const showInvalid = () =>
+  const showInvalid = () => {
+    notifyInvalid();
     requestAnimationFrame(() => {
       const page = document
         .querySelector('[data-settings-section] [aria-invalid="true"]')
@@ -84,6 +85,7 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
 
       void navigate(page === 'sales' ? path : link(path));
     });
+  };
 
   const submit = form.handleSubmit(
     (values) =>

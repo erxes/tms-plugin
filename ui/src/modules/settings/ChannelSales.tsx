@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { Form, Skeleton, Switch, toast } from 'erxes-ui';
+import { Form, Skeleton, Switch } from 'erxes-ui';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useChannelOptions } from '@/channels/useChannel.ts';
@@ -8,7 +8,7 @@ import { ErrorText } from '~/components/Page.tsx';
 import { draftOf, TermsFields, termsOf, termsProblem } from '~/components/PaymentTerms.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Channel } from '~/lib/api.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { notifyInvalid, notifySuccess, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { useChannelDirty } from './SettingsLayout.tsx';
 import { currencyOf, type Settings } from './values.ts';
@@ -21,7 +21,7 @@ const values = (channel: Channel, settings: Settings) => ({
   ),
 });
 
-const ChannelTerms = ({ channel, settings }: { channel: Channel; settings: Settings }) => {
+const useChannelTerms = (channel: Channel, settings: Settings) => {
   const { t } = useTranslation('tms');
   const { can, readOnly } = useAccess();
   const editable = can('tms.channel.manage') && !readOnly;
@@ -33,19 +33,28 @@ const ChannelTerms = ({ channel, settings }: { channel: Channel; settings: Setti
 
   const update = useMutation(
     orpc.channels.update.mutationOptions(
-      useAfterChange([orpc.channels.key()], (saved: Channel) => {
+      useChangeEffects([orpc.channels.key()], (saved: Channel) => {
         form.reset(values(saved, settings));
-        toast({ title: t('Settings saved') });
+        notifySuccess(t('Settings saved'));
       }),
     ),
   );
 
-  const submit = form.handleSubmit((data) =>
-    update.mutate({
-      id: channel.id,
-      paymentTerms: data.own ? termsOf(data.terms, currency) : null,
-    }),
+  const submit = form.handleSubmit(
+    (data) =>
+      update.mutate({
+        id: channel.id,
+        paymentTerms: data.own ? termsOf(data.terms, currency) : null,
+      }),
+    notifyInvalid,
   );
+
+  return { form, own, submit, editable, currency, saving: update.isPending };
+};
+
+const ChannelTerms = ({ channel, settings }: { channel: Channel; settings: Settings }) => {
+  const { t } = useTranslation('tms');
+  const { form, own, submit, editable, currency, saving } = useChannelTerms(channel, settings);
 
   return (
     <Form {...form}>
@@ -99,7 +108,7 @@ const ChannelTerms = ({ channel, settings }: { channel: Channel; settings: Setti
             />
           </div>
         </Form.Section>
-        {editable && <Form.SaveBar saving={update.isPending} saveLabel={t('Save settings')} />}
+        {editable && <Form.SaveBar saving={saving} saveLabel={t('Save settings')} />}
         <LeaveGuard dirty={form.formState.isDirty} />
       </form>
     </Form>

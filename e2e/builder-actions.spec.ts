@@ -43,6 +43,7 @@ test('the step controls stay together, validate, discard and save the current fo
   await market.click();
   await page.getByRole('option', { name: 'Гадагшаа' }).click();
   await save.click();
+  await expect(page.getByText('Тэмдэглэсэн талбаруудыг шалгана уу', { exact: true })).toBeVisible();
   await expect(name).toBeFocused();
   await expect(page.getByText('Энэ талбарыг бөглөнө үү')).toBeVisible();
   await cancel.click();
@@ -57,6 +58,7 @@ test('the step controls stay together, validate, discard and save the current fo
   await expect(name).toHaveValue('Өөрчлөлт');
   await name.fill(tour.name + ' 2');
   await name.press('Enter');
+  await expect(page.getByText('Өөрчлөлт хадгалагдлаа', { exact: true })).toBeVisible();
   await expect.poll(async () => (await tms.tours.get({ id: tour.id })).name).toBe(tour.name + ' 2');
   await next.click();
   await expect(page.getByRole('heading', { name: 'Очих газар ба ангилал' })).toBeVisible();

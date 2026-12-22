@@ -65,9 +65,9 @@ export const PlacesStep = ({ tour }: { tour: Tour }) => {
   const update = useMutation(
     orpc.tours.update.mutationOptions({
       // A later pick still on its way keeps what the step shows; the last save refreshes it.
-      onSuccess: (saved) => {
+      onSuccess: (...args) => {
         if (client.isMutating({ mutationKey: orpc.tours.update.mutationKey() }) === 1) {
-          after.onSuccess(saved);
+          after.onSuccess(...args);
         }
       },
       onError: (error) => {

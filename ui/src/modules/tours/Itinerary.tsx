@@ -9,7 +9,7 @@ import { ErrorText } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { galleryOf, itineraryOf, useDayPlan } from './dayPlan.ts';
 import { DayList, VersionFields } from './ItineraryDayList.tsx';
@@ -210,7 +210,7 @@ export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
   const writes = useTourWrites();
 
   const start = useMutation(
-    orpc.itineraries.createDraft.mutationOptions(useAfterChange([orpc.itineraries.key()])),
+    orpc.itineraries.createDraft.mutationOptions(useChangeEffects([orpc.itineraries.key()])),
   );
 
   const rows = versions.data ?? [];

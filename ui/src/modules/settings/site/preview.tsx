@@ -4,7 +4,7 @@ import { Button, Select } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CopyButton } from '~/components/CopyButton.tsx';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 
 /**
@@ -14,7 +14,7 @@ import { orpc } from '~/orpc.ts';
 export const usePreview = (channelId: string, origins: string[]) => {
   const [at, setAt] = useState(origins[0] ?? null);
   const [link, setLink] = useState<string | null>(null);
-  const preview = useMutation(orpc.website.preview.mutationOptions(useAfterChange([])));
+  const preview = useMutation(orpc.website.preview.mutationOptions(useChangeEffects([])));
   const origin = at && origins.includes(at) ? at : (origins[0] ?? null);
 
   return {

@@ -3,7 +3,7 @@ import { toast } from 'erxes-ui';
 import { useSetAtom } from 'jotai';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
+import { reasonsOf, notifySuccess, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import type { FormTools } from './form/AnswerField.tsx';
 import type { RegistrationPage } from './form/model.ts';
@@ -18,7 +18,12 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const useFormTools = (page: RegistrationPage): FormTools => {
   const { t } = useTranslation('tms');
   const [names, setNames] = useState<Record<string, string>>({});
-  const upload = useMutation(orpc.mto.uploadFile.mutationOptions());
+
+  const upload = useMutation(
+    orpc.mto.uploadFile.mutationOptions({
+      onSuccess: () => notifySuccess(t('Upload complete')),
+    }),
+  );
 
   return {
     locations: page.locations,
@@ -67,8 +72,8 @@ export const RegistrationView = ({
   const sentBack = review?.status === 'rejected';
   const editable = registration.status === 'draft' || sentBack;
 
-  const done = () => toast({ variant: 'success', title: t('Sent to MTO') });
-  const after = useAfterChange([orpc.mto.key()], done);
+  const done = () => notifySuccess(t('Sent to MTO'));
+  const after = useChangeEffects([orpc.mto.key()], done);
   const submit = useMutation(orpc.mto.submitRegistration.mutationOptions(after));
   const renew = useMutation(orpc.mto.submitRenewal.mutationOptions(after));
 
