@@ -1136,9 +1136,10 @@
   "Not in your plan": "Таны багцад ороогүй",
   "plan-needed": "Энэ нь TMS-ийн {{plan}} багцад багтдаг.",
   "This needs the {{plan}} plan of TMS": "Үүнийг ашиглахад TMS-ийн {{plan}} багц хэрэгтэй",
-  "Your plan holds {{max}} active sales channels: buy {{plan}} for more": "Таны багц {{max}} идэвхтэй борлуулалтын сувагтай. Нэмэхийн тулд {{plan}} багц аваарай",
-  "Your plan holds {{max}} active sales channels": "Таны багц {{max}} идэвхтэй борлуулалтын сувагтай",
-  "Your plan holds {{max}} tours: buy {{plan}} for more": "Таны багцад {{max}} аялал багтана. Нэмэхийн тулд {{plan}} багц аваарай",
+  "Your {{current}} plan holds {{max}} active sales channel: buy {{plan}} for more": "Таны {{current}} багцад {{max}} идэвхтэй борлуулалтын суваг багтана. Нэмэхийн тулд {{plan}} багц аваарай",
+  "Your {{current}} plan holds {{max}} active sales channels: buy {{plan}} for more": "Таны {{current}} багцад {{max}} идэвхтэй борлуулалтын суваг багтана. Нэмэхийн тулд {{plan}} багц аваарай",
+  "Your {{current}} plan holds {{max}} active sales channels": "Таны {{current}} багцад {{max}} идэвхтэй борлуулалтын суваг багтана",
+  "Your {{current}} plan holds {{max}} tours: buy {{plan}} for more": "Таны {{current}} багцад {{max}} аялал багтана. Нэмэхийн тулд {{plan}} багц аваарай",
   "mto-locked": "Энэ хэсэг МТО-ийн гишүүнчлэл идэвхтэй болсны дараа нээгдэнэ.",
   "This page opens once your MTO membership is active": "Энэ хуудас МТО-ийн гишүүнчлэл идэвхтэй болсны дараа нээгдэнэ",
   "Open the MTO integration": "МТО холболтыг нээх",
@@ -2359,5 +2360,9 @@
   "Not written yet: day {{days}}. Save as you go; travellers see the itinerary once every day is written.": "Бичээгүй өдөр: {{days}}. Явцдаа хадгалж болно. Бүх өдрийг бичсэний дараа аялагчид маршрутыг харна.",
   "Saved. A member who may publish tours finishes it by saving it too.": "Хадгаллаа. Аялал нийтлэх эрхтэй гишүүн мөн хадгалснаар бүрэн болно.",
   "Translate days": "Өдрүүдийг орчуулах",
-  "Other meals": "Бусад хоол"
+  "Other meals": "Бусад хоол",
+  "Check your answers": "Хариултаа шалгана уу",
+  "mto-review-hint": "МТО эдгээр хариултыг хүлээн авна. Аль нэгийг засах бол буцна уу.",
+  "Back to edit": "Буцаж засах",
+  "Submit": "Илгээх"
 }

@@ -14,6 +14,9 @@ export const HIGHER_TIERS = { plus: 'Plus', pro: 'Pro' } as const;
 
 export type PaidTier = keyof typeof HIGHER_TIERS;
 
+/** Every tier by its marketplace name. */
+const TIER_NAMES: Record<Tier, string> = { free: 'Free', starter: 'Starter', ...HIGHER_TIERS };
+
 /** Free has Starter's features. */
 const RANK: Record<Tier, number> = { free: 0, starter: 0, plus: 1, pro: 2 };
 
@@ -79,7 +82,10 @@ const PERMISSION_FEATURES = new Map<string, Feature>([
   [PERMISSIONS.channelPublish, 'listings'],
 ]);
 
-const rankOf = (member: PluginMember) => RANK[member.tier ?? 'starter'];
+/** The organisation's tier: one with none is on Starter. */
+const tierOf = (member: PluginMember): Tier => member.tier ?? 'starter';
+
+const rankOf = (member: PluginMember) => RANK[tierOf(member)];
 
 /**
  * The tier `feature` needs that the organisation has not bought, or null when its plan covers it.
@@ -163,22 +169,38 @@ const CHANNEL_LIMITS: Record<Tier, { max: number; more: PaidTier | null }> = {
 
 /** The most active sales channels the organisation's plan holds, or null when it holds any number. */
 export const channelLimit = (member: PluginMember) =>
-  member.saas ? CHANNEL_LIMITS[member.tier ?? 'starter'] : null;
+  member.saas ? { current: tierOf(member), ...CHANNEL_LIMITS[tierOf(member)] } : null;
 
-export const planLimit = ({ max, more }: { max: number; more: PaidTier | null }) =>
-  more
-    ? refusedForPlan(
-        'PLAN_LIMIT',
-        'Your plan holds {{max}} active sales channels: buy {{plan}} for more',
-        { max: String(max), plan: HIGHER_TIERS[more] },
-        { max, tier: more },
-      )
-    : refusedForPlan(
-        'PLAN_LIMIT',
-        'Your plan holds {{max}} active sales channels',
-        { max: String(max) },
-        { max, tier: null },
-      );
+/** Refuses one more active sales channel, naming the plan the organisation is on and the one to buy. */
+export const planLimit = ({
+  current,
+  max,
+  more,
+}: {
+  current: Tier;
+  max: number;
+  more: PaidTier | null;
+}) => {
+  const params = { current: TIER_NAMES[current], max: String(max) };
+
+  if (!more) {
+    return refusedForPlan(
+      'PLAN_LIMIT',
+      'Your {{current}} plan holds {{max}} active sales channels',
+      params,
+      { max, current, tier: null },
+    );
+  }
+
+  return refusedForPlan(
+    'PLAN_LIMIT',
+    max === 1
+      ? 'Your {{current}} plan holds {{max}} active sales channel: buy {{plan}} for more'
+      : 'Your {{current}} plan holds {{max}} active sales channels: buy {{plan}} for more',
+    { ...params, plan: HIGHER_TIERS[more] },
+    { max, current, tier: more },
+  );
+};
 
 /**
  * How many tours Free holds: every one made as a product counts, archived ones too, while a
@@ -197,9 +219,9 @@ export const assertTourRoom = async (tx: Tx, member: PluginMember) => {
   if ((row?.total ?? 0) >= FREE_TOURS) {
     throw refusedForPlan(
       'PLAN_LIMIT',
-      'Your plan holds {{max}} tours: buy {{plan}} for more',
-      { max: String(FREE_TOURS), plan: 'Starter' },
-      { max: FREE_TOURS, tier: 'starter' },
+      'Your {{current}} plan holds {{max}} tours: buy {{plan}} for more',
+      { current: TIER_NAMES.free, max: String(FREE_TOURS), plan: TIER_NAMES.starter },
+      { max: FREE_TOURS, current: 'free', tier: 'starter' },
     );
   }
 };

@@ -30,7 +30,7 @@ jobs:
     with:
       # GitHub's runners, not the shared ones: core's workflow publishes Postgres on host port 5432,
       # so shards that land on one shared machine cannot start their database.
-      runs-on: '"self-hosted"'
+      runs-on: '"ubuntu-latest"'
       # Large pull requests need smaller batches to fit the shared 60-minute job limit.
       shards: ${{ github.event_name == 'pull_request' && 8 || 4 }}
       # Left out: tests and their helpers, table declarations and migrations, start-up code no test
