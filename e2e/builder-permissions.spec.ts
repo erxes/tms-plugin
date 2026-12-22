@@ -6,7 +6,7 @@ test('a member who may not change tours sees the builder read-only and is refuse
   baseURL,
   pluginURL,
   tms,
-}) => {
+}, info) => {
   const tour = await tms.tours.create({
     code: `RO${unique()}`.toUpperCase(),
     name: `Хөвсгөл ${unique()}`,
@@ -70,6 +70,10 @@ test('a member who may not change tours sees the builder read-only and is refuse
 
   expect(refused.status()).toBe(403);
   expect((await tms.tours.get({ id: tour.id })).summary).toBe('');
+  await page.goto(`/tms/tours/${tour.id}/builder?step=itinerary`);
+  await expect(page.getByText('Маршрут алга')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Маршрутын загвар/ })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('readonly.png'), animations: 'disabled' });
   await page.goto('/tms/settings/itineraries');
   await expect(page).not.toHaveURL(/settings\/itineraries/);
   await expect(page.getByRole('button', { name: 'Шинэ загвар' })).toHaveCount(0);

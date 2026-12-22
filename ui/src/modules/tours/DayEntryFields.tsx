@@ -21,7 +21,7 @@ import { type Entry, NO_SUPPLIER } from './entries.ts';
 interface EntryFieldsProps {
   entry: Entry;
   disabled: boolean;
-  itinerary?: 'tour' | 'template';
+  itinerary?: 'tour' | 'builder';
   /** Whether the entry needs its title: an itinerary's empty entry is left out of the save. */
   titled: boolean;
 }
@@ -152,10 +152,10 @@ export const EntryFields = ({ entry, disabled, itinerary, titled }: EntryFieldsP
     </DailyGuidance>
   );
 
-  if (itinerary === 'template')
+  if (itinerary === 'builder')
     return (
       <fieldset disabled={disabled} className="contents">
-        <TemplateWords {...part} />
+        <TemplateWords {...part} titled={titled} />
         <div className="divide-y border-y">
           <DaySection
             label={t('Stay, meals and transport')}

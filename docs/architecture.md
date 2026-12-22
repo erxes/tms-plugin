@@ -289,7 +289,9 @@ Members with `tms.tour.manage` can save a complete day plan under Settings → I
 Templates created under All channels are shared. A channel also shows its own templates.
 When `tours.create` receives an `itineraryTemplateId`, it checks the length and copies the days,
 cover, notes and photo references into the tour's first editable itinerary. Changing or deleting
-the template leaves existing tours intact. The usual itinerary publishing rules still apply.
+the template leaves existing tours intact. In Tour builder, members can also preview a template
+and replace the days in the editor. Saving commits the copy with the usual revision checks.
+The tour keeps its length and language. The usual itinerary publishing rules still apply.
 
 ## Tour content and pictures
 

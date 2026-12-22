@@ -84,14 +84,14 @@ const ReusePhoto = ({
 export const DayPictures = ({
   day,
   dayNumber,
-  template,
+  builder,
   plan,
   base,
   editable,
 }: {
   day: PlanDay;
   dayNumber: number;
-  template?: boolean;
+  builder?: boolean;
   plan: DayPlan;
   base: Language;
   editable: boolean;
@@ -124,7 +124,7 @@ export const DayPictures = ({
     />
   );
 
-  if (template && !pictures.length && !candidates.length && !sending) return picker;
+  if (builder && !pictures.length && !candidates.length && !sending) return picker;
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2 border-t pt-3">

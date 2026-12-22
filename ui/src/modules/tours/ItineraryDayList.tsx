@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { FormTextarea, useErrors } from '~/components/Forms.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
 import { useTourWrites } from './builder/writes.ts';
+import { LengthNote } from './ItineraryNotes.tsx';
 import { DayRail } from './DayRail.tsx';
 import { DayActions } from './DayActions.tsx';
 import type { DayPlan } from './dayPlan.ts';
@@ -81,10 +82,10 @@ const useTyped = (plan: DayPlan, invalid: ReturnType<typeof useInvalid>, templat
   return { onInput, days, written };
 };
 
-const panelStyle = (template?: boolean) =>
+const panelStyle = (builder?: boolean) =>
   cn(
     'flex min-w-0 flex-col',
-    template ? 'gap-4 p-4 @3xl:px-6 @3xl:pb-5' : 'gap-3 rounded-lg border bg-card p-4',
+    builder ? 'gap-4 p-4 @3xl:px-6 @3xl:pb-5' : 'gap-3 rounded-lg border bg-card p-4',
   );
 
 /** Steps to the day before and the day after, under the day's fields. */
@@ -136,7 +137,7 @@ const focusNewTitle = (container: RefObject<HTMLElement | null>) => {
 /** One day in full: its number and menu, its entries and pictures, then the steps to its neighbours. */
 const DayPanel = ({
   tour,
-  template,
+  builder,
   plan,
   index,
   shown,
@@ -144,14 +145,14 @@ const DayPanel = ({
   pick,
   written,
 }: {
-  template?: boolean;
+  builder?: boolean;
   tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
   plan: DayPlan;
   index: number;
   shown: boolean;
   editable: boolean;
   pick: (key: string) => void;
-  written: (entry: Entry) => boolean;
+  written?: (entry: Entry) => boolean;
 }) => {
   const { t } = useTranslation('tms');
   const busy = useTourWrites();
@@ -162,10 +163,10 @@ const DayPanel = ({
   if (!day) return null;
 
   return (
-    <section ref={section} hidden={!shown} aria-label={label} className={panelStyle(template)}>
+    <section ref={section} hidden={!shown} aria-label={label} className={panelStyle(builder)}>
       <div className="flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
-          {template && <IconCalendar aria-hidden className="size-4 text-primary-text" />}
+          {builder && <IconCalendar aria-hidden className="size-4 text-primary-text" />}
           {label}
         </h3>
         {editable && <DayActions plan={plan} index={index} busy={busy} onAdded={pick} />}
@@ -174,12 +175,12 @@ const DayPanel = ({
         dayNumber={index + 1}
         entries={day.entries}
         disabled={!editable}
-        itinerary={template ? 'template' : 'tour'}
+        itinerary={builder ? 'builder' : 'tour'}
         written={written}
         onAdd={() => {
           plan.addEntry(day.key);
 
-          if (template) focusNewTitle(section);
+          if (builder) focusNewTitle(section);
         }}
         onRemove={(entry) => plan.removeEntry(day.key, entry)}
         onMove={(entry, direction) => plan.moveEntry(day.key, entry, direction)}
@@ -188,7 +189,7 @@ const DayPanel = ({
           day={day}
           dayNumber={index + 1}
           plan={plan}
-          template={template}
+          builder={builder}
           base={tour.contentLanguage}
           editable={editable}
         />
@@ -200,6 +201,7 @@ const DayPanel = ({
 
 interface DayListProps {
   template?: boolean;
+  builder?: boolean;
   tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
   editable: boolean;
   plan: DayPlan;
@@ -211,7 +213,14 @@ interface DayListProps {
  * The days on the left and one day's fields beside them. Every day stays in the form while
  * another shows, so one save sends them all.
  */
-export const DayList = ({ tour, template, editable, plan, settings }: DayListProps) => {
+export const DayList = ({
+  tour,
+  template,
+  builder = template,
+  editable,
+  plan,
+  settings,
+}: DayListProps) => {
   const { t } = useTranslation('tms');
   const busy = useTourWrites();
   const { shown, invalid, pick } = useShownDay(plan);
@@ -221,30 +230,20 @@ export const DayList = ({ tour, template, editable, plan, settings }: DayListPro
   const append = () => {
     pick(plan.insert(plan.days.length));
 
-    if (template) focusNewTitle(body);
+    if (builder) focusNewTitle(body);
   };
 
   return (
     <div className="@container min-w-0" onInput={onInput}>
-      {editable && plan.days.length !== tour.durationDays && (
-        <p role="note" className="mb-3 text-sm text-warning-text">
-          {t(
-            'The itinerary has {{count}} days and the tour is set to {{duration}}. Match the length in Basic information.',
-            {
-              count: plan.days.length,
-              duration: tour.durationDays,
-            },
-          )}
-        </p>
-      )}
+      {editable && <LengthNote count={plan.days.length} duration={tour.durationDays} />}
       <div
         className={cn(
           'flex min-w-0 flex-col @3xl:flex-row @3xl:items-start',
-          template ? 'rounded-lg border bg-muted/30' : 'gap-4',
+          builder ? 'rounded-lg border bg-muted/30' : 'gap-4',
         )}
       >
         <DayRail
-          template={template}
+          builder={builder}
           days={days}
           shown={shown}
           onPick={pick}
@@ -256,27 +255,27 @@ export const DayList = ({ tour, template, editable, plan, settings }: DayListPro
           ref={body}
           className={cn(
             'min-w-0 flex-1',
-            template &&
+            builder &&
               'self-stretch rounded-b-lg border-t bg-card @3xl:rounded-l-none @3xl:rounded-r-lg @3xl:border-t-0 @3xl:border-l',
           )}
         >
           {plan.days.map((day, index) => (
             <DayPanel
               key={day.key}
-              template={template}
+              builder={builder}
               tour={tour}
               plan={plan}
               index={index}
               shown={day.key === shown}
               editable={editable}
               pick={pick}
-              written={written}
+              written={template ? undefined : written}
             />
           ))}
           <section
             hidden={shown !== SETTINGS}
             aria-label={t('Cover and notes')}
-            className={panelStyle(template)}
+            className={panelStyle(builder)}
           >
             <h3 className="text-sm font-semibold">{t('Cover and notes')}</h3>
             {settings}

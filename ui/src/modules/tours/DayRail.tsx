@@ -20,7 +20,7 @@ export interface RailDay {
   complete: boolean;
 }
 
-const DayStatus = ({ day, template }: { day: RailDay; template?: boolean }) => {
+const DayStatus = ({ day, builder }: { day: RailDay; builder?: boolean }) => {
   const { t } = useTranslation('tms');
 
   return day.invalid ? (
@@ -30,7 +30,7 @@ const DayStatus = ({ day, template }: { day: RailDay; template?: boolean }) => {
     />
   ) : day.complete ? (
     <IconCircleCheck aria-label={t('Written')} className="size-4 flex-none text-success" />
-  ) : template ? (
+  ) : builder ? (
     <IconMapPin aria-hidden className="size-4 flex-none" />
   ) : (
     <IconCircleDashed aria-hidden className="size-4 flex-none text-muted-foreground" />
@@ -69,15 +69,15 @@ const Row = ({
   </button>
 );
 
-const DayCount = ({ days, template }: { days: RailDay[]; template?: boolean }) => {
+const DayCount = ({ days, builder }: { days: RailDay[]; builder?: boolean }) => {
   const { t } = useTranslation('tms');
   const written = days.filter((day) => day.complete && !day.invalid).length;
 
-  if (template)
+  if (builder)
     return (
       <div className="col-span-full flex flex-col gap-2 px-2 py-1">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">{t('Day-by-day itinerary')}</h3>
+          <h3 className="text-sm font-semibold">{t('Days')}</h3>
           <span aria-hidden className="text-xs text-muted-foreground tabular-nums">
             {written} / {days.length}
           </span>
@@ -127,7 +127,7 @@ const revealDay = (item: HTMLLIElement | null) => {
  */
 export const DayRail = ({
   days,
-  template,
+  builder,
   shown,
   onPick,
   add,
@@ -135,7 +135,7 @@ export const DayRail = ({
   settings,
 }: {
   days: RailDay[];
-  template?: boolean;
+  builder?: boolean;
   shown: string;
   onPick: (key: string) => void;
   add?: () => void;
@@ -150,12 +150,12 @@ export const DayRail = ({
       aria-label={t('Days')}
       className={cn(
         'flex min-w-0 flex-col gap-2 @3xl:sticky @3xl:w-60 @3xl:flex-none',
-        template
+        builder
           ? 'grid grid-cols-2 p-3 @3xl:flex @3xl:top-20 @3xl:w-64 @3xl:gap-3 @3xl:p-4'
           : '@3xl:top-2',
       )}
     >
-      <DayCount template={template} days={days} />
+      <DayCount builder={builder} days={days} />
       <ol className="col-span-full flex min-w-0 gap-1 overflow-x-auto @3xl:max-h-80 @3xl:flex-col @3xl:overflow-y-auto">
         {days.map((day, index) => (
           <li
@@ -167,8 +167,8 @@ export const DayRail = ({
               shown={day.key === shown}
               onPick={() => onPick(day.key)}
               label={t('Day {{n}}', { n: index + 1 })}
-              detail={day.title || (template ? t('Add a title') : t('Not written yet'))}
-              icon={<DayStatus day={day} template={template} />}
+              detail={day.title || (builder ? t('Add a title') : t('Not written yet'))}
+              icon={<DayStatus day={day} builder={builder} />}
             />
           </li>
         ))}
@@ -177,8 +177,8 @@ export const DayRail = ({
         <Button
           type="button"
           variant="outline"
-          size={template ? 'default' : 'sm'}
-          className={template ? 'w-full' : 'self-start'}
+          size={builder ? 'default' : 'sm'}
+          className={builder ? 'w-full' : 'self-start'}
           disabled={busy}
           onClick={add}
         >
@@ -186,7 +186,7 @@ export const DayRail = ({
           {t('Add day')}
         </Button>
       )}
-      <div className={template ? '@3xl:border-t @3xl:pt-2' : 'border-t pt-2'}>
+      <div className={builder ? '@3xl:border-t @3xl:pt-2' : 'border-t pt-2'}>
         <Row
           shown={shown === settings}
           onPick={() => onPick(settings)}

@@ -1,3 +1,4 @@
+import type { Outputs } from '~/lib/api.ts';
 import { useState } from 'react';
 import {
   type Day,
@@ -10,6 +11,8 @@ import {
 } from './entries.ts';
 import type { Picture } from './pictures/Pictures.tsx';
 import { fileUrl } from './pictures/upload.tsx';
+
+export type Template = Outputs['itineraryTemplates']['get'];
 
 type Version = { days: Day[]; pictures: (Picture & { dayNumber: number })[] };
 
@@ -36,7 +39,25 @@ export const newPicture = (fileId: string, name: string): DraftPicture => ({
 });
 
 /** Every day of the tour, written or not, and any day saved past its end. */
-const planOf = (version: Version, durationDays: number): PlanDay[] => {
+const planOf = (source: Version | Template, durationDays: number): PlanDay[] => {
+  // Template entries and photos are new to the tour. Only saved rows carry server IDs.
+  const copied = 'durationDays' in source;
+
+  const version: Version = copied
+    ? {
+        days: source.days.map((day, position) => ({
+          ...day,
+          id: newEntry(day.dayNumber).key,
+          position,
+        })),
+        pictures: source.pictures.map((picture) => ({
+          ...picture,
+          id: crypto.randomUUID(),
+          url: fileUrl(picture.fileId),
+        })),
+      }
+    : source;
+
   const count = Math.max(
     ...version.days.map((day) => day.dayNumber),
     ...version.pictures.map((picture) => picture.dayNumber),
@@ -56,7 +77,7 @@ const planOf = (version: Version, durationDays: number): PlanDay[] => {
       key: crypto.randomUUID(),
       entries: items,
       pictures: [
-        ...saved.map((picture) => ({ ...picture, savedId: picture.id })),
+        ...saved.map((picture) => ({ ...picture, savedId: copied ? undefined : picture.id })),
         ...older.filter((id) => !modern.has(id)).map((id) => newPicture(id, '')),
       ],
     };
@@ -86,7 +107,11 @@ const copyEntry = (form: FormData, entry: Entry): Entry => {
   return { ...fresh, day, copiedFromId: words.copiedFromId ?? words.id };
 };
 
-export const useDayPlan = (version: Version, durationDays: number, edited: () => void) => {
+export const useDayPlan = (
+  version: Version | Template,
+  durationDays: number,
+  edited: () => void,
+) => {
   const [days, setDays] = useState(() => planOf(version, durationDays));
 
   const change = (next: (current: PlanDay[]) => PlanDay[]) => {

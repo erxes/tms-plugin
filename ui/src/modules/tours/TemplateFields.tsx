@@ -108,7 +108,15 @@ export const TemplateFields = ({
   );
 };
 
-export const TemplateWords = ({ day, name }: { day?: Day; name: (key: string) => string }) => {
+export const TemplateWords = ({
+  day,
+  name,
+  titled,
+}: {
+  titled: boolean;
+  day?: Day;
+  name: (key: string) => string;
+}) => {
   const { t } = useTranslation('tms');
   const id = useId();
 
@@ -120,7 +128,7 @@ export const TemplateWords = ({ day, name }: { day?: Day; name: (key: string) =>
           name={name('title')}
           initial={day?.title}
           placeholder={t('e.g. Hike to Turtle Rock')}
-          required
+          required={titled}
         />
         <TemplateInput
           label={t('Location')}

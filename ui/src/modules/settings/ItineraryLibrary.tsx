@@ -7,23 +7,17 @@ import { TemplateFields } from '@/tours/TemplateFields.tsx';
 import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
 import { ErrorText } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import type { Outputs } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { rowsOf } from '~/lib/paging.ts';
 import { orpc } from '~/orpc.ts';
 import { useTourWrites } from '@/tours/builder/writes.ts';
-import { galleryOf, itineraryOf, useDayPlan } from '@/tours/dayPlan.ts';
+import { type Template, galleryOf, itineraryOf, useDayPlan } from '@/tours/dayPlan.ts';
 import { ImageForm } from '@/tours/ImageField.tsx';
 import { DayList, VersionFields } from '@/tours/ItineraryDayList.tsx';
 import type { Language } from '@/tours/languages.ts';
-import { fileUrl } from '@/tours/pictures/upload.tsx';
-import { useTemplateDetails, useTemplates } from '@/tours/TemplateChoice.tsx';
+import { type Summary, useTemplateDetails, useTemplates } from '@/tours/TemplateChoice.tsx';
 import { useChannelDirty } from './SettingsLayout.tsx';
-
-type Template = Outputs['itineraryTemplates']['get'];
-
-type Summary = Outputs['itineraryTemplates']['list']['items'][number];
 
 const TemplateHeading = ({ editing }: { editing: boolean }) => {
   const { t } = useTranslation('tms');
@@ -45,17 +39,6 @@ const TemplateHeading = ({ editing }: { editing: boolean }) => {
   );
 };
 
-const editablePlan = (initial?: Template) => ({
-  days:
-    initial?.days.map((day, position) => ({
-      ...day,
-      id: crypto.randomUUID(),
-      position,
-    })) ?? [],
-  pictures:
-    initial?.pictures.map((p) => ({ ...p, id: crypto.randomUUID(), url: fileUrl(p.fileId) })) ?? [],
-});
-
 const TemplateForm = ({
   initial,
   channel,
@@ -74,7 +57,7 @@ const TemplateForm = ({
   const edited = () => setDirty(true);
   useChannelDirty(dirty);
 
-  const [base] = useState(() => editablePlan(initial));
+  const base = initial ?? { days: [], pictures: [] };
   const plan = useDayPlan(base, initial?.durationDays ?? 1, edited);
 
   const save = useMutation(
@@ -181,7 +164,7 @@ const LibraryList = ({ channel, open }: { channel: string | null; open: (id: str
         <div>
           <h2 className="text-sm font-semibold">{t('Itinerary templates')}</h2>
           <p className="text-sm text-muted-foreground">
-            {t('Choose a template when creating a tour. Each tour gets its own copy.')}
+            {t('Choose a template in New tour or Tour builder. Each tour gets its own copy.')}
           </p>
         </div>
         {!readOnly && (

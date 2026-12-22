@@ -17,7 +17,7 @@ const EntryHeader = ({
   entry,
   index,
   count,
-  template,
+  builder,
   dayNumber,
   disabled,
   onRemove,
@@ -26,7 +26,7 @@ const EntryHeader = ({
   entry: Entry;
   index: number;
   count: number;
-  template: boolean;
+  builder: boolean;
   dayNumber: number;
   disabled: boolean;
 } & Omit<Changes, 'onAdd'>) => {
@@ -36,7 +36,7 @@ const EntryHeader = ({
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="text-xs font-medium text-muted-foreground">
-        {template ? t('Stop {{n}}', { n: index + 1 }) : t('Entry {{n}}', { n: index + 1 })}
+        {builder ? t('Stop {{n}}', { n: index + 1 }) : t('Entry {{n}}', { n: index + 1 })}
       </span>
       {!disabled && (
         <span className="flex items-center gap-1">
@@ -92,7 +92,7 @@ type DayFieldsProps = {
   entries: Entry[];
   disabled: boolean;
   /** An itinerary's entries, which take traveller guidance; a quotation's don't. */
-  itinerary?: 'tour' | 'template';
+  itinerary?: 'tour' | 'builder';
   /** What else the day shows under its entries: its pictures. */
   children?: ReactNode;
   /** Which entries hold words, and so need a title; every entry when left out. */
@@ -125,7 +125,7 @@ export const DayFields = ({
               entry={entry}
               index={index}
               count={entries.length}
-              template={itinerary === 'template'}
+              builder={itinerary === 'builder'}
               dayNumber={dayNumber}
               disabled={disabled}
               {...changes}
@@ -142,19 +142,19 @@ export const DayFields = ({
       {!entries.length && (
         <p className="text-xs text-muted-foreground">{t('No plan for this day')}</p>
       )}
-      <div className={itinerary === 'template' ? 'flex flex-wrap items-center gap-2' : 'contents'}>
+      <div className={itinerary === 'builder' ? 'flex flex-wrap items-center gap-2' : 'contents'}>
         {!disabled && (
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
-              size={itinerary === 'template' ? 'sm' : 'default'}
+              size={itinerary === 'builder' ? 'sm' : 'default'}
               onClick={onAdd}
             >
               <IconPlus />
-              {itinerary === 'template' ? t('Add another stop') : t('Add entry')}
+              {itinerary === 'builder' ? t('Add another stop') : t('Add entry')}
             </Button>
-            {itinerary !== 'template' && (
+            {itinerary !== 'builder' && (
               <p className="text-xs text-muted-foreground">
                 {t('For a day in parts, such as a morning and an afternoon.')}
               </p>

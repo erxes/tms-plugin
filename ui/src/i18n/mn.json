@@ -1,4 +1,9 @@
 {
+  "Itinerary template": "Маршрутын загвар",
+  "Choose a template": "Загвар сонгох",
+  "Use template": "Загвар ашиглах",
+  "This copy replaces the days, notes and photos in the editor, including unsaved changes. Save the itinerary to keep it.": "Загварыг ашиглавал одоогийн хөтөлбөр, зураг, тэмдэглэл солигдож, хадгалаагүй өөрчлөлтүүд алга болно. Хуулбарыг засаж дуусаад маршрутаа хадгалаарай.",
+  "The template uses a different language. Check the text before saving.": "Загварын хэл аяллын хэлээс өөр байна. Хадгалахаасаа өмнө бичвэрийг шалгана уу.",
   "New itinerary template": "Маршрутын шинэ загвар",
   "Edit itinerary template": "Маршрутын загвар засах",
   "Name the template and give each day a title. Everything else is optional.": "Загварын нэр, өдөр бүрийн гарчгийг оруулна уу. Бусад мэдээллийг хүсвэл нэмж болно.",
@@ -21,7 +26,7 @@
   "Create a template in Settings → Itinerary builder.": "Тохиргоо → Маршрут үүсгэгч хэсэгт загвар үүсгэнэ үү.",
   "No itinerary templates yet": "Маршрутын загвар хараахан алга",
   "Existing tours keep their itineraries.": "Өмнө үүсгэсэн аяллуудын маршрут хэвээр үлдэнэ.",
-  "Choose a template when creating a tour. Each tour gets its own copy.": "Аялал үүсгэхдээ загвараа сонгоно. Аялал бүрд тусдаа хуулбар үүснэ.",
+  "Choose a template in New tour or Tour builder. Each tour gets its own copy.": "Шинэ аялал үүсгэхдээ эсвэл Аялал бүтээгчээс загвар сонгоно. Аялал бүрд тусдаа хуулбар үүснэ.",
   "No such itinerary template": "Маршрутын загвар олдсонгүй",
   "The tour and itinerary template must have the same number of days": "Аялал болон маршрутын загварын хоногийн тоо таарах ёстой",
   "Upload complete": "Файл байршуулж дууслаа",

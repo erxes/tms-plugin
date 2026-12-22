@@ -178,3 +178,137 @@ test('a day is complete when every stop has a title', async ({ page }) => {
   await expect(next).toHaveValue('Тэрэлж');
   await expect(progress).toHaveAttribute('value', '1');
 });
+
+test('step five previews a template and only saves the edited copy on request', async ({
+  page,
+  tms,
+}, info) => {
+  const name = `Тэрэлжийн маршрут ${unique()}`;
+
+  const template = await tms.itineraryTemplates.save({
+    name,
+    durationDays: 2,
+    contentLanguage: 'mn',
+    notes: 'Гутлаа авчрах',
+    days: [
+      { dayNumber: 1, title: 'Улаанбаатар', meetingTime: '08:00' },
+      { dayNumber: 1, title: 'Мэлхий хад', transport: 'Автобус' },
+      { dayNumber: 2, title: 'Тэрэлж' },
+    ],
+  });
+
+  const tour = await tms.tours.create({
+    name,
+    currency: 'MNT',
+    durationDays: 2,
+    contentLanguage: 'mn',
+  });
+
+  const draft = await tms.itineraries.createDraft({ tourId: tour.id });
+  await page.setViewportSize({ width: 1540, height: 980 });
+  await page.goto(`/tms/tours/${tour.id}/builder?step=itinerary`);
+  const editor = itineraryEditor(page);
+  await expect(editor.titles(1)).toBeVisible();
+  const before = await editor.titles(1).boundingBox();
+  await editor.titles(1).fill('Хадгалаагүй');
+  expect(await editor.titles(1).boundingBox()).toEqual(before);
+  const dialog = page.getByRole('dialog');
+
+  const choose = async () => {
+    await page.getByRole('button', { name: /^Маршрутын загвар/ }).click();
+    await page.getByPlaceholder('Хайх').fill(name);
+    await page.getByRole('option', { name: new RegExp(name) }).click();
+    await expect(dialog).toContainText('Улаанбаатар · Мэлхий хад');
+  };
+
+  await choose();
+  await page.screenshot({ path: info.outputPath('preview.png'), animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Цуцлах' }).click();
+  await expect(editor.titles(1)).toHaveValue('Хадгалаагүй');
+  await choose();
+  await dialog.getByRole('button', { name: 'Загвар ашиглах' }).click();
+  await expect(editor.titles(1).nth(1)).toHaveValue('Мэлхий хад');
+  await editor.show(2);
+  await expect(editor.titles(2)).toHaveValue('Тэрэлж');
+  await expectAccessible(page);
+  await page.screenshot({ path: info.outputPath('step5.png'), animations: 'disabled' });
+  await editor.titles(2).fill('Тэрэлжээс буцах');
+  expect((await tms.itineraries.get({ id: draft.id })).days).toEqual([]);
+  await editor.save.click();
+  await expect(editor.edit).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Тэрэлжээс буцах', { exact: true }).first()).toBeVisible();
+  expect(await tms.itineraries.get({ id: draft.id })).toMatchObject({
+    notes: 'Гутлаа авчрах',
+    days: [
+      { title: 'Улаанбаатар', meetingTime: '08:00' },
+      { title: 'Мэлхий хад', transport: 'Автобус' },
+      { title: 'Тэрэлжээс буцах' },
+    ],
+  });
+  expect((await tms.itineraryTemplates.get({ id: template.id })).days[2]?.title).toBe('Тэрэлж');
+});
+
+test('step five can start from a longer template without changing the tour length', async ({
+  page,
+  tms,
+}) => {
+  const name = `Говь ${unique()}`;
+  await tms.itineraryTemplates.save({
+    name,
+    durationDays: 2,
+    contentLanguage: 'mn',
+    days: [
+      { dayNumber: 1, title: 'Ёлын ам' },
+      { dayNumber: 2, title: 'Хонгор элс' },
+    ],
+  });
+  const tour = await tms.tours.create({ name, currency: 'MNT', durationDays: 1 });
+  await page.goto(`/tms/tours/${tour.id}/builder?step=itinerary`);
+  await page.getByRole('button', { name: /^Маршрутын загвар/ }).click();
+  await page.getByPlaceholder('Хайх').fill(name);
+  await page.getByRole('option', { name: new RegExp(name) }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Маршрут 2 өдөртэй');
+  await dialog.getByRole('button', { name: 'Загвар ашиглах' }).click();
+  const editor = itineraryEditor(page);
+  await expect(editor.titles(1)).toHaveValue('Ёлын ам');
+  await editor.show(2);
+  await expect(editor.titles(2)).toHaveValue('Хонгор элс');
+  await editor.save.click();
+  await expect(page.getByText('Хадгалаагүй өөрчлөлт', { exact: true })).toBeHidden();
+  expect((await tms.tours.get({ id: tour.id })).durationDays).toBe(1);
+  await page.reload();
+  await editor.show(2);
+  await expect(editor.titles(2)).toHaveValue('Хонгор элс');
+});
+
+test('cancelling a replacement keeps the published itinerary intact', async ({ page, tms }) => {
+  const name = `Хангай ${unique()}`;
+  await tms.itineraryTemplates.save({
+    name,
+    durationDays: 1,
+    contentLanguage: 'mn',
+    days: [{ dayNumber: 1, title: 'Хархорин' }],
+  });
+  const tour = await tms.tours.create({ name, currency: 'MNT', durationDays: 1 });
+  const draft = await tms.itineraries.createDraft({ tourId: tour.id });
+  await tms.itineraries.saveDays({
+    id: draft.id,
+    days: [{ dayNumber: 1, title: 'Орхоны хүрхрээ' }],
+  });
+  await tms.itineraries.publish({ id: draft.id });
+  await page.goto(`/tms/tours/${tour.id}/builder?step=itinerary`);
+  await page.getByRole('button', { name: /^Маршрутын загвар/ }).click();
+  await page.getByPlaceholder('Хайх').fill(name);
+  await page.getByRole('option', { name: new RegExp(name) }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Загвар ашиглах' }).click();
+  const editor = itineraryEditor(page);
+  await expect(editor.titles(1)).toHaveValue('Хархорин');
+  await page.getByRole('button', { name: 'Цуцлах', exact: true }).click();
+  await expect(editor.edit).toBeVisible();
+  await expect(page.getByText('Орхоны хүрхрээ', { exact: true })).toBeVisible();
+  expect(await tms.itineraries.list({ tourId: tour.id })).toMatchObject([
+    { id: draft.id, status: 'published' },
+  ]);
+});

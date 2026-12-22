@@ -183,7 +183,7 @@ const itinerary = async (page: Page, tms: Client, tour: Tour) => {
   await step(page, 'Өдөр бүрийн маршрут');
   await page.getByRole('button', { name: 'Маршрут эхлүүлэх' }).click();
   await editor.titles(1).fill('Нисэх');
-  await editor.day(1).getByRole('button', { name: 'Хөтөлбөр нэмэх' }).click();
+  await editor.day(1).getByRole('button', { name: 'Зогсоол нэмэх' }).click();
   await editor.titles(1).nth(1).fill('Хонгор элс');
   await page.getByRole('button', { name: '1-р өдрийн 2-р хөтөлбөрийг өмнө нь шилжүүлэх' }).click();
 
