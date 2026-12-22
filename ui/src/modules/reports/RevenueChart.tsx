@@ -2,7 +2,7 @@ import { cn, ScrollArea, ToggleGroup } from 'erxes-ui';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { useTranslation } from 'react-i18next';
 import { ShareBar } from '~/components/ShareBar.tsx';
-import { day, money } from '~/lib/format.ts';
+import { day, reportMoney } from '~/lib/format.ts';
 import type { Row } from './columns.tsx';
 
 const groupings = ['tour', 'date'] as const;
@@ -40,7 +40,7 @@ const Bar = ({
     <span className="sr-only">{label}</span>
     <ShareBar total={total} parts={[{ key: label, value, fill }]} />
     <span className="w-36 shrink-0 break-words text-right tabular-nums">
-      {money(value, currency)}
+      {reportMoney(value, currency)}
     </span>
   </div>
 );
@@ -98,7 +98,7 @@ export const RevenueChart = ({ rows, currency }: { rows: Row[]; currency: string
                     )}
                   >
                     {margin < 0 ? t('Forecast loss') : t('Forecast margin')}{' '}
-                    {money(margin, currency)}
+                    {reportMoney(margin, currency)}
                   </span>
                 </div>
                 <Bar

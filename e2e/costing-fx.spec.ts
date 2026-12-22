@@ -84,8 +84,8 @@ for (const language of ['mn', 'en'] as const) {
 
     await profit.getByRole('button', { name: words.allColumns, exact: true }).click();
     await expect(profit.getByRole('columnheader', { name: words.actualMargin })).toBeVisible();
-    await expect(report).toContainText('0.29');
-    await expect(report).toContainText('0.44');
+    await expect(report).toContainText('₮0.29');
+    await expect(report).toContainText('₮0.44');
     await expect(report).toContainText('0.15');
 
     const [file] = await Promise.all([

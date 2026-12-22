@@ -16,6 +16,13 @@ export const money = (amount: number, currency: string) =>
     ? formatMoney(amount, currency, language())
     : `${formatter(language()).number(amount / 100)} ${currency}`;
 
+// Keep the local number format and sign, using the shorter tugrik symbol in reports.
+export const reportMoney = (amount: number, currency: string) => {
+  const formatted = money(amount, currency);
+
+  return currency === 'MNT' ? formatted.replace(/MNT\s*/u, '₮') : formatted;
+};
+
 export const day = (value: string) => formatter(language()).date(value);
 
 export const dateTime = (value: Date | string) => formatter(language()).dateTime(value);

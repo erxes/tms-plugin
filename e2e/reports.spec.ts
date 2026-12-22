@@ -6,14 +6,14 @@ const checkChart = async (page: Page) => {
   const chart = page.getByRole('figure');
   const points = chart.getByRole('listitem');
   await expect(points).toHaveCount(2);
-  await expect(points.first()).toContainText('20,000.00');
+  await expect(points.first()).toContainText('₮20,000.00');
   await expect(points.first()).toContainText('8,000.00');
-  await expect(points.last()).toContainText('-MNT 1,000.00');
+  await expect(points.last()).toContainText('-₮1,000.00');
   await chart.getByRole('button', { name: 'Огноогоор' }).click();
   await expect(points).toHaveCount(1);
   await expect(points).toContainText('30,000.00');
   await expect(points).toContainText('19,000.00');
-  await expect(points).toContainText('11,000.00');
+  await expect(points).toContainText('₮11,000.00');
 };
 
 test('profit, cash and channel sales use the same departure period', async ({
@@ -64,12 +64,12 @@ test('profit, cash and channel sales use the same departure period', async ({
   const url = '/tms/reports?period=' + date + '..' + date;
   await page.goto(url);
   const totals = page.getByRole('region', { name: 'MNT-ийн нийт дүн' });
-  await expect(totals).toContainText('11,000.00');
-  await expect(totals).toContainText('7,500.00');
+  await expect(totals).toContainText('₮11,000.00');
+  await expect(totals).toContainText('₮7,500.00');
   await expect(totals).toContainText('Төлөвлөсөн дүн орсон');
   await expect(page.getByRole('row').filter({ hasText: second.code })).toContainText('-10%');
   const sales = page.getByRole('row').filter({ hasText: channel.name });
-  await expect(sales).toContainText('18,000.00');
+  await expect(sales).toContainText('₮18,000.00');
   await expect(sales).toContainText('67%');
   await expectAccessible(page);
   await page.screenshot({ path: info.outputPath('report.png') });
@@ -82,12 +82,12 @@ test('profit, cash and channel sales use the same departure period', async ({
   await page.reload();
   await expect(page.getByRole('figure').getByRole('listitem')).toHaveCount(1);
   await expect(page.getByRole('columnheader', { name: 'Буцаан олгосон төлбөр' })).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: dep.code })).toContainText('7,500.00');
+  await expect(page.getByRole('row').filter({ hasText: dep.code })).toContainText('₮7,500.00');
   await page.goto(url + '&channel=' + channel.id);
-  await expect(sales).toContainText('18,000.00');
+  await expect(sales).toContainText('₮18,000.00');
   await expect(totals).toHaveCount(0);
   await expect(page.getByRole('figure')).toContainText('Шимтгэл 10%');
-  await expect(page.getByRole('figure')).toContainText('18,000.00');
+  await expect(page.getByRole('figure')).toContainText('₮18,000.00');
   await expect(page.getByRole('columnheader', { name: 'Борлуулалтын хувь' })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('channel.png') });
   await page.getByRole('button', { name: 'Бүх сувгийг харах' }).click();
