@@ -14,7 +14,12 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Badge } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { column, nameColumn } from '~/components/Columns.tsx';
-import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
+import {
+  type ListField,
+  ListPage,
+  type ListSpec,
+  useChannelListInput,
+} from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { dateTime, day, money } from '~/lib/format.ts';
@@ -136,6 +141,6 @@ const SPEC: ListSpec<Listed, FilterPaths['payments'], SortKeys['payments']> = {
 export const PaymentsPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.payments.listAll.infiniteOptions(useListInput(SPEC)))}
+    query={useInfiniteQuery(orpc.payments.listAll.infiniteOptions(useChannelListInput(SPEC)))}
   />
 );

@@ -84,7 +84,7 @@ const listAll = reads(PERMISSIONS.bookingView)
     summary:
       "List the organisation's waitlist entries with traveller, departure and place in line, newest first, searched, filtered and sorted",
   })
-  .input(Page.extend(listQuery(WAITLIST_SORTABLE)))
+  .input(Page.extend({ ...listQuery(WAITLIST_SORTABLE), channelId: Id.optional() }))
   .output(z.object({ items: z.array(Listed), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const page = sortedKeyset(
@@ -99,6 +99,7 @@ const listAll = reads(PERMISSIONS.bookingView)
     const rows = await listedWhere(
       tx,
       and(
+        input.channelId ? eq(waitlist.channelId, input.channelId) : undefined,
         compileFilter(WAITLIST_FILTER, input.filter, { me: member.userId }),
         searchSql(
           input.search,

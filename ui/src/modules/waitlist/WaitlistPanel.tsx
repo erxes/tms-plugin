@@ -27,6 +27,7 @@ import { int, text } from '~/lib/form.ts';
 import { dateTime, day, isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { DEPARTURE } from '~/lib/records.ts';
+import { useChannel } from '@/channels/useChannel.ts';
 import { orpc } from '~/orpc.ts';
 import { ConvertForm, EntryActions, WAITLIST_KEYS } from './EntryForms.tsx';
 
@@ -101,6 +102,7 @@ export const WaitlistDetail = ({ contentId }: TRecordSlotProps) => (
  */
 export const WaitlistNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
+  const [channel] = useChannel();
   const departureId = typeof defaults.departureId === 'string' ? defaults.departureId : undefined;
 
   const add = useMutation(
@@ -111,6 +113,7 @@ export const WaitlistNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps
 
   const save = (form: FormData) =>
     add.mutate({
+      channelId: channel ?? undefined,
       departureId: departureId ?? text(form, 'departureId'),
       contactName: text(form, 'contactName'),
       contactPhone: text(form, 'contactPhone'),
@@ -131,7 +134,7 @@ export const WaitlistNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps
         <DeparturePicker
           name="departureId"
           required
-          filter={{ status: 'open', from: isoDay(0) }}
+          filter={{ status: 'open', from: isoDay(0), channelId: channel ?? undefined }}
           nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
         />
       )}

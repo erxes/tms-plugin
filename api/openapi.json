@@ -15197,6 +15197,11 @@
                     "type": "string",
                     "minLength": 8,
                     "maxLength": 200
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -15465,6 +15470,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -17090,6 +17100,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -24903,6 +24918,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -51530,6 +51550,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }

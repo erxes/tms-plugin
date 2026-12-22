@@ -480,6 +480,7 @@
   "No such channel": "Ийм суваг алга",
   "No such cost": "Ийм зардал алга",
   "No such departure": "Ийм хуваарь алга",
+  "This hold request belongs to a different channel.": "Энэ суудал түр барих хүсэлт өөр сувгийнх байна.",
   "No such hold": "Ийм түр барилт алга",
   "No such itinerary": "Ийм маршрут алга",
   "No such listing": "Ийм зар алга",

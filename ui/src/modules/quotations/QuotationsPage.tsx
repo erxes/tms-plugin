@@ -12,7 +12,12 @@ import {
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, nameColumn } from '~/components/Columns.tsx';
-import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
+import {
+  type ListField,
+  ListPage,
+  type ListSpec,
+  useChannelListInput,
+} from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { dateTime, day, money } from '~/lib/format.ts';
@@ -113,6 +118,6 @@ const SPEC: ListSpec<Listed, FilterPaths['quotations'], SortKeys['quotations']> 
 export const QuotationsPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.quotations.listAll.infiniteOptions(useListInput(SPEC)))}
+    query={useInfiniteQuery(orpc.quotations.listAll.infiniteOptions(useChannelListInput(SPEC)))}
   />
 );

@@ -1,7 +1,62 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { addCustomer } from '#/test/fake-core.ts';
 import { clientAs, daysFromNow, newOrg, openDeparture, people } from '#/test/helpers.ts';
 
 describe('viewing one sales channel', () => {
+  it('keeps holds, waitlist entries and invoices on their own channel for a shared departure', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+    const { tour, departure } = await openDeparture(client, 2);
+    const web = await client.channels.create({ name: 'Web', kind: 'website' });
+    const office = await client.channels.create({ name: 'Office', kind: 'direct' });
+    const scope = { channelId: web.id };
+    const empty = { channelId: office.id };
+
+    await client.listings.save({ ...scope, tourId: tour.id });
+    await client.listings.save({ ...empty, tourId: tour.id });
+
+    const request = { departureId: departure.id, seats: 1, idempotencyKey: 'shared-seat' };
+    const hold = await client.holds.create({ ...scope, ...request });
+
+    await expect(client.holds.create({ ...empty, ...request })).rejects.toMatchObject({
+      status: 409,
+    });
+
+    const booking = await client.bookings.create({
+      ...scope,
+      departureId: departure.id,
+      passengers: people(1),
+    });
+
+    const payment = await client.payments.request({ bookingId: booking.id, amount: 100_000 });
+
+    const customer = addCustomer(org, {
+      firstName: 'Synthetic',
+      lastName: 'Traveller',
+      primaryPhone: '+97699112233',
+    });
+
+    const entry = await client.waitlist.add({
+      ...scope,
+      departureId: departure.id,
+      customerId: customer.id,
+      seats: 1,
+    });
+
+    expect((await client.holds.listAll(scope)).items.map((item) => item.id)).toContain(hold.id);
+    await expect(client.waitlist.listAll(scope)).resolves.toMatchObject({
+      items: [{ id: entry.id }],
+    });
+    await expect(client.payments.listAll(scope)).resolves.toMatchObject({
+      items: [{ id: payment.id }],
+    });
+    await expect(client.holds.listAll(empty)).resolves.toMatchObject({ items: [] });
+    await expect(client.waitlist.listAll(empty)).resolves.toMatchObject({ items: [] });
+    await expect(client.payments.listAll(empty)).resolves.toMatchObject({ items: [] });
+    await expect(clientAs(newOrg()).payments.listAll(scope)).resolves.toMatchObject({ items: [] });
+    await expect(clientAs(org, []).payments.listAll(scope)).rejects.toMatchObject({ status: 403 });
+  });
+
   it('lists the tours, bookings and sales of that channel only', async () => {
     const org = newOrg();
     const client = clientAs(org);

@@ -27,6 +27,7 @@ import { int, optionalInt, text } from '~/lib/form.ts';
 import { dateTime, day, isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { BOOKING, DEPARTURE } from '~/lib/records.ts';
+import { useChannel } from '@/channels/useChannel.ts';
 import { orpc } from '~/orpc.ts';
 
 export type Hold = Outputs['holds']['get'];
@@ -142,6 +143,7 @@ export const HoldActions = ({ contentId }: TRecordSlotProps) => {
  */
 export const HoldNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
+  const [channel] = useChannel();
   const departureId = typeof defaults.departureId === 'string' ? defaults.departureId : undefined;
 
   const create = useMutation(
@@ -152,6 +154,7 @@ export const HoldNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =>
 
   const save = (form: FormData) =>
     create.mutate({
+      channelId: channel ?? undefined,
       departureId: departureId ?? text(form, 'departureId'),
       seats: int(form, 'seats') || 1,
       minutes: optionalInt(form, 'minutes') ?? undefined,
@@ -169,7 +172,7 @@ export const HoldNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =>
         <DeparturePicker
           name="departureId"
           required
-          filter={{ status: 'open', from: isoDay(0) }}
+          filter={{ status: 'open', from: isoDay(0), channelId: channel ?? undefined }}
           keep={(row) => row.availableSeats > 0}
           nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
         />

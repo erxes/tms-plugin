@@ -113,6 +113,8 @@ Overview, then Products (tours, departures, calendar), Sales (enquiries,
 quotations, bookings, waitlist, seat holds), Operations (departure operations, resources, suppliers) and Finance
 and distribution (payments, channels, reports), each page shown to members who may see it
 (`ui/src/lib/nav.ts`). The sidebar keeps `?channel=` across pages and Settings.
+The channel filter follows enquiries to quotations and bookings to payments. Seat holds
+and waitlist entries use their own channel, even when several channels sell the departure.
 Overview counts that channel's published tours, bookings, holds and enquiries. Departures,
 calendar and operations include its listed departures and those with bookings or live holds.
 A departure listing overrides the tour listing. Free seats must fit both shared capacity

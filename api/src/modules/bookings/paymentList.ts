@@ -79,7 +79,7 @@ const listAll = reads(PERMISSIONS.bookingView)
     summary:
       "List the organisation's booking invoices with their booking, traveller, paid and refunded amounts and latest refund, newest first, searched, filtered and sorted",
   })
-  .input(Page.extend(listQuery(PAYMENT_SORTABLE)))
+  .input(Page.extend({ ...listQuery(PAYMENT_SORTABLE), channelId: Id.optional() }))
   .output(z.object({ items: z.array(Listed), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const page = sortedKeyset(
@@ -94,6 +94,7 @@ const listAll = reads(PERMISSIONS.bookingView)
     const rows = await paymentsWhere(
       tx,
       and(
+        input.channelId ? eq(bookings.channelId, input.channelId) : undefined,
         compileFilter(PAYMENT_FILTER, input.filter, { me: member.userId }),
         searchSql(
           input.search,

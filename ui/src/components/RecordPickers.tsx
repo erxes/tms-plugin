@@ -43,7 +43,10 @@ export const TourPicker = ({
   );
 };
 
-type DepartureFilter = Pick<Inputs['departures']['list'], 'tourId' | 'status' | 'from'>;
+type DepartureFilter = Pick<
+  Inputs['departures']['list'],
+  'tourId' | 'status' | 'from' | 'channelId'
+>;
 
 /** `TB-0412 · 12 Jun`. */
 export const departureName = (departure: Departure) =>

@@ -42,8 +42,13 @@ const channelExported = (row: ChannelRow) => [
 /** Profit per departure. Cost is each line's actual where recorded, its plan otherwise. */
 const ReportResults = ({ range }: { range: ReportRange }) => {
   const { t } = useTranslation('tms');
-  const report = useQuery(orpc.reports.profitability.queryOptions({ input: range }));
   const [channel] = useChannel();
+
+  // Costs belong to the departure as a whole. A single channel only has sales and commission.
+  const report = useQuery({
+    ...orpc.reports.profitability.queryOptions({ input: range }),
+    enabled: !channel,
+  });
 
   const channels = useQuery(
     orpc.reports.channelSales.queryOptions({
@@ -56,12 +61,14 @@ const ReportResults = ({ range }: { range: ReportRange }) => {
 
   return (
     <>
-      <Profitability
-        rows={report.data ?? []}
-        pending={report.isPending}
-        error={report.error}
-        name={name}
-      />
+      {!channel && (
+        <Profitability
+          rows={report.data ?? []}
+          pending={report.isPending}
+          error={report.error}
+          name={name}
+        />
+      )}
       <Section
         title={t('Sales by channel')}
         actions={
