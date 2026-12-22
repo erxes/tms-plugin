@@ -221,18 +221,20 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
   );
 };
 
+interface ListBarProps {
+  count?: number;
+  capped?: boolean;
+  controls?: ReactNode;
+}
+
 /** The saved views, the filter bar with the count, and the display menu. */
 const Bar = <T extends { id: string }, P extends string, S extends string>({
   spec,
   count,
   capped,
+  controls,
   displays,
-}: {
-  spec: ListSpec<T, P, S>;
-  count: number | undefined;
-  capped: boolean;
-  displays: Displays;
-}) => {
+}: ListBarProps & { spec: ListSpec<T, P, S>; displays: Displays }) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -250,11 +252,15 @@ const Bar = <T extends { id: string }, P extends string, S extends string>({
         totalCount={count}
         totalCapped={capped}
       >
+        {controls}
         <DisplayMenu list={`${PLUGIN}-${spec.name}`} displays={displays} />
       </ListFilter>
     </ViewBar>
   );
 };
+
+/** Each display supplies its own results and controls to the same filter bar. */
+export type ListLayout = (view: ListBarProps & { content: ReactNode }) => ReactNode;
 
 export const ListPage = <T extends { id: string }, P extends string, S extends string>({
   spec,
@@ -268,7 +274,7 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
   query: UseInfiniteQueryResult<InfiniteData<Paged<T>>>;
   bulk?: Bulk<T>;
   actions?: ReactNode;
-  alternative?: TListDisplayOption & { content: ReactNode };
+  alternative?: TListDisplayOption & { render: (layout: ListLayout) => ReactNode };
   /** The page the list sits under, such as Settings, first in the breadcrumbs. */
   parent?: Crumb;
 }) => {
@@ -279,7 +285,6 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
 
   const displays: Displays = ['table', alternative ?? 'list'];
   const [display] = useListDisplay(`${PLUGIN}-${spec.name}`, displays);
-  const custom = alternative && display === alternative.key;
 
   const add = spec.newLabel && !readOnly && can(spec.permission) && (
     <Button onClick={() => openNew(spec.recordType)}>
@@ -288,7 +293,7 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
     </Button>
   );
 
-  return (
+  const layout: ListLayout = ({ content, ...bar }) => (
     <Page
       icon={spec.icon}
       crumbs={[...(parent ? [parent] : []), { label: t(spec.title) }]}
@@ -303,26 +308,25 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
           add
         )
       }
-      bar={
-        <Bar
-          spec={spec}
-          count={query.isPending ? undefined : rows.length}
-          displays={displays}
-          capped={query.hasNextPage}
-        />
-      }
+      bar={<Bar spec={spec} displays={displays} {...bar} />}
     >
-      {custom ? (
-        alternative.content
-      ) : (
-        <>
-          {(!query.error || query.isFetchNextPageError) && (
-            <Rows grouped={display === 'list'} spec={spec} rows={rows} query={query} bulk={bulk} />
-          )}
-          <ListQueryError query={query} />
-          {!query.isPending && !query.error && !rows.length && <ListEmpty spec={spec} add={add} />}
-        </>
-      )}
+      {content}
     </Page>
   );
+
+  if (alternative && display === alternative.key) return alternative.render(layout);
+
+  return layout({
+    count: query.isPending ? undefined : rows.length,
+    capped: query.hasNextPage,
+    content: (
+      <>
+        {(!query.error || query.isFetchNextPageError) && (
+          <Rows grouped={display === 'list'} spec={spec} rows={rows} query={query} bulk={bulk} />
+        )}
+        <ListQueryError query={query} />
+        {!query.isPending && !query.error && !rows.length && <ListEmpty spec={spec} add={add} />}
+      </>
+    ),
+  });
 };

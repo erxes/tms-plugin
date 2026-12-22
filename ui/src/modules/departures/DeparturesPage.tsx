@@ -73,7 +73,7 @@ export const DeparturesPage = () => {
         key: 'calendar',
         label: t('Calendar'),
         icon: IconCalendarWeek,
-        content: <DepartureCalendar fields={FIELDS} />,
+        render: (layout) => <DepartureCalendar fields={FIELDS} layout={layout} />,
       }}
     />
   );

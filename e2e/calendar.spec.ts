@@ -17,6 +17,8 @@ const openCalendar = async (page: Page, date: string) => {
   await expect(page.getByRole('link', { name: 'Аяллын хуанли' })).toHaveCount(0);
 };
 
+const topOf = (node: Element) => node.getBoundingClientRect().top;
+
 const card = (page: Page, code: string) =>
   page.getByRole('cell').getByRole('button', { name: new RegExp(`${code}$`) });
 
@@ -41,7 +43,10 @@ test('a member opens a scheduled day, sees live seats and books the chosen depar
   const item = page.getByRole('dialog', { name: trip.code });
   await expect(item).toContainText('3 суудлаас 2 сул');
   await page.keyboard.press('Escape');
+  const hint = page.getByText('Shift дарж гүйлгэн өдрүүдээр шилжинэ');
+  await expect(hint).toBeHidden();
   await page.getByRole('button', { name: 'Огноо сонгох' }).click();
+  await expect(hint).toBeVisible();
   const scheduled = page.locator(`[data-day="${trip.startDate}"] button`);
   await expect(scheduled).toHaveAccessibleName(/аялал эхэлнэ/u);
   await expect(scheduled).toContainText('•');
@@ -169,6 +174,7 @@ test('the monthly grid stacks starts by time and follows the channel across both
   await page.goto(`/tms/departures?channel=${channel.id}&date=${startDate}`);
   await expect(page.getByText(trip.code, { exact: true })).toBeVisible();
   await display(page, 'Хуанли');
+  await expect(page.getByText('3 бүртгэл', { exact: true })).toBeVisible();
   const morning = page.getByRole('row').filter({ hasText: '07:00' });
   await expect(morning.getByRole('button')).toHaveCount(2);
   await expect(card(page, alongside.code)).toContainText('07:30');
@@ -197,14 +203,15 @@ test('the monthly grid stacks starts by time and follows the channel across both
   await page.screenshot({ path: result.outputPath('calendar.png') });
   const area = page.getByRole('region', { name: 'Сарын хуваарь' });
   const header = area.getByRole('columnheader').nth(1);
-  const top = await header.evaluate((cell) => cell.getBoundingClientRect().top);
+  const top = await header.evaluate(topOf);
   await area.hover();
   await page.mouse.wheel(0, 300);
   await expect.poll(() => area.evaluate((grid) => grid.scrollTop)).toBeGreaterThan(0);
-  expect(await header.evaluate((cell) => cell.getBoundingClientRect().top)).toBe(top);
+  expect(await header.evaluate(topOf)).toBe(top);
   await page.getByRole('button', { name: /Суваг солих/ }).click();
   await page.getByRole('menuitemradio', { name: other.name }).click();
   await expect(page.getByText('Энэ сард эхлэх аялал алга.')).toBeVisible();
+  await expect(page.getByText('0 бүртгэл', { exact: true })).toBeVisible();
   await expect(all).toBeDisabled();
   await expect(card(page, trip.code)).toHaveCount(0);
   await display(page, 'Хүснэгт');
@@ -305,4 +312,22 @@ test('past calendar cards use the scheduled return and keep the recorded status 
   await expect(past).toContainText('Өнгөрсөн');
   await page.screenshot({ path: result.outputPath('past-calendar.png') });
   await expectAccessible(page);
+});
+
+test('the date picker fits beside filters on desktop and mobile', async ({ page }) => {
+  await openCalendar(page, '2032-02-01');
+  const picker = page.getByRole('button', { name: 'Огноо сонгох' });
+  const filter = page.getByRole('button', { name: 'Шүүлтүүр', exact: true });
+  const top = await picker.evaluate(topOf);
+  expect(Math.abs(top - (await filter.evaluate(topOf)))).toBeLessThan(4);
+  await page.setViewportSize({ width: 320, height: 740 });
+
+  for (const control of [picker, filter]) await expect(control).toBeInViewport({ ratio: 1 });
+  await picker.click();
+  const today = page.getByRole('button', { name: 'Өнөөдөр', exact: true });
+  await expect(today).toBeInViewport({ ratio: 1 });
+  await page.locator('[data-day="2032-02-20"] button').click();
+  await expect(page).toHaveURL(/date=2032-02-20/);
+  const headers = page.getByRole('columnheader');
+  await expect(headers.getByRole('button', { pressed: true })).toBeInViewport();
 });

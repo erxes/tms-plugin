@@ -2,12 +2,24 @@ import {
   IconCalendarMonth,
   IconChevronLeft,
   IconChevronRight,
-  IconArrowRight,
+  IconArrowBarToRight,
 } from '@tabler/icons-react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Button, Calendar, Popover, RecordList, Skeleton, toIsoDay, useFormat } from 'erxes-ui';
+import {
+  Button,
+  Calendar,
+  IconTip,
+  Popover,
+  RecordList,
+  Separator,
+  Skeleton,
+  toIsoDay,
+  useFormat,
+  useMediaQuery,
+} from 'erxes-ui';
 import { parseAsIsoDate, useQueryState } from 'nuqs';
-import { useState } from 'react';
+import { type Ref, useState } from 'react';
+import type { ListLayout } from '~/components/ListPage.tsx';
 import { useChannel } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '~/components/Page.tsx';
@@ -48,7 +60,7 @@ const monthOf = (date: string) => {
   return { from, to, days };
 };
 
-const MonthDays = ({ date, counts, select, scope }: Controls & { scope: Scope }) => {
+const MonthDays = ({ date, counts, select, scope }: Controls) => {
   const { t } = useTranslation('tms');
   const format = useFormat();
   const [month, browse] = useState(() => localDay(date));
@@ -68,6 +80,7 @@ const MonthDays = ({ date, counts, select, scope }: Controls & { scope: Scope })
       {other && <ErrorText error={marks.error} />}
       <Calendar
         mode="single"
+        classNames={{ months: 'relative' }}
         weekStartsOn={1}
         required
         selected={localDay(date)}
@@ -98,90 +111,127 @@ const MonthDays = ({ date, counts, select, scope }: Controls & { scope: Scope })
 };
 
 interface Controls {
+  scope: Scope;
   date: string;
   counts: Counts;
   select: (date: string) => void;
 }
 
-const Toolbar = ({
+const MonthStep = ({
+  date,
+  select,
+  offset,
+}: Pick<Controls, 'date' | 'select'> & { offset: -1 | 1 }) => {
+  const { t } = useTranslation('tms');
+  const previous = offset === -1;
+
+  return (
+    <Button
+      variant="ghost"
+      tone="muted"
+      size="icon"
+      aria-label={previous ? t('Previous month') : t('Next month')}
+      onClick={() => select(shiftMonth(date, offset))}
+    >
+      {previous ? <IconChevronLeft /> : <IconChevronRight />}
+    </Button>
+  );
+};
+
+type ToolbarProps = Omit<Controls, 'counts'> & { counts?: Counts };
+
+const Toolbar = ({ date, counts, select, scope }: ToolbarProps) => {
+  const { t } = useTranslation('tms');
+  const [open, setOpen] = useState(false);
+  const compact = useMediaQuery('(max-width: 1023px)');
+  const format = useFormat();
+  const next = counts?.days.find((row) => row.startDate > date)?.startDate ?? counts?.nextStartDate;
+  const nextLabel = next && t('Next departure · {{date}}', { date: formatDay(next) });
+
+  const choose = (value: string) => {
+    select(value);
+    setOpen(false);
+  };
+
+  const jump = next && nextLabel && (
+    <Button
+      size={compact ? 'sm' : 'icon'}
+      variant="ghost"
+      tone={compact ? undefined : 'muted'}
+      aria-label={nextLabel}
+      onClick={() => choose(next)}
+    >
+      {compact && t('Next departure')}
+      <IconArrowBarToRight />
+    </Button>
+  );
+
+  const today = (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={!counts}
+      onClick={() => counts && choose(counts.today)}
+    >
+      {t('Today')}
+    </Button>
+  );
+
+  return (
+    <>
+      <fieldset className="flex items-center gap-0.5" aria-label={t('Calendar')}>
+        {!compact && today}
+        {!compact && <MonthStep date={date} select={choose} offset={-1} />}
+        <Popover open={open} onOpenChange={setOpen}>
+          <Popover.Trigger render={<Button variant="ghost" size="sm" />}>
+            <IconCalendarMonth />
+            <span className="sr-only">{t('Choose date')}</span>
+            <span aria-live="polite">
+              {format.date(
+                date,
+                compact ? t('short-month-format', 'MMM yyyy') : t('month-year-format', 'LLLL yyyy'),
+              )}
+            </span>
+          </Popover.Trigger>
+          <Popover.Content
+            align={compact ? 'end' : 'center'}
+            variant="flush"
+            collisionPadding={8}
+            className="w-auto"
+          >
+            {counts && <MonthDays date={date} counts={counts} scope={scope} select={choose} />}
+            {compact && (
+              <div className="flex items-center justify-between gap-1 border-t p-2">
+                {today}
+                {jump}
+              </div>
+            )}
+            <div className="flex flex-col gap-1 border-t px-3 py-2 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                {t('Days with departures')}
+              </span>
+              {!compact && <span>{t('Shift + scroll to move between days')}</span>}
+            </div>
+          </Popover.Content>
+        </Popover>
+        {!compact && <MonthStep date={date} select={choose} offset={1} />}
+        {!compact && jump && nextLabel && <IconTip label={nextLabel}>{jump}</IconTip>}
+      </fieldset>
+      <Separator.Inline />
+    </>
+  );
+};
+
+const Schedule = ({
   date,
   counts,
   select,
   scope,
-  total,
-}: Controls & { scope: Scope; total?: number }) => {
-  const { t } = useTranslation('tms');
-  const [open, setOpen] = useState(false);
-  const format = useFormat();
-  const next = counts.days.find((row) => row.startDate > date)?.startDate ?? counts.nextStartDate;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" onClick={() => select(counts.today)}>
-        {t('Today')}
-      </Button>
-      <div className="flex items-center rounded-md border">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t('Previous month')}
-          onClick={() => select(shiftMonth(date, -1))}
-        >
-          <IconChevronLeft />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t('Next month')}
-          onClick={() => select(shiftMonth(date, 1))}
-        >
-          <IconChevronRight />
-        </Button>
-      </div>
-      <Popover open={open} onOpenChange={setOpen}>
-        <Popover.Trigger render={<Button variant="ghost" />}>
-          <IconCalendarMonth />
-          <span className="sr-only">{t('Choose date')}</span>
-          <span aria-live="polite">{format.date(date, t('month-year-format', 'LLLL yyyy'))}</span>
-        </Popover.Trigger>
-        <Popover.Content align="start" className="w-auto">
-          <MonthDays
-            date={date}
-            counts={counts}
-            scope={scope}
-            select={(value) => {
-              select(value);
-              setOpen(false);
-            }}
-          />
-          <div className="flex items-center gap-1.5 border-t px-3 py-2 text-xs text-muted-foreground">
-            <span aria-hidden className="size-1.5 rounded-full bg-current" />
-            {t('Days with departures')}
-          </div>
-        </Popover.Content>
-      </Popover>
-      {total !== undefined && (
-        <span className="text-xs text-muted-foreground">
-          {t('{{count}} departures', { count: total })}
-        </span>
-      )}
-      <span className="hidden text-xs text-muted-foreground lg:inline">
-        {t('Shift + scroll to move between days')}
-      </span>
-      {next && (
-        <Button variant="ghost" className="ml-auto" onClick={() => select(next)}>
-          {t('Next departure · {{date}}', { date: formatDay(next) })}
-          <IconArrowRight />
-        </Button>
-      )}
-    </div>
-  );
-};
-
-const Schedule = ({ date, counts, select, scope }: Controls & { scope: Scope }) => {
+  viewport,
+}: Controls & { viewport: Ref<HTMLElement> }) => {
   const { t } = useTranslation('tms');
   const { from, to, days } = monthOf(date);
-  const { setGrid, choose } = useMonthScroll(date, select);
 
   const query = useInfiniteQuery({
     ...orpc.departures.list.infiniteOptions(
@@ -194,13 +244,6 @@ const Schedule = ({ date, counts, select, scope }: Controls & { scope: Scope }) 
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-3 p-3" aria-label={t('Calendar')}>
-      <Toolbar
-        total={query.data && !query.hasNextPage ? rows.length : undefined}
-        scope={scope}
-        date={date}
-        counts={counts}
-        select={choose}
-      />
       <ListQueryError query={query} />
       {query.hasNextPage && !query.error && (
         <Button
@@ -220,7 +263,7 @@ const Schedule = ({ date, counts, select, scope }: Controls & { scope: Scope }) 
       {query.data && (
         <RecordList.Provider listId={JSON.stringify([from, scope])}>
           <DepartureMonth
-            viewport={setGrid}
+            viewport={viewport}
             rows={rows}
             days={days}
             today={counts.today}
@@ -234,7 +277,13 @@ const Schedule = ({ date, counts, select, scope }: Controls & { scope: Scope }) 
   );
 };
 
-export const DepartureCalendar = ({ fields }: { fields: readonly { path: string }[] }) => {
+export const DepartureCalendar = ({
+  fields,
+  layout,
+}: {
+  fields: readonly { path: string }[];
+  layout: ListLayout;
+}) => {
   const { t } = useTranslation('tms');
   const [channel] = useChannel();
   const [picked, setPicked] = useQueryState('date', parseAsIsoDate);
@@ -250,24 +299,30 @@ export const DepartureCalendar = ({ fields }: { fields: readonly { path: string 
 
   const date = requested ?? counts.data?.today;
 
-  if (counts.error)
-    return (
-      <div className="p-3">
-        <ErrorText error={counts.error} />
-        <Button variant="ghost" onClick={() => void counts.refetch()}>
-          {t('Retry')}
-        </Button>
-      </div>
-    );
+  const { setGrid, choose } = useMonthScroll(date, (value) => void setPicked(new Date(value)));
 
-  return date && counts.data ? (
-    <Schedule
-      date={date}
-      scope={scope}
-      counts={counts.data}
-      select={(value) => void setPicked(new Date(value))}
-    />
-  ) : (
-    <Skeleton className="m-3 h-64" />
-  );
+  if (counts.error)
+    return layout({
+      content: (
+        <div className="p-3">
+          <ErrorText error={counts.error} />
+          <Button variant="ghost" onClick={() => void counts.refetch()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ),
+    });
+
+  const data = counts.data;
+
+  return layout({
+    count: data?.days.reduce((sum, day) => sum + day.count, 0),
+    controls: date && <Toolbar date={date} scope={scope} counts={data} select={choose} />,
+    content:
+      date && data ? (
+        <Schedule date={date} scope={scope} counts={data} select={choose} viewport={setGrid} />
+      ) : (
+        <Skeleton className="m-3 h-64" />
+      ),
+  });
 };

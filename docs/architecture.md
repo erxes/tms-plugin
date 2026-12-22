@@ -118,7 +118,8 @@ and distribution (payments, channels, reports), each page shown to members who m
 The channel filter follows enquiries to quotations and bookings to payments. Seat holds
 and waitlist entries use their own channel, even when several channels sell the departure.
 Departures offers Table and Calendar in the same display menu. Both use the selected channel,
-search and saved filters. The monthly calendar groups starts by local day and hour. Shift + scroll
+search and saved filters. In Calendar, the filter bar shows the month and counts matching
+starts in that month. The grid groups starts by local day and hour. Shift + scroll
 moves between days with the hours pinned. A separate row shows departures without a time.
 The date picker marks matching starts. The calendar marks a departure as past at
 its return time in the operator's time zone, or after its last day if there is

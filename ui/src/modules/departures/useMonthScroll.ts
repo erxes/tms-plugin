@@ -64,10 +64,12 @@ const listen = (grid: HTMLElement) => {
   };
 };
 
-export const useMonthScroll = (date: string, select: (day: string) => void) => {
+export const useMonthScroll = (date: string | undefined, select: (day: string) => void) => {
   const [grid, setGrid] = useState<HTMLElement | null>(null);
   useEffect(() => (grid ? listen(grid) : undefined), [grid]);
-  useEffect(() => revealDay(grid, date), [grid, date]);
+  useEffect(() => {
+    if (date) revealDay(grid, date);
+  }, [grid, date]);
 
   return {
     setGrid,
