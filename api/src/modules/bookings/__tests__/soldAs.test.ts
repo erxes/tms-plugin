@@ -50,6 +50,58 @@ describe('a booking names its tour as it was sold', () => {
     });
   });
 
+  it('keeps the name at each sale across channel pages and invoices', async () => {
+    const client = clientAs(newOrg());
+    const { tour, departure } = await openDeparture(client);
+    const { id: channelId } = await client.channels.create({ name: 'Partner', kind: 'agent' });
+
+    await client.listings.save({ channelId, tourId: tour.id });
+
+    const sell = async () => {
+      const booking = await client.bookings.create({
+        channelId,
+        departureId: departure.id,
+        passengers: people(1),
+      });
+
+      await client.payments.request({ bookingId: booking.id, amount: 100_000 });
+
+      return booking.id;
+    };
+
+    const first = await sell();
+
+    await client.tours.update({ id: tour.id, name: 'Second name' });
+    await client.tours.publishChanges({ id: tour.id });
+
+    const second = await sell();
+
+    await client.tours.update({ id: tour.id, name: 'Third name' });
+    await client.tours.publishChanges({ id: tour.id });
+
+    const third = await sell();
+    const page = await client.bookings.list({ channelId, limit: 2 });
+
+    expect(page.items).toMatchObject([
+      { id: third, tourName: 'Third name' },
+      { id: second, tourName: 'Second name' },
+    ]);
+    expect(page.nextCursor).toBeTruthy();
+    await expect(
+      client.bookings.list({ channelId, limit: 2, cursor: page.nextCursor ?? undefined }),
+    ).resolves.toMatchObject({
+      items: [{ id: first, tourName: tour.name }],
+      nextCursor: null,
+    });
+    await expect(client.payments.listAll({ channelId })).resolves.toMatchObject({
+      items: [
+        { bookingId: third, tourName: 'Third name' },
+        { bookingId: second, tourName: 'Second name' },
+        { bookingId: first, tourName: tour.name },
+      ],
+    });
+  });
+
   it('never tells travellers about a name staff have not published', async () => {
     const org = newOrg();
     const client = clientAs(org);

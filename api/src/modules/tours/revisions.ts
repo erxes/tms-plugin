@@ -15,7 +15,6 @@ import { createSelectSchema } from 'drizzle-zod';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { publishEvent, recordAudit } from '#/db/outbox.ts';
-import { bookings } from '#/db/schema/bookings.ts';
 import { itineraries, tours } from '#/db/schema/catalog.ts';
 import { type RevisionContent, tourMedia, tourRevisions } from '#/db/schema/content.ts';
 import { revisionTranslations } from './words.ts';
@@ -51,20 +50,6 @@ export const publishedList = (field: 'destinations'): SQL =>
 
 /** The pictures of the tour's latest published revision, as a JSON array; none before one. */
 export const publishedPictures: SQL = sql`coalesce((select ${tourRevisions.content} -> 'pictures' from ${tourRevisions} where ${tourRevisions.tourId} = ${tourIdOf} order by ${tourRevisions.version} desc limit 1), '[]'::jsonb)`;
-
-/**
- * The tour's name as the booking was sold under: the revision published when it was made, or the
- * first revision for a booking made before revisions (what the public read until then), or the
- * tour's own name for a tour never published (an office or private booking). Later revisions
- * never change it. Needs `bookings` and `tours` in the query.
- */
-export const bookedTourName: SQL<string> = sql<string>`coalesce(
-  (select ${tourRevisions.content} ->> 'name' from ${tourRevisions}
-    where ${tourRevisions.tourId} = ${bookings.tourId} and ${tourRevisions.createdAt} <= ${bookings.createdAt}
-    order by ${tourRevisions.version} desc limit 1),
-  (select ${tourRevisions.content} ->> 'name' from ${tourRevisions}
-    where ${tourRevisions.tourId} = ${bookings.tourId} order by ${tourRevisions.version} asc limit 1),
-  ${tours.name})`;
 
 /** The tour's fields a revision keeps: its public-facing content. */
 const content = {

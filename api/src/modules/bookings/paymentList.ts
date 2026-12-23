@@ -1,5 +1,5 @@
 import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
-import { and, eq, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { bookings, payments } from '#/db/schema/bookings.ts';
@@ -7,9 +7,9 @@ import { departures, tours } from '#/db/schema/catalog.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { refundAttempts } from '#/db/schema/refunds.ts';
 import { reads } from '#/orpc.ts';
-import type { Tx } from '#/db/client.ts';
+import { db, type Tx } from '#/db/client.ts';
 import { found, Id, listQuery, Page, pageOf, searchSql, sortedKeyset } from '../shared.ts';
-import { bookedTourName } from '../tours/revisions.ts';
+import { soldAs } from './soldAs.ts';
 import { bookerName } from './bookings.ts';
 import { Payment, paymentColumns } from './model.ts';
 
@@ -25,9 +25,14 @@ const SORTS = {
 const REFUND_STATUSES = refundAttempts.status.enumValues;
 
 /** The payment's latest refund attempt: whether core took it, refused it or has not said. */
-const refundStatus = sql<
-  (typeof REFUND_STATUSES)[number] | null
->`(select ${refundAttempts.status} from ${refundAttempts} where ${refundAttempts.paymentId} = ${payments.id} order by ${refundAttempts.createdAt} desc limit 1)`;
+const latestRefund = db
+  .selectDistinctOn([refundAttempts.paymentId], {
+    paymentId: refundAttempts.paymentId,
+    status: refundAttempts.status,
+  })
+  .from(refundAttempts)
+  .orderBy(refundAttempts.paymentId, desc(refundAttempts.createdAt), desc(refundAttempts.id))
+  .as('latest_refund');
 
 const Listed = Payment.extend({
   bookingNumber: z.string(),
@@ -60,13 +65,15 @@ const paymentsWhere = (tx: Tx, where: SQL | undefined) =>
       customerName: bookerName,
       departureCode: departures.code,
       startDate: departures.startDate,
-      tourName: bookedTourName,
-      refundStatus,
+      tourName: soldAs.name,
+      refundStatus: latestRefund.status,
     })
     .from(payments)
+    .leftJoin(latestRefund, eq(latestRefund.paymentId, payments.id))
     .innerJoin(bookings, eq(bookings.id, payments.bookingId))
     .innerJoin(departures, eq(departures.id, bookings.departureId))
     .innerJoin(tours, eq(tours.id, bookings.tourId))
+    .leftJoin(soldAs.revisions, soldAs.match)
     .leftJoin(customers, eq(customers.customerId, bookings.customerId))
     .where(where);
 
