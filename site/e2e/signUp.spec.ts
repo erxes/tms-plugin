@@ -13,8 +13,8 @@ test('a wrong code keeps the step and the name; the right one then signs up', as
   await signUp(page, gobi, {
     address: newAddress('h'),
     firstName: 'Khulan',
-    beforeCode: async () => {
-      await page.getByLabel('Code').fill('000000');
+    beforeCode: async (code) => {
+      await page.getByLabel('Code').fill(code === '000000' ? '111111' : '000000');
       await page.getByRole('button', { name: 'Create my account' }).click();
       await expect(page.getByText(/That code isn’t right/)).toBeVisible();
       await expect(page.getByLabel('Code')).toBeVisible();

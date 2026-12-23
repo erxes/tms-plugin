@@ -186,7 +186,8 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
   const { t } = useTranslation('tms');
   const { needs } = useAccess();
   const [rows, setRows] = useState([0]);
-  const [contactTravels, setContactTravels] = useState(true);
+  // The row that is the contact, while they travel: removing it leaves the others as typed.
+  const [contactRow, setContactRow] = useState<number | null>(0);
   const [values, setValues] = useState<Record<string, TDataValue>>({});
   const departureId = typeof defaults.departureId === 'string' ? defaults.departureId : undefined;
   const [picked, setPicked] = useState<string | undefined>();
@@ -211,7 +212,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
       commissionPercent: optionalNumber(form, 'commissionPercent') ?? undefined,
       notes: text(form, 'notes'),
       promoCode: text(form, 'promoCode') || undefined,
-      passengers: rows.map((id, index) => passengerOf(form, id, contactTravels && index === 0)),
+      passengers: rows.map((id) => passengerOf(form, id, id === contactRow)),
       addons: chosenAddons(form, rows),
       values,
     });
@@ -233,8 +234,8 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
           key={id}
           id={id}
           number={index + 1}
-          isContact={contactTravels && index === 0}
-          onContact={index === 0 ? setContactTravels : undefined}
+          isContact={id === contactRow}
+          onContact={index === 0 ? (travels) => setContactRow(travels ? id : null) : undefined}
           onRemove={
             rows.length > 1 ? () => setRows(rows.filter((other) => other !== id)) : undefined
           }
