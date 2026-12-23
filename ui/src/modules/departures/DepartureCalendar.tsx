@@ -24,18 +24,16 @@ import { useTranslation } from 'react-i18next';
 import { ErrorText } from '~/components/Page.tsx';
 import { QueryError } from '~/components/QueryError.tsx';
 import type { Inputs, Outputs } from '~/lib/api.ts';
-import { day as formatDay } from '~/lib/format.ts';
+import { day as formatDay, localDay } from '~/lib/format.ts';
 import { useListFilter } from '~/lib/listFilter.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
 import { orpc } from '~/orpc.ts';
-import { useMonthScroll } from './useMonthScroll.ts';
+import { useCalendarScroll } from '~/lib/useCalendarScroll.ts';
 import { DepartureMonth } from './DepartureMonth.tsx';
 
 type Counts = Outputs['departures']['calendar'];
 
 type Scope = Inputs['departures']['calendar'];
-
-const localDay = (date: string) => new Date(`${date}T12:00:00`);
 
 const shiftMonth = (date: string, offset: number) => {
   const result = localDay(date);
@@ -296,7 +294,7 @@ export const DepartureCalendar = ({
 
   const date = requested ?? counts.data?.today;
 
-  const { setGrid, choose } = useMonthScroll(date, (value) => void setPicked(new Date(value)));
+  const { setGrid, choose } = useCalendarScroll(date, (value) => void setPicked(new Date(value)));
 
   if (counts.error)
     return layout({

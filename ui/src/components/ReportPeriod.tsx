@@ -85,7 +85,7 @@ export const FilterChip = ({
   );
 };
 
-export const useDateRange = (range: ReportRange) => {
+const useDateRange = (range: ReportRange) => {
   const compact = useMediaQuery('(max-width: 639px)');
   const from = compact ? range.from : day(range.from);
   const to = compact ? range.to : day(range.to);

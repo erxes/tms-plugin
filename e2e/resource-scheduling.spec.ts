@@ -11,6 +11,7 @@ const copy = {
     type: 'Төрөл',
     vehicle: 'Тээврийн хэрэгсэл',
     guide: 'Хөтөч',
+    driver: 'Жолооч',
     minimumSeats: 'Суудлын доод тоо',
     language: 'Хөтөчийн хэл',
     passengers: 'Баталгаажсан зорчигч: 2',
@@ -255,4 +256,35 @@ test('a real tour viewer can inspect the schedule and cannot assign or release',
   } finally {
     await context.close();
   }
+});
+
+test('jump to a week, keep the resource type and scroll days without losing names', async ({
+  page,
+  tms,
+}) => {
+  await tms.resources.create({ type: 'driver', name: 'A Driver ' + unique() });
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto('/tms/resources/schedule?date=2030-01-07&type=driver');
+  const grid = page.getByRole('region', { name: copy.mn.weekly });
+  const name = grid.getByRole('rowheader').first();
+  await expect(name).toBeVisible();
+  await page.getByRole('button', { name: /Огноо сонгох/u }).click();
+  await page.locator('[data-day="2030-01-21"] button').click();
+  await expect(page).toHaveURL(/date=2030-01-21/u);
+  await page.reload();
+  await expect(page).toHaveURL(/type=driver/u);
+  await expect(grid.getByRole('columnheader')).toHaveCount(8);
+  await expect(grid.getByRole('columnheader').nth(1)).toContainText('21');
+  await expect(name).toContainText(copy.mn.driver);
+  const left = () => name.evaluate((element) => element.getBoundingClientRect().left);
+  const pinned = await left();
+  await grid.hover();
+  await page.keyboard.down('Shift');
+  await page.mouse.wheel(0, 320);
+  await page.keyboard.up('Shift');
+  await expect.poll(() => grid.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  expect(await left()).toBe(pinned);
+  await page.getByRole('button', { name: 'Энэ долоо хоног' }).click();
+  await expect(page).not.toHaveURL(/date=/u);
+  await expect(grid.locator('th[aria-current="date"]')).toHaveCount(1);
 });

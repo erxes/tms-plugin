@@ -17,6 +17,9 @@ test('the weekly schedule fits its controls on a phone and clears an empty searc
   expect((await previous.boundingBox())?.y).toBe((await next.boundingBox())?.y);
 
   const search = page.getByRole('searchbox', { name: 'Нөөц хайх' });
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('combobox', { name: 'Төрөл' })).toBeInViewport({ ratio: 1 });
+  expect((await search.boundingBox())?.width).toBeGreaterThan(120);
   await search.fill('missing-' + unique());
   await expect(page.getByText('Шүүлтүүрт тохирох нөөц олдсонгүй')).toBeVisible();
   await page.getByRole('button', { name: 'Шүүлтүүрийг арилгах' }).click();

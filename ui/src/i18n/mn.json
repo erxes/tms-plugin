@@ -2024,6 +2024,7 @@
   "Times are shown in {{timezone}}. See Activity for changes.": "Цагийг {{timezone}} бүсээр харуулна. Өөрчлөлтийг «Үйл ажиллагаа» хэсгээс харна уу.",
   "Use Pending resolution for a period with an existing assignment. Advisory periods do not block assignments or readiness.": "Өмнөх томилолттой давхцвал «Шийдвэрлэх шаардлагатай» төлөвийг сонгоно уу. Мэдээллийн хугацаа томилолт болон гаралтын бэлэн байдлыг хязгаарлахгүй.",
   "Assignments and unavailability by resource and day": "Нөөцийн томилолт болон завгүй хугацаа өдрөөр",
+  "Nothing scheduled": "Хуваарьгүй",
   "No assignments or unavailability this week": "Энэ долоо хоногт томилолт болон завгүй хугацаа байхгүй",
   "No such unavailability": "Завгүй хугацаа олдсонгүй",
   "Unavailability must end after it starts.": "Завгүй хугацааны дуусах цаг эхлэх цагаас хойш байна.",

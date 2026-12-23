@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-/** The time column stays pinned. Keep the chosen day in the visible part of the grid. */
+/** The first column stays pinned. Keep the chosen day in the visible part of the grid. */
 const revealDay = (grid: HTMLElement | null, date: string) => {
   const selected = grid?.querySelector(`thead [data-date="${date}"]`);
   const corner = grid?.querySelector('th');
@@ -16,6 +16,8 @@ const revealDay = (grid: HTMLElement | null, date: string) => {
 /** Some browsers already turn Shift + wheel into deltaX. Others send the vertical delta. */
 const wheelAcross = (grid: HTMLElement, event: WheelEvent) => {
   if (!event.shiftKey || event.ctrlKey || event.metaKey || event.deltaX || !event.deltaY) return;
+
+  if (grid.scrollWidth <= grid.clientWidth) return;
 
   event.preventDefault();
 
@@ -34,6 +36,7 @@ const listen = (grid: HTMLElement) => {
 
   const drag = (event: PointerEvent) => {
     if (
+      grid.scrollWidth <= grid.clientWidth ||
       event.button !== 0 ||
       event.pointerType !== 'mouse' ||
       !(event.target instanceof Element) ||
@@ -64,7 +67,7 @@ const listen = (grid: HTMLElement) => {
   };
 };
 
-export const useMonthScroll = (date: string | undefined, select: (day: string) => void) => {
+export const useCalendarScroll = (date: string | undefined, select: (day: string) => void) => {
   const [grid, setGrid] = useState<HTMLElement | null>(null);
   useEffect(() => (grid ? listen(grid) : undefined), [grid]);
   useEffect(() => {

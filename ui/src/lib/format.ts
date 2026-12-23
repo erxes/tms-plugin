@@ -19,6 +19,8 @@ export const money = (amount: number, currency: string) => {
   return currency === 'MNT' ? formatted.replace(/MNT\s*/u, '₮') : formatted;
 };
 
+export const localDay = (date: string) => new Date(`${date}T12:00:00`);
+
 export const day = (value: string) => formatter(language()).date(value);
 
 export const dateTime = (value: Date | string) => formatter(language()).dateTime(value);
