@@ -2,17 +2,15 @@ import { compileFilter, type FilterFields } from '@erxes/plugin-sdk/filter';
 import { and, type AnyColumn, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { Day, Id, listQuery, Page, searchSql } from '../shared.ts';
-import { DEPARTURE_STATUSES, departures, tours } from '#/db/schema/catalog.ts';
+import { DEPARTURE_STATUSES, departures } from '#/db/schema/catalog.ts';
 
 import type { Tx } from '#/db/client.ts';
 import { departureInChannel } from '../distribution/allocation.ts';
 import { displayTourName } from '../tours/private-content.ts';
 
-export const tourName = sql<string>`(select ${displayTourName} from ${tours} where ${tours.id} = ${departures.tourId})`;
-
 export const DEPARTURE_FILTER = {
   'subject.code': { type: 'text', expr: departures.code },
-  'subject.tourName': { type: 'text', expr: tourName },
+  'subject.tourName': { type: 'text', expr: displayTourName },
   'subject.status': { type: 'select', expr: departures.status },
   'subject.startDate': { type: 'date', expr: departures.startDate, dateOnly: true },
   'subject.endDate': { type: 'date', expr: departures.endDate, dateOnly: true },
@@ -58,6 +56,6 @@ export const DepartureScope = DepartureListInput.pick({
 export const departureScope = (tx: Tx, input: z.infer<typeof DepartureScope>, userId: string) =>
   and(
     departureInChannel(tx, input.channelId),
-    searchSql(input.search, departures.code, tourName),
+    searchSql(input.search, departures.code, displayTourName),
     compileFilter(DEPARTURE_FILTER, input.filter, { me: userId }),
   );

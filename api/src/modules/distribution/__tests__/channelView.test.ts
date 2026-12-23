@@ -196,6 +196,55 @@ describe('channel overview', () => {
     });
   });
 
+  it('keeps tour defaults, overrides and live holds separate across a channel page', async () => {
+    const client = clientAs(newOrg());
+    const { tour, departure } = await openDeparture(client, 8, 8);
+    const { id: channelId } = await client.channels.create({ name: 'Agent', kind: 'agent' });
+    const scope = { channelId, tourId: tour.id };
+    const override = { ...scope, departureId: departure.id };
+
+    const sibling = await client.departures.create({
+      tourId: tour.id,
+      startDate: daysFromNow(9),
+      capacity: 10,
+    });
+
+    await client.listings.save({ ...scope, allocation: 2 });
+    await client.listings.save({ ...override, allocation: null });
+    await expect(client.departures.list({ channelId, search: tour.name })).resolves.toMatchObject({
+      items: [
+        { id: departure.id, availableSeats: 8 },
+        { id: sibling.id, availableSeats: 2 },
+      ],
+    });
+
+    const hold = await client.holds.create({ channelId, departureId: departure.id, seats: 1 });
+
+    await client.listings.save({ ...override, published: false });
+    await expect(client.departures.list({ channelId })).resolves.toMatchObject({
+      items: [
+        { id: departure.id, heldSeats: 1, availableSeats: 0 },
+        { id: sibling.id, availableSeats: 2 },
+      ],
+    });
+    await client.holds.release({ id: hold.id });
+    await expect(client.departures.list({ channelId })).resolves.toMatchObject({
+      items: [{ id: sibling.id }],
+    });
+
+    await client.listings.save({ ...scope, published: false });
+    await client.listings.save({ ...override, allocation: 4 });
+    await expect(client.departures.list({ channelId })).resolves.toMatchObject({
+      items: [{ id: departure.id, availableSeats: 4 }],
+    });
+    await expect(
+      client.departures.calendar({ channelId, date: departure.startDate, search: tour.name }),
+    ).resolves.toMatchObject({
+      days: [{ startDate: departure.startDate, count: 1 }],
+      nextStartDate: null,
+    });
+  });
+
   it('uses departure overrides and keeps sales when a listing is taken down', async () => {
     const client = clientAs(newOrg());
     const { tour, departure } = await openDeparture(client, 8, 8);

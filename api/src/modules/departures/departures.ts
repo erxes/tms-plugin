@@ -5,7 +5,7 @@ import { seatsForView } from '../distribution/allocation.ts';
 import { PERMISSIONS } from '#/core.ts';
 import { type Tx, withOrg } from '#/db/client.ts';
 import { changedFields, publishEvent } from '#/db/outbox.ts';
-import { departures } from '#/db/schema/catalog.ts';
+import { departures, tours } from '#/db/schema/catalog.ts';
 import { approvedItinerary } from '../tours/approvedItinerary.ts';
 import { publishedItinerary } from '../tours/itineraries.ts';
 
@@ -21,12 +21,12 @@ import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts
 import { moveAssignments } from '../resources/assignments.ts';
 import { loadTour } from '../tours/tours.ts';
 import { lockDeparture, seatsOf, withSeats } from './capacity.ts';
-import { departureScope, DepartureListInput, DEPARTURE_SORTS, tourName } from './listFields.ts';
+import { departureScope, DepartureListInput, DEPARTURE_SORTS } from './listFields.ts';
 import { calendar } from './calendar.ts';
 import { nextCode } from './code.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { cutoffFor, movedCutoff } from './cutoff.ts';
-import { fitTitle } from '../tours/private-content.ts';
+import { displayTourName, fitTitle } from '../tours/private-content.ts';
 import { say, sayChanged } from '#/sentences.ts';
 
 const { orgId, ...columns } = getTableColumns(departures);
@@ -113,10 +113,11 @@ const list = reads(PERMISSIONS.view)
     const rows = await tx
       .select({
         ...columns,
-        tourName,
+        tourName: displayTourName,
         cutoffPassed: sql<boolean>`coalesce(${departures.bookingCutoff} <= now(), false)`,
       })
       .from(departures)
+      .innerJoin(tours, eq(tours.id, departures.tourId))
       .where(
         and(
           departureScope(tx, input, member.userId),

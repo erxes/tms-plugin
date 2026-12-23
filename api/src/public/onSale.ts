@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, gte, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { departures, tours } from '#/db/schema/catalog.ts';
-import { listingOf, freeForChannel, loadChannel } from '#/modules/distribution/allocation.ts';
+import { channelOffers, freeForChannel, loadChannel } from '#/modules/distribution/allocation.ts';
 import { dayIn } from '#/lib/days.ts';
 import { seatCounts } from '#/modules/departures/capacity.ts';
 import { canBookOnline } from '#/modules/distribution/portals.ts';
@@ -56,7 +56,7 @@ export const offered = async (
 ) => {
   const today = dayIn(await timezoneOf(tx));
 
-  const listing = listingOf(tx, channelId);
+  const listing = channelOffers(tx, channelId);
 
   const onSale = and(
     eq(departures.status, 'open'),
@@ -86,12 +86,13 @@ export const offered = async (
     })
     .from(departures)
     .innerJoin(tours, eq(tours.id, departures.tourId))
-    .innerJoinLateral(listing, sql`true`)
+    .leftJoin(listing.specific, listing.match)
+    .leftJoin(listing.fallback, listing.inherit)
     .where(
       and(
         eq(tours.status, 'published'),
         eq(tours.kind, 'product'),
-        eq(listing.published, true),
+        listing.published,
         closed
           ? and(inArray(departures.status, ['open', 'closed']), gte(departures.startDate, today))
           : onSale,

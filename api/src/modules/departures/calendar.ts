@@ -1,8 +1,8 @@
-import { and, asc, count, gt, gte, lte } from 'drizzle-orm';
+import { and, asc, count, eq, gt, gte, lte } from 'drizzle-orm';
 import { z } from 'zod';
 import { DepartureScope, departureScope } from './listFields.ts';
 import { PERMISSIONS } from '#/core.ts';
-import { departures } from '#/db/schema/catalog.ts';
+import { departures, tours } from '#/db/schema/catalog.ts';
 import { dateTimeIn } from '#/lib/days.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { reads } from '#/orpc.ts';
@@ -35,6 +35,7 @@ export const calendar = reads(PERMISSIONS.view)
     const days = await tx
       .select({ startDate: departures.startDate, count: count() })
       .from(departures)
+      .leftJoin(tours, eq(tours.id, departures.tourId))
       .where(and(scope, gte(departures.startDate, first), lte(departures.startDate, last)))
       .groupBy(departures.startDate)
       .orderBy(asc(departures.startDate));
@@ -42,6 +43,7 @@ export const calendar = reads(PERMISSIONS.view)
     const [next] = await tx
       .select({ date: departures.startDate })
       .from(departures)
+      .leftJoin(tours, eq(tours.id, departures.tourId))
       .where(and(scope, gt(departures.startDate, last)))
       .orderBy(asc(departures.startDate))
       .limit(1);
