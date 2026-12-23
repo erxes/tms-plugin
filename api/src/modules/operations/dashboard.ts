@@ -245,7 +245,9 @@ const dashboardRows = async (
 ) => {
   const candidates = await departuresIn(tx, input, dates);
 
-  if (!candidates.length) return [];
+  const riskCounts = { ready: 0, at_risk: 0, blocked: 0 };
+
+  if (!candidates.length) return { riskCounts, rows: [] };
 
   const passengers = new Map(
     (
@@ -266,11 +268,14 @@ const dashboardRows = async (
     };
   });
 
-  const rows = (await readinessFor(tx, withPassengers, timezone, asOf))
-    .map(rowOf)
-    .filter((row) => !input.risk || row.risk === input.risk);
+  const evaluated = (await readinessFor(tx, withPassengers, timezone, asOf)).map(rowOf);
 
-  if (!rows.length) return [];
+  // Keep the other readiness choices visible when the current one has no matches.
+  for (const row of evaluated) riskCounts[row.risk]++;
+
+  const rows = evaluated.filter((row) => !input.risk || row.risk === input.risk);
+
+  if (!rows.length) return { riskCounts, rows: [] };
 
   const followUps = await dashboardFollowUps(
     tx,
@@ -278,10 +283,13 @@ const dashboardRows = async (
     { timezone, today: dayIn(timezone, asOf) },
   );
 
-  return rows.map((row) => ({
-    ...row,
-    supplierFollowUps: followUps.get(row.id) ?? NO_FOLLOW_UPS,
-  }));
+  return {
+    riskCounts,
+    rows: rows.map((row) => ({
+      ...row,
+      supplierFollowUps: followUps.get(row.id) ?? NO_FOLLOW_UPS,
+    })),
+  };
 };
 
 export const dashboard = readsSnapshot(PERMISSIONS.view)
@@ -296,6 +304,7 @@ export const dashboard = readsSnapshot(PERMISSIONS.view)
       from: Day,
       to: Day,
       summary: Summary,
+      riskCounts: z.record(Risk, z.int()),
       assignedSupplierFollowUps: z.array(AssignedFollowUp),
       items: z.array(Row),
       nextCursor: Id.nullable(),
@@ -306,7 +315,7 @@ export const dashboard = readsSnapshot(PERMISSIONS.view)
     const timezone = await timezoneOf(tx);
     const today = dayIn(timezone, refreshedAt);
     const dates = dateWindow(input, today);
-    const rows = await dashboardRows(tx, input, dates, timezone, refreshedAt);
+    const { rows, riskCounts } = await dashboardRows(tx, input, dates, timezone, refreshedAt);
     const after = input.cursor ? rows.findIndex(({ id }) => id === input.cursor) + 1 : 0;
 
     if (input.cursor && !after)
@@ -319,6 +328,7 @@ export const dashboard = readsSnapshot(PERMISSIONS.view)
       timezone,
       checkedLocal: dateTimeIn(refreshedAt, timezone),
       ...dates,
+      riskCounts,
       summary: summarize(rows, today, dates),
       assignedSupplierFollowUps: await assignedFollowUps(tx, member.userId, today, input.channelId),
       ...pageOf(rows.slice(after), input.limit),

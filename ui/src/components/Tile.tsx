@@ -82,7 +82,7 @@ export const Kpi = ({
       {body}
     </Link>
   ) : (
-    <div className={box}>{body}</div>
+    <div className={cn(box, !hint && 'justify-between')}>{body}</div>
   );
 };
 
@@ -90,7 +90,7 @@ const STRIP_COLUMNS = {
   3: 'sm:grid-cols-3',
   4: 'lg:grid-cols-4',
   5: 'lg:grid-cols-5',
-  6: 'lg:grid-cols-6',
+  6: 'sm:grid-cols-3 lg:grid-cols-6',
 } as const;
 
 /** A page's headline figures in one framed strip, two to a row on phones. */

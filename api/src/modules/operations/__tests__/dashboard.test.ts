@@ -49,10 +49,16 @@ it('uses the same readiness outcomes and totals across filters and cursor pages'
     nextThirty: 3,
     overdueTasks: 1,
   });
+  expect(first.riskCounts).toEqual({ ready: 1, at_risk: 1, blocked: 1 });
+  const empty = await client.operations.dashboard({ ...filters, tourId: tour.id, risk: 'at_risk' });
+  expect(empty.riskCounts).toEqual({ ready: 1, at_risk: 0, blocked: 1 });
+  expect(empty.summary.total).toBe(0);
+  expect(empty.items).toEqual([]);
   expect(first.nextCursor).toBe(ready.id);
 
   const second = await client.operations.dashboard({ ...filters, cursor: ready.id });
   expect(second.items).toMatchObject([{ id: atRisk.id, risk: 'at_risk' }]);
+  expect(second.riskCounts).toEqual(first.riskCounts);
   expect(second.summary).toEqual(first.summary);
   expect(second.nextCursor).toBe(atRisk.id);
 
@@ -69,6 +75,7 @@ it('uses the same readiness outcomes and totals across filters and cursor pages'
   });
 
   expect(selected.items.map(({ id }) => id)).toEqual([blocked.id]);
+  expect(selected.riskCounts).toEqual({ ready: 0, at_risk: 0, blocked: 1 });
   expect(selected.summary).toMatchObject({ total: 1, blocked: 1, nextSeven: 0, nextThirty: 1 });
   await expect(
     client.operations.dashboard({
@@ -176,6 +183,7 @@ it('shows live resource and supplier blockers after sign-off and does not return
     code: 'FORBIDDEN',
   });
   await expect(clientAs(newOrg()).operations.dashboard(filters)).resolves.toMatchObject({
+    riskCounts: { ready: 0, at_risk: 0, blocked: 0 },
     summary: { total: 0, blocked: 0, resourceConflicts: 0, supplierConfirmations: 0 },
     items: [],
   });

@@ -30036,6 +30036,22 @@
                         "resourceConflicts"
                       ]
                     },
+                    "riskCounts": {
+                      "type": "object",
+                      "propertyNames": {
+                        "enum": [
+                          "ready",
+                          "at_risk",
+                          "blocked"
+                        ],
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
                     "assignedSupplierFollowUps": {
                       "type": "array",
                       "items": {
@@ -30450,6 +30466,7 @@
                     "from",
                     "to",
                     "summary",
+                    "riskCounts",
                     "assignedSupplierFollowUps",
                     "items",
                     "nextCursor"

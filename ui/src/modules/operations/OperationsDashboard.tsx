@@ -4,16 +4,26 @@ import {
   IconCalendarWeek,
   IconClockExclamation,
   IconLayoutDashboard,
+  IconInfoCircle,
   IconRefresh,
   IconStack2,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, cn, oneOf, ToggleGroup, useFormat } from 'erxes-ui';
+import {
+  Button,
+  cn,
+  oneOf,
+  Popover,
+  Skeleton,
+  ToggleGroup,
+  useFormat,
+  useMediaQuery,
+} from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ErrorText, Page, Section } from '~/components/Page.tsx';
-import { ShareBar } from '~/components/ShareBar.tsx';
-import { Kpi, KpiStrip, percent, Tile } from '~/components/Tile.tsx';
+import { Page } from '~/components/Page.tsx';
+import { QueryError } from '~/components/QueryError.tsx';
+import { Kpi, KpiStrip } from '~/components/Tile.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { scheduledTime } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
@@ -69,65 +79,66 @@ const RISK_FILLS: Record<Risk, string> = {
   blocked: 'bg-destructive',
 };
 
-/** Ready, at-risk and blocked departures, and supplier follow-ups; a level filters the list. */
 const Readiness = ({
   data,
   risk,
   pick,
 }: {
-  data: Summary;
+  data: Dashboard;
   risk: Risk | undefined;
   pick: (next: Risk | null) => void;
 }) => {
   const { t } = useTranslation('tms');
   const fmt = useFormat();
   const riskLabel = useRiskLabel();
-
-  const counts: Record<Risk, number> = {
-    ready: data.ready,
-    at_risk: data.atRisk,
-    blocked: data.blocked,
-  };
-
-  const total = RISKS.reduce((sum, level) => sum + counts[level], 0);
+  const compact = useMediaQuery('(max-width: 639px)');
+  const total = RISKS.reduce((sum, level) => sum + data.riskCounts[level], 0);
 
   return (
-    <Tile
-      title={t('Readiness')}
-      aside={t('{{ready}} of {{total}} ready', { ready: data.ready, total })}
-    >
-      <ShareBar
-        total={total}
-        parts={RISKS.map((level) => ({
-          key: level,
-          value: counts[level],
-          fill: RISK_FILLS[level],
-        }))}
-      />
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <ToggleGroup
         variant="outline"
         size="sm"
         aria-label={t('Operational risk')}
-        className="flex-wrap self-start"
-        value={risk ? [risk] : []}
+        className={compact ? 'grid w-full grid-cols-2' : 'flex-wrap'}
+        value={[risk ?? 'all']}
         onValueChange={([next]) => pick(oneOf(RISKS, next ?? null) ?? null)}
       >
+        <ToggleGroup.Item value="all">
+          {t('All readiness levels', 'All')}{' '}
+          <span className="tabular-nums">{fmt.number(total)}</span>
+        </ToggleGroup.Item>
         {RISKS.map((level) => (
           <ToggleGroup.Item key={level} value={level}>
             <span className={cn('size-2 rounded-full', RISK_FILLS[level])} />
             {riskLabel(level)}
-            <span className="tabular-nums">{fmt.number(counts[level])}</span>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {percent(counts[level], total)}%
-            </span>
+            <span className="tabular-nums">{fmt.number(data.riskCounts[level])}</span>
           </ToggleGroup.Item>
         ))}
       </ToggleGroup>
-      <p className="text-xs text-muted-foreground">
-        {t('Ready means no current blockers or warnings. Sign-off is shown separately.')}
-      </p>
-      <FollowUpCounts counts={data.supplierFollowUps} />
-    </Tile>
+      <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+        <span className="wrap-anywhere">
+          {t('Checked {{time}}', { time: scheduledTime(data.checkedLocal) })} · {data.timezone}
+        </span>
+        <Popover>
+          <Popover.Trigger
+            render={
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={t('How it works')}
+                className="size-6 shrink-0"
+              />
+            }
+          >
+            <IconInfoCircle />
+          </Popover.Trigger>
+          <Popover.Content align="end" className="w-72">
+            {t('Ready means no current blockers or warnings. Sign-off is shown separately.')}
+          </Popover.Content>
+        </Popover>
+      </div>
+    </div>
   );
 };
 
@@ -182,17 +193,10 @@ const Departures = ({
   const { t } = useTranslation('tms');
 
   return (
-    <Section
-      title={t('Matching departures: {{count}}', { count: data.summary.total })}
-      actions={
-        <span className="text-xs text-muted-foreground">
-          {t('Dates and times in {{timezone}}. Checked {{time}}.', {
-            timezone: data.timezone,
-            time: scheduledTime(data.checkedLocal),
-          })}
-        </span>
-      }
-    >
+    <section className="flex min-w-0 flex-col gap-2">
+      <h2 className="sr-only">
+        {t('Matching departures: {{count}}', { count: data.summary.total })}
+      </h2>
       {data.items.length ? (
         data.items.map((departure) => (
           <DashboardDeparture key={departure.id} departure={departure} />
@@ -209,7 +213,7 @@ const Departures = ({
         previous={() => setTrail(trail.slice(0, -1))}
         next={(cursor) => setTrail([...trail, cursor])}
       />
-    </Section>
+    </section>
   );
 };
 
@@ -252,19 +256,14 @@ export const OperationsDashboard = () => {
       <div className="flex min-w-0 flex-col gap-3 p-3">
         <h1 className="sr-only">{t('Departure operations')}</h1>
         <output className="sr-only">{query.isFetching && t('Checking departure readiness')}</output>
-        <ErrorText error={query.error} />
+        <QueryError query={query} />
+        {query.isPending && <Skeleton className="h-16 w-full" />}
         {data && (
           <>
             <Figures data={data.summary} />
-            <div
-              className={cn(
-                'grid grid-cols-1 items-start gap-3',
-                data.assignedSupplierFollowUps.length > 0 && 'lg:grid-cols-2',
-              )}
-            >
-              <Readiness data={data.summary} risk={filters.risk} pick={(risk) => setRisk(risk)} />
-              <AssignedFollowUps items={data.assignedSupplierFollowUps} />
-            </div>
+            <FollowUpCounts counts={data.summary.supplierFollowUps} />
+            <AssignedFollowUps items={data.assignedSupplierFollowUps} />
+            <Readiness data={data} risk={filters.risk} pick={setRisk} />
             <Departures data={data} busy={query.isFetching} trail={trail} setTrail={setTrail} />
           </>
         )}
