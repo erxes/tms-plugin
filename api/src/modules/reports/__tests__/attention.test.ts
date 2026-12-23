@@ -102,6 +102,50 @@ describe('what needs attention', () => {
     await expect(clientAs(newOrg()).reports.attention({})).resolves.toEqual(NOTHING);
   });
 
+  it('counts a booking once per channel and applies a partial payment across past dues', async () => {
+    const client = clientAs(newOrg());
+    const { tour, departure } = await openDeparture(client);
+    const agent = await client.channels.create({ name: 'Partner', kind: 'agent' });
+    const web = await client.channels.create({ name: 'Website', kind: 'website' });
+
+    const book = async (channelId: string) => {
+      await client.listings.save({ channelId, tourId: tour.id });
+
+      const booking = await client.bookings.create({
+        channelId,
+        departureId: departure.id,
+        passengers: people(1),
+      });
+
+      await client.bookings.setSchedule({
+        id: booking.id,
+        rows: [
+          { kind: 'deposit', dueDate: daysFromNow(-5), amount: 200_000 },
+          { kind: 'installment', dueDate: daysFromNow(-2), amount: 300_000 },
+          { kind: 'balance', dueDate: departure.startDate, amount: 500_000 },
+        ],
+      });
+
+      return booking.id;
+    };
+
+    const bookingId = await book(agent.id);
+    const scope = { channelId: agent.id };
+
+    await book(web.id);
+    await client.payments.record({ bookingId, amount: 400_000 });
+    await expect(client.reports.attention({})).resolves.toMatchObject({ overduePayments: 2 });
+    await expect(client.reports.attention(scope)).resolves.toMatchObject({ overduePayments: 1 });
+    await expect(
+      client.bookings.list({ ...scope, filter: where('subject.overdue', 0, 'gt') }),
+    ).resolves.toMatchObject({ items: [{ id: bookingId, overdue: 100_000 }] });
+
+    await client.payments.record({ bookingId, amount: 100_000 });
+    await expect(client.reports.attention(scope)).resolves.toMatchObject({ overduePayments: 0 });
+    await expect(client.reports.attention({})).resolves.toMatchObject({ overduePayments: 1 });
+    await expect(client.bookings.get({ id: bookingId })).resolves.toMatchObject({ overdue: 0 });
+  });
+
   it('hides the figures of lists the member may not see, and refuses a member without Tours', async () => {
     const org = newOrg();
     const { departure } = await openDeparture(clientAs(org), 2, 5);

@@ -8,7 +8,7 @@ import { cancellationRequests } from '#/db/schema/requests.ts';
 import { enquiries } from '#/db/schema/sales.ts';
 import { addDays, dayIn } from '#/lib/days.ts';
 import { reads } from '#/orpc.ts';
-import { overdueAmount } from '../bookings/schedule.ts';
+import { overdueAmount, pastDues } from '../bookings/schedule.ts';
 import { departureInChannel, seatsForView } from '../distribution/allocation.ts';
 import { Id } from '../shared.ts';
 import { timezoneOf } from '../settings/settings.ts';
@@ -76,6 +76,7 @@ export const attention = reads(PERMISSIONS.view)
             tx
               .select({ value: count() })
               .from(bookings)
+              .leftJoin(pastDues, eq(pastDues.bookingId, bookings.id))
               .where(and(gt(overdueAmount, 0), scope)),
           )
         : null,

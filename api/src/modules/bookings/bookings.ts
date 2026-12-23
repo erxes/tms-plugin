@@ -42,7 +42,7 @@ import { bookedTourName } from '../tours/revisions.ts';
 import { PromoCode } from '../promotions/model.ts';
 import { changePrice } from './priceChange.ts';
 import { sayChanged } from '#/sentences.ts';
-import { overdueAmount, PaymentDue, scheduleOf } from './schedule.ts';
+import { overdueAmount, pastDues, PaymentDue, scheduleOf } from './schedule.ts';
 
 export const Listed = Booking.extend({
   customerName: z.string(),
@@ -87,6 +87,7 @@ const selectListed = (tx: Tx) =>
   tx
     .select(listedColumns)
     .from(bookings)
+    .leftJoin(pastDues, eq(pastDues.bookingId, bookings.id))
     .innerJoin(tours, eq(tours.id, bookings.tourId))
     .innerJoin(departures, eq(departures.id, bookings.departureId))
     .leftJoin(channels, eq(channels.id, bookings.channelId))
