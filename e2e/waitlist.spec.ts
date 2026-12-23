@@ -78,7 +78,8 @@ test('a member adds a traveller who waits on a website’s channel', async ({ pa
   await page.getByRole('button', { name: 'Хүлээлгийн жагсаалтад нэмэх' }).click();
   await page.getByRole('textbox', { name: 'Аялагч' }).fill(name);
   await page.getByRole('textbox', { name: 'Имэйл' }).fill(`suvd.${unique()}@example.mn`);
-  await page.getByRole('combobox', { name: 'Суваг' }).click();
+  await page.getByLabel('Суваг', { exact: true }).click();
+  // A plain list, or a searched one once the organisation has many channels.
   await page.getByRole('option', { name: new RegExp(channel.name) }).click();
   await page.getByRole('button', { name: 'Хүлээлгийн жагсаалтад нэмэх' }).last().click();
 
