@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { holds } from '#/db/schema/bookings.ts';
+import { dayIn } from '#/lib/days.ts';
 import { daysFromNow } from '#/test/helpers.ts';
 import { LIMITS } from '#/public/http.ts';
 import { channelOnPortal, shop, text, usePortalApi } from './portal.ts';
@@ -79,7 +80,11 @@ describe('website bookings', () => {
 
     expect(refused.map((answer) => answer.status)).toEqual([400, 400, 400]);
 
-    const booked = await order('+976 9900-1122', { phone: '', birthDate: '1990-05-04' });
+    const booked = await order('+976 9900-1122', {
+      phone: '',
+      // Born today, where the day is furthest on.
+      birthDate: dayIn('Etc/GMT-14'),
+    });
 
     expect(booked.status).toBe(200);
     await expect(client.bookings.get({ id: text(booked.body.id) })).resolves.toMatchObject({

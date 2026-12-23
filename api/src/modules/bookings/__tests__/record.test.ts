@@ -53,9 +53,9 @@ describe('recording a bank transfer by hand', () => {
 
   it('puts each payment on the booking’s activity, with how much came in', async () => {
     const { org, client, booking } = await booked();
-    const rest = booking.totalAmount - 40_000;
+    const rest = booking.totalAmount - 55_501;
 
-    await client.payments.record({ bookingId: booking.id, amount: 40_000 });
+    await client.payments.record({ bookingId: booking.id, amount: 55_501 });
     await client.payments.record({ bookingId: booking.id, amount: rest });
 
     const money = (await eventsOf(org)).filter(
@@ -66,7 +66,7 @@ describe('recording a bank transfer by hand', () => {
       {
         type: 'tms.booking.payment_received',
         entity_id: booking.id,
-        payload: { amount: 40_000, paid: 40_000, currency: booking.currency },
+        payload: { amount: 55_501, paid: 55_501, currency: booking.currency },
       },
       {
         type: 'tms.booking.payment_received',
@@ -74,7 +74,8 @@ describe('recording a bank transfer by hand', () => {
       },
       { type: 'tms.booking.paid' },
     ]);
-    expect(money[0]?.summary).toContain(booking.number);
+    // In whole units, as members read money, not in the minor units it is stored in.
+    expect(money[0]?.summary).toBe(`Received 555.01 MNT for booking ${booking.number}`);
   });
 
   it('refuses more than is left to pay, and a cancelled booking', async () => {
