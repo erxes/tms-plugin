@@ -3,7 +3,7 @@ import { ORPCError } from '@orpc/client';
 import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS as P } from '#/core.ts';
 import { coreInvoices, paymentsOf, whileRefunding } from '#/test/fake-payments.ts';
-import { auditOf, clientAs, newOrg } from '#/test/helpers.ts';
+import { auditOf, clientAs, eventsOf, newOrg } from '#/test/helpers.ts';
 
 import { paidBooking } from './refundFixture.ts';
 
@@ -29,7 +29,7 @@ describe('booking cancellation refunds', () => {
   });
 
   it('rounds a partial entitlement once in minor units and never refunds the whole invoice by default', async () => {
-    const { staff, input, refunds, booking, payment } = await paidBooking(14);
+    const { org, staff, input, refunds, booking, payment } = await paidBooking(14);
     const before = await staff.bookings.get({ id: booking.id });
 
     await expect(staff.payments.refund({ ...input, amount: 50_002 })).rejects.toMatchObject({
@@ -54,6 +54,9 @@ describe('booking cancellation refunds', () => {
       refundedAmount: 50_001,
       refundDue: 0,
     });
+    expect(
+      (await eventsOf(org)).filter(({ type }) => type === 'tms.booking.refunded'),
+    ).toMatchObject([{ entity_id: booking.id, payload: { amount: 50_001, refunded: 50_001 } }]);
   });
 
   it('counts prior refunds across invoices and limits each payment separately', async () => {

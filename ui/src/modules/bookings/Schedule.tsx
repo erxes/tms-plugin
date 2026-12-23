@@ -36,6 +36,7 @@ const DUE_BADGES = {
   paid: { variant: 'success', text: 'Paid' },
   due: { variant: 'warning', text: 'To pay' },
   overdue: { variant: 'destructive', text: 'Overdue' },
+  cancelled: { variant: 'secondary', text: 'Cancelled' },
 } as const;
 
 const DueBadge = ({ status }: { status: Due['status'] }) => {
@@ -228,7 +229,7 @@ export const Schedule = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const [editing, setEditing] = useState(false);
-  const next = booking.schedule.find((row) => row.status !== 'paid');
+  const next = booking.schedule.find((row) => row.status === 'due' || row.status === 'overdue');
 
   const rows = booking.schedule.map((row, index) => ({
     ...row,

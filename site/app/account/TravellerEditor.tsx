@@ -34,11 +34,16 @@ const Private = ({
   name,
   label,
   type = 'text',
+  min,
+  max,
   onFile,
 }: {
   name: string;
   label: string;
   type?: string;
+  /** The first and last day a date takes. */
+  min?: string;
+  max?: string;
   onFile: boolean;
 }) => {
   const { t } = useTranslation();
@@ -48,13 +53,21 @@ const Private = ({
       label={label}
       hint={onFile ? t('On file. Type a new one to replace it.') : t('Not given yet.')}
     >
-      {(ids) => <Input {...ids} name={name} type={type} autoComplete="off" />}
+      {(ids) => <Input {...ids} name={name} type={type} min={min} max={max} autoComplete="off" />}
     </Field>
   );
 };
 
 /** What a traveller may change besides their name; private fields only say they're on file. */
-const Details = ({ traveller }: { traveller: EditableTraveller }) => {
+const Details = ({
+  traveller,
+  today,
+  startDate,
+}: {
+  traveller: EditableTraveller;
+  today: string;
+  startDate: string;
+}) => {
   const { t } = useTranslation();
 
   return (
@@ -67,6 +80,7 @@ const Details = ({ traveller }: { traveller: EditableTraveller }) => {
           name="birthDate"
           label={t('Date of birth')}
           type="date"
+          max={today}
           onFile={traveller.onFile.birthDate}
         />
         <Field label={t('Document type')}>
@@ -88,6 +102,7 @@ const Details = ({ traveller }: { traveller: EditableTraveller }) => {
           name="documentExpiry"
           label={t('Document expiry')}
           type="date"
+          min={startDate}
           onFile={traveller.onFile.documentExpiry}
         />
         <Private
@@ -119,15 +134,54 @@ const Details = ({ traveller }: { traveller: EditableTraveller }) => {
   );
 };
 
+/** A traveller on the booking only is renamed here; the signed-in one renames in their profile. */
+const Names = ({
+  traveller,
+  name,
+  language,
+}: {
+  traveller: EditableTraveller;
+  name: string;
+  language: string;
+}) => {
+  const { t } = useTranslation();
+
+  return traveller.whose === 'booking' ? (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field label={t('First name')}>
+        {(ids) => <Input {...ids} name="firstName" required defaultValue={traveller.firstName} />}
+      </Field>
+      <Field label={t('Last name')}>
+        {(ids) => <Input {...ids} name="lastName" defaultValue={traveller.lastName} />}
+      </Field>
+    </div>
+  ) : (
+    <p className="text-sm">
+      {name} ·{' '}
+      <Link
+        to={`/${language}/account/profile`}
+        className="text-brand-ink underline underline-offset-4"
+      >
+        {t('Change your name in your profile')}
+      </Link>
+    </p>
+  );
+};
+
 /** One traveller's form: what they may change, saved on its own. */
 export const TravellerEditor = ({
   traveller,
   place,
+  today,
+  startDate,
   answer,
   language,
 }: {
   traveller: EditableTraveller;
   place: number;
+  today: string;
+  /** The trip's first day: a document has to be good until then. */
+  startDate: string;
   answer: SaveAnswer | null;
   language: string;
 }) => {
@@ -137,7 +191,6 @@ export const TravellerEditor = ({
   const busy =
     navigation.state !== 'idle' && navigation.formData?.get('passengerId') === traveller.id;
 
-  const own = traveller.whose === 'booking';
   const name = `${traveller.firstName} ${traveller.lastName}`.trim() || t('A traveller');
   const legend = `${t('Traveller {{number}}', { number: place })} · ${t(TYPE_NAMES[traveller.passengerType] ?? 'Adult')}`;
 
@@ -166,29 +219,8 @@ export const TravellerEditor = ({
           )}
         </legend>
         <input type="hidden" name="passengerId" value={traveller.id} />
-        {own ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('First name')}>
-              {(ids) => (
-                <Input {...ids} name="firstName" required defaultValue={traveller.firstName} />
-              )}
-            </Field>
-            <Field label={t('Last name')}>
-              {(ids) => <Input {...ids} name="lastName" defaultValue={traveller.lastName} />}
-            </Field>
-          </div>
-        ) : (
-          <p className="text-sm">
-            {name} ·{' '}
-            <Link
-              to={`/${language}/account/profile`}
-              className="text-brand-ink underline underline-offset-4"
-            >
-              {t('Change your name in your profile')}
-            </Link>
-          </p>
-        )}
-        <Details traveller={traveller} />
+        <Names traveller={traveller} name={name} language={language} />
+        <Details traveller={traveller} today={today} startDate={startDate} />
       </fieldset>
       {answer?.passengerId === traveller.id &&
         (answer.ok ? (

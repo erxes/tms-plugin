@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vite-plus/test';
 import { withOrg } from '#/db/client.ts';
 import { holds } from '#/db/schema/bookings.ts';
+import { daysFromNow } from '#/test/helpers.ts';
 import { LIMITS } from '#/public/http.ts';
 import { channelOnPortal, shop, text, usePortalApi } from './portal.ts';
 
@@ -56,6 +57,34 @@ describe('website bookings', () => {
         })
       ).status,
     ).toBe(409);
+  });
+
+  it('refuses a phone that is no number and a birth date still to come', async () => {
+    const { client, departure, key } = await shop(4);
+
+    const order = (contactPhone: string, passenger: Record<string, unknown> = {}) =>
+      call(key, 'POST', '/bookings', {
+        departureId: departure.id,
+        contactName: 'Bat Dorj',
+        contactEmail: 'bat@example.mn',
+        contactPhone,
+        passengers: [{ firstName: 'Bat', ...passenger }],
+      });
+
+    const refused = await Promise.all([
+      order('abc'),
+      order('99001122', { phone: 'abc' }),
+      order('99001122', { birthDate: daysFromNow(2) }),
+    ]);
+
+    expect(refused.map((answer) => answer.status)).toEqual([400, 400, 400]);
+
+    const booked = await order('+976 9900-1122', { phone: '', birthDate: '1990-05-04' });
+
+    expect(booked.status).toBe(200);
+    await expect(client.bookings.get({ id: text(booked.body.id) })).resolves.toMatchObject({
+      customerPhone: '+97699001122',
+    });
   });
 
   it('finds a booking only by its number and email, for its own channel, without office notes', async () => {

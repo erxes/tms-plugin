@@ -197,6 +197,17 @@ const customFieldsIn = (form: FormData, fields: SignUpField[]) =>
     }),
   );
 
+/** The name and fields a sign-up's forms carry from step to step. */
+const carryIn = (form: FormData) =>
+  Object.fromEntries(
+    [...form.entries()].flatMap(([name, value]) =>
+      (name === 'firstName' || name === 'lastName' || name.startsWith('field.')) &&
+      typeof value === 'string'
+        ? [[name, value]]
+        : [],
+    ),
+  );
+
 /** Starts a sign-up: core checks the form and sends a code to confirm the address. */
 export const signUp = async (visit: SiteRequest, form: FormData, fields: SignUpField[]) => {
   const address = addressIn(form);
@@ -208,15 +219,7 @@ export const signUp = async (visit: SiteRequest, form: FormData, fields: SignUpF
   }
 
   const filled = customFieldsIn(form, fields);
-
-  const carry = Object.fromEntries(
-    [...form.entries()].flatMap(([name, value]) =>
-      (name === 'firstName' || name === 'lastName' || name.startsWith('field.')) &&
-      typeof value === 'string'
-        ? [[name, value]]
-        : [],
-    ),
-  );
+  const carry = carryIn(form);
 
   try {
     const answer = await visit.core.auth.signUp({
@@ -249,7 +252,11 @@ export const confirmSignUp = async (
 
   if (!address.success) return data<StepAnswer>({ ok: false, problem: 'invalid' });
 
-  if (!code.success) return data<StepAnswer>({ ok: false, problem: 'code', address: address.data });
+  const carry = carryIn(form);
+
+  if (!code.success) {
+    return data<StepAnswer>({ ok: false, problem: 'code', address: address.data, carry });
+  }
 
   try {
     return signedIn(
@@ -259,7 +266,12 @@ export const confirmSignUp = async (
       language,
     );
   } catch (error) {
-    return data<StepAnswer>({ ok: false, problem: problemOf(error, visit), address: address.data });
+    return data<StepAnswer>({
+      ok: false,
+      problem: problemOf(error, visit),
+      address: address.data,
+      carry,
+    });
   }
 };
 

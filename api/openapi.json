@@ -19919,7 +19919,8 @@
                             "enum": [
                               "paid",
                               "due",
-                              "overdue"
+                              "overdue",
+                              "cancelled"
                             ],
                             "type": "string"
                           }
@@ -23338,7 +23339,8 @@
                         "enum": [
                           "paid",
                           "due",
-                          "overdue"
+                          "overdue",
+                          "cancelled"
                         ],
                         "type": "string"
                       }

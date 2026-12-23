@@ -129,10 +129,39 @@ describe('waitlist', () => {
         title: 'Gobi in three days: 1 суудал сул байна',
         entityType: 'tms.departure',
         entityId: departure.id,
-        link: `/me/waitlist/${small.id}`,
         data: { waitlistId: small.id, holdId: second?.holdId },
       },
     ]);
+    // Waiting on no channel: there is no website to open the offer on, so no link.
+    expect(offers(org)[0]?.link).toBeUndefined();
+  });
+
+  it('says until when the seat is held in the organisation’s own time', async () => {
+    const org = newOrg();
+    const client = clientAs(org);
+
+    await client.settings.update({ timezone: 'Asia/Ulaanbaatar' });
+
+    const { departure, booked } = await fullDeparture(client, [1]);
+
+    await client.waitlist.add({
+      departureId: departure.id,
+      customerId: customer(org, 'Saraa'),
+      seats: 1,
+    });
+    await client.bookings.cancel({ id: booked[0]?.id ?? '', reason: 'Changed plans' });
+    await settle(org);
+
+    const [entry] = await client.waitlist.list({ departureId: departure.id });
+
+    // Ulaanbaatar is eight hours ahead of UTC, all year.
+    const local = new Date((entry?.offerExpiresAt?.getTime() ?? 0) + 8 * 3_600_000)
+      .toISOString()
+      .slice(0, 16)
+      .replace('T', ' ');
+
+    expect(offers(org)[0]?.body).toContain(local);
+    expect(offers(org)[0]?.body).not.toContain('UTC');
   });
 
   it('lets a lapsed offer go and offers its seats to the next in line', async () => {

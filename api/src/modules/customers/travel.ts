@@ -6,7 +6,7 @@ import { type Tx, withOrg } from '#/db/client.ts';
 import { recordAudit } from '#/db/outbox.ts';
 import { customers } from '#/db/schema/customers.ts';
 import { callsCore, reads } from '#/orpc.ts';
-import { Day, Id, Short, Text } from '../shared.ts';
+import { BirthDate, Day, Id, Short, Text } from '../shared.ts';
 import { linkCustomer, resolveCustomer } from './link.ts';
 
 const travelColumns = {
@@ -33,7 +33,7 @@ const TravelDetails = createSelectSchema(customers).pick({
 
 const Changes = z.object({
   customerId: Id,
-  birthDate: Day.nullable().optional(),
+  birthDate: BirthDate.nullable().optional(),
   nationality: Short.optional(),
   documentType: Short.optional(),
   documentNumber: Short.optional(),

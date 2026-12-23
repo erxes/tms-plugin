@@ -2879,11 +2879,6 @@
                     ],
                     "default": ""
                   },
-                  "contactPhone": {
-                    "type": "string",
-                    "maxLength": 200,
-                    "default": ""
-                  },
                   "externalReference": {
                     "anyOf": [
                       {
@@ -2942,6 +2937,10 @@
                     "type": "string",
                     "pattern": "^[A-Z0-9][A-Z0-9_-]{2,39}$"
                   },
+                  "contactPhone": {
+                    "type": "string",
+                    "default": ""
+                  },
                   "passengers": {
                     "type": "array",
                     "minItems": 1,
@@ -2999,8 +2998,7 @@
                           ]
                         },
                         "phone": {
-                          "type": "string",
-                          "maxLength": 200
+                          "type": "string"
                         },
                         "birthDate": {
                           "anyOf": [
@@ -3429,7 +3427,8 @@
                             "enum": [
                               "paid",
                               "due",
-                              "overdue"
+                              "overdue",
+                              "cancelled"
                             ],
                             "type": "string"
                           }
@@ -3733,11 +3732,6 @@
                     ],
                     "default": ""
                   },
-                  "contactPhone": {
-                    "type": "string",
-                    "maxLength": 200,
-                    "default": ""
-                  },
                   "externalReference": {
                     "anyOf": [
                       {
@@ -3796,6 +3790,10 @@
                     "type": "string",
                     "pattern": "^[A-Z0-9][A-Z0-9_-]{2,39}$"
                   },
+                  "contactPhone": {
+                    "type": "string",
+                    "default": ""
+                  },
                   "passengers": {
                     "type": "array",
                     "minItems": 1,
@@ -3853,8 +3851,7 @@
                           ]
                         },
                         "phone": {
-                          "type": "string",
-                          "maxLength": 200
+                          "type": "string"
                         },
                         "birthDate": {
                           "anyOf": [
@@ -4298,7 +4295,8 @@
                             "enum": [
                               "paid",
                               "due",
-                              "overdue"
+                              "overdue",
+                              "cancelled"
                             ],
                             "type": "string"
                           }
@@ -5035,7 +5033,8 @@
                             "enum": [
                               "paid",
                               "due",
-                              "overdue"
+                              "overdue",
+                              "cancelled"
                             ],
                             "type": "string"
                           }
@@ -7101,7 +7100,8 @@
                             "enum": [
                               "paid",
                               "due",
-                              "overdue"
+                              "overdue",
+                              "cancelled"
                             ],
                             "type": "string"
                           }
@@ -8018,7 +8018,8 @@
                             "enum": [
                               "paid",
                               "due",
-                              "overdue"
+                              "overdue",
+                              "cancelled"
                             ],
                             "type": "string"
                           }
@@ -9580,7 +9581,8 @@
                             "enum": [
                               "paid",
                               "due",
-                              "overdue"
+                              "overdue",
+                              "cancelled"
                             ],
                             "type": "string"
                           }
@@ -10641,7 +10643,8 @@
                             "enum": [
                               "paid",
                               "due",
-                              "overdue"
+                              "overdue",
+                              "cancelled"
                             ],
                             "type": "string"
                           }
@@ -11566,7 +11569,8 @@
                             "enum": [
                               "paid",
                               "due",
-                              "overdue"
+                              "overdue",
+                              "cancelled"
                             ],
                             "type": "string"
                           }

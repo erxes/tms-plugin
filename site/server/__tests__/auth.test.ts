@@ -61,10 +61,13 @@ describe('signing in', () => {
       kind: 'email',
       value,
       code: '000000',
+      firstName: 'Bat',
     });
 
     expect(wrong.status).toBe(200);
     expect(wrong.text).toContain('That code isn’t right');
+    // The name typed stays, so the traveller types only the code again.
+    expect(wrong.text).toContain('value="Bat"');
     expect(sessionOf(wrong)).toBe('');
   });
 

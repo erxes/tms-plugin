@@ -96,6 +96,8 @@ export default function AccountTravellers({ loaderData, actionData }: Route.Comp
             key={`${traveller.id}:${JSON.stringify(traveller)}`}
             traveller={traveller}
             place={at + 1}
+            today={page.today}
+            startDate={page.startDate}
             answer={actionData ?? null}
             language={language}
           />

@@ -157,8 +157,10 @@ export const PayOptions = ({
   ways: { gateways: { id: string; name: string }[]; bankTransfer: boolean };
 }) => {
   const { t } = useTranslation();
-  const fetcher = useFetcher<PayAnswer>({ key: `pay:${booking.id}` });
-  const [part, setPart] = useState<Part>(booking.deposit ? 'deposit' : 'balance');
+  // An invoice asks for what was left then: once a payment lands, the page starts over.
+  const fetcher = useFetcher<PayAnswer>({ key: `pay:${booking.id}:${booking.toPay}` });
+  const [chosen, setChosen] = useState<Part>('deposit');
+  const part = booking.deposit ? chosen : 'balance';
   const busy = fetcher.state !== 'idle';
   const answer = fetcher.data;
 
@@ -178,7 +180,7 @@ export const PayOptions = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <PartChoice booking={booking} part={part} onPart={setPart} />
+      <PartChoice booking={booking} part={part} onPart={setChosen} />
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {ways.gateways.map((gateway) => (
           <Button

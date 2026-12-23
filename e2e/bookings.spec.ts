@@ -16,11 +16,12 @@ test('a member books two travellers on an open departure from the bookings page'
   await page.getByPlaceholder('Хайх').fill(departure.code);
   await page.getByRole('option', { name: new RegExp(departure.code) }).click();
   await page.getByRole('textbox', { name: 'Холбоо барих' }).fill(contact);
-  await page.getByRole('textbox', { name: 'Нэр' }).first().fill('Цэцэг');
+  // The contact travels unless unticked: passenger 1 asks for no second name.
+  await expect(page.getByRole('checkbox', { name: 'Захиалагч өөрөө аялна' })).toBeChecked();
   await page.getByRole('button', { name: 'Аялагч нэмэх' }).click();
   await page.getByRole('textbox', { name: 'Нэр' }).last().fill('Ариун');
-  // The second traveller is a name on the booking only, not a customer.
-  await page.getByRole('checkbox', { name: 'Зөвхөн нэр бүртгэх' }).last().check();
+  // The second traveller is a name on the booking only, not a customer, unless unticked.
+  await expect(page.getByRole('checkbox', { name: 'Зөвхөн нэр бүртгэх' })).toBeChecked();
   await page.getByRole('button', { name: 'Захиалга үүсгэх' }).click();
 
   // The new booking opens in the panel.
@@ -39,6 +40,8 @@ test('a member books two travellers on an open departure from the bookings page'
     ['Цэцэг', false],
     ['Ариун', true],
   ]);
+  // The contact and passenger 1 are one customer, never two.
+  expect(detail.passengers[0]?.customerId).toBe(detail.customerId);
   expect(detail.passengers[1]?.customerId).toBeNull();
 });
 

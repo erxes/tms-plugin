@@ -1,3 +1,4 @@
+import { isBirthDate, isPhone } from '../inputs.ts';
 import type { Draft } from './jar.server.ts';
 import type { Detail, FieldProblems } from './order.server.ts';
 import type { PassengerType } from './views.server.ts';
@@ -78,6 +79,10 @@ export const problemText = (
 
   if (problem === 'email') return t('Write an email address, like name@example.com');
 
+  if (problem === 'phone') return t('Write a phone number, like +976 9911 2233');
+
+  if (problem === 'birthDate') return t('Write a date of birth up to today');
+
   return undefined;
 };
 
@@ -100,6 +105,12 @@ export const missingIn = (
       if (empty)
         problems[`travellers.${at}.${detail === 'contact' ? 'email' : detail}`] = 'required';
     }
+
+    if (traveller.phone.trim() && !isPhone(traveller.phone.trim()))
+      problems[`travellers.${at}.phone`] = 'phone';
+
+    if (traveller.birthDate && !isBirthDate(traveller.birthDate))
+      problems[`travellers.${at}.birthDate`] = 'birthDate';
   });
 
   return problems;
@@ -116,6 +127,7 @@ export const contactMissing = (contact: ContactForm, travelling: boolean): Field
   else if (!EMAIL.test(contact.email.trim())) problems['contact.email'] = 'email';
 
   if (!contact.phone.trim()) problems['contact.phone'] = 'required';
+  else if (!isPhone(contact.phone.trim())) problems['contact.phone'] = 'phone';
 
   return problems;
 };

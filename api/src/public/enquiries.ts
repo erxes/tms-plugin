@@ -11,18 +11,10 @@ import { logger } from '#/logger.ts';
 import { resolveCustomer, splitName } from '#/modules/customers/link.ts';
 import { lockEnquiryNumber, saveEnquiry } from '#/modules/enquiries/enquiries.ts';
 import { timezoneOf } from '#/modules/settings/settings.ts';
-import { Day, Id, Short } from '#/modules/shared.ts';
+import { Day, Id, Phone, Short } from '#/modules/shared.ts';
 import type { Caller } from './caller.ts';
 import { sold } from './catalog.ts';
 import { callsCore } from './orpc.ts';
-
-const Phone = z
-  .string()
-  .trim()
-  .max(40)
-  .regex(/^\+?[0-9() .-]+$/)
-  .transform((phone) => phone.replace(/[() .-]/g, ''))
-  .pipe(z.string().regex(/^\+?\d{6,15}$/));
 
 const EnquiryInput = z
   .object({

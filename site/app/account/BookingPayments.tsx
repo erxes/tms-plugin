@@ -124,7 +124,7 @@ export const Receipts = ({
                 </a>
               </span>
             ) : (
-              <Badge>{t('Returned')}</Badge>
+              <Badge>{receipt.returned ? t('Returned') : t('Not issued yet')}</Badge>
             )}
           </li>
         ))}

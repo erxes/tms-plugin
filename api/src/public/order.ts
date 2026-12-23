@@ -7,6 +7,7 @@ import { CreateInput } from '#/modules/bookings/create.ts';
 import { IdempotencyKey } from '#/modules/bookings/holds.ts';
 import { bookingColumns, PassengerInput } from '#/modules/bookings/model.ts';
 import { bookingRequest } from '#/modules/bookings/retry.ts';
+import { Phone } from '#/modules/shared.ts';
 import type { Asking } from './access.ts';
 import { PaymentDue } from '#/modules/bookings/schedule.ts';
 import { PublicBooking } from './shown.ts';
@@ -15,18 +16,24 @@ import { PublicBooking } from './shown.ts';
 export const keyed = (channelId: string, key: string | undefined) =>
   key === undefined ? undefined : `${channelId}:${key}`;
 
+/** A traveller types it on a website, so it has to read as a phone number, or be empty. */
+const TypedPhone = z
+  .string()
+  .trim()
+  .pipe(z.union([z.literal(''), Phone]));
+
 /** What a website sends to book: the contact and the passengers. */
 export const Order = CreateInput.pick({
   contactName: true,
   contactEmail: true,
-  contactPhone: true,
   externalReference: true,
   notes: true,
   addons: true,
   promoCode: true,
 }).extend({
+  contactPhone: TypedPhone.default(''),
   passengers: z
-    .array(PassengerInput.omit({ travellerOnly: true }))
+    .array(PassengerInput.omit({ travellerOnly: true }).extend({ phone: TypedPhone.optional() }))
     .min(1)
     .max(500),
   idempotencyKey: IdempotencyKey.optional(),

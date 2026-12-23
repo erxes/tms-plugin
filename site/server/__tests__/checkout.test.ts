@@ -220,6 +220,25 @@ describe('booking once', () => {
     ).toHaveLength(1);
   });
 
+  it('books nothing with a phone that is no number or a birth date still to come', async () => {
+    const { cookie } = await held();
+    const before = confirms().length;
+    const booking = bookForm(200_000);
+
+    const answer = await step(cookie, {
+      ...booking,
+      form: {
+        ...booking.form,
+        travellers: travellers(2).map((traveller) => ({ ...traveller, birthDate: '2999-01-01' })),
+        contact: { ...booking.form.contact, phone: 'abc' },
+      },
+    });
+
+    expect(answer.text).toContain('contact.phone');
+    expect(answer.text).toContain('travellers.1.birthDate');
+    expect(confirms()).toHaveLength(before);
+  });
+
   it('books nothing at a price the visitor didn’t accept, and shows the new one', async () => {
     const { cookie } = await held();
     const before = confirms().length;

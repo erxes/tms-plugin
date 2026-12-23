@@ -47,7 +47,14 @@ export const signUp = async (
     address,
     firstName,
     next = '/en/account',
-  }: { address: string; firstName: string; next?: string },
+    beforeCode,
+  }: {
+    address: string;
+    firstName: string;
+    next?: string;
+    /** What the traveller does on the code step before typing the right code. */
+    beforeCode?: () => Promise<void>;
+  },
 ) => {
   await page.goto(at(company, `/en/sign-up?${new URLSearchParams({ next })}`));
   await page.getByLabel('First name').fill(firstName);
@@ -55,6 +62,7 @@ export const signUp = async (
 
   const code = await askForCode(page, 'Send me a code', address);
 
+  await beforeCode?.();
   await page.getByLabel('Code').fill(code);
   await page.getByRole('button', { name: 'Create my account' }).click();
   // Signed up: on to `next`. A refusal stays on the page, and says why.

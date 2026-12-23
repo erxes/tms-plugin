@@ -196,7 +196,7 @@ test('C: the traveller asks to cancel, the office approves, and the booking and 
   await desk.goto(`/tms/bookings/${id}`);
   await expect(desk.getByText('Our plans changed')).toBeVisible({ timeout: 30_000 });
   await desk.getByRole('button', { name: 'Approve and cancel' }).click();
-  await expect(desk.getByText(/Refund due/).first()).toBeVisible();
+  await expect(desk.getByText(/^Cancelled, .+ to refund$/)).toBeVisible();
   const before = await staff.tms.bookings.get({ id });
   const cap = Math.round(before.paidAmount / 2);
   const amount = Math.floor(cap / 3);
@@ -254,6 +254,14 @@ test('D: the traveller keeps traveller details up to date; private ones never co
 
   const traveller = page.getByRole('group', { name: /^Traveller 1/ });
 
+  // A birth date still to come, or a document that lapses before the trip, isn't sent.
+  await traveller.getByLabel('Date of birth').fill('2999-01-01');
+  await traveller.getByLabel('Document expiry').fill('2020-01-01');
+  await page.getByRole('button', { name: 'Save' }).first().click();
+  await expect(traveller.getByLabel('Date of birth')).toHaveJSProperty('validity.valid', false);
+  await expect(traveller.getByLabel('Document expiry')).toHaveJSProperty('validity.valid', false);
+  await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
+  await traveller.getByLabel('Document expiry').fill('');
   await traveller.getByLabel('Last name').fill('Updated');
   await traveller.getByLabel('Nationality').fill('Mongolian');
   await traveller.getByLabel('Passport or ID number').fill('E7654321');

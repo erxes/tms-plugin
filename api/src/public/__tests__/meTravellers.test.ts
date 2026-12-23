@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
 import { addCustomer } from '#/test/fake-core.ts';
 import { coreInvoices, payInvoice } from '#/test/fake-payments.ts';
-import { auditChangesOf } from '#/test/helpers.ts';
+import { auditChangesOf, daysFromNow } from '#/test/helpers.ts';
 import { signedIn, sites } from './access.ts';
 import { text, tokens, usePortalApi } from './portal.ts';
 
@@ -115,6 +115,18 @@ describe('a traveller’s details', () => {
     expect(audit).toHaveLength(2);
     expect(JSON.stringify(audit)).toContain('documentNumber');
     expect(JSON.stringify(audit)).not.toContain('N1234567');
+  });
+
+  it('refuses a birth date still to come and a document that expires before the trip', async () => {
+    const { departure, change, rows } = await travelling();
+    const companion = (await rows())[1]?.id ?? '';
+
+    const born = await change(companion, { birthDate: daysFromNow(2) });
+    const expired = await change(companion, { documentExpiry: '2020-01-01' });
+    const lastDay = await change(companion, { documentExpiry: departure.startDate });
+
+    expect([born.status, expired.status, lastDay.status]).toEqual([400, 400, 200]);
+    expect(expired.body).toMatchObject({ message: 'This document expires before the trip starts' });
   });
 
   it('closes at the departure’s booking cut-off, and answers another traveller nothing', async () => {

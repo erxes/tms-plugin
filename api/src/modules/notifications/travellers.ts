@@ -6,9 +6,11 @@ import { core } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { waitlist } from '#/db/schema/waitlist.ts';
+import { dateTimeIn } from '#/lib/days.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { logger } from '#/logger.ts';
 import { portalOfChannel } from '#/modules/distribution/portals.ts';
+import { timezoneOf } from '#/modules/settings/settings.ts';
 import {
   ahead,
   bookingFacts,
@@ -182,6 +184,8 @@ const offeredMessage = async (
 
   if (!departure || entry?.status !== 'offered') return null;
 
+  const zone = await timezoneOf(tx);
+
   return {
     recipients: [{ customerId: entry.customerId, channelId: offer.channelId }],
     title: words.say(offer.seats === 1 ? 'seatFree' : 'seatsFree', {
@@ -189,7 +193,7 @@ const offeredMessage = async (
       tour: departure.tour,
     }),
     body: `${trip(departure, words)} · ${words.say('confirmBefore', {
-      time: `${offer.expiresAt.slice(0, 16).replace('T', ' ')} UTC`,
+      time: dateTimeIn(new Date(offer.expiresAt), zone).replace('T', ' '),
     })}`,
     entityType: `${PLUGIN}.departure`,
     entityId: departure.id,
@@ -235,6 +239,8 @@ const tellAudience = async (
     (
       await core.forOrg(orgId).customerNotifications.create({
         ...rest,
+        // A link opens on one portal: without it, the message shows on every portal with no link.
+        link: rest.portalId ? rest.link : undefined,
         customerIds: ids,
         kind: notice,
         title: rest.title.slice(0, 200),
