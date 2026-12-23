@@ -90,9 +90,14 @@ export const ResourcesPage = () => {
       spec={SPEC}
       query={query}
       actions={
-        <Link to="/tms/resources/schedule" className={buttonVariants({ variant: 'outline' })}>
+        <Link
+          to="/tms/resources/schedule"
+          aria-label={t('Weekly schedule')}
+          className={buttonVariants({ variant: 'outline' })}
+        >
           <IconCalendarWeek />
-          {t('Weekly schedule')}
+          <span className="hidden sm:inline">{t('Weekly schedule')}</span>
+          <span className="sm:hidden">{t('Schedule')}</span>
         </Link>
       }
     />

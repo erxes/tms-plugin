@@ -1,3 +1,6 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
+import { BookingEdit, bookingEditable, BookingDetails } from './BookingDetails.tsx';
+import { FormGroup } from '~/components/Forms.tsx';
 import {
   IconBuildingStore,
   IconCalendarEvent,
@@ -13,7 +16,7 @@ import {
   IconUser,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
+import { type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '~/components/ContactName.tsx';
 import { Field, Loaded, MemberRow, PanelTitle, RecordLink, TabBody } from '~/components/Panel.tsx';
@@ -26,7 +29,6 @@ import { BOOKING, DEPARTURE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { BookingForm, isAction } from './BookingActions.tsx';
 import { BookingAddons } from './BookingAddons.tsx';
-import { BookingDetails } from './BookingDetails.tsx';
 import { BookingGuestAccess } from './BookingGuestAccess.tsx';
 import { CancellationRequest } from './CancellationRequest.tsx';
 import { Passengers } from './Passengers.tsx';
@@ -43,10 +45,8 @@ export const BookingTitle = ({ contentId }: TRecordSlotProps) => (
 );
 
 const Summary = ({ booking }: { booking: Booking }) => {
-  const { t } = useTranslation('tms');
-
   return (
-    <PanelSection title={t('Booking')}>
+    <>
       <Field label="Status" icon={IconCircleCheck}>
         <StatusBadge status={booking.status} />
         {booking.cancelReason}
@@ -73,7 +73,7 @@ const Summary = ({ booking }: { booking: Booking }) => {
         {dateTime(booking.createdAt)}
       </Field>
       <MemberRow label="Created by" memberId={booking.createdBy} />
-    </PanelSection>
+    </>
   );
 };
 
@@ -83,7 +83,7 @@ const Money = ({ booking }: { booking: Booking }) => {
   const { price } = booking;
 
   return (
-    <PanelSection title={t('Money')}>
+    <FormGroup title={t('Money')}>
       {price.lines.map((line) => (
         <Field
           key={`${line.addonId ?? line.ruleId}-${line.passengerType}-${line.label}`}
@@ -137,24 +137,31 @@ const Money = ({ booking }: { booking: Booking }) => {
           {amount(booking.toPay)}
         </Field>
       )}
-    </PanelSection>
+    </FormGroup>
   );
 };
 
 const BookingBody = ({ booking }: { booking: Booking }) => {
+  const { t } = useTranslation('tms');
   const { form, close } = usePanelForm(BOOKING, booking.id);
   const { can } = useAccess();
 
   if (isAction(form)) return <BookingForm booking={booking} action={form} onDone={close} />;
 
   return (
-    <>
+    <RecordDetails
+      key={booking.id}
+      title={t('Booking')}
+      permission="tms.booking.manage"
+      available={bookingEditable(booking)}
+      renderEdit={(done) => <BookingEdit booking={booking} done={done} />}
+    >
       <CancellationRequest booking={booking} />
       <Summary booking={booking} />
       {booking.channelId && can('tms.booking.manage') && <BookingGuestAccess id={booking.id} />}
       <Money booking={booking} />
       <BookingDetails key={booking.updatedAt.toString()} booking={booking} />
-    </>
+    </RecordDetails>
   );
 };
 

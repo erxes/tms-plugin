@@ -78,7 +78,7 @@ const listAll = reads(PERMISSIONS.bookingView)
     summary:
       "List the organisation's seat holds with their departure and the booking, waitlist offer or channel keeping them, newest first, searched, filtered and sorted",
   })
-  .input(Page.extend(listQuery(HOLD_SORTABLE)))
+  .input(Page.extend({ ...listQuery(HOLD_SORTABLE), channelId: Id.optional() }))
   .output(z.object({ items: z.array(Listed), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const page = sortedKeyset(
@@ -93,6 +93,7 @@ const listAll = reads(PERMISSIONS.bookingView)
     const rows = await heldWhere(
       tx,
       and(
+        input.channelId ? eq(holds.channelId, input.channelId) : undefined,
         compileFilter(HOLD_FILTER, input.filter, { me: member.userId }),
         searchSql(input.search, departures.code, tours.name, bookings.number, channels.name),
         page.after,

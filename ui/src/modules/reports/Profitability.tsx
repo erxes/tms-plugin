@@ -1,19 +1,12 @@
-import {
-  IconAlertTriangle,
-  IconCash,
-  IconCoins,
-  IconReceipt,
-  IconTruckDelivery,
-} from '@tabler/icons-react';
-import { toAmountInput, ToggleGroup } from 'erxes-ui';
-import { useState } from 'react';
+import { IconAlertTriangle } from '@tabler/icons-react';
+import { Badge, ToggleGroup, toAmountInput } from 'erxes-ui';
+import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { useTranslation } from 'react-i18next';
 import { DataList } from '~/components/DataList.tsx';
 import { ExportCsv } from '~/components/ExportCsv.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
-import { Kpi, KpiStrip } from '~/components/Tile.tsx';
-import { money } from '~/lib/format.ts';
-import { DETAILED, type Row, share, SUMMARY, unrecorded } from './columns.tsx';
+import { Section } from '~/components/Page.tsx';
+import { DETAILED, PAYMENTS, PAYABLES, type Row, SUMMARY, unrecorded } from './columns.tsx';
+import { CalculationHelp, ReportTotals } from './ReportTotals.tsx';
 
 const HEADER = [
   'Departure',
@@ -69,60 +62,9 @@ const exported = (row: Row) => {
   ];
 };
 
-/** The period's revenue, cost, margin and cash, per currency. */
-const Totals = ({ rows }: { rows: Row[] }) => {
-  const { t } = useTranslation('tms');
-  const byCurrency = Map.groupBy(rows, (row) => row.currency);
-
-  return [...byCurrency].map(([currency, group]) => {
-    const total = (pick: (row: Row) => number | null) =>
-      group.reduce((sum, row) => sum + (pick(row) ?? 0), 0);
-
-    const sum = (pick: (row: Row) => number | null) => money(total(pick), currency);
-    const margin = total((row) => row.margin);
-
-    return (
-      <KpiStrip key={currency} label={t('Totals in {{currency}}', { currency })}>
-        <Kpi
-          icon={IconReceipt}
-          name={t('Revenue')}
-          value={sum((row) => row.revenue)}
-          hint={t('Commission {{amount}}', { amount: sum((row) => row.commission) })}
-        />
-        <Kpi
-          icon={IconTruckDelivery}
-          name={t('Cost')}
-          value={sum((row) => row.cost)}
-          hint={t('Planned {{amount}}', { amount: sum((row) => row.plannedCost) })}
-        />
-        <Kpi
-          icon={IconCoins}
-          name={t('Forecast margin')}
-          value={money(margin, currency)}
-          alert={margin < 0 && 'danger'}
-          hint={t('{{share}}% of revenue', {
-            share: share(
-              margin,
-              total((row) => row.revenue),
-            ),
-          })}
-        />
-        <Kpi
-          icon={IconCash}
-          name={t('Cash received')}
-          value={sum((row) => row.paid)}
-          hint={t('Supplier payables {{amount}}', {
-            amount: sum((row) => row.outstandingPayables),
-          })}
-        />
-      </KpiStrip>
-    );
-  });
-};
-
 /** A notice the figures need a look before anyone relies on them. */
 const Caution = ({ children }: { children: string }) => (
-  <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-sm text-warning-text">
+  <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-xs text-warning-text">
     <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
     {children}
   </p>
@@ -132,7 +74,9 @@ export const ProfitabilityCsv = ({ name, rows }: { name: string; rows: Row[] }) 
   <ExportCsv name={`profit-${name}`} header={HEADER} rows={rows.map(exported)} />
 );
 
-type View = 'summary' | 'detailed';
+const views = ['summary', 'payments', 'detailed'] as const;
+const columns = { summary: SUMMARY, payments: PAYMENTS, detailed: DETAILED };
+const viewParser = parseAsStringLiteral(views).withDefault('summary');
 
 export const Profitability = ({
   rows,
@@ -146,35 +90,24 @@ export const Profitability = ({
   name: string;
 }) => {
   const { t } = useTranslation('tms');
-  const [view, setView] = useState<View>('summary');
+  const [view, setView] = useQueryState('columns', viewParser);
   const late = rows.filter(unrecorded).length;
+
+  const visible = rows.some((row) => row.outstandingPayables !== null)
+    ? columns[view]
+    : columns[view].filter((column) => column !== PAYABLES);
 
   return (
     <Section
+      compact
       title={t('Profit per departure')}
       actions={
         <>
-          <ToggleGroup
-            variant="outline"
-            size="sm"
-            aria-label={t('Columns')}
-            value={[view]}
-            onValueChange={([next]) => {
-              if (next === 'summary' || next === 'detailed') setView(next);
-            }}
-          >
-            <ToggleGroup.Item value="summary">{t('Summary')}</ToggleGroup.Item>
-            <ToggleGroup.Item value="detailed">{t('All columns')}</ToggleGroup.Item>
-          </ToggleGroup>
+          <CalculationHelp />
           <ProfitabilityCsv rows={rows} name={name} />
         </>
       }
     >
-      <ErrorText error={error} />
-      <Totals rows={rows} />
-      <p className="text-xs text-muted-foreground">
-        {t('Margins use departure cost lines. Supplier payable balances are reported separately.')}
-      </p>
       {rows.some((row) => row.fxReviewCosts > 0) && (
         <Caution>{t('Some totals use legacy exchange rates that need review.')}</Caution>
       )}
@@ -185,11 +118,39 @@ export const Profitability = ({
           })}
         </Caution>
       )}
+      <ReportTotals rows={rows} />
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <h3 className="flex items-center gap-1.5 text-xs font-medium">
+            {t('Departures')}
+            <Badge variant="secondary" size="sm">
+              {rows.length}
+            </Badge>
+          </h3>
+          <ToggleGroup
+            variant="outline"
+            size="sm"
+            aria-label={t('Columns')}
+            value={[view]}
+            onValueChange={([next]) => {
+              const chosen = views.find((item) => item === next);
+
+              if (chosen) void setView(chosen);
+            }}
+          >
+            <ToggleGroup.Item value="summary">{t('Summary')}</ToggleGroup.Item>
+            <ToggleGroup.Item value="payments">{t('Payments')}</ToggleGroup.Item>
+            <ToggleGroup.Item value="detailed">{t('All columns')}</ToggleGroup.Item>
+          </ToggleGroup>
+        </div>
+      )}
       <DataList
+        compact
         rows={rows}
         rowKey={(row) => row.departureId}
-        columns={view === 'summary' ? SUMMARY : DETAILED}
+        columns={visible}
         pending={pending}
+        error={error}
         empty={t('No departures in this period')}
       />
     </Section>

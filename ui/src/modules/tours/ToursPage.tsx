@@ -14,15 +14,18 @@ import {
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
-import { type ListField, ListPage, type ListSpec, useListParams } from '~/components/ListPage.tsx';
-import { pagesOf } from '~/lib/paging.ts';
+import {
+  type ListField,
+  ListPage,
+  type ListSpec,
+  useChannelListInput,
+} from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { label } from '~/lib/format.ts';
 import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS, TOUR_STATUSES } from '~/lib/options.ts';
 import { TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-import { useChannel } from '@/channels/useChannel.ts';
 import { TourBulk } from './TourBulk.tsx';
 
 const COLUMNS = [
@@ -104,8 +107,7 @@ const SPEC: ListSpec<Tour, FilterPaths['tours'], SortKeys['tours']> = {
 };
 
 export const ToursPage = () => {
-  const [channel] = useChannel();
-  const input = pagesOf({ ...useListParams(SPEC), channelId: channel ?? undefined });
+  const input = useChannelListInput(SPEC);
 
   return (
     <ListPage

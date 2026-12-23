@@ -24,7 +24,7 @@ test('a member offers an add-on on a tour, a passenger takes it and the booking 
   await page.getByRole('button', { name: 'Нэмэлт үйлчилгээ нэмэх' }).click();
   await expect(page.getByRole('tabpanel').last()).toContainText('Идэвхтэй');
   await expect(
-    page.getByRole('row', { name: /^Морь унах MNT 500\.00 Аялагч тус бүрд/u }),
+    page.getByRole('row', { name: /^Морь унах ₮500\.00 Аялагч тус бүрд/u }),
   ).toBeVisible();
   await expectAccessible(page);
 
@@ -45,7 +45,7 @@ test('a member offers an add-on on a tour, a passenger takes it and the booking 
   // The schedule plans the new total: what is left to pay includes the add-on.
   await openTab(page, 'Төлбөр');
   await expect(
-    page.getByRole('row', { name: /^Үлдэгдэл .* MNT 20,500\.00 MNT 0\.00 Төлөх$/u }),
+    page.getByRole('row', { name: /^Үлдэгдэл .* ₮20,500\.00 ₮0\.00 Төлөх$/u }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

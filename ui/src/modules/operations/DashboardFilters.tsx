@@ -1,20 +1,19 @@
-import { IconAlertTriangle, IconCircleCheck, IconMap2 } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
-import { Command, EntityPicker, Filter, useFilterContext } from 'erxes-ui';
-import { parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
-import { useState } from 'react';
+import { IconAlertTriangle, IconCircleCheck } from '@tabler/icons-react';
+import { Command, Filter } from 'erxes-ui';
+import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
+import { TourChip, TourFilterItem, TourOptions } from '~/components/TourFilter.tsx';
+import { useChannel } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { FilterChip, ReportPeriodFilter, useReportPeriod } from '~/components/ReportPeriod.tsx';
 import type { Inputs } from '~/lib/api.ts';
 import { label } from '~/lib/format.ts';
-import { PLUGIN, orpc } from '~/orpc.ts';
+import { PLUGIN } from '~/orpc.ts';
 
 type Filters = Omit<Inputs['operations']['dashboard'], 'limit' | 'cursor'>;
 
 const STATUSES = ['draft', 'open', 'closed', 'in_progress', 'completed', 'cancelled'] as const;
 export const RISKS = ['ready', 'at_risk', 'blocked'] as const;
 const FILTER = `${PLUGIN}_operations`;
-const MATCHES = 20;
 
 export type Risk = (typeof RISKS)[number];
 
@@ -35,46 +34,18 @@ const PARAMS = {
 export const useDashboardFilters = () => {
   // The server's own default is the next 30 days in the organisation's time zone.
   const period = useReportPeriod(0, 29);
+  const [channel] = useChannel();
   const [saved, setSaved] = useQueryStates(PARAMS);
 
   const filters: Filters = {
     ...(period.custom ? period.range : {}),
+    channelId: channel ?? undefined,
     tourId: saved.tourId ?? undefined,
     status: saved.status ?? undefined,
     risk: saved.risk ?? undefined,
   };
 
   return { period, filters, setRisk: (risk: Risk | null) => void setSaved({ risk }) };
-};
-
-/** The tours the member searches for, one picked at a time. */
-const TourOptions = () => {
-  const { t } = useTranslation('tms');
-  const { setOpen } = useFilterContext();
-  const [tourId, setTourId] = useQueryState('tourId', PARAMS.tourId);
-  const [typed, setTyped] = useState('');
-
-  const tours = useQuery(
-    orpc.tours.list.queryOptions({
-      input: { search: typed.trim() || undefined, limit: MATCHES },
-    }),
-  );
-
-  return (
-    <EntityPicker
-      items={tours.data?.items ?? []}
-      itemKey={(tour) => ({ id: tour.id, label: `${tour.code} · ${tour.name}` })}
-      value={tourId ? [tourId] : []}
-      onValueChange={([next]) => {
-        void setTourId(next ?? null);
-        setOpen(false);
-      }}
-      loading={tours.isPending}
-      error={tours.error}
-      onSearchChange={setTyped}
-      searchPlaceholder={t('Search')}
-    />
-  );
 };
 
 /** A fixed list of values for one filter; picking one applies it and closes the menu. */
@@ -97,24 +68,6 @@ const ValueOptions = <V extends string>({
     </Command.List>
   </Command>
 );
-
-const TourChip = ({ id }: { id: string | null }) => {
-  const { t } = useTranslation('tms');
-
-  const tour = useQuery({
-    ...orpc.tours.get.queryOptions({ input: { id: id ?? '' } }),
-    enabled: Boolean(id),
-  });
-
-  return (
-    <FilterChip
-      queryKey="tourId"
-      icon={IconMap2}
-      name={t('Tour')}
-      value={tour.data ? `${tour.data.code} · ${tour.data.name}` : t('Selected tour')}
-    />
-  );
-};
 
 /** The tour, status and readiness picked, each a chip that reopens its list. */
 const Chips = () => {
@@ -146,10 +99,7 @@ const Items = () => {
 
   return (
     <>
-      <Filter.Item value="tourId">
-        <IconMap2 />
-        {t('Tour')}
-      </Filter.Item>
+      <TourFilterItem />
       <Filter.Item value="status">
         <IconCircleCheck />
         {t('Departure status')}

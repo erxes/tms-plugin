@@ -1,3 +1,4 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
 import {
   IconCalendar,
   IconCalendarEvent,
@@ -8,15 +9,9 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  Button,
-  PanelSection,
-  type TRecordDraftProps,
-  type TRecordSlotProps,
-  useConfirm,
-} from 'erxes-ui';
+import { Button, type TRecordDraftProps, type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { FormInput } from '~/components/Forms.tsx';
+import { FormGroup, FormInput } from '~/components/Forms.tsx';
 import { Field, Loaded, MemberRow, PanelTitle, RecordLink } from '~/components/Panel.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
@@ -27,6 +22,7 @@ import { int, optionalInt, text } from '~/lib/form.ts';
 import { dateTime, day, isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { BOOKING, DEPARTURE } from '~/lib/records.ts';
+import { useChannel } from '@/channels/useChannel.ts';
 import { orpc } from '~/orpc.ts';
 
 export type Hold = Outputs['holds']['get'];
@@ -97,7 +93,7 @@ const HoldBody = ({ hold }: { hold: Hold }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <PanelSection title={t('Seat hold')}>
+    <RecordDetails title={t('Seat hold')}>
       <Field label="Departure" icon={IconCalendarEvent}>
         <RecordLink contentType={DEPARTURE} contentId={hold.departureId}>
           {`${hold.departureCode} · ${day(hold.startDate)}`}
@@ -122,7 +118,7 @@ const HoldBody = ({ hold }: { hold: Hold }) => {
         {dateTime(hold.createdAt)}
       </Field>
       <MemberRow label="Created by" memberId={hold.createdBy} />
-    </PanelSection>
+    </RecordDetails>
   );
 };
 
@@ -142,6 +138,7 @@ export const HoldActions = ({ contentId }: TRecordSlotProps) => {
  */
 export const HoldNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
+  const [channel] = useChannel();
   const departureId = typeof defaults.departureId === 'string' ? defaults.departureId : undefined;
 
   const create = useMutation(
@@ -152,6 +149,7 @@ export const HoldNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =>
 
   const save = (form: FormData) =>
     create.mutate({
+      channelId: channel ?? undefined,
       departureId: departureId ?? text(form, 'departureId'),
       seats: int(form, 'seats') || 1,
       minutes: optionalInt(form, 'minutes') ?? undefined,
@@ -165,33 +163,35 @@ export const HoldNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) =>
       submit={t('Hold seats')}
       onCancel={onCancel}
     >
-      {!departureId && (
-        <DeparturePicker
-          name="departureId"
+      <FormGroup title={t('Seat hold')}>
+        {!departureId && (
+          <DeparturePicker
+            name="departureId"
+            required
+            filter={{ status: 'open', from: isoDay(0), channelId: channel ?? undefined }}
+            keep={(row) => row.availableSeats > 0}
+            nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
+          />
+        )}
+        <FormInput
+          label={t('Seats')}
+          icon={IconUsers}
+          name="seats"
+          type="number"
+          min={1}
+          max={1000}
+          defaultValue={1}
           required
-          filter={{ status: 'open', from: isoDay(0) }}
-          keep={(row) => row.availableSeats > 0}
-          nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
         />
-      )}
-      <FormInput
-        label={t('Seats')}
-        icon={IconUsers}
-        name="seats"
-        type="number"
-        min={1}
-        max={1000}
-        defaultValue={1}
-        required
-      />
-      <FormInput
-        label={t('Minutes')}
-        icon={IconClockHour4}
-        name="minutes"
-        type="number"
-        min={1}
-        hint={t('Leave empty for the time set in Settings.')}
-      />
+        <FormInput
+          label={t('Minutes')}
+          icon={IconClockHour4}
+          name="minutes"
+          type="number"
+          min={1}
+          hint={t('Leave empty for the time set in Settings.')}
+        />
+      </FormGroup>
     </SaveForm>
   );
 };

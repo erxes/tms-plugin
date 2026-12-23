@@ -1,3 +1,5 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
+import { FormGroup } from '~/components/Forms.tsx';
 import {
   IconBriefcase,
   IconBuilding,
@@ -16,13 +18,7 @@ import {
   IconWorldUpload,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  formatter,
-  PanelSection,
-  type TRecordSlotProps,
-  useConfirm,
-  useRecordPanel,
-} from 'erxes-ui';
+import { formatter, type TRecordSlotProps, useConfirm, useRecordPanel } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { type MenuItem, MoreMenu } from '~/components/MoreMenu.tsx';
 import { ErrorText } from '~/components/Page.tsx';
@@ -63,34 +59,38 @@ const Summary = ({ job }: { job: Job }) => {
   const salary = useSalary();
 
   return (
-    <>
-      <PanelSection title={t('Job offer')}>
-        <Field label="Status" icon={IconCircleCheck}>
-          <StatusBadge status={job.status} />
-        </Field>
-        <Field label="Company name" icon={IconBuilding}>
-          {job.companyName}
-        </Field>
-        <Field label="Location" icon={IconMapPin}>
-          {job.location}
-        </Field>
-        <Field label="Employment type" icon={IconBriefcase}>
-          {label(job.employmentType)}
-        </Field>
-        <Field label="Salary" icon={IconCoins}>
-          {salary(job)}
-        </Field>
-        <Field label="Deadline" icon={IconCalendar}>
-          {job.deadline && day(job.deadline)}
-        </Field>
-        <Field label="Applications" icon={IconUsers}>
-          {job.applicationCount}
-        </Field>
-        <Field label="Published on" icon={IconCalendar}>
-          {job.publishedAt && dateTime(job.publishedAt)}
-        </Field>
-      </PanelSection>
-      <PanelSection title={t('Description')}>
+    <RecordDetails
+      title={t('Job offer')}
+      key={job.id}
+      permission="tms.mto.register"
+      renderEdit={(done) => <JobEdit job={job} onDone={done} />}
+    >
+      <Field label="Status" icon={IconCircleCheck}>
+        <StatusBadge status={job.status} />
+      </Field>
+      <Field label="Company name" icon={IconBuilding}>
+        {job.companyName}
+      </Field>
+      <Field label="Location" icon={IconMapPin}>
+        {job.location}
+      </Field>
+      <Field label="Employment type" icon={IconBriefcase}>
+        {label(job.employmentType)}
+      </Field>
+      <Field label="Salary" icon={IconCoins}>
+        {salary(job)}
+      </Field>
+      <Field label="Deadline" icon={IconCalendar}>
+        {job.deadline && day(job.deadline)}
+      </Field>
+      <Field label="Applications" icon={IconUsers}>
+        {job.applicationCount}
+      </Field>
+      <Field label="Published on" icon={IconCalendar}>
+        {job.publishedAt && dateTime(job.publishedAt)}
+      </Field>
+
+      <FormGroup title={t('Description')}>
         <Field label="Summary" icon={IconNotes}>
           {job.summary}
         </Field>
@@ -106,16 +106,16 @@ const Summary = ({ job }: { job: Job }) => {
         <Field label="Benefits" icon={IconList}>
           {job.benefits.join('\n')}
         </Field>
-      </PanelSection>
-      <PanelSection title={t('Contact')}>
+      </FormGroup>
+      <FormGroup title={t('Contact')}>
         <Field label="Email" icon={IconMail}>
           {job.contactEmail}
         </Field>
         <Field label="Phone" icon={IconPhone}>
           {job.contactPhone}
         </Field>
-      </PanelSection>
-    </>
+      </FormGroup>
+    </RecordDetails>
   );
 };
 

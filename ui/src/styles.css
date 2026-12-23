@@ -12,3 +12,11 @@
 @utility tms-list-table {
   --min-height-table: 0px;
 }
+
+@utility tms-calendar-free {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    color-mix(in oklab, var(--border) 24%, transparent) 4px 5px
+  );
+}

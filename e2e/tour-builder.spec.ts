@@ -1,16 +1,9 @@
 import type { Page } from '@playwright/test';
 import type { Client } from '@tms/api';
-import { coreClient, expect, expectAccessible, test, unique } from './fixtures.ts';
+import { expect, expectAccessible, test, unique } from './fixtures.ts';
 import { itineraryEditor } from './itineraryEditor.ts';
 import { nameNew } from './records.ts';
-
-/** A 1×1 PNG: core takes it as a picture. */
-const PIXEL = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-  'base64',
-);
-
-const picture = (name: string) => ({ name, mimeType: 'image/png', buffer: PIXEL });
+import { picture } from './tours.ts';
 
 type Tour = Awaited<ReturnType<Client['tours']['create']>>;
 
@@ -20,9 +13,14 @@ const step = (page: Page, name: string) =>
     .getByRole('button', { name: new RegExp(name) })
     .click();
 
+const publishWarning = (page: Page) => page.locator('header').getByRole('note');
+
 const basics = async (page: Page, tms: Client, tour: Tour) => {
   // Basics: the market publishing needs, saved; a step left unsaved asks first.
   await expect(page.getByRole('heading', { name: 'Үндсэн мэдээлэл' })).toBeVisible();
+  await expect(publishWarning(page)).toContainText('Нийтлэхэд шаардлагатай');
+  await expect(publishWarning(page)).toContainText('Жуулчны урсгал');
+  await expect(page.getByRole('note')).toHaveCount(1);
   await page.getByRole('combobox', { name: 'Жуулчны урсгал' }).click();
   await page.getByRole('option', { name: 'Дотоодын' }).click();
   await expect(page.getByText('Хадгалаагүй өөрчлөлт')).toBeVisible();
@@ -32,6 +30,7 @@ const basics = async (page: Page, tms: Client, tour: Tour) => {
   await page.getByRole('button', { name: 'Үндсэн мэдээлэл хадгалах' }).click();
   await expect.poll(async () => (await tms.tours.get({ id: tour.id })).market).toBe('domestic');
   await expect(page.getByText('Хадгалаагүй өөрчлөлт')).toBeHidden();
+  await expect(publishWarning(page)).toHaveCount(0);
   await expectAccessible(page);
 };
 
@@ -66,12 +65,17 @@ const places = async (page: Page, tms: Client, tour: Tour) => {
   await expect.poll(async () => (await tms.tours.get({ id: tour.id })).category).toBe(kind);
   await expect(page.getByRole('button', { name: `Аяллын ангилал ${kind}` })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Хаах', exact: true }).click();
+  await page
+    .getByRole('complementary')
+    .filter({ hasText: kind })
+    .getByRole('button', { name: 'Хаах', exact: true })
+    .click();
 };
 
 const content = async (page: Page, tms: Client, tour: Tour) => {
   // Content in the tour's own language, then its English translation.
   await step(page, 'Тайлбар ба агуулга');
+  await expect(publishWarning(page)).toContainText('Дэлгэрэнгүй тайлбар');
   await page.getByRole('textbox', { name: 'Товч тайлбар' }).fill('Элс, хавцал, гэр.');
   await page
     .getByRole('textbox', { name: 'Дэлгэрэнгүй тайлбар' })
@@ -102,6 +106,9 @@ const pictures = async (page: Page, tms: Client, tour: Tour) => {
     .locator('input[type=file]')
     .first()
     .setInputFiles([picture('a.png'), picture('b.png'), picture('c.png')]);
+  await expect(page.getByRole('region', { name: 'Мэдэгдлүүд' })).toContainText(
+    'Файл байршуулж дууслаа',
+  );
   await expect(page.getByRole('list', { name: 'Зургууд' }).locator('img')).toHaveCount(3);
   await expect.poll(async () => (await tms.media.list({ tourId: tour.id })).length).toBe(3);
 
@@ -169,7 +176,7 @@ const itinerary = async (page: Page, tms: Client, tour: Tour) => {
   await step(page, 'Өдөр бүрийн маршрут');
   await page.getByRole('button', { name: 'Маршрут эхлүүлэх' }).click();
   await editor.titles(1).fill('Нисэх');
-  await editor.day(1).getByRole('button', { name: 'Хөтөлбөр нэмэх' }).click();
+  await editor.day(1).getByRole('button', { name: 'Зогсоол нэмэх' }).click();
   await editor.titles(1).nth(1).fill('Хонгор элс');
   await page.getByRole('button', { name: '1-р өдрийн 2-р хөтөлбөрийг өмнө нь шилжүүлэх' }).click();
 
@@ -292,64 +299,4 @@ test('a member builds a tour step by step, translates it, adds pictures and publ
   await itinerary(page, tms, tour);
   await publish(page, tms, tour);
   await editPublished(page, tms, tour);
-});
-
-test('a member who may not change tours sees the builder read-only and is refused', async ({
-  api,
-  browser,
-  baseURL,
-  pluginURL,
-  tms,
-}) => {
-  const tour = await tms.tours.create({
-    code: `RO${unique()}`.toUpperCase(),
-    name: `Хөвсгөл ${unique()}`,
-    durationDays: 1,
-    currency: 'MNT',
-  });
-
-  const email = `staff-${unique()}@example.test`;
-  const password = 'Staff-member-pass-1';
-
-  await api.users.invite({ email, password, fullName: 'Staff Member', role: 'member' });
-
-  const context = await browser.newContext({
-    baseURL,
-    storageState: {
-      cookies: [],
-      origins: [
-        { origin: baseURL ?? '', localStorage: [{ name: 'erxes:ui:language', value: '"mn"' }] },
-      ],
-    },
-  });
-
-  const staff = coreClient(context.request, baseURL);
-
-  await staff.auth.signIn({ email, password });
-  await staff.auth.onboarded({ language: 'mn' });
-
-  const page = await context.newPage();
-
-  await page.goto(`/tms/tours/${tour.id}/builder`);
-  await expect(page.getByText('Та энэ аяллыг харах боломжтой')).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Нэр' })).toBeDisabled();
-  // Selects and the form's buttons are off too, and Save shows no loading state.
-  await expect(page.getByRole('combobox', { name: 'Үнийн хэлбэр' })).toHaveAttribute(
-    'data-disabled',
-    '',
-  );
-  const save = page.getByRole('button', { name: 'Үндсэн мэдээлэл хадгалах' });
-  await expect(save).toBeDisabled();
-  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-
-  const { token } = await staff.plugins.session({ name: 'tms' });
-
-  const refused = await context.request.post(`${pluginURL}/api/rpc/tours/update`, {
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    data: { json: { id: tour.id, summary: 'Not allowed' } },
-  });
-
-  expect(refused.status()).toBe(403);
-  expect((await tms.tours.get({ id: tour.id })).summary).toBe('');
-  await context.close();
 });

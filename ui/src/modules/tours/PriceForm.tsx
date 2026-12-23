@@ -1,23 +1,17 @@
-import {
-  IconBed,
-  IconCalendar,
-  IconCoins,
-  IconPlus,
-  IconTag,
-  IconUsers,
-} from '@tabler/icons-react';
+import { departureOf, type Rule, hasLimits } from './price.ts';
+import { IconBed, IconCalendar, IconCoins, IconTag, IconUsers } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
-import { useState } from 'react';
+import { toAmountInput, fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
 import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { Loaded } from '~/components/Panel.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
-import { channelOf, ChannelSelect } from '@/channels/ChannelSelect.tsx';
+import { channelOf, ChannelSelect, OFFICE } from '@/channels/ChannelSelect.tsx';
 import type { Tour } from '~/lib/api.ts';
-import { int, optional, text } from '~/lib/form.ts';
+import { hasFieldValue, int, optional, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { oneOf, PASSENGER_TYPES } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
@@ -41,81 +35,116 @@ const fieldsOf = (form: FormData, currency: string) => {
   };
 };
 
-const RuleLimits = ({ tourId }: { tourId: string }) => {
+const RuleLimits = ({ tourId, rule }: { tourId: string; rule?: Rule }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <FormGroup title={t('Only for')}>
-      <DeparturePicker
-        name="departureId"
-        filter={{ tourId }}
-        none={{ value: EVERY_DEPARTURE, label: t('Every departure') }}
-      />
-      <FormDate icon={IconCalendar} label={t('Starts from')} name="validFrom" />
-      <FormDate icon={IconCalendar} label={t('Starts until')} name="validUntil" />
-      <FormInput
-        icon={IconUsers}
-        label={t('Group of')}
-        name="minPassengers"
-        type="number"
-        min={1}
-        hint={t('Applies from this many passengers.')}
-      />
-      <ChannelSelect label={t('Channel')} none={t('Every channel')} />
-    </FormGroup>
+    <MoreFields>
+      <OptionalSection
+        label={t('Limit by date, departure, group or channel')}
+        icon={IconCalendar}
+        filled={!!rule && hasLimits(rule)}
+        hasValues={(box) =>
+          hasFieldValue(
+            box,
+            ({ name, value }) =>
+              !(name === 'minPassengers' && value === '1') &&
+              !(name === 'channelId' && value === OFFICE) &&
+              !(name === 'departureId' && value === EVERY_DEPARTURE),
+          )
+        }
+      >
+        <DeparturePicker
+          name="departureId"
+          filter={{ tourId }}
+          defaultValue={
+            rule?.departureId ? { id: rule.departureId, name: departureOf(rule) } : null
+          }
+          none={{ value: EVERY_DEPARTURE, label: t('Every departure') }}
+        />
+        <FormDate
+          icon={IconCalendar}
+          label={t('Starts from')}
+          name="validFrom"
+          defaultValue={rule?.validFrom ?? undefined}
+        />
+        <FormDate
+          icon={IconCalendar}
+          label={t('Starts until')}
+          name="validUntil"
+          defaultValue={rule?.validUntil ?? undefined}
+        />
+        <FormInput
+          icon={IconUsers}
+          label={t('Group of')}
+          name="minPassengers"
+          max={10000}
+          defaultValue={rule?.minPassengers ?? undefined}
+          type="number"
+          min={1}
+          hint={t('Applies from this many passengers.')}
+        />
+        <ChannelSelect
+          defaultValue={rule?.channelId}
+          label={t('Channel')}
+          none={t('Every channel')}
+        />
+      </OptionalSection>
+    </MoreFields>
   );
 };
 
-const RuleFields = ({ tour }: { tour: Tour }) => {
+const RuleFields = ({ tour, rule }: { tour: Tour; rule?: Rule }) => {
   const { t } = useTranslation('tms');
-  const [limited, setLimited] = useState(false);
+
   const perGroup = tour.pricingMode === 'per_group';
 
   return (
     <>
-      {perGroup ? (
-        <input type="hidden" name="passengerType" value="adult" />
-      ) : (
-        <FormSelect
-          icon={IconUsers}
-          label={t('Passenger')}
-          name="passengerType"
-          options={PASSENGER_TYPES}
-          defaultValue="adult"
+      <FormGroup title={t('Pricing')}>
+        {perGroup ? (
+          <input type="hidden" name="passengerType" value="adult" />
+        ) : (
+          <FormSelect
+            icon={IconUsers}
+            label={t('Passenger')}
+            name="passengerType"
+            options={PASSENGER_TYPES}
+            defaultValue={rule?.passengerType ?? 'adult'}
+          />
+        )}
+        <FormInput
+          icon={IconCoins}
+          label={perGroup ? t('Group price') : t('Price')}
+          hint={perGroup ? t('One price for the whole group, whatever its passengers.') : undefined}
+          name="amount"
+          defaultValue={rule ? toAmountInput(rule.amount, tour.currency) : undefined}
+          type="number"
+          step="any"
+          min={0}
+          required
+          placeholder={tour.currency}
         />
-      )}
-      <FormInput
-        icon={IconCoins}
-        label={perGroup ? t('Group price') : t('Price')}
-        hint={perGroup ? t('One price for the whole group, whatever its passengers.') : undefined}
-        name="amount"
-        type="number"
-        step="any"
-        min={0}
-        required
-        placeholder={tour.currency}
-      />
-      <FormInput
-        icon={IconBed}
-        label={t('Single room')}
-        name="singleSupplement"
-        type="number"
-        step="any"
-        min={0}
-        hint={t('Extra per passenger in a room alone.')}
-        placeholder={tour.currency}
-      />
-      <FormInput icon={IconTag} label={t('Label')} name="label" />
-      {limited ? (
-        <RuleLimits tourId={tour.id} />
-      ) : (
-        <div>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setLimited(true)}>
-            <IconPlus />
-            {t('Limit by date, departure, group or channel')}
-          </Button>
-        </div>
-      )}
+        <FormInput
+          icon={IconBed}
+          label={t('Single room')}
+          name="singleSupplement"
+          defaultValue={rule ? toAmountInput(rule.singleSupplement, tour.currency) : undefined}
+          type="number"
+          step="any"
+          min={0}
+          hint={t('Extra per passenger in a room alone.')}
+          placeholder={tour.currency}
+        />
+        <FormInput
+          icon={IconTag}
+          label={t('Label')}
+          name="label"
+          defaultValue={rule?.label}
+          maxLength={200}
+        />
+      </FormGroup>
+      <RuleLimits tourId={tour.id} rule={rule} />
     </>
   );
 };
@@ -153,3 +182,23 @@ const NewRule = ({
 export const PriceNew = ({ defaults, ...draft }: TRecordDraftProps) => (
   <Loaded query={useDraftTour(defaults)}>{(tour) => <NewRule tour={tour} {...draft} />}</Loaded>
 );
+
+export const PriceEdit = ({ tour, rule, done }: { tour: Tour; rule: Rule; done: () => void }) => {
+  const update = useMutation(
+    orpc.prices.update.mutationOptions(
+      useAfterChange([orpc.prices.key(), orpc.tours.publishCheck.key()], done),
+    ),
+  );
+
+  return (
+    <SaveForm
+      save={(form) => update.mutate({ id: rule.id, ...fieldsOf(form, tour.currency) })}
+      error={update.error}
+      pending={update.isPending}
+      lockWhileSaving
+      onCancel={done}
+    >
+      <RuleFields tour={tour} rule={rule} />
+    </SaveForm>
+  );
+};

@@ -1,4 +1,4 @@
-import { expect, it } from 'vite-plus/test';
+import { expect, it, vi } from 'vite-plus/test';
 import { clientAs, newOrg, openDeparture } from '#/test/helpers.ts';
 
 it('counts starts in the selected month and pages that day in departure-time order', async () => {
@@ -58,4 +58,52 @@ it('uses the operator’s day by default and distinguishes remaining seats from 
     cutoffPassed: true,
     availableSeats: 5,
   });
+});
+
+it('keeps week starts, month marks and the next start in the same filtered view', async () => {
+  const client = clientAs(newOrg());
+  const { tour } = await openDeparture(client);
+
+  const create = (startDate: string) =>
+    client.departures.create({ tourId: tour.id, startDate, capacity: 10 });
+
+  await create('2040-12-30');
+  const first = await create('2040-12-31');
+  const last = await create('2041-01-06');
+  await create('2041-01-07');
+  const range = { startsFrom: first.startDate, to: last.startDate };
+  const page = await client.departures.list(range);
+  expect(page.items.map((row) => row.id)).toEqual([first.id, last.id]);
+  const view = { date: first.startDate, search: first.code };
+  await expect(client.departures.calendar(view)).resolves.toMatchObject({
+    days: [{ startDate: first.startDate, count: 1 }],
+    nextStartDate: null,
+  });
+  await expect(client.departures.calendar({ ...view, search: last.code })).resolves.toMatchObject({
+    days: [],
+    nextStartDate: last.startDate,
+  });
+  await expect(clientAs(newOrg()).departures.calendar(view)).resolves.toMatchObject({
+    days: [],
+    nextStartDate: null,
+  });
+  await expect(clientAs(newOrg(), []).departures.calendar(view)).rejects.toMatchObject({
+    status: 403,
+  });
+});
+
+it('reports the same local instant for the calendar day and time when viewing another month', async () => {
+  const client = clientAs(newOrg());
+  await client.settings.update({ timezone: 'Asia/Ulaanbaatar' });
+  vi.useFakeTimers({ toFake: ['Date'] });
+
+  try {
+    vi.setSystemTime(new Date('2026-12-31T16:05:32Z'));
+    await expect(client.departures.calendar({ date: '2026-12-01' })).resolves.toMatchObject({
+      today: '2027-01-01',
+      localTime: '00:05',
+    });
+  } finally {
+    vi.useRealTimers();
+  }
 });

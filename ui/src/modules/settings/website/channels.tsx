@@ -1,20 +1,14 @@
 import { IconShare } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
-import { buttonVariants, Empty } from 'erxes-ui';
-import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useChannelOptions } from '@/channels/useChannel.ts';
+import { buttonVariants, Empty, Skeleton } from 'erxes-ui';
+import type { ReactNode } from 'react';
+import { ChannelPicker } from '@/settings/ChannelPicker.tsx';
+import { ErrorText } from '~/components/Page.tsx';
 import type { Channel } from '~/lib/api.ts';
-import { withSaved } from '~/lib/options.ts';
-import { orpc } from '~/orpc.ts';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 
-/** Channels whose websites call the API come first. */
-const WEB_KINDS: readonly string[] = ['website', 'api'];
-
-const byWebFirst = (a: Channel, b: Channel) =>
-  Number(WEB_KINDS.includes(b.kind)) - Number(WEB_KINDS.includes(a.kind)) ||
-  a.name.localeCompare(b.name);
-
-export const NoChannels = () => {
+const NoChannels = () => {
   const { t } = useTranslation('tms');
 
   return (
@@ -40,34 +34,45 @@ export const NoChannels = () => {
   );
 };
 
-/**
- * The channel a website page is for (`?channel=<id>`), among the organisation's channels: those
- * whose websites call the API first. A channel linked from its panel counts though past the list's
- * first page.
- */
-export const useWebChannel = () => {
-  const [params, setParams] = useSearchParams();
-  const picked = params.get('channel');
-  const list = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
+/** A site belongs to one channel. Never start editing a different site implicitly. */
+export const WebChannel = ({ children }: { children: (channel: Channel) => ReactNode }) => {
+  const { t } = useTranslation('tms');
+  const { error, loading, channel, channels, pick } = useChannelOptions();
 
-  const linked = useQuery({
-    ...orpc.channels.get.queryOptions({ input: { id: picked ?? '' } }),
-    enabled: Boolean(picked),
-  });
+  if (error) return <ErrorText error={error} />;
 
-  if (list.error) return { state: 'failed', error: list.error } as const;
+  if (loading) return <Skeleton className="h-64 w-full" />;
 
-  if (!list.data) return { state: 'loading' } as const;
+  if (!channels.length) return <NoChannels />;
 
-  const channels = withSaved(list.data.items, [linked.data]).toSorted(byWebFirst);
-  const channel = channels.find((item) => item.id === picked) ?? channels[0];
+  if (channel) {
+    return (
+      <>
+        <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+          <IconShare className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="break-words">{channel.name}</span>
+        </p>
+        {children(channel)}
+      </>
+    );
+  }
 
-  if (!channel) return { state: 'none' } as const;
-
-  return {
-    state: 'ready',
-    channels,
-    channel,
-    pick: (id: string) => setParams({ channel: id }, { replace: true }),
-  } as const;
+  return (
+    <Empty>
+      <Empty.Header>
+        <Empty.Media variant="icon">
+          <IconShare />
+        </Empty.Media>
+        <Empty.Title>{t('Choose a sales channel')}</Empty.Title>
+        <Empty.Description>
+          {t('Each channel has its own website and API settings.')}
+        </Empty.Description>
+      </Empty.Header>
+      <Empty.Content>
+        <div className="w-full text-left">
+          <ChannelPicker channels={channels} onChange={pick} />
+        </div>
+      </Empty.Content>
+    </Empty>
+  );
 };

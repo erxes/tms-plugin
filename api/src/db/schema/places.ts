@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { boolean, integer, text, unique, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, foreignKey, integer, text, unique, uniqueIndex } from 'drizzle-orm/pg-core';
+import { channels } from './catalog.ts';
 import { base, table } from '../table.ts';
 
 /**
@@ -12,6 +13,8 @@ const placeTable = <N extends string>(name: N) =>
     name,
     {
       ...base(),
+      /** Null makes this record available to every sales channel. */
+      channelId: text(),
       name: text().notNull(),
       description: text().notNull().default(''),
       /** A file in core's storage; null: none, and the website shows a tour's cover instead. */
@@ -21,6 +24,11 @@ const placeTable = <N extends string>(name: N) =>
       createdBy: text().notNull(),
     },
     (t) => [
+      foreignKey({
+        name: `tms_${name}_channel_fk`,
+        columns: [t.orgId, t.channelId],
+        foreignColumns: [channels.orgId, channels.id],
+      }),
       uniqueIndex(`tms_${name}_org_name_key`).on(t.orgId, sql`lower(${t.name})`),
       unique(`tms_${name}_org_id_key`).on(t.orgId, t.id),
     ],

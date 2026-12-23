@@ -71,6 +71,7 @@ const list = reads(PERMISSIONS.enquiryView)
     Page.extend({
       ...listQuery(ENQUIRY_SORTABLE),
       status: z.enum(ENQUIRY_STATUSES).optional(),
+      channelId: Id.optional(),
       customerId: Id.optional(),
     }),
   )
@@ -98,6 +99,7 @@ const list = reads(PERMISSIONS.enquiryView)
           ),
           compileFilter(ENQUIRY_FILTER, input.filter, { me: member.userId }),
           input.status ? eq(enquiries.status, input.status) : undefined,
+          input.channelId ? eq(enquiries.channelId, input.channelId) : undefined,
           input.customerId ? eq(enquiries.customerId, input.customerId) : undefined,
           page.after,
         ),

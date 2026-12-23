@@ -7,6 +7,7 @@ const words = {
     heading: 'Departure operations',
     filter: 'Filter',
     tourFilter: 'Tour',
+    all: 'All',
     ready: 'Ready',
     blockedRisk: 'Blocked',
     blocked: 'Blocking issues',
@@ -20,6 +21,7 @@ const words = {
     heading: 'Гаралтын үйл ажиллагаа',
     filter: 'Шүүлтүүр',
     tourFilter: 'Аялал',
+    all: 'Бүгд',
     ready: 'Бэлэн',
     blockedRisk: 'Саадтай',
     blocked: 'Гаралтыг хориглох асуудлууд',
@@ -90,6 +92,15 @@ for (const language of ['mn', 'en'] as const) {
     await expect(row).toBeVisible();
     await level(copy.ready).click();
     await expect(row).toHaveCount(0);
+    await expect(level(copy.blockedRisk)).toHaveAccessibleName(`${copy.blockedRisk} 1`);
+    await page.getByRole('button', { name: `${copy.all} 1`, exact: true }).click();
+    await expect(page).not.toHaveURL(/[?&]risk=/u);
+    await expect(row).toBeVisible();
+    await expect(
+      row.getByRole('link', {
+        name: language === 'mn' ? 'Баг ба тээврийн хэрэгсэл' : 'Team and vehicles',
+      }),
+    ).toHaveAttribute('href', `/tms/departures/${departure.id}?tab=team`);
     await level(copy.blockedRisk).click();
     await expect(page).toHaveURL(/[?&]risk=blocked(?:&|$)/u);
     await expect(row.getByRole('heading', { name: copy.blocked })).toBeVisible();
@@ -99,6 +110,13 @@ for (const language of ['mn', 'en'] as const) {
       'href',
       `/tms/resources/${guide.id}?tab=assignments`,
     );
+    await expect(row.getByRole('checkbox')).toHaveCount(0);
+    await expect(
+      page.getByRole('checkbox', {
+        name: language === 'mn' ? 'Бүх мөрийг сонгох' : 'Select all rows',
+        exact: true,
+      }),
+    ).toHaveCount(0);
     await checkLayout(page, row, widths.desktop);
     await page.screenshot({
       path: result.outputPath(`departure-operations-desktop-${language}.png`),

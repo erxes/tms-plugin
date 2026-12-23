@@ -11,7 +11,12 @@ import {
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
-import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
+import {
+  type ListField,
+  ListPage,
+  type ListSpec,
+  useChannelListInput,
+} from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { day, label } from '~/lib/format.ts';
@@ -97,6 +102,6 @@ const SPEC: ListSpec<Enquiry, FilterPaths['enquiries'], SortKeys['enquiries']> =
 export const EnquiriesPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.enquiries.list.infiniteOptions(useListInput(SPEC)))}
+    query={useInfiniteQuery(orpc.enquiries.list.infiniteOptions(useChannelListInput(SPEC)))}
   />
 );

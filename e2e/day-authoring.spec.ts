@@ -22,7 +22,7 @@ const names = (mn: boolean) => ({
   alt: mn ? 'Орлуулах текст' : 'Alt text',
   earlier: mn ? 'lake.png-г өмнө нь шилжүүлэх' : 'Move lake.png earlier',
   breakfast: mn ? 'Өглөөний цай' : 'Breakfast',
-  unwritten: mn ? 'Бичээгүй' : 'Not written yet',
+  unwritten: mn ? 'Гарчиг оруулна уу' : 'Add a title',
   dirty: mn ? 'Хадгалаагүй өөрчлөлт' : 'Unsaved changes',
 });
 
@@ -185,6 +185,7 @@ test('authors a seven-day tour, carries pending entries and photos through the n
   const camp = await view.show(2);
 
   await view.title(2).fill('Camp before saved');
+  await camp.getByRole('button', { name: mn ? /Байр, хоол/ : /Stay, meals/ }).click();
   await camp
     .getByRole('textbox', { name: mn ? 'Байр' : 'Stay', exact: true })
     .first()

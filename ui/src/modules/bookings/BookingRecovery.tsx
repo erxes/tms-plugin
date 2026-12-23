@@ -4,7 +4,7 @@ import {
   orpc as coreOrpc,
 } from '@erxes/core-contract/client';
 import { IconFingerprint } from '@tabler/icons-react';
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery } from '@tanstack/react-query';
 import { Button, ContactRelationInput, PanelSection, usePermissionCheck } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import type { BookingDetail } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { dateTime } from '~/lib/format.ts';
 import { useAccess } from '~/lib/access.tsx';
+import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { GuestAccessState, hasGuestKey, useGuestAccess } from './BookingGuestAccess.tsx';
 
@@ -45,19 +46,12 @@ const IssuedCode = ({
   );
 };
 
-const useIssueCode = (id: string) => {
-  const queryClient = useQueryClient();
-
-  return useMutation(
-    orpc.bookings.issueRecovery.mutationOptions({
-      onSuccess: () => {
-        void queryClient.invalidateQueries({
-          queryKey: orpc.bookings.guestAccess.key({ input: { id } }),
-        });
-      },
-    }),
+const useIssueCode = (id: string) =>
+  useMutation(
+    orpc.bookings.issueRecovery.mutationOptions(
+      useAfterChange([orpc.bookings.guestAccess.key({ input: { id } })]),
+    ),
   );
-};
 
 const IssueCode = ({
   id,

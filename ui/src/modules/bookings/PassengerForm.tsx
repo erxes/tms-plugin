@@ -150,69 +150,73 @@ const PassengerFields = ({ passenger }: { passenger?: Passenger }) => {
 
   return (
     <>
-      {!passenger && (
-        <>
-          <FormInput icon={IconUser} label={t('First name')} name="firstName" required />
-          <FormInput icon={IconUser} label={t('Last name')} name="lastName" />
-          <FormCheck
-            label={t('Record name only')}
-            icon={IconUserOff}
-            hint={t('No customer record is made for them; the booking keeps its customer.')}
-            name="travellerOnly"
-          />
-          <FormInput icon={IconPhone} label={t('Phone')} name="phone" type="tel" />
-          <FormInput icon={IconMail} label={t('Email')} name="email" type="email" />
-        </>
-      )}
-      {passenger?.travellerOnly && (
-        <>
-          <FormInput
-            icon={IconUser}
-            label={t('First name')}
-            name="firstName"
-            defaultValue={passenger.firstName}
-            hint={t('A traveller of this booking, not a customer: the name stays here.')}
-          />
-          <FormInput
-            icon={IconUser}
-            label={t('Last name')}
-            name="lastName"
-            defaultValue={passenger.lastName}
-          />
-        </>
-      )}
-      <FormSelect
-        icon={IconCategory}
-        label={t('Type')}
-        name="passengerType"
-        options={PASSENGER_TYPES}
-        defaultValue={passenger?.passengerType ?? 'adult'}
-      />
-      <FormSelect
-        icon={IconBed}
-        label={t('Room')}
-        name="roomType"
-        options={ROOM_PREFERENCES}
-        defaultValue={passenger?.roomType ?? 'twin'}
-      />
-      <FormInput
-        icon={IconFlag}
-        label={t('Nationality')}
-        name="nationality"
-        defaultValue={passenger?.nationality}
-      />
-      <FormInput
-        icon={IconToolsKitchen2}
-        label={t('Diet')}
-        name="dietaryRequirements"
-        defaultValue={passenger?.dietaryRequirements}
-      />
-      <FormInput
-        icon={IconHeartHandshake}
-        label={t('Other needs')}
-        name="specialRequirements"
-        defaultValue={passenger?.specialRequirements}
-      />
+      <FormGroup title={t('Basic information')}>
+        {!passenger && (
+          <>
+            <FormInput icon={IconUser} label={t('First name')} name="firstName" required />
+            <FormInput icon={IconUser} label={t('Last name')} name="lastName" />
+            <FormCheck
+              label={t('Record name only')}
+              icon={IconUserOff}
+              hint={t('No customer record is made for them; the booking keeps its customer.')}
+              name="travellerOnly"
+            />
+            <FormInput icon={IconPhone} label={t('Phone')} name="phone" type="tel" />
+            <FormInput icon={IconMail} label={t('Email')} name="email" type="email" />
+          </>
+        )}
+        {passenger?.travellerOnly && (
+          <>
+            <FormInput
+              icon={IconUser}
+              label={t('First name')}
+              name="firstName"
+              defaultValue={passenger.firstName}
+              hint={t('A traveller of this booking, not a customer: the name stays here.')}
+            />
+            <FormInput
+              icon={IconUser}
+              label={t('Last name')}
+              name="lastName"
+              defaultValue={passenger.lastName}
+            />
+          </>
+        )}
+        <FormSelect
+          icon={IconCategory}
+          label={t('Type')}
+          name="passengerType"
+          options={PASSENGER_TYPES}
+          defaultValue={passenger?.passengerType ?? 'adult'}
+        />
+      </FormGroup>
+      <FormGroup title={t('Traveller details')}>
+        <FormSelect
+          icon={IconBed}
+          label={t('Room')}
+          name="roomType"
+          options={ROOM_PREFERENCES}
+          defaultValue={passenger?.roomType ?? 'twin'}
+        />
+        <FormInput
+          icon={IconFlag}
+          label={t('Nationality')}
+          name="nationality"
+          defaultValue={passenger?.nationality}
+        />
+        <FormInput
+          icon={IconToolsKitchen2}
+          label={t('Diet')}
+          name="dietaryRequirements"
+          defaultValue={passenger?.dietaryRequirements}
+        />
+        <FormInput
+          icon={IconHeartHandshake}
+          label={t('Other needs')}
+          name="specialRequirements"
+          defaultValue={passenger?.specialRequirements}
+        />
+      </FormGroup>
       {can('tms.passenger.personal') && <PersonalFields passenger={passenger} />}
     </>
   );

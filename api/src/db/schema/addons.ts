@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { boolean, check, foreignKey, index, integer, text, unique } from 'drizzle-orm/pg-core';
 import { base, money, table } from '../table.ts';
 import { bookings, passengers } from './bookings.ts';
-import { tours } from './catalog.ts';
+import { channels, tours } from './catalog.ts';
 
 /** How an add-on is counted: for each passenger who takes it, or once for the booking. */
 export const ADDON_UNITS = ['per_passenger', 'per_booking'] as const;
@@ -18,6 +18,8 @@ export const addonLibrary = table(
   'addon_library',
   {
     ...base(),
+    /** Null makes this record available to every sales channel. */
+    channelId: text(),
     name: text().notNull(),
     description: text().notNull().default(''),
     unit: text({ enum: ADDON_UNITS }).notNull().default('per_passenger'),
@@ -28,6 +30,11 @@ export const addonLibrary = table(
     createdBy: text().notNull(),
   },
   (t) => [
+    foreignKey({
+      name: 'tms_addon_library_channel_fk',
+      columns: [t.orgId, t.channelId],
+      foreignColumns: [channels.orgId, channels.id],
+    }),
     unique('tms_addon_library_org_id_key').on(t.orgId, t.id),
     index('tms_addon_library_org_created_idx').on(t.orgId, t.createdAt, t.id),
     check('tms_addon_library_price_check', sql`${t.price} >= 0`),

@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { IconPencil } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageForm } from './ImageField.tsx';
 import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
@@ -9,9 +9,10 @@ import { ErrorText } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { galleryOf, itineraryOf, useDayPlan } from './dayPlan.ts';
+import { ApplyTemplate } from './ApplyTemplate.tsx';
+import { type Template, galleryOf, itineraryOf, useDayPlan } from './dayPlan.ts';
 import { DayList, VersionFields } from './ItineraryDayList.tsx';
 import { NoItinerary, Stale, Unfinished } from './ItineraryNotes.tsx';
 import { ItineraryOverview } from './ItineraryOverview.tsx';
@@ -31,6 +32,7 @@ interface Watch {
 const VersionDays = ({
   version,
   base,
+  template,
   tour,
   onReset,
   stale,
@@ -41,6 +43,7 @@ const VersionDays = ({
 }: {
   version: Version;
   base: Version;
+  template?: Template;
   tour: Tour;
   onReset: () => void;
   stale: boolean;
@@ -59,7 +62,7 @@ const VersionDays = ({
     watch.onEdit?.();
   };
 
-  const plan = useDayPlan(base, tour.durationDays, edited);
+  const plan = useDayPlan(template ?? base, template?.durationDays ?? tour.durationDays, edited);
 
   return (
     <div className="contents" onInput={edited} onChange={edited}>
@@ -92,7 +95,9 @@ const VersionDays = ({
           tour={tour}
           editable={editable}
           plan={plan}
-          settings={<VersionFields version={base} editable={editable} onEdit={edited} />}
+          settings={
+            <VersionFields version={template ?? base} editable={editable} onEdit={edited} />
+          }
         />
       </ImageForm>
     </div>
@@ -100,6 +105,8 @@ const VersionDays = ({
 };
 
 interface VersionEditorProps extends Watch {
+  picker: ReactNode;
+  choice?: { key: string; template: Template };
   tour: Tour;
   /** A finished itinerary came before this one. */
   revises: boolean;
@@ -130,6 +137,8 @@ const SavedVersion = ({
   error,
   tour,
   revises,
+  picker,
+  choice,
   onStart,
   busy,
   dirty,
@@ -165,14 +174,17 @@ const SavedVersion = ({
     reset();
   };
 
-  if (version.status !== 'draft' && !dirty)
+  if ((version.status !== 'draft' && !dirty) || !can('tms.tour.manage'))
     return (
       <section className="flex flex-col gap-3">
         {can('tms.tour.manage') && (
-          <Button className="self-end" disabled={busy} onClick={onStart}>
-            <IconPencil />
-            {t('Edit itinerary')}
-          </Button>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <div className="min-w-0 flex-1 basis-64">{picker}</div>
+            <Button className="ml-auto" disabled={busy || loading} onClick={onStart}>
+              <IconPencil />
+              {t('Edit itinerary')}
+            </Button>
+          </div>
         )}
         <ErrorText error={error} />
         <ItineraryOverview version={version} />
@@ -183,9 +195,11 @@ const SavedVersion = ({
     <section className="flex flex-col gap-3">
       {stale && <Stale busy={loading || writes} onReload={() => void reload()} />}
       <ErrorText error={error} />
-      {!dirty && <Unfinished version={version} tour={tour} />}
+      {!stale && !error && picker}
+      {!dirty && <Unfinished version={version} tour={tour} showMissing={version.days.length > 0} />}
       <VersionDays
-        key={editor.round}
+        key={choice?.key ?? editor.round}
+        template={choice?.template}
         version={version}
         base={editor.base}
         tour={tour}
@@ -206,17 +220,47 @@ const SavedVersion = ({
  */
 export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
   const versions = useQuery(orpc.itineraries.list.queryOptions({ input: { tourId: tour.id } }));
-  const [dirty, setDirty] = useState(false);
+  const { can } = useAccess();
+  const [changed, setChanged] = useState(false);
+  const [choice, setChoice] = useState<{ id: string; key: string; template: Template }>();
+
+  const setDirty = (value: boolean) => {
+    setChanged(value);
+
+    if (!value) setChoice(undefined);
+  };
+
   const writes = useTourWrites();
 
   const start = useMutation(
-    orpc.itineraries.createDraft.mutationOptions(useAfterChange([orpc.itineraries.key()])),
+    orpc.itineraries.createDraft.mutationOptions(useChangeEffects([orpc.itineraries.key()])),
   );
 
   const rows = versions.data ?? [];
   const [latest] = rows;
-  const busy = writes || start.isPending;
+  const current = choice && choice.id === latest?.id ? choice : undefined;
+  const dirty = changed || !!current;
+  const busy = writes || start.isPending || (!!choice && !current);
   const onStart = () => start.mutate({ tourId: tour.id });
+
+  const apply = (template: Template) => {
+    const stage = ({ id }: { id: string }) => {
+      setChoice({ id, key: crypto.randomUUID(), template });
+      watch.onEdit?.();
+    };
+
+    if (latest?.status === 'draft') stage(latest);
+    else start.mutate({ tourId: tour.id }, { onSuccess: stage });
+  };
+
+  const picker = can('tms.tour.manage') && (
+    <ApplyTemplate
+      tour={tour}
+      selected={current?.template}
+      busy={busy || versions.isFetching}
+      onApply={apply}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -225,6 +269,8 @@ export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
       {latest ? (
         <VersionView
           key={latest.id}
+          picker={picker}
+          choice={current}
           id={latest.id}
           tour={tour}
           revises={rows.some((row) => row.status === 'published')}
@@ -235,7 +281,12 @@ export const Itinerary = ({ tour, ...watch }: { tour: Tour } & Watch) => {
           {...watch}
         />
       ) : (
-        !versions.isPending && <NoItinerary busy={busy} onStart={onStart} />
+        versions.data && (
+          <>
+            {picker}
+            <NoItinerary busy={busy} onStart={onStart} />
+          </>
+        )
       )}
     </div>
   );

@@ -6,7 +6,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps, toast } from 'erxes-ui';
+import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { DeparturePicker, departureName } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
@@ -15,12 +15,13 @@ import { type MenuItem, MoreMenu } from '~/components/MoreMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { BookingDetail } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
-import { isoDay, money } from '~/lib/format.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { isoDay } from '~/lib/format.ts';
+import { useAfterChange, useChangeEffects } from '~/lib/mutate.ts';
 import { usePanelForm } from '~/lib/panelForm.ts';
 import { BOOKING } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
+import { useCancellationNotice } from './CancellationRequest.tsx';
 import { BookingRecovery } from './BookingRecovery.tsx';
 
 const keys = [orpc.bookings.key(), orpc.departures.key()];
@@ -68,18 +69,7 @@ const CancelForm = ({ booking, onDone }: { booking: BookingDetail; onDone: () =>
   const settings = useQuery(orpc.settings.get.queryOptions());
 
   const cancel = useMutation(
-    orpc.bookings.cancel.mutationOptions(
-      useAfterChange(keys, (cancelled: { refundDue: number; currency: string }) => {
-        onDone();
-
-        if (cancelled.refundDue > 0)
-          toast({
-            title: t('Refund due: {{amount}}', {
-              amount: money(cancelled.refundDue, cancelled.currency),
-            }),
-          });
-      }),
-    ),
+    orpc.bookings.cancel.mutationOptions(useChangeEffects(keys, useCancellationNotice(onDone))),
   );
 
   return (

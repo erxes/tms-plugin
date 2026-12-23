@@ -1,6 +1,6 @@
 import { IconCalendarEvent, IconMessage, IconReceiptRefund } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, PanelSection, toast } from 'erxes-ui';
+import { Button, PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Field } from '~/components/Panel.tsx';
@@ -8,8 +8,21 @@ import { ReasonForm } from '~/components/ReasonForm.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { BookingDetail } from '~/lib/api.ts';
 import { dateTime, money } from '~/lib/format.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { notifySuccess, useAfterChange, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
+
+export const useCancellationNotice = (onDone?: () => void) => {
+  const { t } = useTranslation('tms');
+
+  return ({ refundDue, currency }: { refundDue: number; currency: string }) => {
+    onDone?.();
+    notifySuccess(
+      refundDue > 0
+        ? t('Cancelled. Refund due: {{amount}}', { amount: money(refundDue, currency) })
+        : t('Cancelled'),
+    );
+  };
+};
 
 const keys = [orpc.bookings.key(), orpc.departures.key(), orpc.cancellationRequests.key()];
 
@@ -31,16 +44,7 @@ export const CancellationRequest = ({ booking }: { booking: BookingDetail }) => 
 
   const approve = useMutation(
     orpc.cancellationRequests.approve.mutationOptions(
-      useAfterChange(keys, (cancelled: { refundDue: number; currency: string }) => {
-        toast({
-          title:
-            cancelled.refundDue > 0
-              ? t('Cancelled. Refund due: {{amount}}', {
-                  amount: money(cancelled.refundDue, cancelled.currency),
-                })
-              : t('Cancelled'),
-        });
-      }),
+      useChangeEffects(keys, useCancellationNotice()),
     ),
   );
 

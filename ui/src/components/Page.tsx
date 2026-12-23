@@ -19,13 +19,17 @@ export const Page = ({
   children: ReactNode;
 }) => (
   <PageContainer>
-    <PageHeader>
-      <PageHeader.Start>
+    <PageHeader variant="wrap">
+      <PageHeader.Start className="min-w-0 max-w-full overflow-x-auto">
         <AppBreadcrumb
           items={crumbs.map((crumb, index) => (index === 0 ? { ...crumb, icon: Icon } : crumb))}
         />
       </PageHeader.Start>
-      {actions && <PageHeader.End>{actions}</PageHeader.End>}
+      {actions && (
+        <PageHeader.End className="ml-auto min-w-0 max-w-full flex-wrap justify-end">
+          {actions}
+        </PageHeader.End>
+      )}
     </PageHeader>
     {bar}
     <div className={cn('relative min-h-0 flex-1 overflow-auto', bodyClassName)}>{children}</div>
@@ -35,16 +39,18 @@ export const Page = ({
 /** A titled block inside a page. */
 export const Section = ({
   title,
+  compact = false,
   actions,
   children,
 }: {
   title: ReactNode;
+  compact?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }) => (
-  <section className="flex flex-col gap-3">
+  <section className={cn('flex flex-col', compact ? 'gap-2' : 'gap-3')}>
     <header className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-sm font-semibold">{title}</h2>
+      <h2 className={compact ? 'text-xs font-medium' : 'text-sm font-semibold'}>{title}</h2>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
     {children}

@@ -1,13 +1,14 @@
 import {
   IconAlertTriangle,
   IconCircleCheck,
-  IconCircleDashed,
+  IconMapPin,
   IconPhoto,
   IconPlus,
 } from '@tabler/icons-react';
 import { Button, cn } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ShareBar } from '~/components/ShareBar.tsx';
 
 export interface RailDay {
   key: string;
@@ -15,7 +16,23 @@ export interface RailDay {
   title: string;
   /** The last save found a problem in it. */
   invalid: boolean;
+  complete: boolean;
 }
+
+const DayStatus = ({ day }: { day: RailDay }) => {
+  const { t } = useTranslation('tms');
+
+  return day.invalid ? (
+    <IconAlertTriangle
+      aria-label={t('Needs fixing')}
+      className="size-4 flex-none text-destructive"
+    />
+  ) : day.complete ? (
+    <IconCircleCheck aria-label={t('Written')} className="size-4 flex-none text-success" />
+  ) : (
+    <IconMapPin aria-hidden className="size-4 flex-none" />
+  );
+};
 
 const ROW =
   'flex w-full min-w-0 shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent';
@@ -40,14 +57,58 @@ const Row = ({
     className={cn(ROW, shown && 'bg-primary/10 text-primary-text hover:bg-primary/10')}
   >
     {icon}
-    <span className="flex min-w-0 flex-col">
-      <span className="font-medium whitespace-nowrap">{label}</span>
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="font-medium @3xl:whitespace-nowrap">{label}</span>
       {detail && (
         <span className="hidden truncate text-xs text-muted-foreground @3xl:block">{detail}</span>
       )}
     </span>
   </button>
 );
+
+const DayCount = ({ days }: { days: RailDay[] }) => {
+  const { t } = useTranslation('tms');
+  const written = days.filter((day) => day.complete && !day.invalid).length;
+
+  return (
+    <div className="col-span-full flex flex-col gap-2 px-2 py-1">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{t('Days')}</h3>
+        <span aria-hidden className="text-xs text-muted-foreground tabular-nums">
+          {written} / {days.length}
+        </span>
+      </div>
+      <progress
+        className="sr-only"
+        aria-label={t('{{written}} of {{count}} days written', { written, count: days.length })}
+        value={written}
+        max={days.length}
+      />
+      <ShareBar
+        className="h-1"
+        total={days.length}
+        parts={[{ key: 'written', value: written, fill: 'bg-primary' }]}
+      />
+    </div>
+  );
+};
+
+const revealDay = (item: HTMLLIElement | null) => {
+  const rail = item?.parentElement;
+
+  if (!rail || !item) return;
+  const frame = rail.getBoundingClientRect();
+  const bounds = item.getBoundingClientRect();
+
+  if (
+    bounds.left < frame.left ||
+    bounds.right > frame.right ||
+    bounds.top < frame.top ||
+    bounds.bottom > frame.bottom
+  ) {
+    item.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }
+};
 
 /**
  * The itinerary's days to pick from, one shown at a time: each says whether it is written, and
@@ -60,6 +121,7 @@ export const DayRail = ({
   onPick,
   add,
   busy,
+  stickyHeader,
   settings,
 }: {
   days: RailDay[];
@@ -67,64 +129,45 @@ export const DayRail = ({
   onPick: (key: string) => void;
   add?: () => void;
   busy: boolean;
+  stickyHeader?: boolean;
   /** The key of the cover and notes row. */
   settings: string;
 }) => {
   const { t } = useTranslation('tms');
-  const written = days.filter((day) => day.title).length;
 
   return (
     <nav
       aria-label={t('Days')}
-      className="flex min-w-0 flex-col gap-2 @3xl:sticky @3xl:top-2 @3xl:w-60 @3xl:flex-none"
+      className={cn(
+        'grid min-w-0 grid-cols-2 flex-col gap-2 p-3 @3xl:sticky @3xl:flex @3xl:w-64 @3xl:flex-none @3xl:gap-3 @3xl:p-4',
+        stickyHeader ? '@3xl:top-20' : '@3xl:top-0',
+      )}
     >
-      <p className="text-xs text-muted-foreground">
-        {t('{{written}} of {{count}} days written', { written, count: days.length })}
-      </p>
-      <ol className="flex min-w-0 gap-1 overflow-x-auto @3xl:flex-col @3xl:overflow-visible">
+      <DayCount days={days} />
+      <ol className="col-span-full flex min-w-0 gap-1 overflow-x-auto @3xl:max-h-80 @3xl:flex-col @3xl:overflow-y-auto">
         {days.map((day, index) => (
-          <li key={day.key} className="min-w-0 shrink-0 @3xl:shrink">
+          <li
+            ref={day.key === shown ? revealDay : undefined}
+            key={day.key}
+            className="min-w-0 shrink-0"
+          >
             <Row
               shown={day.key === shown}
               onPick={() => onPick(day.key)}
               label={t('Day {{n}}', { n: index + 1 })}
-              detail={day.title || t('Not written yet')}
-              icon={
-                day.invalid ? (
-                  <IconAlertTriangle
-                    aria-label={t('Needs fixing')}
-                    className="size-4 flex-none text-destructive"
-                  />
-                ) : day.title ? (
-                  <IconCircleCheck
-                    aria-label={t('Written')}
-                    className="size-4 flex-none text-success"
-                  />
-                ) : (
-                  <IconCircleDashed
-                    aria-hidden
-                    className="size-4 flex-none text-muted-foreground"
-                  />
-                )
-              }
+              detail={day.title || t('Add a title')}
+              icon={<DayStatus day={day} />}
             />
           </li>
         ))}
       </ol>
       {add && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="self-start"
-          disabled={busy}
-          onClick={add}
-        >
+        <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={add}>
           <IconPlus aria-hidden />
           {t('Add day')}
         </Button>
       )}
-      <div className="border-t pt-2">
+      <div className="@3xl:border-t @3xl:pt-2">
         <Row
           shown={shown === settings}
           onPick={() => onPick(settings)}

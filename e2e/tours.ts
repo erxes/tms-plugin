@@ -1,6 +1,14 @@
 import type { Client } from '@tms/api';
 import { unique } from './fixtures.ts';
 
+/** A 1×1 PNG: core takes it as a picture. */
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+export const picture = (name: string) => ({ name, mimeType: 'image/png', buffer: PIXEL });
+
 /** The day `days` from today, as YYYY-MM-DD. */
 export const inDays = (days: number) => {
   const date = new Date();

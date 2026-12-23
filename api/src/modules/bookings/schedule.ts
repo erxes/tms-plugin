@@ -1,7 +1,7 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, eq, lt, sql, sum as sqlSum } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
-import type { Tx } from '#/db/client.ts';
+import { db, type Tx } from '#/db/client.ts';
 import type { PAYMENT_DUE_KINDS } from '#/db/schema/bookings.ts';
 import { bookings, paymentDues } from '#/db/schema/bookings.ts';
 import { channels, tours } from '#/db/schema/catalog.ts';
@@ -153,14 +153,27 @@ interface Paying {
   createdAt: Date;
 }
 
-/**
- * What fell due before today, in the organisation's time zone, and is not paid. A cancelled
- * booking owes nothing.
- */
-export const overdueAmount =
-  sql<number>`case when ${bookings.status} = 'cancelled' then 0 else greatest(0, coalesce((select sum(${paymentDues.amount}) from ${paymentDues} where ${paymentDues.bookingId} = ${bookings.id} and ${paymentDues.dueDate} < (select (now() at time zone ${settings.timezone})::date from ${settings})), 0) - ${bookings.paidAmount} + ${bookings.refundedAmount}) end`.mapWith(
-    Number,
-  );
+/** Sum each booking's instalments once, up to yesterday in the organisation's time zone. */
+export const pastDues = db
+  .select({
+    bookingId: paymentDues.bookingId,
+    amount: sqlSum(paymentDues.amount).as('past_due_total'),
+  })
+  .from(paymentDues)
+  .where(
+    lt(
+      paymentDues.dueDate,
+      sql`(select (now() at time zone ${settings.timezone})::date from ${settings})`,
+    ),
+  )
+  .groupBy(paymentDues.bookingId)
+  .as('past_dues');
+
+/** Apply net payments once to the full amount due. A cancelled booking owes nothing. */
+export const overdueAmount = sql<number>`case when ${bookings.status} = 'cancelled' then 0
+  else greatest(0, coalesce(${pastDues.amount}, 0) - ${bookings.paidAmount} + ${bookings.refundedAmount}) end`.mapWith(
+  Number,
+);
 
 /** The booking's schedule, each row with what its payments cover. */
 export const scheduleOf = async (tx: Tx, booking: Paying): Promise<PaymentDue[]> => {

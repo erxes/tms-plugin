@@ -15,6 +15,7 @@ export const Place = createSelectSchema(destinations)
 export type PlaceRow = z.infer<typeof Place>;
 
 export const PlaceFields = z.object({
+  channelId: Id.nullable(),
   name: Name,
   description: Text,
   /** A picture in core's file storage; null takes it away. */
@@ -56,7 +57,8 @@ export const loadPlace = async (tx: Tx, use: PlaceUse, id: string, missing: stri
   );
 
 /** What a member sets, as the audit records it. */
-export const termsOf = ({ name, description, imageId, active, position }: PlaceRow) => ({
+export const termsOf = ({ channelId, name, description, imageId, active, position }: PlaceRow) => ({
+  channelId,
   name,
   description,
   imageId,

@@ -38,11 +38,11 @@ import {
   paymentColumns,
   visible,
 } from './model.ts';
-import { bookedTourName } from '../tours/revisions.ts';
+import { soldAs } from './soldAs.ts';
 import { PromoCode } from '../promotions/model.ts';
 import { changePrice } from './priceChange.ts';
 import { sayChanged } from '#/sentences.ts';
-import { overdueAmount, PaymentDue, scheduleOf } from './schedule.ts';
+import { overdueAmount, pastDues, PaymentDue, scheduleOf } from './schedule.ts';
 
 export const Listed = Booking.extend({
   customerName: z.string(),
@@ -67,7 +67,7 @@ const listedColumns = {
   customerPhone: sql<string>`coalesce(${customers.phone}, ${bookings.typedPhone}, '')`,
   customerEmail: sql<string>`coalesce(${customers.email}, ${bookings.typedEmail}, '')`,
   // As sold: later revisions of the tour never change a booking's name for it.
-  tourName: bookedTourName,
+  tourName: soldAs.name,
   departureCode: departures.code,
   startDate: departures.startDate,
   channelName: channels.name,
@@ -87,7 +87,9 @@ const selectListed = (tx: Tx) =>
   tx
     .select(listedColumns)
     .from(bookings)
+    .leftJoin(pastDues, eq(pastDues.bookingId, bookings.id))
     .innerJoin(tours, eq(tours.id, bookings.tourId))
+    .leftJoin(soldAs.revisions, soldAs.match)
     .innerJoin(departures, eq(departures.id, bookings.departureId))
     .leftJoin(channels, eq(channels.id, bookings.channelId))
     .leftJoin(customers, eq(customers.customerId, bookings.customerId));

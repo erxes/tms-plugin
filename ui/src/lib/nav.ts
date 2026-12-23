@@ -3,11 +3,9 @@ import {
   IconBriefcase,
   IconBuildingStore,
   IconCalendarEvent,
-  IconCalendarMonth,
   IconChartBar,
   IconCreditCard,
   IconFileCertificate,
-  IconDiscount,
   IconFileInvoice,
   IconHandStop,
   IconHourglass,
@@ -95,12 +93,6 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
     links: [
       listLink(TOUR, 'Tours', IconMap2, 'tms.tour.view'),
       listLink(DEPARTURE, 'Departures', IconCalendarEvent, 'tms.tour.view'),
-      {
-        name: 'Departure calendar',
-        path: 'calendar',
-        icon: IconCalendarMonth,
-        action: 'tms.tour.view',
-      },
     ],
   },
   {
@@ -116,7 +108,6 @@ export const NAV_GROUPS: { name: string; links: NavLink[] }[] = [
       listLink(BOOKING, 'Bookings', IconTicket, 'tms.booking.view'),
       { name: 'Waitlist', path: 'waitlist', icon: IconHourglass, action: 'tms.booking.view' },
       { name: 'Seat holds', path: 'holds', icon: IconHandStop, action: 'tms.booking.view' },
-      { name: 'Promo codes', path: 'promotions', icon: IconDiscount, action: 'tms.tour.view' },
     ],
   },
   {

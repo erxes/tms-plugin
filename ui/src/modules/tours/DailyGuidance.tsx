@@ -1,8 +1,11 @@
-import { IconBackpack, IconClock, IconInfoCircle, IconMapPin, IconPlus } from '@tabler/icons-react';
-import type { ReactNode } from 'react';
+import { IconClock, IconMapPin } from '@tabler/icons-react';
+import { Label, Textarea } from 'erxes-ui';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { OptionalSection } from '~/components/OptionalSection.tsx';
 import { FormTime } from '~/components/DateFields.tsx';
-import { FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { FormInput } from '~/components/Forms.tsx';
+import { holdsWords } from './entries.ts';
 
 interface Guidance {
   meetingPoint?: string;
@@ -13,9 +16,9 @@ interface Guidance {
 }
 
 const details = [
-  { key: 'preparation', label: 'What to bring and wear', icon: IconBackpack },
-  { key: 'safety', label: 'Safety and accessibility', icon: IconInfoCircle },
-  { key: 'optionalActivities', label: 'Optional activities', icon: IconPlus },
+  { key: 'preparation', label: 'What to bring and wear' },
+  { key: 'safety', label: 'Safety and accessibility' },
+  { key: 'optionalActivities', label: 'Optional activities' },
 ] as const;
 
 interface Fields {
@@ -23,41 +26,51 @@ interface Fields {
   values?: Guidance;
 }
 
-const GuidanceFields = ({ name, values }: Fields) => {
+const GuidanceFields = ({ name, values, children }: Fields & { children: ReactNode }) => {
+  const id = useId();
   const { t } = useTranslation('tms');
 
   return (
     <>
-      <FormInput
-        icon={IconMapPin}
-        label={t('Meeting point')}
-        name={name('meetingPoint')}
-        maxLength={200}
-        defaultValue={values?.meetingPoint}
-      />
-      <FormTime
-        icon={IconClock}
-        label={t('Meeting time')}
-        name={name('meetingTime')}
-        defaultValue={values?.meetingTime ?? ''}
-        hint={t('Local time at the meeting point.')}
-      />
-      {details.map(({ key, label, icon }) => (
-        <FormTextarea
-          key={key}
-          icon={icon}
-          label={t(label)}
-          name={name(key)}
-          rows={2}
-          maxLength={5000}
-          defaultValue={values?.[key]}
+      <div className="grid min-w-0 gap-3 @xl:grid-cols-2">
+        {children}
+        <FormInput
+          icon={IconMapPin}
+          label={t('Meeting point')}
+          name={name('meetingPoint')}
+          maxLength={200}
+          defaultValue={values?.meetingPoint}
         />
-      ))}
+        <FormTime
+          icon={IconClock}
+          label={t('Meeting time')}
+          name={name('meetingTime')}
+          defaultValue={values?.meetingTime ?? ''}
+          hint={t('Local time at the meeting point.')}
+        />
+      </div>
+      <div className="grid min-w-0 gap-3 @xl:grid-cols-3">
+        {details.map(({ key, label }) => (
+          <div key={key} className="flex min-w-0 flex-col justify-end gap-1.5">
+            <Label variant="muted" htmlFor={id + key}>
+              {t(label)}
+            </Label>
+            <Textarea
+              id={id + key}
+              name={name(key)}
+              rows={2}
+              text="sm"
+              maxLength={5000}
+              defaultValue={values?.[key]}
+            />
+          </div>
+        ))}
+      </div>
     </>
   );
 };
 
-/** Whether the member has written any of them: the fold starts open on what it holds. */
+/** Whether there are saved traveller details to flag on the closed section. */
 const written = (values?: Guidance) =>
   !!values &&
   [
@@ -75,23 +88,24 @@ const written = (values?: Guidance) =>
 export const DailyGuidance = ({
   name,
   values,
-  open,
+  filled,
   children,
-}: Fields & { open: boolean; children: ReactNode }) => {
+}: Fields & { filled: boolean; children: ReactNode }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <details open={open || written(values)} className="min-w-0 rounded-md border border-dashed p-3">
-      <summary className="cursor-pointer text-xs font-medium">
-        {t('Times and traveller details (optional)')}
-      </summary>
-      <div className="mt-3 flex min-w-0 flex-col gap-3">
-        <p className="text-xs text-muted-foreground">
-          {t('Travellers see these details. Keep supplier instructions in Private staff notes.')}
-        </p>
+    <OptionalSection
+      hasValues={holdsWords}
+      filled={filled || written(values)}
+      icon={IconClock}
+      label={t('Times and traveller details (optional)')}
+    >
+      <p className="text-xs text-muted-foreground">
+        {t('Travellers see these details. Keep supplier instructions in Private staff notes.')}
+      </p>
+      <GuidanceFields name={name} values={values}>
         {children}
-        <GuidanceFields name={name} values={values} />
-      </div>
-    </details>
+      </GuidanceFields>
+    </OptionalSection>
   );
 };

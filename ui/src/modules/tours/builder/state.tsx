@@ -1,4 +1,5 @@
-import { createContext, type ReactNode, use, useMemo, useState } from 'react';
+import { type ComponentProps, createContext, type ReactNode, use, useMemo, useState } from 'react';
+import { SaveForm } from '~/components/SaveForm.tsx';
 
 interface Builder {
   /** A step has changes not saved yet. */
@@ -43,16 +44,19 @@ export const useBuilder = () => {
   return builder;
 };
 
-/**
- * Marks the step changed as the member types or picks: input and change events bubble here
- * from every field, a picker's hidden input included. Cancel resets the form, and the step.
- */
-export const Tracked = ({ children }: { children: ReactNode }) => {
+/** Cancel resets the entire step, including pickers and lists with their own state. */
+export const TrackedForm = (props: Omit<ComponentProps<typeof SaveForm>, 'onCancel'>) => {
   const { touch, discard } = useBuilder();
+  const [round, setRound] = useState(0);
+
+  const cancel = () => {
+    setRound((old) => old + 1);
+    discard();
+  };
 
   return (
-    <div className="contents" onInput={touch} onChange={touch} onReset={discard}>
-      {children}
+    <div className="contents" onInput={touch} onChange={touch}>
+      <SaveForm key={round} {...props} onCancel={cancel} />
     </div>
   );
 };

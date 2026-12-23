@@ -1,12 +1,9 @@
 import { IconSelector, IconSettings, IconShare } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
 import { DropdownMenu, Sidebar } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { orpc } from '~/orpc.ts';
-import { useChannel } from './useChannel.ts';
-
-const ALL = 'all';
+import { useConfirmDiscard } from '~/components/LeaveGuard.tsx';
+import { ALL_CHANNELS, useChannelOptions, useChannelLink } from './useChannel.ts';
 
 const Mark = () => (
   <span
@@ -18,12 +15,18 @@ const Mark = () => (
 );
 
 /** Picks the sales channel the TMS pages show, at the top of the sidebar, as PMS picks a property. */
-export const ChannelSwitcher = () => {
+export const ChannelSwitcher = ({ dirty = false }: { dirty?: boolean }) => {
   const { t } = useTranslation('tms');
-  const [channel, setChannel] = useChannel();
-  const { data } = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
-  const channels = data?.items ?? [];
-  const name = channels.find((item) => item.id === channel)?.name ?? t('All channels');
+  const { channel, channels, picked, pick, error } = useChannelOptions();
+  const link = useChannelLink();
+  const confirm = useConfirmDiscard();
+
+  const switchTo = async (id: string) => {
+    if (id !== (picked ?? ALL_CHANNELS) && (!dirty || (await confirm()))) pick(id);
+  };
+
+  const name =
+    channel?.name ?? (picked ? (error ? t('No such channel') : t('Loading…')) : t('All channels'));
 
   return (
     <Sidebar.MenuItem className="mb-2">
@@ -45,10 +48,10 @@ export const ChannelSwitcher = () => {
           <DropdownMenu.Label className="shrink-0">{t('Sales channels')}</DropdownMenu.Label>
           <div className="styled-scroll min-h-0 overflow-y-auto overscroll-contain">
             <DropdownMenu.RadioGroup
-              value={channel ?? ALL}
-              onValueChange={(value: string) => void setChannel(value === ALL ? null : value)}
+              value={picked ?? ALL_CHANNELS}
+              onValueChange={(id: string) => void switchTo(id)}
             >
-              <DropdownMenu.RadioItem value={ALL} className="group">
+              <DropdownMenu.RadioItem value={ALL_CHANNELS} className="group">
                 <Mark />
                 <span className="min-w-0 truncate">{t('All channels')}</span>
               </DropdownMenu.RadioItem>
@@ -61,7 +64,7 @@ export const ChannelSwitcher = () => {
             </DropdownMenu.RadioGroup>
           </div>
           <DropdownMenu.Separator className="shrink-0" />
-          <DropdownMenu.LinkItem className="shrink-0" render={<Link to="/tms/channels" />}>
+          <DropdownMenu.LinkItem className="shrink-0" render={<Link to={link('/tms/channels')} />}>
             <IconSettings aria-hidden />
             {t('Manage channels')}
           </DropdownMenu.LinkItem>

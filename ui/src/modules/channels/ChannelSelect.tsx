@@ -3,6 +3,7 @@ import { IconShare } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { FormSelect } from '~/components/Forms.tsx';
 import { text } from '~/lib/form.ts';
+import { useChannelRecord } from './useChannel.ts';
 import { withSaved } from '~/lib/options.ts';
 import { orpc } from '~/orpc.ts';
 
@@ -10,7 +11,7 @@ import { orpc } from '~/orpc.ts';
 export const OFFICE = 'office';
 
 /** The channel a picked value names; the office is none. */
-export const channelIdOf = (value: string) => (value && value !== OFFICE ? value : null);
+const channelIdOf = (value: string) => (value && value !== OFFICE ? value : null);
 
 export const channelOf = (form: FormData) => channelIdOf(text(form, 'channelId'));
 
@@ -27,7 +28,7 @@ export const useChannelsOf = (kind: string) => {
 };
 
 /** The active channels to pick from, the one already chosen kept, and the office before them. */
-export const useChannelChoices = ({
+const useChannelChoices = ({
   none,
   chosen,
   kind,
@@ -37,24 +38,25 @@ export const useChannelChoices = ({
   kind?: string;
 }) => {
   const { t } = useTranslation('tms');
-  const channels = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
 
-  const saved = useQuery({
-    ...orpc.channels.get.queryOptions({ input: { id: chosen ?? '' } }),
-    enabled: Boolean(chosen),
-  });
+  const {
+    items,
+    channel: saved,
+    error,
+  } = useChannelRecord(chosen === OFFICE ? null : (chosen ?? null));
 
   const rows = withSaved(
-    (channels.data?.items ?? []).filter(
-      (channel) => channel.active && (kind === undefined || channel.kind === kind),
-    ),
-    [saved.data],
+    items.filter((channel) => channel.active && (kind === undefined || channel.kind === kind)),
+    [saved],
   );
 
+  const missing = chosen && chosen !== OFFICE && !rows.some((row) => row.id === chosen);
+
   return {
-    options: [OFFICE, ...rows.map((row) => row.id)],
+    options: [OFFICE, ...rows.map((row) => row.id), ...(missing ? [chosen] : [])],
     names: {
       [OFFICE]: none,
+      ...(missing && { [chosen]: error ? t('No such channel') : t('Loading…') }),
       ...Object.fromEntries(
         rows.map((row) => [
           row.id,

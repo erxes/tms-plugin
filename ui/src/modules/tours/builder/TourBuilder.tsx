@@ -1,15 +1,8 @@
-import {
-  IconAlertTriangle,
-  IconArrowLeft,
-  IconArrowRight,
-  IconExternalLink,
-  IconInfoCircle,
-  IconMap2,
-} from '@tabler/icons-react';
+import { IconAlertTriangle, IconExternalLink, IconInfoCircle, IconMap2 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Badge, Button, buttonVariants, oneOf, Spinner } from 'erxes-ui';
-import { useQueryState } from 'nuqs';
-import type { ReactNode } from 'react';
+import { Alert, Badge, buttonVariants, oneOf, Spinner } from 'erxes-ui';
+import { parseAsString, useQueryStates } from 'nuqs';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
@@ -18,11 +11,12 @@ import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { PlanGuard, useAccess } from '~/lib/access.tsx';
 import { dateTime } from '~/lib/format.ts';
 import { orpc } from '~/orpc.ts';
+import { tourPath } from '~/lib/recordNavigation.ts';
+import { useChannelLink } from '@/channels/useChannel.ts';
 import { TourDepartures } from '@/departures/TourDepartures.tsx';
 import { Addons } from '@/tours/Addons.tsx';
 import { Itinerary } from '@/tours/Itinerary.tsx';
-import { BasicsStep } from './BasicsStep.tsx';
-import { ContentStep } from './ContentStep.tsx';
+import { ContentStep, LanguagePicker } from './ContentStep.tsx';
 import { MediaStep } from './MediaStep.tsx';
 import { PlacesStep } from './PlacesStep.tsx';
 import { PricingStep } from './PricingStep.tsx';
@@ -30,6 +24,8 @@ import { PublishStep } from './PublishStep.tsx';
 import { useTourWrites } from './writes.ts';
 import { BuilderState, useBuilder } from './state.tsx';
 import { StepNav } from './StepNav.tsx';
+import { StepFooter } from './StepActions.tsx';
+import { FormActions } from '~/components/FormLayout.tsx';
 import {
   type Facts,
   type Lacks,
@@ -39,46 +35,6 @@ import {
   STEP_NAMES,
   STEPS,
 } from './steps.ts';
-
-/**
- * What the step still needs to publish, in a red frame no member can miss, or else what would
- * make it better, as a plain notice.
- */
-const StepLacks = ({ lacks: { required, recommended } }: { lacks: Lacks }) => {
-  const { t } = useTranslation('tms');
-  const names = (list: string[]) => list.map((name) => t(name)).join(', ');
-
-  if (required.length)
-    return (
-      <div
-        role="note"
-        className="flex gap-3 rounded-lg border border-destructive bg-background p-3"
-      >
-        <IconAlertTriangle aria-hidden className="mt-0.5 size-4 flex-none text-destructive" />
-        <div className="flex min-w-0 flex-col gap-1 text-sm">
-          <p className="font-medium text-destructive-text">{t('Needed to publish')}</p>
-          <p>{names(required)}</p>
-          {recommended.length > 0 && (
-            <p className="text-muted-foreground">
-              {t('Recommended')}: {names(recommended)}
-            </p>
-          )}
-        </div>
-      </div>
-    );
-
-  if (!recommended.length) return null;
-
-  return (
-    <Alert>
-      <IconInfoCircle />
-      <Alert.Title>{t('Recommended')}</Alert.Title>
-      <Alert.Description>
-        <p>{names(recommended)}</p>
-      </Alert.Description>
-    </Alert>
-  );
-};
 
 /** Saved or not, said where the member looks for it. */
 const SaveState = () => {
@@ -98,53 +54,14 @@ const SaveState = () => {
   ) : null;
 };
 
-/** Back and on through the steps, below the step: the step nav's order, with its guard. */
-const StepFooter = ({ step, onPick }: { step: Step; onPick: (step: Step) => void }) => {
-  const { t } = useTranslation('tms');
-  const index = STEPS.indexOf(step);
-  const previous = STEPS[index - 1];
-  const next = STEPS[index + 1];
-
-  return (
-    <nav
-      aria-label={t('Previous and next step')}
-      className="flex flex-wrap justify-between gap-2 border-t pt-4"
-    >
-      {previous ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="max-w-full whitespace-normal text-start"
-          onClick={() => onPick(previous)}
-        >
-          <IconArrowLeft />
-          {t('Back')}: {t(STEP_NAMES[previous])}
-        </Button>
-      ) : (
-        <span />
-      )}
-      {next && (
-        <Button
-          type="button"
-          className="ml-auto max-w-full whitespace-normal text-start"
-          onClick={() => onPick(next)}
-        >
-          {t('Next')}: {t(STEP_NAMES[next])}
-          <IconArrowRight />
-        </Button>
-      )}
-    </nav>
-  );
-};
-
 const StepBody = ({ step, facts }: { step: Step; facts: Facts }) => {
   const { saved, touch, discard } = useBuilder();
   const { tour } = facts;
 
   const bodies: Record<Step, () => ReactNode> = {
-    basics: () => <BasicsStep tour={tour} />,
+    basics: () => <ContentStep section="basics" tour={tour} translations={facts.translations} />,
     places: () => <PlacesStep tour={tour} />,
-    content: () => <ContentStep tour={tour} translations={facts.translations} />,
+    content: () => <ContentStep section="content" tour={tour} translations={facts.translations} />,
     media: () => <MediaStep tour={tour} pictures={facts.pictures} />,
     itinerary: () => <Itinerary tour={tour} onEdit={touch} onSaved={saved} onDiscard={discard} />,
     pricing: () => <PricingStep tour={tour} />,
@@ -175,16 +92,17 @@ const useFacts = (id: string) => {
     orpc.departures.list.queryOptions({ input: { tourId: id, limit: 1 } }),
   );
 
-  const facts: Facts | null = tour.data
-    ? {
-        tour: tour.data,
-        checks: checks.data ?? [],
-        pictures: pictures.data ?? [],
-        translations: translations.data ?? [],
-        state: state.data ?? { published: null, changed: [] },
-        hasDeparture: (departures.data?.items.length ?? 0) > 0,
-      }
-    : null;
+  const facts: Facts | null =
+    tour.data && translations.data
+      ? {
+          tour: tour.data,
+          checks: checks.data ?? [],
+          pictures: pictures.data ?? [],
+          translations: translations.data,
+          state: state.data ?? { published: null, changed: [] },
+          hasDeparture: (departures.data?.items.length ?? 0) > 0,
+        }
+      : null;
 
   return {
     facts,
@@ -192,14 +110,45 @@ const useFacts = (id: string) => {
   };
 };
 
-const Builder = ({ facts }: { facts: Facts }) => {
+const StepHeader = ({ step, facts }: { step: Step; facts: Facts }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <header className="flex flex-wrap items-start justify-between gap-2 border-b pb-3">
+      <div className="flex flex-col gap-0.5">
+        <span className="text-xs text-muted-foreground">
+          {t('Step {{n}} of {{total}}', { n: STEPS.indexOf(step) + 1, total: STEPS.length })}
+        </span>
+        <h1 className="text-lg font-semibold">{t(STEP_NAMES[step])}</h1>
+        <p className="text-sm text-muted-foreground">{t(STEP_HINTS[step])}</p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1 sm:items-end">
+        {(step === 'basics' || step === 'content') && (
+          <LanguagePicker section={step} tour={facts.tour} translations={facts.translations} />
+        )}
+        <SaveState />
+      </div>
+    </header>
+  );
+};
+
+const Builder = ({
+  facts,
+  step,
+  recommended,
+  onPick,
+}: {
+  facts: Facts;
+  step: Step;
+  recommended: Lacks['recommended'];
+  onPick: (step: Step) => void;
+}) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const { dirty, discard } = useBuilder();
   const confirmDiscard = useConfirmDiscard();
-  const [picked, setPicked] = useQueryState('step');
-  const step = oneOf(STEPS, picked) ?? 'basics';
   const writes = useTourWrites();
+  const [actions, setActions] = useState<HTMLDivElement | null>(null);
 
   const pick = async (next: Step) => {
     if (next === step || writes) return;
@@ -210,23 +159,23 @@ const Builder = ({ facts }: { facts: Facts }) => {
       discard();
     }
 
-    void setPicked(next);
+    onPick(next);
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:flex-row md:items-start md:p-6">
-      <StepNav facts={facts} step={step} onPick={(next) => void pick(next)} />
-      <main className="flex w-full max-w-4xl min-w-0 flex-1 flex-col gap-4">
-        <header className="flex flex-wrap items-start justify-between gap-2 border-b pb-3">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">
-              {t('Step {{n}} of {{total}}', { n: STEPS.indexOf(step) + 1, total: STEPS.length })}
-            </span>
-            <h1 className="text-lg font-semibold">{t(STEP_NAMES[step])}</h1>
-            <p className="text-sm text-muted-foreground">{t(STEP_HINTS[step])}</p>
-          </div>
-          <SaveState />
-        </header>
+    <div className="flex h-full min-h-0 flex-col gap-4 p-4 md:flex-row md:items-start md:gap-6 md:p-6">
+      <aside className="flex min-h-0 shrink-0 flex-col gap-2 md:max-h-full md:w-72 md:rounded-lg md:border md:bg-card md:p-2">
+        <StepNav facts={facts} step={step} onPick={(next) => void pick(next)} />
+        <div className="flex shrink-0 flex-col gap-2 border-t pt-2">
+          <div ref={setActions} className="empty:hidden" />
+          <StepFooter step={step} disabled={writes} onPick={(next) => void pick(next)} />
+        </div>
+      </aside>
+      <main
+        key={step}
+        className="flex min-h-0 w-full max-w-4xl min-w-0 flex-1 flex-col gap-4 overflow-y-auto scrollbar-gutter-stable px-1 pb-2 md:h-full [&>*]:shrink-0"
+      >
+        <StepHeader step={step} facts={facts} />
         {!can('tms.tour.manage') && (
           <p role="note" className="text-sm text-muted-foreground">
             {t(
@@ -234,25 +183,61 @@ const Builder = ({ facts }: { facts: Facts }) => {
             )}
           </p>
         )}
-        <StepLacks lacks={lacksOf(step, facts)} />
-        <StepBody key={step} step={step} facts={facts} />
-        <StepFooter step={step} onPick={(next) => void pick(next)} />
+        {recommended.length > 0 && (
+          <Alert>
+            <IconInfoCircle />
+            <Alert.Title>{t('Recommended')}</Alert.Title>
+            <Alert.Description>
+              <p>{recommended.map((name) => t(name)).join(', ')}</p>
+            </Alert.Description>
+          </Alert>
+        )}
+        <FormActions value={{ target: actions, dirty }}>
+          <StepBody step={step} facts={facts} />
+        </FormActions>
       </main>
       <LeaveGuard dirty={dirty || writes} />
     </div>
   );
 };
 
-const Header = ({ facts: { tour, state } }: { facts: Facts }) => {
+const Header = ({
+  facts: { tour, state },
+  required,
+}: {
+  facts: Facts;
+  required: Lacks['required'];
+}) => {
   const { t } = useTranslation('tms');
+  const link = useChannelLink();
 
   return (
-    <div className="flex items-center gap-2">
-      <StatusBadge status={tour.status} />
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+      <div className="flex min-w-0 items-center gap-2 max-sm:flex-1">
+        <StatusBadge status={tour.status} />
+        {required.length > 0 && (
+          <Badge
+            role="note"
+            title={t('Needed to publish')}
+            variant="destructive"
+            className="h-auto min-h-6 min-w-0 whitespace-normal"
+          >
+            <IconAlertTriangle aria-hidden />
+            <span>
+              <span className="max-sm:sr-only">{t('Needed to publish')} · </span>
+              {required.map((name) => t(name)).join(', ')}
+            </span>
+          </Badge>
+        )}
+      </div>
       {state.changed.length > 0 && <Badge variant="warning">{t('Not published yet')}</Badge>}
-      <Link to={`/tms/tours/${tour.id}`} className={buttonVariants({ variant: 'outline' })}>
+      <Link
+        to={link(tourPath(tour.id))}
+        title={t('Open tour')}
+        className={buttonVariants({ variant: 'outline' })}
+      >
         <IconExternalLink />
-        {t('Open tour')}
+        <span className="max-sm:sr-only">{t('Open tour')}</span>
       </Link>
     </div>
   );
@@ -262,22 +247,31 @@ const Header = ({ facts: { tour, state } }: { facts: Facts }) => {
 export const TourBuilder = () => {
   const { t } = useTranslation('tms');
   const id = useParams().id ?? '';
+  const link = useChannelLink();
   const { facts, error } = useFacts(id);
+  const [picked, setPicked] = useQueryStates({ step: parseAsString, translation: parseAsString });
+  const step = oneOf(STEPS, picked.step) ?? 'basics';
+  const current = facts && { facts, ...lacksOf(step, facts) };
 
   return (
     <BuilderState>
       <Page
         icon={IconMap2}
         crumbs={[
-          { label: t('Tours'), to: '/tms/tours' },
-          { label: facts?.tour.name ?? '…', to: `/tms/tours/${id}` },
+          { label: t('Tours'), to: link('/tms/tours') },
+          { label: facts?.tour.name ?? '…', to: link(tourPath(id)) },
           { label: t('Tour builder') },
         ]}
-        actions={facts && <Header facts={facts} />}
+        actions={current && <Header facts={current.facts} required={current.required} />}
       >
         <ErrorText error={error} />
-        {facts ? (
-          <Builder facts={facts} />
+        {current ? (
+          <Builder
+            facts={current.facts}
+            step={step}
+            recommended={current.recommended}
+            onPick={(next) => void setPicked({ step: next, translation: null })}
+          />
         ) : (
           !error && (
             <div className="flex justify-center p-8">

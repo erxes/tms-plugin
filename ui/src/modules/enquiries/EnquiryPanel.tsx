@@ -1,8 +1,13 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
+import { EnquiryEdit } from './EnquiryForm.tsx';
+import { FormGroup } from '~/components/Forms.tsx';
 import {
   IconBed,
   IconBuildingStore,
   IconBus,
   IconCalendar,
+  IconCalendarRepeat,
+  IconUserStar,
   IconCircleCheck,
   IconCoins,
   IconLanguage,
@@ -17,7 +22,7 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
+import { type TRecordSlotProps } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '~/components/ContactName.tsx';
@@ -83,7 +88,7 @@ const EnquiryFacts = ({ enquiry }: { enquiry: Enquiry }) => {
   );
 
   return (
-    <PanelSection title={t('Enquiry')}>
+    <>
       <Field label="Status" icon={IconCircleCheck}>
         <StatusBadge status={enquiry.status} />
       </Field>
@@ -95,48 +100,53 @@ const EnquiryFacts = ({ enquiry }: { enquiry: Enquiry }) => {
           <ContactName kind="company" id={enquiry.companyId} name="" />
         </Field>
       )}
-      <Editable editable={can('tms.enquiry.manage')}>
-        <EditChoice
-          label="Market"
-          icon={IconPlaneArrival}
-          scope={at('market')}
-          value={enquiry.market}
-          options={TOUR_MARKETS}
-          onSave={(market) => save({ market })}
-        />
-        <EditTags
-          label="Destinations"
-          icon={IconMapPin}
-          value={enquiry.destinations}
-          onSave={(destinations) => save({ destinations })}
-        />
-        <EditDay
-          label="From"
-          icon={IconCalendar}
-          scope={at('travelFrom')}
-          value={enquiry.travelFrom}
-          onSave={(travelFrom) => save({ travelFrom })}
-        />
-        <EditDay
-          label="Until"
-          icon={IconCalendar}
-          scope={at('travelUntil')}
-          value={enquiry.travelUntil}
-          onSave={(travelUntil) => save({ travelUntil })}
-        />
-        {count('durationDays', 'Days')}
-        {count('adults', 'Adults')}
-        {count('children', 'Children')}
-        {count('infants', 'Infants')}
-        <EditMember
-          label="Assigned to"
-          scope={at('assignedTo')}
-          value={enquiry.assignedTo}
-          onSave={(assignedTo) => save({ assignedTo })}
-        />
-      </Editable>
+      <FormGroup title={t('Trip')}>
+        <Editable editable={can('tms.enquiry.manage')}>
+          <EditChoice
+            label="Market"
+            icon={IconPlaneArrival}
+            scope={at('market')}
+            value={enquiry.market}
+            options={TOUR_MARKETS}
+            onSave={(market) => save({ market })}
+          />
+          <EditTags
+            label="Destinations"
+            icon={IconMapPin}
+            value={enquiry.destinations}
+            onSave={(destinations) => save({ destinations })}
+          />
+          <EditDay
+            label="From"
+            icon={IconCalendar}
+            scope={at('travelFrom')}
+            value={enquiry.travelFrom}
+            onSave={(travelFrom) => save({ travelFrom })}
+          />
+          <EditDay
+            label="Until"
+            icon={IconCalendar}
+            scope={at('travelUntil')}
+            value={enquiry.travelUntil}
+            onSave={(travelUntil) => save({ travelUntil })}
+          />
+          <Field label="Flexible dates" icon={IconCalendarRepeat}>
+            {enquiry.flexibleDates ? t('Yes') : t('No')}
+          </Field>
+          {count('durationDays', 'Days')}
+          {count('adults', 'Adults')}
+          {count('children', 'Children')}
+          {count('infants', 'Infants')}
+          <EditMember
+            label="Assigned to"
+            scope={at('assignedTo')}
+            value={enquiry.assignedTo}
+            onSave={(assignedTo) => save({ assignedTo })}
+          />
+        </Editable>
+      </FormGroup>
       {!enquiry.channelId && <MemberRow label="Created by" memberId={enquiry.createdBy} />}
-    </PanelSection>
+    </>
   );
 };
 
@@ -160,7 +170,7 @@ const EnquiryNeeds = ({ enquiry }: { enquiry: Enquiry }) => {
   );
 
   return (
-    <PanelSection title={t('Requirements')}>
+    <FormGroup title={t('Requirements')}>
       {enquiry.budget !== null && enquiry.budgetCurrency && (
         <Field label="Budget" icon={IconCoins}>
           {money(enquiry.budget, enquiry.budgetCurrency)}
@@ -169,6 +179,9 @@ const EnquiryNeeds = ({ enquiry }: { enquiry: Enquiry }) => {
       <Editable editable={can('tms.enquiry.manage')}>
         {text('accommodation', 'Accommodation', IconBed)}
         {text('transport', 'Transport', IconBus)}
+        <Field label="Guide needed" icon={IconUserStar}>
+          {enquiry.guideNeeded ? t('Yes') : t('No')}
+        </Field>
         <EditTags
           label="Guide languages"
           icon={IconLanguage}
@@ -183,7 +196,7 @@ const EnquiryNeeds = ({ enquiry }: { enquiry: Enquiry }) => {
           {enquiry.lostReason}
         </Field>
       )}
-    </PanelSection>
+    </FormGroup>
   );
 };
 
@@ -207,16 +220,22 @@ const LostForm = ({ enquiry, onDone }: { enquiry: Enquiry; onDone: () => void })
 };
 
 const EnquiryBody = ({ enquiry }: { enquiry: Enquiry }) => {
+  const { t } = useTranslation('tms');
   const { form, close } = usePanelForm(ENQUIRY, enquiry.id);
 
   if (form === 'lost') return <LostForm enquiry={enquiry} onDone={close} />;
 
   return (
-    <>
+    <RecordDetails
+      key={enquiry.id}
+      title={t('Customer')}
+      permission="tms.enquiry.manage"
+      renderEdit={(done) => <EnquiryEdit enquiry={enquiry} done={done} />}
+    >
       <EnquiryFacts enquiry={enquiry} />
       <EnquirySource enquiry={enquiry} />
       <EnquiryNeeds enquiry={enquiry} />
-    </>
+    </RecordDetails>
   );
 };
 

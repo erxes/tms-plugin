@@ -61,7 +61,8 @@ export const PickerField = <T extends { id: string }>({
 }) => {
   const { t } = useTranslation('tms');
   const id = useId();
-  const [picked, setPicked] = useState(defaultValue);
+  const [choice, setPicked] = useState<Picked | null>();
+  const picked = choice === undefined ? defaultValue : choice;
 
   const pick = (next: Picked | null) => {
     setPicked(next);

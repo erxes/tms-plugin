@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
-import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { RateField, rateInput } from '~/components/CurrencyRateField.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
@@ -183,13 +183,17 @@ export const PlanCost = ({
       submit={t('Add planned cost')}
       onCancel={onDone}
     >
-      <ServicePicker onPick={setService} />
-      <PlannedFields key={service?.id ?? 'typed'} service={service} currency={currency} />
+      <FormGroup title={t('Planned cost')}>
+        <ServicePicker onPick={setService} />
+        <PlannedFields key={service?.id ?? 'typed'} service={service} currency={currency} />
+      </FormGroup>
     </SaveForm>
   );
 };
 
 export const EditPlanned = ({ cost, onDone }: { cost: Cost; onDone: () => void }) => {
+  const { t } = useTranslation('tms');
+
   const tms = useMutation(
     orpc.costs.updatePlanned.mutationOptions(useAfterChange(costKeys, onDone)),
   );
@@ -210,7 +214,9 @@ export const EditPlanned = ({ cost, onDone }: { cost: Cost; onDone: () => void }
       pending={tms.isPending}
       onCancel={onDone}
     >
-      <PlannedFields currency={cost.tourCurrency} cost={cost} />
+      <FormGroup title={t('Planned cost')}>
+        <PlannedFields currency={cost.tourCurrency} cost={cost} />
+      </FormGroup>
     </SaveForm>
   );
 };
@@ -238,28 +244,30 @@ export const RecordActual = ({ cost, onDone }: { cost: Cost; onDone: () => void 
       submit={t('Record actual cost')}
       onCancel={onDone}
     >
-      <FormInput
-        icon={IconUsers}
-        label={t('Quantity')}
-        name="actualQuantity"
-        type="number"
-        step="any"
-        min={0}
-        required
-        defaultValue={cost.actualQuantity ?? cost.plannedQuantity}
-      />
-      <FormInput
-        icon={IconCoins}
-        label={t('Unit cost')}
-        placeholder={cost.currency}
-        name="actualUnitCost"
-        type="number"
-        step="any"
-        min={0}
-        required
-        defaultValue={toAmountInput(cost.actualUnitCost ?? cost.plannedUnitCost, cost.currency)}
-      />
-      <RateField from={cost.currency} to={cost.tourCurrency} rate={cost.actualExchangeRate} />
+      <FormGroup title={t('Actual cost')}>
+        <FormInput
+          icon={IconUsers}
+          label={t('Quantity')}
+          name="actualQuantity"
+          type="number"
+          step="any"
+          min={0}
+          required
+          defaultValue={cost.actualQuantity ?? cost.plannedQuantity}
+        />
+        <FormInput
+          icon={IconCoins}
+          label={t('Unit cost')}
+          placeholder={cost.currency}
+          name="actualUnitCost"
+          type="number"
+          step="any"
+          min={0}
+          required
+          defaultValue={toAmountInput(cost.actualUnitCost ?? cost.plannedUnitCost, cost.currency)}
+        />
+        <RateField from={cost.currency} to={cost.tourCurrency} rate={cost.actualExchangeRate} />
+      </FormGroup>
     </SaveForm>
   );
 };

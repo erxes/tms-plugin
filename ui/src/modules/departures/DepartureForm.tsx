@@ -9,7 +9,8 @@ import {
 import type { TDataValue, TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
+import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { FormDate, FormDateTime, FormTime } from '~/components/DateFields.tsx';
 import { TourPicker } from '~/components/RecordPickers.tsx';
@@ -79,61 +80,57 @@ const NewSeats = ({ tour }: { tour?: Tour }) => {
   );
 };
 
-const DepartureFields = ({ departure, tour }: { departure?: Departure; tour?: Tour }) => {
+const DepartureOptions = ({ departure }: { departure?: Departure }) => {
   const { t } = useTranslation('tms');
   const settings = useQuery({ ...orpc.settings.get.queryOptions(), enabled: !departure });
   const closeHours = departure ? null : settings.data?.salesCloseHours;
 
   return (
-    <>
-      <Dates departure={departure} />
-      {!departure && <NewSeats tour={tour} />}
-      <FormTime
-        label={t('Leaves at')}
+    <MoreFields>
+      <OptionalSection
+        label={t('Times and sales cutoff')}
         icon={IconClock}
-        name="departureTime"
-        defaultValue={departure?.departureTime ?? ''}
-      />
-      <FormTime
-        label={t('Returns at')}
-        icon={IconClock}
-        name="returnTime"
-        defaultValue={departure?.returnTime ?? ''}
-      />
-      {departure && (
-        <FormInput
-          label={t('Min guests')}
-          icon={IconUsers}
-          name="minParticipants"
-          type="number"
-          min={1}
-          defaultValue={departure.minParticipants}
+        filled={!!(departure?.departureTime || departure?.returnTime || departure?.bookingCutoff)}
+      >
+        <FormTime
+          label={t('Leaves at')}
+          icon={IconClock}
+          name="departureTime"
+          defaultValue={departure?.departureTime ?? ''}
         />
-      )}
-      <FormDateTime
-        label={t('Sales close')}
-        icon={IconCalendarX}
-        name="bookingCutoff"
-        hint={
-          closeHours
-            ? t(
-                'Leave empty to close sales {{hours}} hours before the start, as set in Settings.',
-                {
-                  hours: closeHours,
-                },
-              )
-            : undefined
-        }
-        defaultValue={localInput(departure?.bookingCutoff ?? null)}
-      />
-      <FormTextarea
-        label={t('Notes')}
-        icon={IconNotes}
-        name="notes"
-        rows={3}
-        defaultValue={departure?.notes}
-      />
-    </>
+        <FormTime
+          label={t('Returns at')}
+          icon={IconClock}
+          name="returnTime"
+          defaultValue={departure?.returnTime ?? ''}
+        />
+        <FormDateTime
+          label={t('Sales close')}
+          icon={IconCalendarX}
+          name="bookingCutoff"
+          hint={
+            closeHours
+              ? t(
+                  'Leave empty to close sales {{hours}} hours before the start, as set in Settings.',
+                  {
+                    hours: closeHours,
+                  },
+                )
+              : undefined
+          }
+          defaultValue={localInput(departure?.bookingCutoff ?? null)}
+        />
+      </OptionalSection>
+      <OptionalSection label={t('Notes')} icon={IconNotes} filled={!!departure?.notes}>
+        <FormTextarea
+          label={t('Notes')}
+          icon={IconNotes}
+          name="notes"
+          rows={3}
+          defaultValue={departure?.notes}
+        />
+      </OptionalSection>
+    </MoreFields>
   );
 };
 
@@ -144,6 +141,8 @@ export const DepartureEdit = ({
   departure: Departure;
   onDone: () => void;
 }) => {
+  const { t } = useTranslation('tms');
+
   const update = useMutation(
     orpc.departures.update.mutationOptions(
       useAfterChange(
@@ -160,6 +159,7 @@ export const DepartureEdit = ({
 
   return (
     <SaveForm
+      lockWhileSaving
       save={(form) =>
         update.mutate({
           id: departure.id,
@@ -171,7 +171,18 @@ export const DepartureEdit = ({
       pending={update.isPending}
       onCancel={onDone}
     >
-      <DepartureFields departure={departure} />
+      <FormGroup title={t('Departure details')}>
+        <Dates departure={departure} />
+        <FormInput
+          label={t('Min guests')}
+          icon={IconUsers}
+          name="minParticipants"
+          type="number"
+          min={1}
+          defaultValue={departure.minParticipants}
+        />
+      </FormGroup>
+      <DepartureOptions departure={departure} />
     </SaveForm>
   );
 };
@@ -212,10 +223,14 @@ export const DepartureNew = ({ defaults, onCreated, onCancel }: TRecordDraftProp
       submit={t('Create departure')}
       onCancel={onCancel}
     >
-      {!given && (
-        <TourPicker name="tourId" required onChange={(choice) => setPicked(choice?.id ?? '')} />
-      )}
-      <DepartureFields tour={tour.data} />
+      <FormGroup title={t('Departure details')}>
+        {!given && (
+          <TourPicker name="tourId" required onChange={(choice) => setPicked(choice?.id ?? '')} />
+        )}
+        <Dates />
+        <NewSeats tour={tour.data} />
+      </FormGroup>
+      <DepartureOptions />
       <FieldRows recordType="tms.departure" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );

@@ -9,6 +9,7 @@ import { Button, Spinner, toast } from 'erxes-ui';
 import { useAtom } from 'jotai';
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { notifyInvalid } from '~/lib/mutate.ts';
 import { LeaveGuard } from '~/components/LeaveGuard.tsx';
 import type { FormTools } from './AnswerField.tsx';
 import { BranchPicker } from './BranchPicker.tsx';
@@ -227,8 +228,10 @@ const useRegistrationForm = ({ draftKey, form, initial, onSubmit }: FormProps) =
 
     steps.setValidate(true);
 
-    if (first !== undefined) steps.show(first);
-    else setReviewing(true);
+    if (first !== undefined) {
+      notifyInvalid();
+      steps.show(first);
+    } else setReviewing(true);
   };
 
   const send = () => {

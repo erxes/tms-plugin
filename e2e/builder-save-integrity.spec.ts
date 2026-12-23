@@ -188,6 +188,9 @@ test('a refused save preserves pending input after a second member updates the d
   await expect(
     page.getByRole('alert').filter({ hasText: 'Хадгалсан хөтөлбөр өөрчлөгдсөн' }),
   ).toBeVisible();
+  const notifications = page.getByRole('region', { name: 'Мэдэгдлүүд' });
+  await expect(notifications).toContainText('Хадгалсан хөтөлбөр өөрчлөгдсөн');
+  await expect(notifications).not.toContainText('Өөрчлөлт хадгалагдлаа');
   expectRefused(errors, 409);
   await expect(view.title).toHaveValue('Pending local text');
   await expect(view.dirty).toBeVisible();
@@ -238,6 +241,9 @@ test('a failed photo upload preserves the pending title and gallery order', asyn
   await expect
     .poll(() => errors.some((error) => error.includes(path) && error.includes('ERR_TIMED_OUT')))
     .toBe(true);
+  await expect(page.getByRole('region', { name: 'Мэдэгдлүүд' })).toContainText(
+    'Дараах зургийг байршуулж чадсангүй: failed.png',
+  );
   failedRequest(errors, path);
   await expect(view.dirty).toBeVisible();
   await expect(view.title).toHaveValue('Pending title during failed reorder');

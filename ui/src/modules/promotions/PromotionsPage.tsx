@@ -1,3 +1,4 @@
+import { channelColumn } from '@/channels/ChannelScope.tsx';
 import {
   IconCalendar,
   IconCircleCheck,
@@ -12,13 +13,19 @@ import {
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
-import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
+import {
+  type ListField,
+  ListPage,
+  type ListSpec,
+  useChannelListInput,
+} from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { day, money } from '~/lib/format.ts';
 import { PROMOTION } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
+import { useSettingsCrumb } from '@/settings/sections.ts';
 import { PROMOTION_KINDS } from './PromotionForm.tsx';
-import { type Promotion, usesOf } from './PromotionPanel.tsx';
+import { type Promotion, takesOff, usesOf } from './PromotionPanel.tsx';
 
 const STATES = [
   'live',
@@ -28,9 +35,6 @@ const STATES = [
   'disabled',
 ] as const satisfies readonly Promotion['state'][];
 
-const takesOff = (row: Promotion) =>
-  row.percent === null ? money(row.amount ?? 0, row.currency ?? '') : `${row.percent}%`;
-
 const validity = (row: Promotion) =>
   row.validFrom || row.validUntil
     ? `${row.validFrom ? day(row.validFrom) : '…'} – ${row.validUntil ? day(row.validUntil) : '…'}`
@@ -38,6 +42,7 @@ const validity = (row: Promotion) =>
 
 const COLUMNS = [
   nameColumn<Promotion>('Code', IconTicket, PROMOTION, (row) => row.code, 160),
+  channelColumn<Promotion>(),
   column('label', 'Name', IconTag, (row: Promotion) => row.name, 200),
   column('takesOff', 'Takes off', IconDiscount, takesOff, 120, 'end'),
   column(
@@ -112,6 +117,7 @@ const SPEC: ListSpec<Promotion, FilterPaths['promotions'], SortKeys['promotions'
 export const PromotionsPage = () => (
   <ListPage
     spec={SPEC}
-    query={useInfiniteQuery(orpc.promotions.list.infiniteOptions(useListInput(SPEC)))}
+    parent={useSettingsCrumb()}
+    query={useInfiniteQuery(orpc.promotions.list.infiniteOptions(useChannelListInput(SPEC)))}
   />
 );

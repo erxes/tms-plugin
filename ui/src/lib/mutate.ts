@@ -1,4 +1,9 @@
-import { matchQuery, type QueryKey, useQueryClient } from '@tanstack/react-query';
+import {
+  matchQuery,
+  type MutationFunctionContext,
+  type QueryKey,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { toast } from 'erxes-ui';
 import { getI18n } from 'react-i18next';
 import { label, money } from './format.ts';
@@ -98,15 +103,69 @@ export const reasonsOf = (error: { message: string }) => {
     return field ? `${field}: ${issueOf(issue)}` : issueOf(issue);
   });
 
-  return reasons.length ? reasons : [t(error.message)];
+  if (reasons.length) return reasons;
+
+  if (error.message === 'Failed to fetch' || error.message === 'Load failed')
+    return [t('Could not reach the server. Check your connection and try again.')];
+
+  return [error.message.trim() ? t(error.message) : t('Action failed')];
 };
 
-/**
- * What every change does after it lands: refetch what it touched, and show
- * the API's message when it is refused. `onDone` gets what the API returned.
- * A deleted record's own query is `gone`: it isn't refetched, which would answer 404.
- */
-export const useAfterChange = <T>(
+export const notifyError = (error: Error) => {
+  toast({ variant: 'destructive', title: reasonsOf(error).join('; ') });
+};
+
+export const notifyInvalid = () => {
+  toast({ variant: 'destructive', title: t('Check the highlighted fields') });
+};
+
+export const notifySuccess = (title = t('Changes saved')) => {
+  toast({ variant: 'success', title });
+};
+
+/** oRPC keys start with the procedure path. Custom mutations use the general save message. */
+const successTitle = ({ mutationKey }: MutationFunctionContext, saved: unknown) => {
+  const path = mutationKey?.[0];
+  const action: unknown = Array.isArray(path) ? path.at(-1) : undefined;
+
+  switch (action) {
+    case 'create':
+    case 'createJob':
+    case 'duplicate':
+      return t('Record created');
+    case 'remove':
+    case 'removeRoom':
+    case 'removeJob':
+    case 'removeTranslation':
+      return t('Removed');
+    case 'saveTranslation':
+      return t('Translation saved');
+    case 'publishChanges':
+      return t('Tour published');
+    case 'setStatus':
+      return isIssue(saved) && saved.status === 'published'
+        ? t('Tour published')
+        : t('Status updated');
+    case 'cancel':
+    case 'cancelMany':
+      return t('Cancelled');
+    case 'confirm':
+      return t('Booking confirmed');
+    case 'issueRecovery':
+      return t('Recovery code issued');
+    case 'checkRefund':
+    case 'refresh':
+      return t('Status refreshed');
+    case 'refund':
+      return t('Refund recorded');
+    default:
+      return t('Changes saved');
+  }
+};
+
+/** For intermediate writes and actions that report their own result.
+ * Skip the deleted record's query to avoid refetching a missing row. */
+export const useChangeEffects = <T>(
   keys: QueryKey[],
   onDone?: (saved: T) => void,
   gone?: QueryKey,
@@ -124,8 +183,23 @@ export const useAfterChange = <T>(
 
       onDone?.(saved);
     },
-    onError: (error: Error) => {
-      toast({ variant: 'destructive', title: reasonsOf(error).join('; ') });
+    onError: notifyError,
+  };
+};
+
+/** Show one outcome per member action, even when the editor closes on success. */
+export const useAfterChange = <T>(
+  keys: QueryKey[],
+  onDone?: (saved: T) => void,
+  gone?: QueryKey,
+) => {
+  const effects = useChangeEffects(keys, onDone, gone);
+
+  return {
+    ...effects,
+    onSuccess: (saved: T, _input: unknown, _result: unknown, context: MutationFunctionContext) => {
+      effects.onSuccess(saved);
+      notifySuccess(successTitle(context, saved));
     },
   };
 };

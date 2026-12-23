@@ -1,3 +1,4 @@
+import { checkDays } from './daySchema.ts';
 import { randomUUID } from 'node:crypto';
 import type { PluginMember } from '@erxes/plugin-sdk';
 import { and, count, desc, eq } from 'drizzle-orm';
@@ -6,7 +7,7 @@ import { PERMISSIONS } from '#/core.ts';
 import type { Tx } from '#/db/client.ts';
 import { itineraries, itineraryDays } from '#/db/schema/catalog.ts';
 import { reads, writes } from '#/orpc.ts';
-import { conflict, found, Id, say, Text } from '../shared.ts';
+import { conflict, found, Id, Text } from '../shared.ts';
 import { copyTranslations, dropTranslations } from '../translations/rows.ts';
 import { keepPublished } from './revisions.ts';
 import { unusedOf } from './pictures.ts';
@@ -153,33 +154,6 @@ const createDraft = writes(PERMISSIONS.tourManage)
 
     return saved;
   });
-
-/** Every day of the tour has a plan, and no plan falls after the last day. */
-export const checkDays = (days: { dayNumber: number }[], durationDays: number) => {
-  const numbers = new Set(days.map((day) => day.dayNumber));
-
-  const missing = Array.from({ length: durationDays }, (_, index) => index + 1).filter(
-    (day) => !numbers.has(day),
-  );
-
-  const beyond = [...numbers].filter((day) => day > durationDays);
-
-  if (missing.length || beyond.length) {
-    throw conflict(
-      'The itinerary must cover days 1 to {{days}}: {{problems}}',
-      {
-        days: durationDays,
-        problems: [
-          ...(missing.length ? [say('days missing: {{days}}', { days: missing.join(', ') })] : []),
-          ...(beyond.length
-            ? [say('days past the end: {{days}}', { days: beyond.join(', ') })]
-            : []),
-        ],
-      },
-      { missing, beyond },
-    );
-  }
-};
 
 const publish = writes(PERMISSIONS.tourPublish)
   .route({

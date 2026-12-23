@@ -1,12 +1,12 @@
+import { FieldRows } from '@/fields/FieldRows.tsx';
+import { BookingNotes } from './BookingNotes.tsx';
 import {
   IconBed,
   IconBuildingStore,
   IconMail,
-  IconNotes,
   IconPercentage,
   IconPhone,
   IconPlus,
-  IconTicket,
   IconTrash,
   IconUser,
   IconUserOff,
@@ -18,12 +18,11 @@ import { Button, type TDataValue, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccess } from '~/lib/access.tsx';
-import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { channelOf, ChannelSelect, useChannelsOf } from '@/channels/ChannelSelect.tsx';
-import { FieldRows } from '@/fields/FieldRows.tsx';
 import { checked, optionalNumber, text } from '~/lib/form.ts';
 import { isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -108,7 +107,13 @@ const ContactFields = () => {
 
   return (
     <>
-      <FormInput label={t('Contact')} icon={IconUser} name="contactName" required />
+      <FormInput
+        label={t('Contact')}
+        icon={IconUser}
+        name="contactName"
+        placeholder={t('Customer name')}
+        required
+      />
       <FormInput label={t('Phone')} icon={IconPhone} name="contactPhone" type="tel" />
       <FormInput label={t('Email')} icon={IconMail} name="contactEmail" type="email" />
       <FormSelect
@@ -183,8 +188,10 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
       submit={t('Create booking')}
       onCancel={onCancel}
     >
-      {!departureId && <OpenDeparture onPick={setPicked} />}
-      <ContactFields />
+      <FormGroup title={t('Booking')}>
+        {!departureId && <OpenDeparture onPick={setPicked} />}
+        <ContactFields />
+      </FormGroup>
       {rows.map((id, index) => (
         <PassengerRow
           key={id}
@@ -206,14 +213,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
         </Button>
       </div>
       {!needs('addons') && <NewBookingAddons departureId={departureId ?? picked} rows={rows} />}
-      <FormInput
-        label={t('Promo code')}
-        icon={IconTicket}
-        name="promoCode"
-        hint={t('Its terms come off the price after any discount.')}
-        maxLength={40}
-      />
-      <FormTextarea label={t('Notes')} icon={IconNotes} name="notes" rows={2} />
+      <BookingNotes />
       <FieldRows recordType="tms.booking" appliesTo={{}} values={values} onChange={setValues} />
     </SaveForm>
   );

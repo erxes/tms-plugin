@@ -10,7 +10,7 @@ import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { Button, PanelSection, oneOf } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { ErrorText } from '~/components/Page.tsx';
 import { CardForm } from '~/components/SaveForm.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
@@ -118,53 +118,57 @@ const AssignmentFilters = ({ filters, change, timezone, window }: AssignmentFiel
 
   return (
     <>
-      <FormInput
-        name="resourceSearch"
-        label={t('Search resources')}
-        icon={IconSearch}
-        maxLength={200}
-        value={filters.search}
-        onChange={(event) => change('search', event.target.value)}
-      />
-      <FormSelect
-        name="resourceType"
-        label={t('Type')}
-        icon={IconCategory}
-        options={['all', ...RESOURCE_TYPES]}
-        defaultValue="all"
-        names={{ all: t('All resources') }}
-        onChange={(type) => change('type', type)}
-      />
-      {filters.type === 'vehicle' && (
+      <FormGroup title={t('Resource')}>
         <FormInput
-          name="minimumSeats"
-          label={t('Minimum seats')}
-          icon={IconUsers}
-          type="number"
-          min={1}
-          max={1000}
-          value={filters.seats}
-          onChange={(event) => change('seats', event.target.value)}
+          name="resourceSearch"
+          label={t('Search resources')}
+          icon={IconSearch}
+          maxLength={200}
+          value={filters.search}
+          onChange={(event) => change('search', event.target.value)}
         />
-      )}
-      {filters.type === 'guide' && (
+        <FormSelect
+          name="resourceType"
+          label={t('Type')}
+          icon={IconCategory}
+          options={['all', ...RESOURCE_TYPES]}
+          defaultValue="all"
+          names={{ all: t('All resources') }}
+          onChange={(type) => change('type', type)}
+        />
+        {filters.type === 'vehicle' && (
+          <FormInput
+            name="minimumSeats"
+            label={t('Minimum seats')}
+            icon={IconUsers}
+            type="number"
+            min={1}
+            max={1000}
+            value={filters.seats}
+            onChange={(event) => change('seats', event.target.value)}
+          />
+        )}
+        {filters.type === 'guide' && (
+          <FormInput
+            name="guideLanguage"
+            label={t('Guide language')}
+            icon={IconLanguage}
+            maxLength={100}
+            value={filters.language}
+            onChange={(event) => change('language', event.target.value)}
+          />
+        )}
+      </FormGroup>
+      <FormGroup title={t('Departure details')}>
+        <AssignmentTimes filters={filters} change={change} timezone={timezone} window={window} />
         <FormInput
-          name="guideLanguage"
-          label={t('Guide language')}
-          icon={IconLanguage}
-          maxLength={100}
-          value={filters.language}
-          onChange={(event) => change('language', event.target.value)}
+          icon={IconBriefcase}
+          label={t('Role')}
+          name="role"
+          placeholder={t('Lead guide')}
+          maxLength={200}
         />
-      )}
-      <AssignmentTimes filters={filters} change={change} timezone={timezone} window={window} />
-      <FormInput
-        icon={IconBriefcase}
-        label={t('Role')}
-        name="role"
-        placeholder={t('Lead guide')}
-        maxLength={200}
-      />
+      </FormGroup>
     </>
   );
 };
@@ -190,7 +194,8 @@ export const AssignResource = ({
   const assign = useMutation(
     orpc.assignments.assign.mutationOptions({
       ...afterChange,
-      onError: () => {
+      onError: (error) => {
+        afterChange.onError(error);
         void query.refetch();
       },
     }),

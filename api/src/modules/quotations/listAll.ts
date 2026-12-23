@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
 import { enquiries, QUOTATION_STATUSES, quotations } from '#/db/schema/sales.ts';
 import { reads } from '#/orpc.ts';
-import { listQuery, Page, pageOf, searchSql, sortedKeyset } from '../shared.ts';
+import { Id, listQuery, Page, pageOf, searchSql, sortedKeyset } from '../shared.ts';
 
 export const QUOTATION_SORTABLE = ['createdAt', 'validUntil', 'total'] as const;
 
@@ -71,7 +71,7 @@ const listAll = reads(PERMISSIONS.enquiryView)
     summary:
       "List the organisation's quotations with their enquiry, status, price and validity, newest first, searched, filtered and sorted",
   })
-  .input(Page.extend(listQuery(QUOTATION_SORTABLE)))
+  .input(Page.extend({ ...listQuery(QUOTATION_SORTABLE), channelId: Id.optional() }))
   .output(z.object({ items: z.array(Listed), nextCursor: z.string().nullable() }))
   .handler(async ({ input, context: { tx, member } }) => {
     const page = sortedKeyset(
@@ -89,6 +89,7 @@ const listAll = reads(PERMISSIONS.enquiryView)
       .innerJoin(enquiries, eq(enquiries.id, quotations.enquiryId))
       .where(
         and(
+          input.channelId ? eq(enquiries.channelId, input.channelId) : undefined,
           compileFilter(QUOTATION_FILTER, input.filter, { me: member.userId }),
           searchSql(
             input.search,

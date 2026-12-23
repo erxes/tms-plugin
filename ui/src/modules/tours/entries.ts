@@ -1,5 +1,5 @@
 import type { Outputs } from '~/lib/api.ts';
-import { items, text } from '~/lib/form.ts';
+import { hasFieldValue, items, text } from '~/lib/form.ts';
 
 type Saved = Outputs['itineraries']['get']['days'][number];
 
@@ -118,3 +118,10 @@ export const blank = (entry: ReturnType<typeof itineraryEntryOf>) =>
 
 /** The supplier picker's choice for none. */
 export const NO_SUPPLIER = 'none';
+
+/** Whether an entry's fields hold anything, read from the page as the member types. */
+export const holdsWords = (box: Element) =>
+  hasFieldValue(
+    box,
+    (field) => !(field.name.startsWith('supplierId-') && field.value === NO_SUPPLIER),
+  );

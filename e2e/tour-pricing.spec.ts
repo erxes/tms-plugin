@@ -46,7 +46,7 @@ test('a member prices a tour per group, with one price for the whole group', asy
   await expect
     .poll(async () => tms.prices.list({ tourId: tour.id }))
     .toMatchObject([{ passengerType: 'adult', amount: 250_000_000 }]);
-  await expect(page.getByText('Бүлэг · MNT 2,500,000.00')).toBeVisible();
+  await expect(page.getByText('Бүлэг · ₮2,500,000.00')).toBeVisible();
   await expectAccessible(page);
 
   // The list's row opens the price in the side panel again.
@@ -57,7 +57,7 @@ test('a member prices a tour per group, with one price for the whole group', asy
   await page.goto(`/tms/tours/${tour.id}`);
   await openTab(page, 'Үнэ');
   await page.getByRole('button', { name: 'Бүлэг', exact: true }).click();
-  await expect(page.getByRole('tabpanel').last()).toContainText('MNT 2,500,000.00');
+  await expect(page.getByRole('tabpanel').last()).toContainText('₮2,500,000.00');
 
   // Removing it, from the price's menu, asks first.
   await page.goto(`/tms/prices/${rule.id}`);

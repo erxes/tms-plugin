@@ -8,9 +8,9 @@ import { ShareBar } from '~/components/ShareBar.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
 import { lines, text } from '~/lib/form.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { notifySuccess, useAfterChange, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { wordsOf } from './builder/WordFields.tsx';
+import { translationOf } from './builder/WordFields.tsx';
 import { Unfinished } from './ItineraryNotes.tsx';
 import { complete } from './itinerarySaving.ts';
 import { type Language, LANGUAGE_NAMES, otherLanguage } from './languages.ts';
@@ -126,9 +126,7 @@ const TourWords = ({ tour, editable }: { tour: Tour; editable: boolean }) => {
       <Editable
         key={query.dataUpdatedAt}
         editable={editable}
-        save={(form) =>
-          save.mutate({ tourId: tour.id, language, name: text(form, 'name'), ...wordsOf(form) })
-        }
+        save={(form) => save.mutate({ tourId: tour.id, language, ...translationOf(form, 'all') })}
         error={save.error ?? remove.error}
         pending={save.isPending}
       >
@@ -175,13 +173,17 @@ const DayWords = ({
   const { can } = useAccess();
   const after = useAfterChange([orpc.itineraries.key()]);
   const finish = useMutation(orpc.itineraries.publish.mutationOptions(after));
-  const start = useMutation(orpc.itineraries.createDraft.mutationOptions(after));
+
+  const start = useMutation(
+    orpc.itineraries.createDraft.mutationOptions(useChangeEffects([orpc.itineraries.key()])),
+  );
 
   // As the itinerary's own save does: once every day is written, the save finishes it.
   const save = useMutation(
     orpc.itineraries.saveTranslations.mutationOptions(
-      useAfterChange([orpc.itineraries.key()], () => {
+      useChangeEffects([orpc.itineraries.key()], () => {
         if (complete(version, tour) && can('tms.tour.publish')) finish.mutate({ id: version.id });
+        else notifySuccess();
       }),
     ),
   );

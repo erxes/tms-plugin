@@ -6,7 +6,8 @@ import { bookings, CANCELLABLE_STATUSES } from '#/db/schema/bookings.ts';
 import { owedBy } from '../bookings/schedule.ts';
 import { seatsOf } from '../departures/capacity.ts';
 import type { NoticeKey } from './notices.ts';
-import { bookedTourName, publishedText } from '../tours/revisions.ts';
+import { soldAs } from '../bookings/soldAs.ts';
+import { publishedText } from '../tours/revisions.ts';
 import type { NoticeWords, Words } from './words.ts';
 
 export const NoticeEvent = z.object({
@@ -74,10 +75,11 @@ export const bookingFacts = async (tx: Tx, id: string) => {
       status: bookings.status,
       paid: bookings.paidAmount,
       refunded: bookings.refundedAmount,
-      tour: bookedTourName,
+      tour: soldAs.name,
     })
     .from(bookings)
     .innerJoin(tours, eq(tours.id, bookings.tourId))
+    .leftJoin(soldAs.revisions, soldAs.match)
     .where(eq(bookings.id, id));
 
   if (!row) return undefined;

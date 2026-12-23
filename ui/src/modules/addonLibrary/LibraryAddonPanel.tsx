@@ -1,3 +1,5 @@
+import { ADDON_LIBRARY } from '~/lib/records.ts';
+import { ChannelRow } from '@/channels/ChannelScope.tsx';
 import {
   IconCircleCheck,
   IconCoins,
@@ -9,18 +11,17 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps, useConfirm, useRecordPanel } from 'erxes-ui';
+import { type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { EditChoice, Editable, EditMoney, EditText } from '~/components/EditFields.tsx';
+import { FormGroup } from '~/components/Forms.tsx';
+import { useCanEdit, RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
+import { LibraryAddonEdit } from './LibraryAddonForm.tsx';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
-import { Field, Loaded, MemberRow, PanelTitle } from '~/components/Panel.tsx';
+import { Field, Loaded, PanelTitle } from '~/components/Panel.tsx';
 import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
-import { useAccess } from '~/lib/access.tsx';
 import type { Inputs, Outputs } from '~/lib/api.ts';
-import { CURRENCY_CODES } from '~/lib/format.ts';
+import { label, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { ADDON_UNITS } from '~/lib/options.ts';
-import { ADDON_LIBRARY } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
 export type LibraryAddon = Outputs['addonLibrary']['get'];
@@ -44,57 +45,36 @@ export const LibraryAddonTitle = ({ contentId }: TRecordSlotProps) => (
 
 const LibraryAddonBody = ({ item }: { item: LibraryAddon }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const save = useSave(item.id);
-  const scope = `${ADDON_LIBRARY}.${item.id}`;
 
   return (
-    <PanelSection title={t('Library add-on')}>
+    <RecordDetails
+      key={item.id}
+      title={t('Basic information')}
+      permission="tms.tour.manage"
+      createdBy={item.createdBy}
+      renderEdit={(done) => <LibraryAddonEdit item={item} done={done} />}
+    >
+      <ChannelRow channelId={item.channelId} />
+      <Field label="Name" icon={IconTag}>
+        {item.name}
+      </Field>
+      {item.description && (
+        <Field label="Description" icon={IconNotes}>
+          {item.description}
+        </Field>
+      )}
       <Field label="Status" icon={IconCircleCheck}>
         <StatusBadge status={activeState(item)} />
       </Field>
-      <Editable editable={can('tms.tour.manage')}>
-        <EditText
-          label="Name"
-          icon={IconTag}
-          scope={`${scope}.name`}
-          value={item.name}
-          onSave={(name) => save({ name })}
-        />
-        <EditText
-          label="Description"
-          icon={IconNotes}
-          scope={`${scope}.description`}
-          value={item.description}
-          onSave={(description) => save({ description })}
-        />
-        <EditChoice
-          label="Charged"
-          icon={IconUsers}
-          scope={`${scope}.unit`}
-          value={item.unit}
-          options={ADDON_UNITS}
-          onSave={(unit) => save({ unit })}
-        />
-        <EditMoney
-          label="Price"
-          icon={IconCoins}
-          scope={`${scope}.price`}
-          value={item.price}
-          currency={item.currency}
-          onSave={(price) => save({ price })}
-        />
-        <EditChoice
-          label="Currency"
-          icon={IconCoins}
-          scope={`${scope}.currency`}
-          value={item.currency}
-          options={CURRENCY_CODES}
-          onSave={(currency) => save({ currency })}
-        />
-      </Editable>
-      <MemberRow label="Created by" memberId={item.createdBy} />
-    </PanelSection>
+      <FormGroup title={t('Selling')}>
+        <Field label="Charged" icon={IconUsers}>
+          {label(item.unit)}
+        </Field>
+        <Field label="Price" icon={IconCoins}>
+          {money(item.price, item.currency)}
+        </Field>
+      </FormGroup>
+    </RecordDetails>
   );
 };
 
@@ -105,13 +85,13 @@ export const LibraryAddonDetail = ({ contentId }: TRecordSlotProps) => (
 const useRemove = (item: LibraryAddon) => {
   const { t } = useTranslation('tms');
   const { confirm } = useConfirm();
-  const panel = useRecordPanel();
+  const dismiss = useDismissRecord(ADDON_LIBRARY);
 
   const remove = useMutation(
     orpc.addonLibrary.remove.mutationOptions(
       useAfterChange(
         [orpc.addonLibrary.key()],
-        () => panel?.dismiss(),
+        dismiss,
         orpc.addonLibrary.get.queryKey({ input: { id: item.id } }),
       ),
     ),
@@ -130,7 +110,7 @@ const useRemove = (item: LibraryAddon) => {
 
 const Menu = ({ item }: { item: LibraryAddon }) => {
   const { t } = useTranslation('tms');
-  const manage = useAccess().can('tms.tour.manage');
+  const manage = useCanEdit('tms.tour.manage');
   const save = useSave(item.id);
   const remove = useRemove(item);
 

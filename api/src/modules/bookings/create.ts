@@ -169,7 +169,12 @@ const priceFor = async (
 
   return {
     price: input.promoCode
-      ? await withPromotion(tx, input.promoCode, { id: null, tourId, customerId, currency }, price)
+      ? await withPromotion(
+          tx,
+          input.promoCode,
+          { id: null, tourId, customerId, currency, channelId: input.channelId },
+          price,
+        )
       : price,
     chosen: extras.chosen,
   };

@@ -1,19 +1,22 @@
 import { IconAlertTriangle, IconRefresh, IconSettings } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, cn, Empty, Form, Skeleton, toast } from 'erxes-ui';
+import { Button, cn, Empty, Form, Skeleton } from 'erxes-ui';
 import { useForm, useFormState } from 'react-hook-form';
+import { useChannel, useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { LeaveGuard } from '~/components/LeaveGuard.tsx';
 import { Page } from '~/components/Page.tsx';
 import { PlanGuard, useAccess } from '~/lib/access.tsx';
-import { reasonsOf, useAfterChange } from '~/lib/mutate.ts';
+import { reasonsOf, notifyInvalid, notifySuccess, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { GeneralSection } from './GeneralSection.tsx';
 import { ChecklistSection, DetailsSection, ReasonsSection } from './OperationsSections.tsx';
 import { NotificationsSection } from './NotificationsSection.tsx';
+import { ItineraryLibrary } from './ItineraryLibrary.tsx';
 import { PaymentsPage } from './payments/PaymentsPage.tsx';
 import { ReceiptsSection } from './ReceiptsSection.tsx';
+import { ChannelSales } from './ChannelSales.tsx';
 import { SalesSection } from './SalesSection.tsx';
 import { SETTINGS_HOME, sectionOf, settingsByGroup } from './sections.ts';
 import { BookingsSection, HoldsSection, RefundsSection } from './SettingsSections.tsx';
@@ -22,6 +25,7 @@ import { changesOf, type Settings, type Values, valuesOf } from './values.ts';
 import { SiteSettings } from './site/SiteSettings.tsx';
 import { AddonLibraryPage } from '@/addonLibrary/AddonLibraryPage.tsx';
 import { DestinationsPage, TourCategoriesPage } from '@/places/PlacesPage.tsx';
+import { PromotionsPage } from '@/promotions/PromotionsPage.tsx';
 import { WebsiteApi } from './website/WebsiteApi.tsx';
 
 /** Asks before leaving settings with changes; moving between settings pages keeps them. */
@@ -38,7 +42,12 @@ const Guard = () => {
 const SaveBar = ({ saving }: { saving: boolean }) => {
   const { t } = useTranslation('tms');
   const { isDirty } = useFormState<Values>();
-  const ofForm = sectionOf(useParams().section)?.saves === 'form';
+  const section = sectionOf(useParams().section);
+  const [channel] = useChannel();
+
+  if (section?.id === 'sales' && channel) return null;
+
+  const ofForm = section?.saves === 'form';
 
   if (!ofForm && !isDirty) return null;
 
@@ -49,27 +58,35 @@ const SaveBar = ({ saving }: { saving: boolean }) => {
 const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: boolean }) => {
   const { t } = useTranslation('tms');
   const navigate = useNavigate();
+  const [channel] = useChannel();
+  const link = useChannelLink();
   const form = useForm<Values>({ defaultValues: valuesOf(settings), disabled: readOnly });
 
   const update = useMutation(
     orpc.settings.update.mutationOptions(
-      useAfterChange([orpc.settings.key()], (saved: Settings) => {
+      useChangeEffects([orpc.settings.key()], (saved: Settings) => {
         form.reset(valuesOf(saved));
-        toast({ title: t('Settings saved') });
+        notifySuccess(t('Settings saved'));
       }),
     ),
   );
 
   // A wrong value may be on another page: Save opens the page it is on, and its field takes the focus.
-  const showInvalid = () =>
+  const showInvalid = () => {
+    notifyInvalid();
     requestAnimationFrame(() => {
       const page = document
         .querySelector('[data-settings-section] [aria-invalid="true"]')
         ?.closest('[data-settings-section]')
         ?.getAttribute('data-settings-section');
 
-      if (page) void navigate(`${SETTINGS_HOME}/${page}`);
+      if (!page) return;
+
+      const path = `${SETTINGS_HOME}/${page}`;
+
+      void navigate(page === 'sales' ? path : link(path));
     });
+  };
 
   const submit = form.handleSubmit(
     (values) =>
@@ -90,7 +107,9 @@ const SettingsForm = ({ settings, readOnly }: { settings: Settings; readOnly: bo
         <DetailsSection />
         <ReasonsSection />
         <WaitlistSection />
-        <SalesSection />
+        <div hidden={Boolean(channel)} className={channel ? undefined : 'contents'}>
+          <SalesSection />
+        </div>
         <RefundsSection />
         <ChecklistSection />
         <NotificationsSection />
@@ -137,21 +156,23 @@ export const SettingsPage = () => {
   const { can, readOnly } = useAccess();
   const settings = useQuery(orpc.settings.get.queryOptions());
   const { section: id } = useParams();
+  const [channel] = useChannel();
+  const link = useChannelLink();
   const section = sectionOf(id);
   const ofForm = can('tms.settings.manage');
 
   if (id === undefined) {
     const first = settingsByGroup(can)[0]?.sections[0];
 
-    return first ? <Navigate to={`${SETTINGS_HOME}/${first.id}`} replace /> : null;
+    return first ? <Navigate to={link(`${SETTINGS_HOME}/${first.id}`)} replace /> : null;
   }
 
-  if (!section || !can(section.action)) return <Navigate to={SETTINGS_HOME} replace />;
+  if (!section || !can(section.action)) return <Navigate to={link(SETTINGS_HOME)} replace />;
 
-  const crumbs = [{ label: t('Settings'), to: SETTINGS_HOME }, { label: t(section.name) }];
+  const crumbs = [{ label: t('Settings'), to: link(SETTINGS_HOME) }, { label: t(section.name) }];
 
   // A list page brings its own header; the form stays mounted, so a change waiting elsewhere is kept.
-  if (section.list) {
+  if (section.recordType) {
     return (
       <>
         {section.id === 'addons' && (
@@ -161,6 +182,7 @@ export const SettingsPage = () => {
         )}
         {section.id === 'destinations' && <DestinationsPage />}
         {section.id === 'categories' && <TourCategoriesPage />}
+        {section.id === 'promotions' && <PromotionsPage />}
         {ofForm && settings.data && <SettingsForm settings={settings.data} readOnly={readOnly} />}
       </>
     );
@@ -170,11 +192,12 @@ export const SettingsPage = () => {
   const failure = section?.saves === 'instant' || settings.data ? null : settings.error;
 
   return (
-    <Page icon={IconSettings} crumbs={crumbs}>
+    <Page icon={IconSettings} crumbs={crumbs} bodyClassName="scrollbar-gutter-stable">
       <div
         className={cn(
           'mx-auto w-full px-4 pt-4 pb-6 sm:px-6 lg:pt-6',
           section?.wide ? 'max-w-5xl' : 'max-w-3xl',
+          section.id === 'itineraries' && 'max-w-6xl',
         )}
       >
         <div className="flex min-w-0 flex-col gap-4">
@@ -182,12 +205,24 @@ export const SettingsPage = () => {
             <Failed error={failure} retry={() => void settings.refetch()} />
           ) : (
             <>
+              {channel &&
+                section.id !== 'general' &&
+                section.id !== 'sales' &&
+                (section.saves === 'form' || section.id === 'receipts') && (
+                  <p className="text-sm text-muted-foreground">
+                    {t('These settings apply to all channels.')}
+                  </p>
+                )}
               {readOnly && section?.saves === 'form' && (
                 <p className="rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">
                   {t('You can see these settings but not change them.')}
                 </p>
               )}
               {/* The pages that save at once, each drawn only while it is open. */}
+              {section.id === 'sales' && channel && settings.data && (
+                <ChannelSales settings={settings.data} />
+              )}
+              {section.id === 'itineraries' && <ItineraryLibrary key={channel} channel={channel} />}
               {section?.id === 'payments' && <PaymentsPage />}
               {section?.id === 'receipts' && <ReceiptsSection />}
               {section?.id === 'site' && <SiteSettings />}

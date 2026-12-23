@@ -1,10 +1,9 @@
 import { and, asc, eq, gt, gte, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { Tx } from '#/db/client.ts';
 import { departures, tours } from '#/db/schema/catalog.ts';
-import { listings } from '#/db/schema/distribution.ts';
+import { channelOffers, freeForChannel, loadChannel } from '#/modules/distribution/allocation.ts';
 import { dayIn } from '#/lib/days.ts';
 import { seatCounts } from '#/modules/departures/capacity.ts';
-import { allocationOf, loadChannel } from '#/modules/distribution/allocation.ts';
 import { canBookOnline } from '#/modules/distribution/portals.ts';
 import { timezoneOf } from '#/modules/settings/settings.ts';
 
@@ -12,26 +11,6 @@ import { timezoneOf } from '#/modules/settings/settings.ts';
 export const DEPARTURE_STATES = ['available', 'full', 'closed'] as const;
 
 const none = { confirmed: 0, held: 0 };
-
-/** The channel's listing that applies to a departure: its own, else its tour's. */
-const listingOf = (tx: Tx, channelId: string) =>
-  tx
-    .select({
-      published: listings.published,
-      allocation: listings.allocation,
-      cutoffDays: listings.cutoffDays,
-    })
-    .from(listings)
-    .where(
-      and(
-        eq(listings.channelId, channelId),
-        eq(listings.tourId, departures.tourId),
-        or(isNull(listings.departureId), eq(listings.departureId, departures.id)),
-      ),
-    )
-    .orderBy(sql`${listings.departureId} is null`)
-    .limit(1)
-    .as('listing');
 
 type Counts = Awaited<ReturnType<typeof seatCounts>>;
 
@@ -44,10 +23,9 @@ const sellable =
     selling,
     ...row
   }: T) => {
-    const taken = all.get(row.id) ?? none;
-    const free = Math.max(capacity - taken.confirmed - taken.held, 0);
-    const left = allocationOf({ allocation }, own.get(row.id) ?? none);
-    const availableSeats = selling ? (left === null ? free : Math.min(free, left)) : 0;
+    const availableSeats = selling
+      ? freeForChannel(capacity, allocation, all.get(row.id) ?? none, own.get(row.id) ?? none)
+      : 0;
 
     const state: (typeof DEPARTURE_STATES)[number] = !selling
       ? 'closed'
@@ -78,7 +56,7 @@ export const offered = async (
 ) => {
   const today = dayIn(await timezoneOf(tx));
 
-  const listing = listingOf(tx, channelId);
+  const listing = channelOffers(tx, channelId);
 
   const onSale = and(
     eq(departures.status, 'open'),
@@ -108,12 +86,13 @@ export const offered = async (
     })
     .from(departures)
     .innerJoin(tours, eq(tours.id, departures.tourId))
-    .innerJoinLateral(listing, sql`true`)
+    .leftJoin(listing.specific, listing.match)
+    .leftJoin(listing.fallback, listing.inherit)
     .where(
       and(
         eq(tours.status, 'published'),
         eq(tours.kind, 'product'),
-        eq(listing.published, true),
+        listing.published,
         closed
           ? and(inArray(departures.status, ['open', 'closed']), gte(departures.startDate, today))
           : onSale,

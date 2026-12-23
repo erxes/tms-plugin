@@ -1,11 +1,11 @@
 import { IconAlertTriangle, IconRestore, IconWorldUpload } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Alert, Badge, Button, Form, toast, useConfirm } from 'erxes-ui';
+import { Alert, Badge, Button, Form, useConfirm } from 'erxes-ui';
 import { useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useAccess } from '~/lib/access.tsx';
 import { dateTime } from '~/lib/format.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { notifySuccess, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import type { Draft, SiteWebsite } from './draft.ts';
 import { Gaps } from './Gaps.tsx';
@@ -52,17 +52,17 @@ const useSteps = (website: SiteWebsite, onChange: (saved: SiteWebsite) => void) 
 
   const landed = (title: string) => (saved: SiteWebsite) => {
     onChange(saved);
-    toast({ title });
+    notifySuccess(title);
   };
 
   const publish = useMutation(
     orpc.website.publish.mutationOptions(
-      useAfterChange(keys, landed(t('Published. Visitors see it within a minute.'))),
+      useChangeEffects(keys, landed(t('Published. Visitors see it within a minute.'))),
     ),
   );
 
   const discard = useMutation(
-    orpc.website.discard.mutationOptions(useAfterChange(keys, landed(t('Changes discarded')))),
+    orpc.website.discard.mutationOptions(useChangeEffects(keys, landed(t('Changes discarded')))),
   );
 
   return {

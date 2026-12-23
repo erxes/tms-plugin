@@ -4,7 +4,7 @@ import { Button, PanelSection, fromAmountInput, toAmountInput } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -100,30 +100,34 @@ const RequestForm = ({
           submit={t('Make payment link')}
           onCancel={onClose}
         >
-          <FormInput
-            icon={IconCoins}
-            label={t('Amount')}
-            name="amount"
-            hint={t('In {{currency}}.', { currency: booking.currency })}
-            required
-            type="number"
-            step="any"
-            min={0}
-            defaultValue={toAmountInput(due, booking.currency)}
-          />
-          {gateways && gateways.length > 1 && (
-            <FormSelect
-              icon={IconCreditCard}
-              label={t('Payment account')}
-              name="gatewayId"
-              options={gateways.map((gateway) => gateway.id)}
-              names={Object.fromEntries(
-                gateways.map((gateway) => [gateway.id, `${gateway.name} · ${gateway.kind}`]),
-              )}
+          <FormGroup title={t('Payment details')}>
+            <FormInput
+              icon={IconCoins}
+              label={t('Amount')}
+              name="amount"
+              hint={t('In {{currency}}.', { currency: booking.currency })}
               required
+              type="number"
+              step="any"
+              min={0}
+              defaultValue={toAmountInput(due, booking.currency)}
             />
-          )}
-          <BuyerFields />
+            {gateways && gateways.length > 1 && (
+              <FormSelect
+                icon={IconCreditCard}
+                label={t('Payment account')}
+                name="gatewayId"
+                options={gateways.map((gateway) => gateway.id)}
+                names={Object.fromEntries(
+                  gateways.map((gateway) => [gateway.id, `${gateway.name} · ${gateway.kind}`]),
+                )}
+                required
+              />
+            )}
+          </FormGroup>
+          <FormGroup title={t('Receipt')}>
+            <BuyerFields />
+          </FormGroup>
         </SaveForm>
       )}
     </PanelSection>

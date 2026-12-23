@@ -94,7 +94,7 @@ test('the Receipts page has how receipts print, with the way to eBarimt’s setu
   await page.goto('/tms/settings/receipts');
 
   await expect(page.getByText('Баримт', { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: 'И-баримт тохируулах' }).first()).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'И-баримт тохируулах' })).toHaveAttribute(
     'href',
     '/settings/integrations/ebarimt',
   );
@@ -117,7 +117,7 @@ test('a channel gets its own payment accounts on Payments, saved at once and ord
   const own = () => tms.settings.payments({ channelId: channel.id });
 
   await page.goto(`/tms/settings/payments?channel=${channel.id}`);
-  await expect(page.getByRole('combobox', { name: 'Суваг' })).toContainText(channel.name);
+  await expect(page.getByRole('button', { name: /Суваг солих/ })).toContainText(channel.name);
   await expect(page.getByText('Аяллын үндсэн тохиргоог ашиглана')).toBeVisible();
   // It saves at once: no Save bar.
   await expect(page.getByRole('button', { name: 'Тохиргоо хадгалах' })).toHaveCount(0);
@@ -164,8 +164,8 @@ test('a channel gets its own payment accounts on Payments, saved at once and ord
   expect((await tms.settings.payments({})).gatewayIds).toEqual(tours.gatewayIds);
 
   // All channels is the Tours default, with no channel in the address.
-  await page.getByRole('combobox', { name: 'Суваг' }).click();
-  await page.getByRole('option', { name: 'Бүх суваг (аяллын үндсэн)' }).click();
+  await page.getByRole('button', { name: /Суваг солих/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Бүх суваг', exact: true }).click();
   await expect(page).toHaveURL('/tms/settings/payments');
   await expect(page.getByRole('switch', { name: 'Өөрийн тохиргоо' })).toHaveCount(0);
 

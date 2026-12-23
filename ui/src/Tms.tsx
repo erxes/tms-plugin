@@ -1,13 +1,12 @@
 import { IconSettings } from '@tabler/icons-react';
 import { addPluginStyles, AppLayout, AppLayoutFooterLink, RecordPage, Spinner } from 'erxes-ui';
 import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
+import { useChannelLink } from '@/channels/useChannel.ts';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { type Action, AccessFailed, AccessGuard, useAccess, type WayOut } from '~/lib/access.tsx';
 import {
-  ADDON_LIBRARY,
   BOOKING,
-  DESTINATION,
   CHANNEL,
   ENQUIRY,
   DEPARTURE,
@@ -16,22 +15,21 @@ import {
   HOLD,
   PAYMENT,
   PRICE,
-  PROMOTION,
   QUOTATION,
   RESOURCE,
   type RecordType,
   SUPPLIER,
   TOUR,
   TOUR_ADDON,
-  TOUR_CATEGORY,
   WAITLIST,
 } from '~/lib/records.ts';
 import { NAV } from '~/lib/nav.ts';
 import { useMtoFirstVisit } from '@/mto/firstVisit.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { registerTranslations } from '~/i18n/i18n.ts';
-import { SETTINGS_HOME, settingsAction } from '@/settings/sections.ts';
+import { SETTINGS_HOME, SETTINGS_RECORDS, settingsAction } from '@/settings/sections.ts';
 import { SettingsLayout } from '@/settings/SettingsLayout.tsx';
+import { RecordBodyHost } from '~/components/RecordBody.tsx';
 import { TmsSidebar } from '~/components/TmsSidebar.tsx';
 import css from './styles.css?inline';
 
@@ -43,6 +41,10 @@ registerTranslations();
 const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(async () => ({ default: (await loader())[name] }));
 
+const SingleRecordPage = lazy(async () => ({
+  default: (await import('~/components/SingleRecordPage.tsx')).SingleRecordPage,
+}));
+
 /** A record's own page; `list` is the page it goes back to when it has no list of its own. */
 const RecordAt = ({
   contentType,
@@ -50,13 +52,26 @@ const RecordAt = ({
 }: {
   contentType: RecordType;
   list?: string;
-}) => (
-  <RecordPage
-    contentType={contentType}
-    contentId={useParams().id ?? ''}
-    listPath={`/${PLUGIN}/${list}`}
-  />
-);
+}) => {
+  const link = useChannelLink();
+  const contentId = useParams().id ?? '';
+  const listPath = link(`/${PLUGIN}/${list}`);
+  const section = SETTINGS_RECORDS.find((item) => item.recordType === contentType);
+
+  if (section || contentType === PRICE || contentType === TOUR_ADDON) {
+    return (
+      <SingleRecordPage
+        key={contentId}
+        contentType={contentType}
+        contentId={contentId}
+        listPath={listPath}
+        listName={section?.name ?? 'Tours'}
+      />
+    );
+  }
+
+  return <RecordPage contentType={contentType} contentId={contentId} listPath={listPath} />;
+};
 
 const recordPage = (contentType: RecordType, name: string, action: Action, list?: string) => ({
   path: `${LIST_PATHS[contentType]}/:id`,
@@ -65,23 +80,9 @@ const recordPage = (contentType: RecordType, name: string, action: Action, list?
   Component: () => <RecordAt contentType={contentType} list={list} />,
 });
 
-/** Records kept in Tour settings, each opened at `/tms/settings/<page>/<id>`. */
-const SETTINGS_RECORDS = [ADDON_LIBRARY, DESTINATION, TOUR_CATEGORY] as const;
-
-const SettingsRecord = ({ contentType }: { contentType: RecordType }) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <AccessGuard action="tms.tour.manage" page={t('Settings')}>
-      <RecordAt contentType={contentType} />
-    </AccessGuard>
-  );
-};
-
 const ROUTES: { path: string; name: string; action: Action; Component: ComponentType }[] = [
   recordPage(BOOKING, 'Bookings', 'tms.booking.view'),
   recordPage(DEPARTURE, 'Departures', 'tms.tour.view'),
-  recordPage(PROMOTION, 'Promo codes', 'tms.tour.view'),
   recordPage(QUOTATION, 'Quotations', 'tms.enquiry.view'),
   recordPage(WAITLIST, 'Waitlist', 'tms.booking.view'),
   recordPage(HOLD, 'Seat holds', 'tms.booking.view'),
@@ -119,12 +120,6 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     Component: page(() => import('@/departures/DeparturesPage.tsx'), 'DeparturesPage'),
   },
   {
-    path: 'calendar',
-    name: 'Departure calendar',
-    action: 'tms.tour.view',
-    Component: page(() => import('@/departures/DepartureCalendar.tsx'), 'DepartureCalendar'),
-  },
-  {
     path: 'enquiries',
     name: 'Enquiries',
     action: 'tms.enquiry.view',
@@ -153,12 +148,6 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     name: 'Seat holds',
     action: 'tms.booking.view',
     Component: page(() => import('@/holds/SeatHoldsPage.tsx'), 'SeatHoldsPage'),
-  },
-  {
-    path: 'promotions',
-    name: 'Promo codes',
-    action: 'tms.tour.view',
-    Component: page(() => import('@/promotions/PromotionsPage.tsx'), 'PromotionsPage'),
   },
   {
     path: 'payments',
@@ -238,6 +227,7 @@ const Gate = ({ children }: { children: ReactNode }) => {
 const SettingsPages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
+  const link = useChannelLink();
 
   return (
     <SettingsLayout back={home}>
@@ -245,14 +235,18 @@ const SettingsPages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
         <AccessGuard action={settingsAction(can)} page={t('Settings')} wayOut={wayOut}>
           <Routes>
             <Route path=":section?" element={<SettingsPage />} />
-            {SETTINGS_RECORDS.map((contentType) => (
+            {SETTINGS_RECORDS.map(({ id, name, action, recordType }) => (
               <Route
-                key={contentType}
-                path={`${LIST_PATHS[contentType].replace('settings/', '')}/:id`}
-                element={<SettingsRecord contentType={contentType} />}
+                key={id}
+                path={`${id}/:id`}
+                element={
+                  <AccessGuard action={action} page={t(name)} wayOut={wayOut}>
+                    <RecordAt contentType={recordType} />
+                  </AccessGuard>
+                }
               />
             ))}
-            <Route path="*" element={<Navigate to={SETTINGS_HOME} replace />} />
+            <Route path="*" element={<Navigate to={link(SETTINGS_HOME)} replace />} />
           </Routes>
         </AccessGuard>
       </Gate>
@@ -263,6 +257,7 @@ const SettingsPages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
 const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
   const { t } = useTranslation('tms');
   const { can, failed } = useAccess();
+  const link = useChannelLink();
 
   return (
     <AppLayout
@@ -271,7 +266,7 @@ const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
       sidebar={<TmsSidebar />}
       footer={
         (failed !== null || can(settingsAction(can))) && (
-          <AppLayoutFooterLink to={SETTINGS_HOME} name={t('Settings')} icon={IconSettings} />
+          <AppLayoutFooterLink to={link(SETTINGS_HOME)} name={t('Settings')} icon={IconSettings} />
         )
       }
     >
@@ -302,15 +297,18 @@ export const Tms = () => {
   const settings = { name: 'Settings', path: 'settings', action: settingsAction(can) };
   const first = [...NAV, settings].find((item) => can(item.action));
 
-  const home = `/tms/${first?.path ?? 'overview'}`;
+  const link = useChannelLink();
+  const home = link(`/tms/${first?.path ?? 'overview'}`);
   const wayOut = first && { to: home, name: t(first.name) };
 
   useMtoFirstVisit(home);
 
   return (
-    <Routes>
-      <Route path="settings/*" element={<SettingsPages home={home} wayOut={wayOut} />} />
-      <Route path="*" element={<Pages home={home} wayOut={wayOut} />} />
-    </Routes>
+    <RecordBodyHost>
+      <Routes>
+        <Route path="settings/*" element={<SettingsPages home={home} wayOut={wayOut} />} />
+        <Route path="*" element={<Pages home={home} wayOut={wayOut} />} />
+      </Routes>
+    </RecordBodyHost>
   );
 };

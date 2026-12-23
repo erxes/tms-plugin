@@ -330,6 +330,27 @@
       "when": 1797322112365,
       "tag": "0046_destinations_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797915773945,
+      "tag": "0047_channel_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797924223133,
+      "tag": "0048_tour_translation_difficulty",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797926562523,
+      "tag": "0049_itinerary_templates",
+      "breakpoints": true
     }
   ]
 }

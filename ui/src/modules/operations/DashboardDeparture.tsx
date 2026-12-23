@@ -29,12 +29,10 @@ type Row = Outputs['operations']['dashboard']['items'][number];
 
 type Resource = Row['vehicles'][number];
 
-const LINK = 'break-words text-foreground underline-offset-2 hover:underline';
+const LINK = 'wrap-anywhere text-foreground underline-offset-2 hover:underline';
 
 const ResourceLinks = ({ items, availability }: { items: Resource[]; availability?: boolean }) => {
-  const { t } = useTranslation('tms');
-
-  return items.length ? (
+  return (
     <ul className="flex min-w-0 flex-wrap gap-x-2 gap-y-1">
       {items.map(({ id, name }) => (
         <li key={id} className="min-w-0">
@@ -47,8 +45,6 @@ const ResourceLinks = ({ items, availability }: { items: Resource[]; availabilit
         </li>
       ))}
     </ul>
-  ) : (
-    <span className="text-muted-foreground">{t('None assigned')}</span>
   );
 };
 
@@ -62,24 +58,24 @@ const Issues = ({
   danger?: boolean;
 }) =>
   notes.length ? (
-    <div
-      className={cn(
-        'rounded-md border px-3 py-1.5',
-        danger ? 'border-destructive/30 bg-destructive/5' : 'border-warning/40 bg-warning/5',
-      )}
-    >
-      <h4
-        className={cn(
-          'flex items-center gap-1.5 font-medium',
-          danger ? 'text-destructive-text' : 'text-warning-text',
-        )}
-      >
-        {danger ? <IconCircleX className="size-4" /> : <IconAlertTriangle className="size-4" />}
-        {heading}
-      </h4>
-      <ul className="mt-1 list-disc break-words pl-5">
+    <div className="min-w-0">
+      <h4 className="sr-only">{heading}</h4>
+      <ul className="grid gap-1">
         {notes.map((note) => (
-          <li key={note.reason}>{sayOf(note)}</li>
+          <li
+            key={note.reason}
+            className={cn(
+              'flex min-w-0 items-start gap-1.5 text-xs',
+              danger ? 'text-destructive-text' : 'text-warning-text',
+            )}
+          >
+            {danger ? (
+              <IconCircleX className="size-4 shrink-0" />
+            ) : (
+              <IconAlertTriangle className="size-4 shrink-0" />
+            )}
+            <span className="wrap-anywhere">{sayOf(note)}</span>
+          </li>
         ))}
       </ul>
     </div>
@@ -92,7 +88,7 @@ const ReadinessDetails = ({ departure }: { departure: Row }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <div className="grid gap-2 text-sm">
+    <div className="grid min-w-0 gap-1.5 text-xs empty:hidden">
       <Issues heading={t('Blocking issues')} notes={departure.blocking} danger />
       {departure.conflicts.length > 0 && <ResourceLinks items={departure.conflicts} availability />}
       <Issues heading={t('Warnings')} notes={departure.warnings} />
@@ -103,7 +99,7 @@ const ReadinessDetails = ({ departure }: { departure: Row }) => {
         </div>
       )}
       {departure.readyAt && departure.risk === 'blocked' && (
-        <p className="text-destructive-text">
+        <p className="text-muted-foreground">
           {t('This departure was signed off earlier. Resolve the blockers before starting.')}
         </p>
       )}
@@ -118,10 +114,12 @@ const AssignedResources = ({ departure }: { departure: Row }) => {
     { label: t('Vehicles'), items: departure.vehicles },
     { label: t('Guides'), items: departure.guides },
     { label: t('Drivers'), items: departure.drivers },
-  ];
+  ].filter(({ items }) => items.length > 0);
+
+  if (!resources.length) return null;
 
   return (
-    <dl className="flex min-w-0 flex-wrap gap-x-5 gap-y-1 text-sm">
+    <dl className="flex min-w-0 flex-wrap gap-x-5 gap-y-1 text-xs">
       {resources.map((group) => (
         <div key={group.label} className="flex min-w-0 gap-1.5">
           <dt className="shrink-0 text-muted-foreground">{group.label}:</dt>
@@ -135,12 +133,6 @@ const AssignedResources = ({ departure }: { departure: Row }) => {
 };
 
 const TONES = { blocked: 'destructive', at_risk: 'warning', ready: 'success' } as const;
-
-const EDGES = {
-  blocked: 'border-l-destructive',
-  at_risk: 'border-l-warning',
-  ready: 'border-l-success',
-} as const;
 
 /** One fact about the departure, its icon beside it; `alert` when it needs action. */
 const Fact = ({
@@ -168,13 +160,18 @@ const Facts = ({ departure }: { departure: Row }) => {
   const { suppliers } = departure;
 
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+      <Fact icon={IconCalendarEvent}>
+        {`${scheduleLabel(departure.startDate, departure.departureTime)} – ${scheduleLabel(departure.endDate, departure.returnTime)}`}
+      </Fact>
       <Fact icon={IconUsers}>
         {t('Confirmed passengers: {{count}}', { count: departure.confirmedPassengers })}
       </Fact>
-      <Fact icon={departure.readyAt ? IconCircleCheck : IconClockHour4}>
-        {departure.readyAt ? t('Signed off') : t('Awaiting sign-off')}
-      </Fact>
+      {(!departure.readyAt || departure.risk !== 'blocked') && (
+        <Fact icon={departure.readyAt ? IconCircleCheck : IconClockHour4}>
+          {departure.readyAt ? t('Signed off') : t('Awaiting sign-off')}
+        </Fact>
+      )}
       {suppliers.outstanding > 0 && (
         <Fact icon={IconBuildingStore} alert>
           {t('Supplier confirmations outstanding: {{count}}', { count: suppliers.outstanding })}
@@ -202,17 +199,27 @@ const Facts = ({ departure }: { departure: Row }) => {
 const Workflows = ({ path }: { path: string }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
-  const workflow = buttonVariants({ variant: 'ghost', size: 'sm' });
+  const workflow = buttonVariants({ variant: 'outline', size: 'sm', className: 'max-sm:flex-1' });
 
   return (
-    <nav aria-label={t('Departure workflows')} className="flex flex-wrap gap-1">
-      <Link className={workflow} to={`${path}?tab=readiness`}>
+    <nav aria-label={t('Departure workflows')} className="flex flex-wrap gap-1.5 lg:shrink-0">
+      <Link
+        className={workflow}
+        to={`${path}?tab=readiness`}
+        aria-label={t('Readiness, suppliers and tasks')}
+        title={t('Readiness, suppliers and tasks')}
+      >
         <IconChecklist />
-        {t('Readiness, suppliers and tasks')}
+        {t('Readiness')}
       </Link>
-      <Link className={workflow} to={`${path}?tab=team`}>
+      <Link
+        className={workflow}
+        to={`${path}?tab=team`}
+        aria-label={t('Team and vehicles')}
+        title={t('Team and vehicles')}
+      >
         <IconSteeringWheel />
-        {t('Team and vehicles')}
+        {t('Team')}
       </Link>
       {can('tms.booking.view') && (
         <Link className={workflow} to={`${path}?tab=manifest`}>
@@ -232,35 +239,27 @@ export const DashboardDeparture = ({ departure }: { departure: Row }) => {
   return (
     <article
       aria-label={departure.code}
-      className={cn(
-        'grid min-w-0 gap-2 rounded-lg border border-l-4 bg-background px-4 py-3',
-        EDGES[departure.risk],
-      )}
+      className="flex min-w-0 flex-col gap-3 rounded-lg border bg-background p-3 lg:flex-row lg:items-start lg:justify-between"
     >
-      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 className="font-semibold break-words">
+      <div className="flex min-w-0 flex-col gap-2">
+        <header className="flex min-w-0 flex-wrap items-center gap-2">
+          <h3 className="min-w-0 text-sm font-semibold wrap-anywhere">
             <Link to={path} className={LINK}>
-              {departure.code}
-            </Link>{' '}
-            <span className="text-muted-foreground">·</span> {departure.tourName}
+              {departure.tourName}
+            </Link>
           </h3>
+          <span className="min-w-0 text-xs text-muted-foreground wrap-anywhere">
+            {departure.code}
+          </span>
           <StatusBadge status={departure.status} />
           <Badge variant={TONES[departure.risk]}>{riskLabel(departure.risk)}</Badge>
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
-            <IconCalendarEvent className="size-4 shrink-0" />
-            {scheduleLabel(departure.startDate, departure.departureTime)} –{' '}
-            {scheduleLabel(departure.endDate, departure.returnTime)}
-          </span>
-        </div>
-        <Workflows path={path} />
-      </header>
-      <Facts departure={departure} />
-      <AssignedResources departure={departure} />
-      {Object.values(departure.supplierFollowUps).some((count) => count > 0) && (
-        <FollowUpCounts counts={departure.supplierFollowUps} busy />
-      )}
-      <ReadinessDetails departure={departure} />
+        </header>
+        <Facts departure={departure} />
+        <AssignedResources departure={departure} />
+        <FollowUpCounts counts={departure.supplierFollowUps} />
+        <ReadinessDetails departure={departure} />
+      </div>
+      <Workflows path={path} />
     </article>
   );
 };

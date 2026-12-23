@@ -53,6 +53,10 @@ export const placeHold = async (tx: Tx, member: PluginMember, request: HoldReque
       .from(holds)
       .where(eq(holds.idempotencyKey, request.idempotencyKey));
 
+    if (same && same.channelId !== (request.channelId ?? null)) {
+      throw conflict('This hold request belongs to a different channel.');
+    }
+
     if (same) return same;
   }
 
@@ -159,7 +163,7 @@ const create = writes(PERMISSIONS.bookingManage)
     summary:
       'Hold seats on an on-sale departure for some minutes (org default if unset); a repeated idempotency key returns the first hold',
   })
-  .input(HoldInput)
+  .input(HoldInput.extend({ channelId: Id.optional() }))
   .output(Hold)
   .handler(async ({ input, context: { tx, member } }) => shown(await placeHold(tx, member, input)));
 

@@ -11,10 +11,15 @@ const isCurrency = (code: string) => CURRENCIES.has(code);
 
 const language = () => getI18n().language;
 
-export const money = (amount: number, currency: string) =>
-  isCurrency(currency)
-    ? formatMoney(amount, currency, language())
-    : `${formatter(language()).number(amount / 100)} ${currency}`;
+export const money = (amount: number, currency: string) => {
+  if (!isCurrency(currency)) return `${formatter(language()).number(amount / 100)} ${currency}`;
+
+  const formatted = formatMoney(amount, currency, language());
+
+  return currency === 'MNT' ? formatted.replace(/MNT\s*/u, '₮') : formatted;
+};
+
+export const localDay = (date: string) => new Date(`${date}T12:00:00`);
 
 export const day = (value: string) => formatter(language()).date(value);
 

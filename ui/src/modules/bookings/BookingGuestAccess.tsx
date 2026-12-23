@@ -3,7 +3,7 @@ import { Button, PanelSection, toast, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Loaded } from '~/components/Panel.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { notifySuccess, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 
 export const useGuestAccess = (id: string) =>
@@ -21,9 +21,13 @@ export const GuestAccessState = ({ id, access }: { id: string; access: Access })
 
   const revoke = useMutation(
     orpc.bookings.revokeGuestKey.mutationOptions(
-      useAfterChange([orpc.bookings.guestAccess.key()], ({ revoked }: { revoked: boolean }) => {
-        if (!revoked) {
-          toast({ title: t('Booking access changed. Review the current access before revoking.') });
+      useChangeEffects([orpc.bookings.guestAccess.key()], ({ revoked }: { revoked: boolean }) => {
+        if (revoked) notifySuccess(t('Booking access revoked'));
+        else {
+          toast({
+            variant: 'warning',
+            title: t('Booking access changed. Review the current access before revoking.'),
+          });
         }
       }),
     ),

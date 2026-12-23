@@ -24,18 +24,26 @@ test('a member plans two entries on one day, books a supplier and drops an entry
   await page.getByRole('tab', { name: 'Маршрут' }).click();
 
   const editor = itineraryEditor(page);
-  const add = (n: number) => editor.day(n).getByRole('button', { name: 'Хөтөлбөр нэмэх' });
+  const add = (n: number) => editor.day(n).getByRole('button', { name: 'Зогсоол нэмэх' });
 
   // Day 1 shows first, with one empty entry.
   await expect(editor.titles(1)).toHaveCount(1);
   await add(1).click();
   await editor.titles(1).nth(0).fill('Хархорин');
   await editor.titles(1).nth(1).fill('Эрдэнэ зуу хийд');
-  await editor
+
+  const staff = editor
     .day(1)
-    .getByRole('button', { name: /^Нийлүүлэгч/ })
-    .first()
-    .click();
+    .getByRole('button', { name: /Нийлүүлэгч, дотоод/ })
+    .first();
+
+  const supplier = editor
+    .day(1)
+    .getByRole('button', { name: /^Нийлүүлэгч / })
+    .first();
+
+  await staff.click();
+  await supplier.click();
   await page.getByPlaceholder('Хайх').fill(code);
   await page.getByRole('option', { name: camp.name }).click();
 
@@ -66,13 +74,9 @@ test('a member plans two entries on one day, books a supplier and drops an entry
   await expect(editor.row(1)).toContainText('Хархорин · Эрдэнэ зуу хийд');
   await expect(editor.titles(1)).toHaveCount(2);
   await expect(editor.titles(1).nth(1)).toHaveValue('Эрдэнэ зуу хийд');
-  await expect(
-    editor
-      .day(1)
-      .getByRole('button', { name: /^Нийлүүлэгч/ })
-      .first(),
-  ).toContainText(camp.name);
-  await expect(editor.day(1).getByText('2-р хөтөлбөр')).toBeVisible();
+  await staff.click();
+  await expect(supplier).toContainText(camp.name);
+  await expect(editor.day(1).getByText('2-р зогсоол')).toBeVisible();
   // Leaving the edit untouched keeps the itinerary as it was.
   await page
     .getByRole('tabpanel', { name: 'Маршрут' })
@@ -169,6 +173,10 @@ test('a member saves part of an itinerary and finishes it later', async ({ page,
   await page.getByRole('tab', { name: 'Маршрут' }).click();
   await page.getByRole('button', { name: 'Маршрут эхлүүлэх' }).click();
   await editor.titles(1).fill('Хатгал');
+  await editor
+    .day(1)
+    .getByRole('button', { name: /Байр, хоол/ })
+    .click();
   await editor.day(1).getByRole('button', { name: 'Өдрийн хоол' }).click();
   await editor.save.click();
 

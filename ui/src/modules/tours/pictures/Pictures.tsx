@@ -49,7 +49,7 @@ export const untranslated = (picture: Words, base: Language) => {
 export interface PictureOps {
   save: (id: string, words: Partial<Words>) => void;
   remove: (picture: Picture) => void;
-  replace?: (picture: Picture, fileId: string, name: string) => void;
+  replace?: (picture: Picture, fileId: string, name: string) => void | Promise<unknown>;
   cover?: (picture: Picture) => void;
   move: (from: number, to: number) => void;
   staged?: boolean;

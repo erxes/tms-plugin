@@ -176,7 +176,10 @@ export const GeneralSection = () => {
 
   return (
     <FormPage id="general">
-      <Form.Section title={t('General')} description={t('Where you work and what you charge in.')}>
+      <Form.Section
+        title={t('General')}
+        description={t('Time zone, currency and languages apply to all channels.')}
+      >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TimeZoneField />
           <DefaultCurrencySetting />

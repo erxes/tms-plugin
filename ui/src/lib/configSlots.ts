@@ -2,6 +2,7 @@ import type { TRecordDataFields } from 'erxes-ui';
 
 export { later } from '~/later.ts';
 
+import { notifyError, notifySuccess } from '~/lib/mutate.ts';
 import { client, orpc, PLUGIN } from '~/orpc.ts';
 
 type PropertyType = Parameters<typeof client.properties.save>[0]['type'];
@@ -9,7 +10,17 @@ type PropertyType = Parameters<typeof client.properties.save>[0]['type'];
 export const dataFieldsOf = (type: PropertyType): TRecordDataFields => ({
   type: `${PLUGIN}.${type}`,
   values: (id) => orpc.properties.get.queryOptions({ input: { type, id } }),
-  save: (id, patch) => client.properties.save({ type, id, patch }),
+  save: async (id, patch) => {
+    try {
+      const saved = await client.properties.save({ type, id, patch });
+      notifySuccess();
+
+      return saved;
+    } catch (error) {
+      notifyError(error instanceof Error ? error : new Error());
+      throw error;
+    }
+  },
 });
 
 export const booking = () => import('@/bookings/BookingPanel.tsx');

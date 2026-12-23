@@ -8,8 +8,9 @@ import { cancellationRequests } from '#/db/schema/requests.ts';
 import { enquiries } from '#/db/schema/sales.ts';
 import { addDays, dayIn } from '#/lib/days.ts';
 import { reads } from '#/orpc.ts';
-import { overdueAmount } from '../bookings/schedule.ts';
-import { seatCounts } from '../departures/capacity.ts';
+import { overdueAmount, pastDues } from '../bookings/schedule.ts';
+import { departureInChannel, seatsForView } from '../distribution/allocation.ts';
+import { Id } from '../shared.ts';
 import { timezoneOf } from '../settings/settings.ts';
 
 /** The days ahead whose departures count, as the operations dashboard looks ahead. */
@@ -21,7 +22,7 @@ const FEW_SEATS = 3;
 const countOf = async (rows: Promise<{ value: number }[]>) => (await rows)[0]?.value ?? 0;
 
 /** Departures leaving in the next days that sell no more seats, or only a few. */
-const seatsLeft = async (tx: Tx) => {
+const seatsLeft = async (tx: Tx, channelId?: string) => {
   const today = dayIn(await timezoneOf(tx));
 
   const upcoming = await tx
@@ -29,22 +30,15 @@ const seatsLeft = async (tx: Tx) => {
     .from(departures)
     .where(
       and(
+        departureInChannel(tx, channelId),
         gte(departures.startDate, today),
         lte(departures.startDate, addDays(today, DAYS_AHEAD - 1)),
         notInArray(departures.status, ['cancelled', 'completed']),
       ),
     );
 
-  const seats = await seatCounts(
-    tx,
-    upcoming.map((row) => row.id),
-  );
-
-  const free = upcoming.map((row) => {
-    const taken = seats.get(row.id);
-
-    return row.capacity - (taken ? taken.confirmed + taken.held : 0);
-  });
+  const seats = await seatsForView(tx, upcoming, channelId);
+  const free = seats.map((row) => row.availableSeats);
 
   return {
     soldOut: free.filter((left) => left <= 0).length,
@@ -62,7 +56,7 @@ export const attention = reads(PERMISSIONS.view)
     summary:
       'Count overdue bookings, pending cancellation requests, quoted enquiries and departures of the next 30 days sold out or with few seats',
   })
-  .input(z.object({}))
+  .input(z.object({ channelId: Id.optional() }))
   .output(
     z.object({
       overduePayments: z.int().nullable(),
@@ -72,26 +66,42 @@ export const attention = reads(PERMISSIONS.view)
       fewSeats: z.int(),
     }),
   )
-  .handler(async ({ context: { tx, member } }) => {
+  .handler(async ({ input: { channelId }, context: { tx, member } }) => {
+    const scope = channelId ? eq(bookings.channelId, channelId) : undefined;
     const bookingsShown = member.can(PERMISSIONS.bookingView);
 
     return {
       overduePayments: bookingsShown
-        ? await countOf(tx.select({ value: count() }).from(bookings).where(gt(overdueAmount, 0)))
+        ? await countOf(
+            tx
+              .select({ value: count() })
+              .from(bookings)
+              .leftJoin(pastDues, eq(pastDues.bookingId, bookings.id))
+              .where(and(gt(overdueAmount, 0), scope)),
+          )
         : null,
       cancellationRequests: bookingsShown
         ? await countOf(
             tx
               .select({ value: count() })
               .from(cancellationRequests)
-              .where(eq(cancellationRequests.status, 'pending')),
+              .innerJoin(bookings, eq(bookings.id, cancellationRequests.bookingId))
+              .where(and(eq(cancellationRequests.status, 'pending'), scope)),
           )
         : null,
       quotedEnquiries: member.can(PERMISSIONS.enquiryView)
         ? await countOf(
-            tx.select({ value: count() }).from(enquiries).where(eq(enquiries.status, 'quoted')),
+            tx
+              .select({ value: count() })
+              .from(enquiries)
+              .where(
+                and(
+                  eq(enquiries.status, 'quoted'),
+                  channelId ? eq(enquiries.channelId, channelId) : undefined,
+                ),
+              ),
           )
         : null,
-      ...(await seatsLeft(tx)),
+      ...(await seatsLeft(tx, channelId)),
     };
   });

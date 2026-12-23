@@ -12,7 +12,7 @@ import { moveEnquiry } from '../enquiries/enquiries.ts';
 import { enquiryName, loadEnquiry } from '../enquiries/model.ts';
 import { timezoneOf } from '../settings/settings.ts';
 import { conflict, found, Id, Short } from '../shared.ts';
-import { checkDays } from '../tours/itineraries.ts';
+import { checkDays } from '../tours/daySchema.ts';
 import { copyLines, loadDraft, retotal } from './drafts.ts';
 import {
   linesOf,

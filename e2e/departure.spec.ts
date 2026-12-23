@@ -241,3 +241,31 @@ test('the departure table keeps its header in place as the rows scroll', async (
     .toBeLessThan(rowTop - 64);
   expect(await header.evaluate((cell) => cell.getBoundingClientRect().top)).toBe(headerTop);
 });
+
+test('editing a departure preserves the times and notes in collapsed sections', async ({
+  page,
+  tms,
+}, info) => {
+  const departure = await openDeparture(tms, 6);
+  const id = departure.id;
+  const notes = 'Үүдэнд цуглана';
+  await tms.departures.update({ id, departureTime: '07:30', returnTime: '17:00', notes });
+  await page.goto(`/tms/departures/${id}`);
+  await act(page, 'Хуваарь өөрчлөх');
+  const minimum = page.getByRole('spinbutton', { name: 'Аялагчийн доод тоо' });
+  await minimum.fill('2');
+  const memo = page.getByRole('textbox', { name: 'Тэмдэглэл', exact: true });
+  await expect(memo).toBeHidden();
+  await page.getByRole('button', { name: 'Хадгалах', exact: true }).click();
+  await expect
+    .poll(() => tms.departures.get({ id }))
+    .toMatchObject({ minParticipants: 2, departureTime: '07:30', returnTime: '17:00', notes });
+  await page.reload();
+  await act(page, 'Хуваарь өөрчлөх');
+  await expect(minimum).toHaveValue('2');
+  await page.getByRole('button', { name: /^Явах, буцах цаг/ }).click();
+  await page.getByRole('button', { name: 'Тэмдэглэл Бичсэн', exact: true }).click();
+  await expect(memo).toHaveValue(notes);
+  await expectAccessible(page);
+  await page.screenshot({ path: info.outputPath('edit.png'), animations: 'disabled' });
+});

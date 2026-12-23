@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { notifySuccess, useAfterChange, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { useTourWrites } from './builder/writes.ts';
 import { useUploads } from './pictures/upload.tsx';
@@ -47,7 +47,7 @@ export const useSaveItinerary = (id: string, tour: Tour, onSaved: (version: Vers
     }),
   );
 
-  const after = useAfterChange<Outputs['itineraries']['saveDays']>(
+  const after = useChangeEffects<Outputs['itineraries']['saveDays']>(
     [orpc.itineraries.key(), orpc.dayMedia.key(), orpc.tours.key()],
     (done) => {
       for (const fileId of done.released) release(fileId);
@@ -56,6 +56,7 @@ export const useSaveItinerary = (id: string, tour: Tour, onSaved: (version: Vers
 
       if (complete(done, tour) && can('tms.tour.publish'))
         finish.mutate({ id, reviewToken: done.reviewToken });
+      else notifySuccess();
     },
   );
 
@@ -84,7 +85,7 @@ export const useLeaveEdit = (id: string) => {
 
   return useMutation(
     orpc.itineraries.removeDraft.mutationOptions(
-      useAfterChange(
+      useChangeEffects(
         [orpc.itineraries.key(), orpc.tours.key()],
         (done: { released: string[] }) => {
           for (const fileId of done.released) release(fileId);

@@ -1,3 +1,8 @@
+import { Field } from '~/components/Panel.tsx';
+import type { Picked } from '~/components/PickerField.tsx';
+import type { Promotion } from './PromotionPanel.tsx';
+import { ChannelField } from '@/channels/ChannelScope.tsx';
+import { channelOf } from '@/channels/ChannelSelect.tsx';
 import {
   IconCalendar,
   IconCoins,
@@ -8,12 +13,13 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
+import { toAmountInput, fromAmountInput, type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CurrencySelect } from '~/components/CurrencySelect.tsx';
+import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
+import { AmountWithCurrency } from '~/components/CurrencySelect.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
-import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { TourPicker } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { optional, optionalInt, text } from '~/lib/form.ts';
@@ -36,6 +42,7 @@ const termsOf = (form: FormData) => {
 
   return {
     code: text(form, 'code'),
+    channelId: channelOf(form),
     name: text(form, 'name'),
     kind,
     percent: kind === 'percent' ? optionalInt(form, 'percent') : null,
@@ -51,27 +58,46 @@ const termsOf = (form: FormData) => {
 };
 
 /** What the code takes off, and the currency its amounts are in. */
-const DiscountFields = ({ currency }: { currency: string | undefined }) => {
+interface Initial {
+  promotion?: Promotion;
+  tour?: Picked;
+}
+
+const DiscountFields = ({ currency, promotion }: Initial & { currency?: string }) => {
   const { t } = useTranslation('tms');
-  const [kind, setKind] = useState<string>('percent');
+  const [kind, setKind] = useState<string>(promotion?.kind ?? 'percent');
+  const names = { percent: t('A percent'), amount: t('An amount') };
+
+  const amount = (value?: number | null) =>
+    value != null && currency ? toAmountInput(value, currency) : undefined;
 
   return (
     <>
-      <FormSelect
-        label={t('Takes off')}
-        icon={IconPercentage}
-        name="kind"
-        options={PROMOTION_KINDS}
-        names={{ percent: t('A percent'), amount: t('An amount') }}
-        defaultValue={kind}
-        onChange={setKind}
-        required
-      />
+      {promotion?.uses ? (
+        <Field label="Takes off" icon={IconPercentage}>
+          <input type="hidden" name="kind" value={promotion.kind} />
+          {names[promotion.kind]}
+        </Field>
+      ) : (
+        <FormSelect
+          label={t('Takes off')}
+          icon={IconPercentage}
+          name="kind"
+          options={PROMOTION_KINDS}
+          names={names}
+          defaultValue={kind}
+          onChange={setKind}
+          required
+        />
+      )}
       {kind === 'percent' ? (
         <FormInput
           label={t('Percent')}
           icon={IconPercentage}
+          key="percent"
           name="percent"
+          defaultValue={promotion?.percent ?? undefined}
+          placeholder="1–100%"
           type="number"
           min={1}
           max={100}
@@ -81,26 +107,21 @@ const DiscountFields = ({ currency }: { currency: string | undefined }) => {
         <FormInput
           label={t('Amount')}
           icon={IconCoins}
+          key="amount"
           name="amount"
+          defaultValue={amount(promotion?.amount)}
           type="number"
           step="any"
           min={0}
           required
         />
       )}
-      <CurrencySelect
-        key={currency}
-        defaultValue={currency}
-        required={kind === 'amount'}
-        hint={t('The bookings’ currency; an amount off and a minimum booking are in it.')}
-      />
-      <FormInput
-        label={t('Minimum booking')}
-        icon={IconCoins}
+      <AmountWithCurrency
         name="minSubtotal"
-        type="number"
-        step="any"
-        min={0}
+        defaultValue={amount(promotion?.minSubtotal)}
+        label={t('Minimum booking')}
+        currency={currency}
+        currencyRequired={kind === 'amount'}
         hint={t('Before the code, after any discount.')}
       />
     </>
@@ -108,35 +129,130 @@ const DiscountFields = ({ currency }: { currency: string | undefined }) => {
 };
 
 /** When, for which tour and how often the code may be used. */
-const LimitFields = () => {
+const LimitFields = ({ promotion, tour }: Initial) => {
   const { t } = useTranslation('tms');
 
   return (
     <>
-      <FormDate label={t('Valid from')} icon={IconCalendar} name="validFrom" />
-      <FormDate label={t('Valid until')} icon={IconCalendar} name="validUntil" />
-      <TourPicker
-        name="tourId"
-        hint={t('Leave empty for every tour.')}
-        none={{ value: '', label: t('Every tour') }}
+      <FormDate
+        label={t('Valid from')}
+        icon={IconCalendar}
+        name="validFrom"
+        defaultValue={promotion?.validFrom ?? undefined}
       />
+      <FormDate
+        label={t('Valid until')}
+        icon={IconCalendar}
+        name="validUntil"
+        defaultValue={promotion?.validUntil ?? undefined}
+      />
+      <TourPicker name="tourId" defaultValue={tour} none={{ value: '', label: t('Every tour') }} />
       <FormInput
         label={t('Bookings in all')}
         icon={IconUsers}
         name="usageLimit"
+        defaultValue={promotion?.usageLimit ?? undefined}
+        max={1_000_000}
         type="number"
         min={1}
-        hint={t('Leave empty for no limit.')}
+        placeholder={t('No limit')}
       />
       <FormInput
         label={t('Bookings per traveller')}
         icon={IconUser}
         name="perCustomerLimit"
+        defaultValue={promotion?.perCustomerLimit ?? undefined}
+        max={1000}
         type="number"
         min={1}
-        hint={t('Leave empty for no limit.')}
+        placeholder={t('No limit')}
       />
     </>
+  );
+};
+
+const PromotionFields = ({ promotion, tour, currency }: Initial & { currency?: string }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <>
+      <FormGroup title={t('Basic information')}>
+        <FormInput
+          label={t('Code')}
+          icon={IconTicket}
+          name="code"
+          defaultValue={promotion?.code}
+          readOnly={!!promotion?.uses}
+          placeholder="SPRING10"
+          required
+          maxLength={40}
+          pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,39}"
+          hint={
+            promotion?.uses
+              ? t('A used promo code keeps its code and kind')
+              : t('3 to 40 letters, digits, - or _. Travellers type it in any case.')
+          }
+        />
+        <ChannelField channelId={promotion?.channelId} />
+        <FormInput
+          label={t('Name')}
+          icon={IconTag}
+          name="name"
+          maxLength={200}
+          defaultValue={promotion?.name ?? undefined}
+        />
+      </FormGroup>
+      <FormGroup title={t('Discount')}>
+        <DiscountFields promotion={promotion} currency={currency} />
+      </FormGroup>
+      <MoreFields>
+        <OptionalSection
+          label={t('Dates, tours and usage limits')}
+          icon={IconCalendar}
+          filled={
+            !!(
+              promotion?.validFrom ||
+              promotion?.validUntil ||
+              promotion?.tourId ||
+              promotion?.usageLimit ||
+              promotion?.perCustomerLimit
+            )
+          }
+        >
+          <LimitFields promotion={promotion} tour={tour} />
+        </OptionalSection>
+      </MoreFields>
+    </>
+  );
+};
+
+export const PromotionEdit = ({
+  promotion,
+  tour,
+  done,
+}: {
+  promotion: Promotion;
+  tour?: Picked;
+  done: () => void;
+}) => {
+  const update = useMutation(
+    orpc.promotions.update.mutationOptions(useAfterChange([orpc.promotions.key()], done)),
+  );
+
+  return (
+    <SaveForm
+      save={(form) => update.mutate({ id: promotion.id, ...termsOf(form) })}
+      pending={update.isPending}
+      error={update.error}
+      onCancel={done}
+      lockWhileSaving
+    >
+      <PromotionFields
+        promotion={promotion}
+        tour={tour}
+        currency={promotion.currency ?? undefined}
+      />
+    </SaveForm>
   );
 };
 
@@ -159,18 +275,7 @@ export const PromotionNew = ({ onCreated, onCancel }: TRecordDraftProps) => {
       submit={t('Create promo code')}
       onCancel={onCancel}
     >
-      <FormInput
-        label={t('Code')}
-        icon={IconTicket}
-        name="code"
-        required
-        maxLength={40}
-        pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,39}"
-        hint={t('3 to 40 letters, digits, - or _. Travellers type it in any case.')}
-      />
-      <FormInput label={t('Name')} icon={IconTag} name="name" />
-      <DiscountFields currency={settings.data?.defaultCurrency ?? undefined} />
-      <LimitFields />
+      <PromotionFields currency={settings.data?.defaultCurrency ?? undefined} />
     </SaveForm>
   );
 };

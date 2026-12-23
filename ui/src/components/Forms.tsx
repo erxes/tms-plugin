@@ -10,6 +10,7 @@ import {
   Textarea,
 } from 'erxes-ui';
 import {
+  type ChangeEvent,
   type ComponentProps,
   createContext,
   type ReactNode,
@@ -33,6 +34,19 @@ export const useErrors = () => use(FormErrors);
 
 export const useError = (name: string) => useErrors()[name];
 
+// Clearing one message must not change which itinerary day a failed submit selected.
+export const useInputError = (name: string) => {
+  const problems = useErrors();
+  const [corrected, setCorrected] = useState<typeof problems>();
+  const error = corrected === problems ? undefined : problems[name];
+
+  const validate = (event: ChangeEvent<HTMLInputElement>) => {
+    if (problems[name]) setCorrected(event.currentTarget.validity.valid ? problems : undefined);
+  };
+
+  return { error, validate };
+};
+
 export const PICKED = 'data-required-pick';
 
 export const PickedInput = ({ name, value }: { name: string; value: string }) => (
@@ -46,6 +60,7 @@ export const FormInput = ({
   ...props
 }: Named & Omit<ComponentProps<typeof Input>, 'name'>) => {
   const id = useId();
+  const { error, validate } = useInputError(props.name);
 
   return (
     <PanelFormRow
@@ -54,9 +69,18 @@ export const FormInput = ({
       hint={hint}
       htmlFor={id}
       required={props.required}
-      error={useError(props.name)}
+      error={props.readOnly ? undefined : error}
     >
-      <Input id={id} variant="bordered" text="sm" {...props} />
+      <Input
+        id={id}
+        variant="bordered"
+        text="sm"
+        {...props}
+        onChange={(event) => {
+          validate(event);
+          props.onChange?.(event);
+        }}
+      />
     </PanelFormRow>
   );
 };
@@ -86,6 +110,7 @@ export const FormTextarea = ({
 interface Choice {
   options: readonly string[];
   names?: Record<string, string>;
+  placeholder?: string;
   defaultValue?: string;
   required?: boolean;
   onChange?: (value: string) => void;
@@ -163,11 +188,17 @@ export const SearchPicker = ({
   );
 };
 
-export const FormSelect = ({ label, icon, hint, name, ...choice }: Named & Choice) => {
+type SelectField = Omit<Named, 'hint'> &
+  Choice & {
+    hint?: string | ((value: string) => string | undefined);
+  };
+
+export const FormSelect = ({ label, icon, hint, name, ...choice }: SelectField) => {
   const id = useId();
   const { options, names, required, onChange } = choice;
   const [picked, setValue] = useState<string | null>(null);
   const value = picked ?? startOf(choice);
+  const error = useError(name);
   const nameOf = (option: string) => names?.[option] ?? labelOf(option);
   const marker = useRef<HTMLSpanElement>(null);
   // A disabled fieldset turns the select's button off but not its look: the select needs telling.
@@ -185,10 +216,10 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: Named & Choic
     <PanelFormRow
       label={label}
       icon={icon}
-      hint={hint}
+      hint={typeof hint === 'function' ? hint(value) : hint}
       htmlFor={id}
       required={required}
-      error={useError(name)}
+      error={value || !required ? undefined : error}
     >
       <span ref={marker} hidden />
       {options.length > SEARCH_FROM ? (
@@ -197,6 +228,7 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: Named & Choic
           name={name}
           options={options}
           names={nameOf}
+          placeholder={choice.placeholder}
           value={value}
           required={required}
           onPick={pick}
@@ -212,7 +244,11 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: Named & Choic
           <Select.Trigger id={id} variant="bordered">
             <Select.Value>
               {(current: unknown) =>
-                typeof current === 'string' && current ? nameOf(current) : ''
+                typeof current === 'string' && current
+                  ? nameOf(current)
+                  : choice.placeholder && (
+                      <span className="text-muted-foreground">{choice.placeholder}</span>
+                    )
               }
             </Select.Value>
           </Select.Trigger>
@@ -230,7 +266,9 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: Named & Choic
 };
 
 export const FormGroup = ({ title, children }: { title: string; children: ReactNode }) => (
-  <PanelSection title={title} nested>
-    <div className="flex min-w-0 flex-col gap-3">{children}</div>
-  </PanelSection>
+  <div className="min-w-0 border-t first:border-t-0">
+    <PanelSection title={title} nested>
+      <div className="flex min-w-0 flex-col gap-3">{children}</div>
+    </PanelSection>
+  </div>
 );

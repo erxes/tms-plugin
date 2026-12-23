@@ -1,12 +1,12 @@
 import { IconBan } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { toAmountInput, toast } from 'erxes-ui';
+import { toAmountInput } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useAskReason } from '~/components/ReasonPrompt.tsx';
 import { type BulkAction, type BulkCsv, SelectionBar } from '~/components/SelectionBar.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { BookingListed } from '~/lib/api.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { notifySuccess, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 
 const keys = [orpc.bookings.key(), orpc.departures.key()];
@@ -46,10 +46,12 @@ const useCancel = (): BulkAction<BookingListed> => {
 
   const cancel = useMutation(
     orpc.bookings.cancelMany.mutationOptions(
-      useAfterChange(keys, (cancelled: { refundDue: number }[]) => {
+      useChangeEffects(keys, (cancelled: { refundDue: number }[]) => {
         const due = cancelled.filter((booking) => booking.refundDue > 0).length;
 
-        if (due) toast({ title: t('{{count}} bookings have a refund due', { count: due }) });
+        notifySuccess(
+          due ? t('{{count}} bookings have a refund due', { count: due }) : t('Cancelled'),
+        );
       }),
     ),
   );

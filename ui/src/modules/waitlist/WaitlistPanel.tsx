@@ -1,3 +1,4 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
 import {
   IconCalendar,
   IconCalendarEvent,
@@ -12,11 +13,11 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
+import { type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '~/components/ContactName.tsx';
-import { FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { Field, Loaded, PanelTitle, RecordLink } from '~/components/Panel.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
@@ -27,6 +28,7 @@ import { int, text } from '~/lib/form.ts';
 import { dateTime, day, isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { DEPARTURE } from '~/lib/records.ts';
+import { useChannel } from '@/channels/useChannel.ts';
 import { orpc } from '~/orpc.ts';
 import { ConvertForm, EntryActions, WAITLIST_KEYS } from './EntryForms.tsx';
 
@@ -50,7 +52,7 @@ const EntryBody = ({ entry }: { entry: Entry }) => {
   if (booking) return <ConvertForm entry={entry} onClose={() => setBooking(false)} />;
 
   return (
-    <PanelSection title={t('Waitlist')}>
+    <RecordDetails title={t('Waitlist')}>
       <Field label="Traveller" icon={IconUser}>
         <ContactName kind="customer" id={entry.customerId} name={entry.customerName} />
       </Field>
@@ -87,7 +89,7 @@ const EntryBody = ({ entry }: { entry: Entry }) => {
           <EntryActions entry={entry} onConvert={() => setBooking(true)} />
         </div>
       )}
-    </PanelSection>
+    </RecordDetails>
   );
 };
 
@@ -101,6 +103,7 @@ export const WaitlistDetail = ({ contentId }: TRecordSlotProps) => (
  */
 export const WaitlistNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps) => {
   const { t } = useTranslation('tms');
+  const [channel] = useChannel();
   const departureId = typeof defaults.departureId === 'string' ? defaults.departureId : undefined;
 
   const add = useMutation(
@@ -111,6 +114,7 @@ export const WaitlistNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps
 
   const save = (form: FormData) =>
     add.mutate({
+      channelId: channel ?? undefined,
       departureId: departureId ?? text(form, 'departureId'),
       contactName: text(form, 'contactName'),
       contactPhone: text(form, 'contactPhone'),
@@ -127,27 +131,37 @@ export const WaitlistNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps
       submit={t('Add to waitlist')}
       onCancel={onCancel}
     >
-      {!departureId && (
-        <DeparturePicker
-          name="departureId"
-          required
-          filter={{ status: 'open', from: isoDay(0) }}
-          nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
+      <FormGroup title={t('Departure details')}>
+        {!departureId && (
+          <DeparturePicker
+            name="departureId"
+            required
+            filter={{ status: 'open', from: isoDay(0), channelId: channel ?? undefined }}
+            nameOf={(row) => `${row.code} · ${t('{{seats}} free', { seats: row.availableSeats })}`}
+          />
+        )}
+        <FormInput
+          label={t('Seats')}
+          icon={IconUsers}
+          name="seats"
+          type="number"
+          min={1}
+          max={500}
+          defaultValue={1}
         />
-      )}
-      <FormInput label={t('Traveller')} icon={IconUser} name="contactName" required />
-      <FormInput label={t('Phone')} icon={IconPhone} name="contactPhone" type="tel" />
-      <FormInput label={t('Email')} icon={IconMail} name="contactEmail" type="email" />
-      <FormInput
-        label={t('Seats')}
-        icon={IconUsers}
-        name="seats"
-        type="number"
-        min={1}
-        max={500}
-        defaultValue={1}
-      />
-      <FormTextarea label={t('Note')} icon={IconNotes} name="note" rows={2} />
+      </FormGroup>
+      <FormGroup title={t('Contact')}>
+        <FormInput
+          label={t('Traveller')}
+          icon={IconUser}
+          name="contactName"
+          placeholder={t('Customer name')}
+          required
+        />
+        <FormInput label={t('Phone')} icon={IconPhone} name="contactPhone" type="tel" />
+        <FormInput label={t('Email')} icon={IconMail} name="contactEmail" type="email" />
+        <FormTextarea label={t('Note')} icon={IconNotes} name="note" rows={2} />
+      </FormGroup>
     </SaveForm>
   );
 };

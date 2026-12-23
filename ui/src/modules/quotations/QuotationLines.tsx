@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { Section } from '~/components/Page.tsx';
 import { ServicePicker, type SupplierService } from '@/departures/CostForms.tsx';
@@ -158,16 +158,18 @@ const AddLine = ({ quotation, onDone }: { quotation: Quotation; onDone: () => vo
       submit={t('Add line')}
       onCancel={onDone}
     >
-      <FormSelect
-        icon={IconCategory}
-        label={t('Kind')}
-        name="kind"
-        options={QUOTATION_LINE_KINDS}
-        defaultValue="supplier"
-        onChange={setKind}
-      />
-      {kind === 'supplier' && <ServicePicker onPick={setService} />}
-      <LineFields key={service?.id ?? kind} service={service} selling={quotation.currency} />
+      <FormGroup title={t('Basic information')}>
+        <FormSelect
+          icon={IconCategory}
+          label={t('Kind')}
+          name="kind"
+          options={QUOTATION_LINE_KINDS}
+          defaultValue="supplier"
+          onChange={setKind}
+        />
+        {kind === 'supplier' && <ServicePicker onPick={setService} />}
+        <LineFields key={service?.id ?? kind} service={service} selling={quotation.currency} />
+      </FormGroup>
     </SaveForm>
   );
 };

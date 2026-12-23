@@ -3,35 +3,25 @@ import {
   IconCalendar,
   IconCoins,
   IconMap2,
-  IconShare,
   IconTag,
   IconTrash,
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps, useConfirm, useRecordPanel } from 'erxes-ui';
+import { type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import {
-  EditChoice,
-  Editable,
-  EditDay,
-  EditMoney,
-  EditNumber,
-  EditText,
-} from '~/components/EditFields.tsx';
+import { useCanEdit, RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
+import { FormGroup } from '~/components/Forms.tsx';
+import { PriceEdit } from './PriceForm.tsx';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, PanelTitle, RecordLink } from '~/components/Panel.tsx';
-import { DeparturePicker } from '~/components/RecordPickers.tsx';
-import { channelIdOf, OFFICE, useChannelChoices } from '@/channels/ChannelSelect.tsx';
-import { useAccess } from '~/lib/access.tsx';
-import type { Inputs, Tour } from '~/lib/api.ts';
+import { day, money } from '~/lib/format.ts';
+import { ChannelRow } from '@/channels/ChannelScope.tsx';
+import type { Tour } from '~/lib/api.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { PASSENGER_TYPES } from '~/lib/options.ts';
-import { PRICE, TOUR } from '~/lib/records.ts';
+import { TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-import { departureOf, pricedFor, priceName, type Rule } from './price.ts';
-
-type Changes = Omit<Inputs['prices']['update'], 'id'>;
+import { hasLimits, departureOf, pricedFor, priceName, type Rule } from './price.ts';
 
 const AFTER_PRICES = [orpc.prices.key(), orpc.tours.publishCheck.key()];
 
@@ -43,12 +33,6 @@ const useTourOf = (tourId: string | undefined) =>
     ...orpc.tours.get.queryOptions({ input: { id: tourId ?? '' } }),
     enabled: tourId !== undefined,
   });
-
-const useSave = (id: string) => {
-  const update = useMutation(orpc.prices.update.mutationOptions(useAfterChange(AFTER_PRICES)));
-
-  return (changes: Changes) => update.mutate({ id, ...changes });
-};
 
 export const PriceTitle = ({ contentId }: TRecordSlotProps) => {
   const rule = usePrice(contentId);
@@ -63,122 +47,63 @@ export const PriceTitle = ({ contentId }: TRecordSlotProps) => {
   );
 };
 
-/** What the price is for and what it costs. */
-const AmountRows = ({ tour, rule }: { tour: Tour; rule: Rule }) => {
-  const save = useSave(rule.id);
-  const scope = `${PRICE}.${rule.id}`;
-  const perGroup = tour.pricingMode === 'per_group';
-
-  return (
-    <>
-      {perGroup ? (
-        <Field label="Passenger" icon={IconUsers}>
-          {pricedFor(tour, rule)}
-        </Field>
-      ) : (
-        <EditChoice
-          label="Passenger"
-          icon={IconUsers}
-          scope={`${scope}.passengerType`}
-          value={rule.passengerType}
-          options={PASSENGER_TYPES}
-          onSave={(passengerType) => save({ passengerType })}
-        />
-      )}
-      <EditMoney
-        label={perGroup ? 'Group price' : 'Price'}
-        icon={IconCoins}
-        scope={`${scope}.amount`}
-        value={rule.amount}
-        currency={tour.currency}
-        onSave={(amount) => save({ amount })}
-      />
-      <EditMoney
-        label="Single room"
-        icon={IconBed}
-        scope={`${scope}.singleSupplement`}
-        value={rule.singleSupplement}
-        currency={tour.currency}
-        onSave={(singleSupplement) => save({ singleSupplement })}
-      />
-      <EditText
-        label="Label"
-        icon={IconTag}
-        scope={`${scope}.label`}
-        value={rule.label}
-        onSave={(label) => save({ label })}
-      />
-    </>
-  );
-};
-
-/** What limits the price: a departure, start dates, a group size or a channel. */
-const LimitRows = ({ rule }: { rule: Rule }) => {
-  const { t } = useTranslation('tms');
-  const save = useSave(rule.id);
-  const scope = `${PRICE}.${rule.id}`;
-  const channels = useChannelChoices({ none: t('Every channel'), chosen: rule.channelId });
-
-  return (
-    <>
-      <DeparturePicker
-        key={rule.departureId ?? 'every'}
-        name="departureId"
-        label={t('Departure only')}
-        filter={{ tourId: rule.tourId }}
-        none={{ value: '', label: t('Every departure') }}
-        defaultValue={rule.departureId ? { id: rule.departureId, name: departureOf(rule) } : null}
-        onChange={(picked) => save({ departureId: picked?.id ?? null })}
-      />
-      <EditDay
-        label="Starts from"
-        icon={IconCalendar}
-        scope={`${scope}.validFrom`}
-        value={rule.validFrom}
-        onSave={(validFrom) => save({ validFrom })}
-      />
-      <EditDay
-        label="Starts until"
-        icon={IconCalendar}
-        scope={`${scope}.validUntil`}
-        value={rule.validUntil}
-        onSave={(validUntil) => save({ validUntil })}
-      />
-      <EditNumber
-        label="Group of"
-        icon={IconUsers}
-        scope={`${scope}.minPassengers`}
-        value={rule.minPassengers}
-        onSave={(minPassengers) => save({ minPassengers: Math.max(1, minPassengers) })}
-      />
-      <EditChoice
-        label="Channel only"
-        icon={IconShare}
-        scope={`${scope}.channelId`}
-        value={rule.channelId ?? OFFICE}
-        {...channels}
-        onSave={(channel) => save({ channelId: channelIdOf(channel) })}
-      />
-    </>
-  );
-};
-
 const PriceBody = ({ tour, rule }: { tour: Tour; rule: Rule }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
 
   return (
-    <PanelSection title={t('Price')}>
+    <RecordDetails
+      key={rule.id}
+      title={t('Pricing')}
+      permission="tms.price.manage"
+      renderEdit={(done) => <PriceEdit tour={tour} rule={rule} done={done} />}
+    >
       <Field label="Tour" icon={IconMap2}>
         <RecordLink contentType={TOUR} contentId={tour.id}>
           {tour.name}
         </RecordLink>
       </Field>
-      <Editable editable={can('tms.price.manage')}>
-        <AmountRows tour={tour} rule={rule} />
-        <LimitRows rule={rule} />
-      </Editable>
-    </PanelSection>
+      <Field label="Passenger" icon={IconUsers}>
+        {pricedFor(tour, rule)}
+      </Field>
+      <Field label={tour.pricingMode === 'per_group' ? 'Group price' : 'Price'} icon={IconCoins}>
+        {money(rule.amount, tour.currency)}
+      </Field>
+      {rule.singleSupplement > 0 && (
+        <Field label="Single room" icon={IconBed}>
+          {money(rule.singleSupplement, tour.currency)}
+        </Field>
+      )}
+      {rule.label && (
+        <Field label="Label" icon={IconTag}>
+          {rule.label}
+        </Field>
+      )}
+      {hasLimits(rule) && (
+        <FormGroup title={t('Limit by date, departure, group or channel')}>
+          {rule.departureId && (
+            <Field label="Departure only" icon={IconCalendar}>
+              {departureOf(rule)}
+            </Field>
+          )}
+          {rule.validFrom && (
+            <Field label="Starts from" icon={IconCalendar}>
+              {day(rule.validFrom)}
+            </Field>
+          )}
+          {rule.validUntil && (
+            <Field label="Starts until" icon={IconCalendar}>
+              {day(rule.validUntil)}
+            </Field>
+          )}
+          {rule.minPassengers > 1 && (
+            <Field label="Group of" icon={IconUsers}>
+              {rule.minPassengers}
+            </Field>
+          )}
+          <ChannelRow channelId={rule.channelId} />
+        </FormGroup>
+      )}
+    </RecordDetails>
   );
 };
 
@@ -193,16 +118,12 @@ export const PriceDetail = ({ contentId }: TRecordSlotProps) => (
 const Menu = ({ rule }: { rule: Rule }) => {
   const { t } = useTranslation('tms');
   const { confirm } = useConfirm();
-  const panel = useRecordPanel();
-  const manage = useAccess().can('tms.price.manage');
+  const dismiss = useDismissRecord(TOUR);
+  const manage = useCanEdit('tms.price.manage');
 
   const remove = useMutation(
     orpc.prices.remove.mutationOptions(
-      useAfterChange(
-        AFTER_PRICES,
-        () => panel?.dismiss(),
-        orpc.prices.get.queryKey({ input: { id: rule.id } }),
-      ),
+      useAfterChange(AFTER_PRICES, dismiss, orpc.prices.get.queryKey({ input: { id: rule.id } })),
     ),
   );
 

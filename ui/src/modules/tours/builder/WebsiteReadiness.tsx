@@ -5,9 +5,10 @@ import { Link } from 'react-router-dom';
 import { ErrorText } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Channel, Tour } from '~/lib/api.ts';
-import { CHANNEL, detailPath, TOUR } from '~/lib/records.ts';
+import { tourPath } from '~/lib/recordNavigation.ts';
+import { CHANNEL, detailPath } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-import { useChannel } from '@/channels/useChannel.ts';
+import { useChannel, useChannelLink } from '@/channels/useChannel.ts';
 import { ChannelPicker } from '@/settings/ChannelPicker.tsx';
 
 const LINK = 'text-primary-text underline underline-offset-2';
@@ -105,6 +106,7 @@ const ListingState = ({ channel, listed }: { channel: Channel; listed: boolean }
 export const WebsiteReadiness = ({ tour }: { tour: Tour }) => {
   const { t } = useTranslation('tms');
   const [currentChannel] = useChannel();
+  const link = useChannelLink();
   const [picked, pick] = useState<string>();
   const channels = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
   const listings = useQuery(orpc.listings.list.queryOptions({ input: { tourId: tour.id } }));
@@ -163,7 +165,7 @@ export const WebsiteReadiness = ({ tour }: { tour: Tour }) => {
               </Link>
             </>
           )}
-          <Link to={`${detailPath(TOUR)(tour.id)}?tab=departures`} className={LINK}>
+          <Link to={link(`${tourPath(tour.id)}?tab=departures`)} className={LINK}>
             {t('Open tour departures')}
           </Link>
         </>

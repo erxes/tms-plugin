@@ -124,7 +124,7 @@ export const lacksOf = (
           ...when(!tour.highlights.length, 'Highlights'),
           ...when(!tour.included.length, 'Included services'),
           ...when(
-            !translation || translation.missing.length > 0,
+            !translation || translation.missing.some((field) => field !== 'difficulty'),
             `${LANGUAGE_NAMES[otherLanguage(tour.contentLanguage)]} translation`,
           ),
         ],
@@ -161,7 +161,7 @@ export const lacksOf = (
       return {
         required: when(
           tour.status !== 'published' && checks.some((check) => !check.met),
-          'Everything publishing needs',
+          'A complete checklist',
         ),
         recommended: when(state.changed.length > 0, 'Publish the changes'),
       };

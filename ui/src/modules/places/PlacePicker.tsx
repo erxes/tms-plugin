@@ -42,7 +42,12 @@ interface ListProps {
  * Core's record picker over a kind's library: a search, each record with its picture, a check on
  * each pick. One pick replaces the other unless `multiple`; a single pick has "None" first.
  */
-const PlaceList = ({ kind, picked, multiple, onChange }: ListProps & { multiple: boolean }) => {
+export const PlaceList = ({
+  kind,
+  picked,
+  multiple,
+  onChange,
+}: ListProps & { multiple: boolean }) => {
   const { t } = useTranslation('tms');
   const { all, named, pending, error } = usePlaces(kind);
   // A name picked in another case is the listed one.

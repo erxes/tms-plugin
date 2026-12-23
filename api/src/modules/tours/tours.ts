@@ -27,6 +27,7 @@ import {
   Text,
 } from '../shared.ts';
 import { checkNewValues, NewValues, storeNew } from '../properties/properties.ts';
+import { copyTemplate, loadTemplate } from './templates.ts';
 import { checkImages } from './images.ts';
 import { withTourCode } from './code.ts';
 import {
@@ -166,59 +167,84 @@ const create = callsCore(PERMISSIONS.tourManage)
     summary:
       'Create a tour and its core product, picking a free code from the name and days when none is given',
   })
-  .input(Fields.extend({ code: TourCode.optional(), values: NewValues.default({}) }))
+  .input(
+    Fields.extend({
+      itineraryTemplateId: Id.optional(),
+      code: TourCode.optional(),
+      values: NewValues.default({}),
+    }),
+  )
   .output(Tour)
-  .handler(async ({ input: { values: patch, imageIds, ...typed }, context: { member } }) => {
-    checkGroup(typed.minGroupSize ?? 1, typed.maxGroupSize ?? null);
+  .handler(
+    async ({
+      input: { values: patch, imageIds, itineraryTemplateId, ...typed },
+      context: { member },
+    }) => {
+      checkGroup(typed.minGroupSize ?? 1, typed.maxGroupSize ?? null);
 
-    await checkImages(member.orgId, imageIds ?? []);
-    const values = await checkNewValues(member, 'tour', patch);
+      await checkImages(member.orgId, imageIds ?? []);
+      const values = await checkNewValues(member, 'tour', patch);
 
-    await withOrg(member.orgId, async (tx) => assertTourRoom(tx, member));
+      const template = await withOrg(member.orgId, async (tx) => {
+        await assertTourRoom(tx, member);
 
-    return withTourCode(
-      member.orgId,
-      { code: typed.code, name: typed.name, days: typed.durationDays },
-      async (code) => {
-        await assertCodeFree(member.orgId, code);
+        if (!itineraryTemplateId) return;
+        const plan = await loadTemplate(tx, itineraryTemplateId);
 
-        const product = await createProduct(member.orgId, {
-          name: typed.name,
-          code,
-          description: typed.description,
-          ...(imageIds ? { imageIds } : {}),
-          currency: typed.currency,
-        });
+        if (plan.durationDays !== typed.durationDays)
+          throw conflict('The tour and itinerary template must have the same number of days');
 
-        return withOrg(member.orgId, async (tx) => {
-          await assertTourRoom(tx, member);
+        return plan;
+      });
 
-          const [saved] = await tx
-            .insert(tours)
-            .values({
-              ...typed,
-              ...placesOf(typed),
-              contentLanguage: typed.contentLanguage ?? (await contentLanguageOf(tx)),
-              ...productCopy(product),
-              legacyProductImageIds: product.imageIds,
-              code,
-              orgId: member.orgId,
-              createdBy: member.userId,
-            })
-            .returning(tourColumns)
-            .catch(savedTaken(code));
+      return withTourCode(
+        member.orgId,
+        { code: typed.code, name: typed.name, days: typed.durationDays },
+        async (code) => {
+          await assertCodeFree(member.orgId, code);
 
-          const tour = found(saved, 'The tour was not saved');
+          const product = await createProduct(member.orgId, {
+            name: typed.name,
+            code,
+            description: typed.description,
+            ...(imageIds ? { imageIds } : {}),
+            currency: typed.currency,
+          });
 
-          await announce(tx, member, 'tms.tour.created', tour);
-          await keepListed(tx, member, tour);
-          await storeNew(tx, member, 'tour', tour.id, values);
+          return withOrg(member.orgId, async (tx) => {
+            await assertTourRoom(tx, member);
 
-          return tour;
-        });
-      },
-    );
-  });
+            const [saved] = await tx
+              .insert(tours)
+              .values({
+                ...typed,
+                ...placesOf(typed),
+                contentLanguage:
+                  template?.contentLanguage ??
+                  typed.contentLanguage ??
+                  (await contentLanguageOf(tx)),
+                ...productCopy(product),
+                legacyProductImageIds: product.imageIds,
+                code,
+                orgId: member.orgId,
+                createdBy: member.userId,
+              })
+              .returning(tourColumns)
+              .catch(savedTaken(code));
+
+            const tour = found(saved, 'The tour was not saved');
+
+            if (template) await copyTemplate(tx, member, tour.id, template);
+            await announce(tx, member, 'tms.tour.created', tour);
+            await keepListed(tx, member, tour);
+            await storeNew(tx, member, 'tour', tour.id, values);
+
+            return tour;
+          });
+        },
+      );
+    },
+  );
 
 const update = callsCore(PERMISSIONS.tourManage)
   .route({

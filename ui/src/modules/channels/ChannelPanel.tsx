@@ -1,3 +1,5 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
+import { ChannelEdit } from './ChannelForm.tsx';
 import {
   IconCategory,
   IconCircleCheck,
@@ -10,7 +12,7 @@ import {
   IconWorldWww,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
+import { type TRecordSlotProps } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -83,7 +85,12 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
   const currency = useQuery(orpc.settings.get.queryOptions()).data?.defaultCurrency ?? 'MNT';
 
   return (
-    <PanelSection title={t('Channel')}>
+    <RecordDetails
+      key={channel.id}
+      title={t('Basic information')}
+      permission="tms.channel.manage"
+      renderEdit={(done) => <ChannelEdit channel={channel} done={done} />}
+    >
       <Field label="Status" icon={IconCircleCheck}>
         <StatusBadge status={activeState(channel)} />
         <span className="text-xs text-muted-foreground">
@@ -136,7 +143,7 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
       </Editable>
       <PortalField channel={channel} />
       <MemberRow label="Created by" memberId={channel.createdBy} />
-    </PanelSection>
+    </RecordDetails>
   );
 };
 

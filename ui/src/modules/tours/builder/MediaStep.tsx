@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { useAfterChange, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { PictureList, type PictureOps } from '@/tours/pictures/Pictures.tsx';
 import { PickFiles, useUploads } from '@/tours/pictures/upload.tsx';
@@ -33,14 +33,14 @@ const useTourPictureOps = (tour: Tour, pictures: Picture[]): PictureOps => {
   );
 
   const replace = useMutation(
-    orpc.media.replace.mutationOptions(
-      useAfterChange(
+    orpc.media.replace.mutationOptions({
+      onSuccess: useChangeEffects(
         [orpc.media.key(), orpc.tours.key()],
         (done: { released: { fileId: string; stillUsed: boolean } }) => {
           if (!done.released.stillUsed) release(done.released.fileId);
         },
-      ),
-    ),
+      ).onSuccess,
+    }),
   );
 
   const covers = pictures.filter((picture) => picture.role === 'cover');
@@ -49,7 +49,7 @@ const useTourPictureOps = (tour: Tour, pictures: Picture[]): PictureOps => {
   return {
     save: (id, words) => update.mutate({ id, ...words }),
     remove: (picture) => remove.mutate({ id: picture.id }),
-    replace: (picture, fileId) => replace.mutate({ id: picture.id, fileId }),
+    replace: (picture, fileId) => replace.mutateAsync({ id: picture.id, fileId }),
     cover: (picture) => cover.mutate({ id: picture.id }),
     // A gallery picture moves; the cover always shows first.
     move: (from, to) => {
@@ -66,19 +66,14 @@ const useTourPictureOps = (tour: Tour, pictures: Picture[]): PictureOps => {
   };
 };
 
-/**
- * The tour's pictures, kept in core's file storage: a cover and a gallery in order, each with
- * alt text and a caption in both languages. Members see them; the public catalogue doesn't yet.
- */
-export const MediaStep = ({ tour, pictures }: { tour: Tour; pictures: Picture[] }) => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
+const useAddPictures = () => {
   const { saved } = useBuilder();
   const { send, sending } = useUploads();
-  const editable = can('tms.tour.manage');
 
   const add = useMutation(
-    orpc.media.add.mutationOptions(useAfterChange([orpc.media.key(), orpc.tours.key()], saved)),
+    orpc.media.add.mutationOptions({
+      onSuccess: useChangeEffects([orpc.media.key(), orpc.tours.key()], saved).onSuccess,
+    }),
   );
 
   // A tour's core product may have photos of its own: they become the tour's only when asked.
@@ -88,6 +83,18 @@ export const MediaStep = ({ tour, pictures }: { tour: Tour; pictures: Picture[] 
     ),
   );
 
+  return { add, send, sending, importPhotos };
+};
+
+/**
+ * The tour's pictures, kept in core's file storage: a cover and a gallery in order, each with
+ * alt text and a caption in both languages. Members see them; the public catalogue doesn't yet.
+ */
+export const MediaStep = ({ tour, pictures }: { tour: Tour; pictures: Picture[] }) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const editable = can('tms.tour.manage');
+  const { add, send, sending, importPhotos } = useAddPictures();
   const ops = useTourPictureOps(tour, pictures);
   const gallery = pictures.filter((picture) => picture.role === 'gallery');
 
@@ -113,7 +120,9 @@ export const MediaStep = ({ tour, pictures }: { tour: Tour; pictures: Picture[] 
               icon={IconPhotoPlus}
               multiple
               disabled={sending}
-              onFiles={(files) => send(files, (fileId) => add.mutate({ tourId: tour.id, fileId }))}
+              onFiles={(files) =>
+                send(files, (fileId) => add.mutateAsync({ tourId: tour.id, fileId }))
+              }
             />
           </div>
         )

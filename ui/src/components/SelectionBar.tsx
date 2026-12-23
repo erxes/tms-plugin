@@ -1,8 +1,9 @@
-import { type Icon, IconDownload } from '@tabler/icons-react';
+import { type Icon } from '@tabler/icons-react';
 import { Button, CommandBar, RecordTable, Separator } from 'erxes-ui';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type Cell, downloadCsv } from '~/lib/csv.ts';
+import type { Cell } from '~/lib/csv.ts';
+import { ExportCsv } from './ExportCsv.tsx';
 
 export interface BulkAction<T> {
   /** English source text. */
@@ -24,11 +25,11 @@ export interface BulkCsv<T> {
 export const SelectionBar = <T extends { id: string }>({
   rows,
   csv,
-  actions,
+  actions = [],
 }: {
   rows: T[];
   csv: BulkCsv<T>;
-  actions: BulkAction<T>[];
+  actions?: BulkAction<T>[];
 }) => {
   const { t } = useTranslation('tms');
   const { table } = RecordTable.useRecordTable();
@@ -36,24 +37,20 @@ export const SelectionBar = <T extends { id: string }>({
   const selected = rows.filter((row) => selection[row.id]);
   const clear = () => table.resetRowSelection(true);
 
-  const exportCsv = () =>
-    downloadCsv(
-      csv.name,
-      csv.header.map((title) => t(title)),
-      selected.map(csv.line),
-    );
-
   return (
     <CommandBar open={selected.length > 0}>
       <CommandBar.Bar>
         <CommandBar.Value onClose={clear}>
           {t('{{total}} selected', { total: selected.length })}
         </CommandBar.Value>
+
         <Separator.Inline />
-        <Button variant="secondary" onClick={exportCsv}>
-          <IconDownload />
-          {t('Export CSV')}
-        </Button>
+        <ExportCsv
+          variant="secondary"
+          name={csv.name}
+          header={csv.header}
+          rows={() => selected.map(csv.line)}
+        />
         {actions.map(({ label, icon: ActionIcon, run, destructive }) => (
           <Fragment key={label}>
             <Separator.Inline />

@@ -1,3 +1,4 @@
+import { channelColumn } from '@/channels/ChannelScope.tsx';
 import {
   IconCalendar,
   IconCircleCheck,
@@ -9,7 +10,12 @@ import {
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
-import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
+import {
+  type ListField,
+  ListPage,
+  type ListSpec,
+  useChannelListInput,
+} from '~/components/ListPage.tsx';
 import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
 import { label, money } from '~/lib/format.ts';
 import { ADDON_UNITS } from '~/lib/options.ts';
@@ -22,6 +28,7 @@ const priceOf = (row: LibraryAddon) => money(row.price, row.currency);
 
 const COLUMNS = [
   nameColumn<LibraryAddon>('Name', IconTag, ADDON_LIBRARY, (row) => row.name, 220),
+  channelColumn<LibraryAddon>(),
   column('unit', 'Charged', IconUsers, (row: LibraryAddon) => label(row.unit), 160),
   column('price', 'Price', IconCoins, priceOf, 140, 'end'),
   column(
@@ -72,6 +79,6 @@ export const AddonLibraryPage = () => (
   <ListPage
     spec={SPEC}
     parent={useSettingsCrumb()}
-    query={useInfiniteQuery(orpc.addonLibrary.list.infiniteOptions(useListInput(SPEC)))}
+    query={useInfiniteQuery(orpc.addonLibrary.list.infiniteOptions(useChannelListInput(SPEC)))}
   />
 );

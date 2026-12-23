@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { ListField } from '~/components/ListField.tsx';
-import { items, text } from '~/lib/form.ts';
+import { items, optional, text } from '~/lib/form.ts';
 import { useBuilder } from './state.tsx';
 
 export type Words = Pick<
@@ -140,6 +140,14 @@ export const wordsOf = (form: FormData) => ({
   terms: text(form, 'terms'),
   seoTitle: text(form, 'seoTitle'),
   seoDescription: text(form, 'seoDescription'),
+});
+
+/** Send only the fields this editor owns. Clearing a translated name restores the original. */
+export const translationOf = (form: FormData, section: 'basics' | 'content' | 'all') => ({
+  name: optional(form, 'name'),
+  ...(section !== 'content' &&
+    form.has('difficulty') && { difficulty: optional(form, 'difficulty') }),
+  ...(section !== 'basics' && wordsOf(form)),
 });
 
 const shown = (value: string | string[] | null | undefined) =>

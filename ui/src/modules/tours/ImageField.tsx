@@ -11,6 +11,7 @@ import { Button } from 'erxes-ui';
 import { type ComponentProps, createContext, useContext, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CardForm, SaveForm } from '~/components/SaveForm.tsx';
+import { notifyError, notifySuccess } from '~/lib/mutate.ts';
 import { ErrorText } from '~/components/Page.tsx';
 import { uploadFile } from '~/lib/uploadFile.ts';
 
@@ -24,7 +25,7 @@ export const ImageForm = ({
   disableSave = false,
   children,
   ...props
-}: ComponentProps<typeof SaveForm> & { inline?: boolean; disableSave?: boolean }) => {
+}: ComponentProps<typeof CardForm> & { inline?: boolean; disableSave?: boolean }) => {
   const Layout = inline ? CardForm : SaveForm;
   const id = useId();
   const uploading = useIsMutating({ mutationKey: ['tms', 'uploadImages', id] });
@@ -208,6 +209,8 @@ const useImageUpload = (
 
   return useMutation({
     mutationKey: ['tms', 'uploadImages', formId],
+    onError: notifyError,
+    onSuccess: () => notifySuccess(t('Upload complete')),
     mutationFn: async (files: File[]) => {
       if (files.some((file) => !file.type.startsWith('image/')))
         throw new Error(t('Choose image files'));

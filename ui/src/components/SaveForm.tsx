@@ -1,7 +1,9 @@
-import { Button, PanelFormLayout, Spinner } from 'erxes-ui';
-import { type ReactNode, type SubmitEvent, useRef, useState } from 'react';
+import { Button, Spinner } from 'erxes-ui';
+import { type ReactNode, type SubmitEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { notifyInvalid } from '~/lib/mutate.ts';
 import { FormErrors, FormReadOnly, PICKED } from './Forms.tsx';
+import { FormLayout } from './FormLayout.tsx';
 import { ErrorText } from './Page.tsx';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -15,7 +17,11 @@ type Translate = ReturnType<typeof useTranslation<'tms'>>['t'];
 const problemOf = (element: Field, t: Translate) => {
   const { validity } = element;
 
-  if (validity.valueMissing) return t('Fill this in');
+  if (
+    validity.valueMissing ||
+    (validity.patternMismatch && element.required && !element.value.trim())
+  )
+    return t('Fill this in');
 
   if (validity.badInput) return t('Enter a number');
 
@@ -43,7 +49,11 @@ const problemsOf = (form: HTMLFormElement, t: Translate) => {
     if (!element.name || found[element.name]) continue;
 
     if (element.type === 'hidden') {
-      if (element.hasAttribute(PICKED) && !element.value) found[element.name] = t('Pick one');
+      if (element.hasAttribute(PICKED) && !element.value) {
+        found[element.name] = t('Pick one');
+        // Pickers store the value in a hidden input, outside native validation.
+        element.dispatchEvent(new Event('invalid'));
+      }
     } else if (!element.checkValidity()) {
       found[element.name] = problemOf(element, t);
     }
@@ -76,7 +86,8 @@ const useChecked = (save: (form: FormData) => void) => {
 
     setProblems(found);
 
-    if (!Object.keys(found).length) save(new FormData(event.currentTarget));
+    if (Object.keys(found).length) notifyInvalid();
+    else save(new FormData(event.currentTarget));
   };
 
   return { problems, onSubmit };
@@ -95,11 +106,13 @@ export const SaveForm = ({
 }: SaveFormProps) => {
   const { t } = useTranslation('tms');
   const form = useRef<HTMLFormElement>(null);
+  const id = useId();
   const { problems, onSubmit } = useChecked(save);
 
   return (
     <form
       ref={form}
+      id={id}
       noValidate
       onSubmit={(event) => {
         if (pending || readOnly) event.preventDefault();
@@ -110,7 +123,9 @@ export const SaveForm = ({
       <FormErrors value={problems}>
         <FormReadOnly value={readOnly}>
           <fieldset disabled={readOnly} className="contents">
-            <PanelFormLayout
+            <FormLayout
+              formId={id}
+              readOnly={readOnly}
               onCancel={onCancel ?? (() => form.current?.reset())}
               saving={pending}
               saveLabel={submit ?? t('Save')}
@@ -121,7 +136,7 @@ export const SaveForm = ({
                 </fieldset>
                 <ErrorText error={error} />
               </div>
-            </PanelFormLayout>
+            </FormLayout>
           </fieldset>
         </FormReadOnly>
       </FormErrors>
@@ -133,27 +148,67 @@ export const SaveForm = ({
  * A form inside a page's card: its rows, then Save, and Cancel with `onCancel`. Unlike the
  * panel's, it leaves the focus where it is when it shows.
  */
-export const CardForm = ({ save, error, pending, submit, onCancel, children }: SaveFormProps) => {
+export const CardForm = ({
+  save,
+  error,
+  pending,
+  submit,
+  onCancel,
+  children,
+  heading,
+}: SaveFormProps & { heading?: ReactNode }) => {
   const { t } = useTranslation('tms');
   const { problems, onSubmit } = useChecked(save);
 
+  const actions = (
+    <div className="ml-auto flex justify-end gap-1">
+      {onCancel && (
+        <Button
+          type="button"
+          variant="ghost"
+          size={heading ? 'default' : 'sm'}
+          disabled={pending}
+          onClick={onCancel}
+        >
+          {t('Cancel')}
+        </Button>
+      )}
+      <Button type="submit" size={heading ? 'default' : 'sm'} disabled={pending}>
+        {pending && <Spinner size="sm" />}
+        {submit ?? t('Save')}
+      </Button>
+    </div>
+  );
+
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form
+      noValidate
+      onSubmit={(event) => {
+        const form = event.currentTarget;
+        onSubmit(event);
+
+        if (heading)
+          requestAnimationFrame(() => {
+            const field = form.querySelector<HTMLInputElement>('input:invalid');
+
+            if (field) {
+              field.focus({ preventScroll: true });
+              field.scrollIntoView({ block: 'nearest' });
+            }
+          });
+      }}
+      className={heading ? 'flex min-w-0 flex-col gap-4' : 'flex flex-col gap-3'}
+    >
       <FormErrors value={problems}>
+        {heading && (
+          <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b bg-background py-3">
+            {heading}
+            {actions}
+          </header>
+        )}
         {children}
         <ErrorText error={error} />
-        {/* The footer core's panel form has: a quiet Cancel, then Save with its spinner. */}
-        <div className="flex justify-end gap-1">
-          {onCancel && (
-            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={onCancel}>
-              {t('Cancel')}
-            </Button>
-          )}
-          <Button type="submit" size="sm" disabled={pending}>
-            {pending && <Spinner size="sm" />}
-            {submit ?? t('Save')}
-          </Button>
-        </div>
+        {!heading && actions}
       </FormErrors>
     </form>
   );

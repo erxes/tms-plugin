@@ -42,6 +42,9 @@ test('a member fills a Data Extensions field on a booking and TMS keeps it', asy
   await openTab(page, 'Талбарууд');
   await page.getByRole('textbox', { name: 'Өрөөний тэмдэглэл' }).fill(note);
   await page.getByRole('button', { name: 'Хадгалах' }).click();
+  await expect(page.getByRole('region', { name: 'Мэдэгдлүүд' })).toContainText(
+    'Өөрчлөлт хадгалагдлаа',
+  );
   await expectAccessible(page);
 
   await expect

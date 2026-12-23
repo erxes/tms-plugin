@@ -1,10 +1,13 @@
+import { Services } from './Services.tsx';
+import { RecordDetails } from '~/components/RecordDetails.tsx';
+import { SupplierEdit } from './SupplierForms.tsx';
+import { FormGroup } from '~/components/Forms.tsx';
 import {
   type Icon,
   IconBuilding,
   IconCategory,
   IconCircleCheck,
   IconCircleOff,
-  IconCoins,
   IconFileText,
   IconMail,
   IconMapPin,
@@ -15,10 +18,10 @@ import {
   IconWallet,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
+import { type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '~/components/ContactName.tsx';
-import { Editable, EditNumber, EditText } from '~/components/EditFields.tsx';
+import { Editable, EditNumber, EditCurrency, EditText } from '~/components/EditFields.tsx';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, PanelTitle, TabBody } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -28,7 +31,6 @@ import { SUPPLIER } from '~/lib/records.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { SupplierCommitments } from './Commitments.tsx';
-import { Services } from './SupplierForms.tsx';
 
 const useSupplier = (id: string) => useQuery(orpc.suppliers.get.queryOptions({ input: { id } }));
 
@@ -84,12 +86,10 @@ export const SupplierTerms = ({ supplier }: { supplier: Supplier }) => {
           onSave={(value) => save({ [field]: value })}
         />
       ))}
-      <EditText
-        label="Currency"
-        icon={IconCoins}
+      <EditCurrency
         scope={`${scope}.currency`}
-        value={supplier.currency ?? ''}
-        onSave={(currency) => save({ currency: currency.toUpperCase() || null })}
+        value={supplier.currency}
+        onSave={(currency) => save({ currency })}
       />
       <EditNumber
         label="Rating (1–5)"
@@ -114,25 +114,29 @@ const SupplierBody = ({ supplier }: { supplier: Supplier }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <>
-      <PanelSection title={t('Supplier')}>
-        <Field label="Company" icon={IconBuilding}>
-          <ContactName kind="company" id={supplier.companyId} name={supplier.name} />
-        </Field>
-        <Field label="Status" icon={IconCircleCheck}>
-          <StatusBadge status={supplier.status} />
-        </Field>
-        <Field label="Phone" icon={IconPhone}>
-          {supplier.phone}
-        </Field>
-        <Field label="Email" icon={IconMail}>
-          {supplier.email}
-        </Field>
-      </PanelSection>
-      <PanelSection title={t('Terms')}>
+    <RecordDetails
+      key={supplier.id}
+      title={t('Company')}
+      permission="tms.supplier.manage"
+      renderEdit={(done) => <SupplierEdit supplier={supplier} done={done} />}
+    >
+      <Field label="Company" icon={IconBuilding}>
+        <ContactName kind="company" id={supplier.companyId} name={supplier.name} />
+      </Field>
+      <Field label="Status" icon={IconCircleCheck}>
+        <StatusBadge status={supplier.status} />
+      </Field>
+      <Field label="Phone" icon={IconPhone}>
+        {supplier.phone}
+      </Field>
+      <Field label="Email" icon={IconMail}>
+        {supplier.email}
+      </Field>
+
+      <FormGroup title={t('Terms')}>
         <SupplierTerms supplier={supplier} />
-      </PanelSection>
-    </>
+      </FormGroup>
+    </RecordDetails>
   );
 };
 

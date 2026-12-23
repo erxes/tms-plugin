@@ -16,7 +16,7 @@ import { linesOf } from './invoiceLines.ts';
 import { inInvoiceCurrency, invoiceInPayable, toBooking } from './invoiceFx.ts';
 import { queueClosing } from './closeJob.ts';
 import { lockBooking, Payment, paymentColumns } from './model.ts';
-import { bookedTourName } from '../tours/revisions.ts';
+import { soldAs } from './soldAs.ts';
 import { say } from '#/sentences.ts';
 import { dueAtBooking } from './schedule.ts';
 
@@ -41,9 +41,10 @@ export const loadToPay = async (tx: Tx, bookingId: string) => {
 
   // The invoice names the tour as the booking was sold; invoices already made keep theirs.
   const [tour] = await tx
-    .select({ name: bookedTourName, productId: tours.productId })
+    .select({ name: soldAs.name, productId: tours.productId })
     .from(bookings)
     .innerJoin(tours, eq(tours.id, bookings.tourId))
+    .leftJoin(soldAs.revisions, soldAs.match)
     .where(eq(bookings.id, booking.id));
 
   return { booking, tour, deposit: await dueAtBooking(tx, booking) };

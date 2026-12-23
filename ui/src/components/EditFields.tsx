@@ -1,5 +1,6 @@
-import { memberQueries } from '@erxes/core-contract/client';
-import { type Icon, IconUserCircle } from '@tabler/icons-react';
+import { teamMembers } from '~/lib/teamMembers.ts';
+import { useAccess } from '~/lib/access.tsx';
+import { type Icon, IconCoins, IconUserCircle } from '@tabler/icons-react';
 import {
   Button,
   Combobox,
@@ -21,7 +22,7 @@ import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { items } from '~/lib/form.ts';
 import { ListField } from './ListField.tsx';
-import { day, label as labelOf, money } from '~/lib/format.ts';
+import { CURRENCY_CODES, day, label as labelOf, money } from '~/lib/format.ts';
 
 interface Row<T> {
   label: string;
@@ -31,14 +32,18 @@ interface Row<T> {
   onSave: (next: T) => void;
 }
 
-export const Editable = ({ editable, children }: { editable: boolean; children: ReactNode }) => (
-  <fieldset
-    disabled={!editable}
-    className="contents [&_button:disabled]:cursor-default [&_button:disabled]:opacity-100"
-  >
-    {children}
-  </fieldset>
-);
+export const Editable = ({ editable, children }: { editable: boolean; children: ReactNode }) => {
+  const { readOnly } = useAccess();
+
+  return (
+    <fieldset
+      disabled={!editable || readOnly}
+      className="contents [&_button:disabled]:cursor-default [&_button:disabled]:opacity-100"
+    >
+      {children}
+    </fieldset>
+  );
+};
 
 const useEmpty = () => useTranslation('tms').t('Empty');
 
@@ -191,7 +196,9 @@ export const EditChoice = <T extends string>({
         <PanelFieldTrigger>{value === null ? empty : nameOf(value)}</PanelFieldTrigger>
         <RecordTableInlineCell.Content>
           <Command>
+            {options.length > 8 && <Command.Input placeholder={t('Search')} />}
             <Command.List>
+              <Command.Empty>{t('Nothing matches')}</Command.Empty>
               {options.map((option) => (
                 <Command.Item
                   key={option}
@@ -213,6 +220,27 @@ export const EditChoice = <T extends string>({
   );
 };
 
+export const EditCurrency = ({
+  required = false,
+  scope,
+  value,
+  onSave,
+}: Pick<Row<string | null>, 'scope' | 'value' | 'onSave'> & { required?: boolean }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <EditChoice
+      label="Currency"
+      icon={IconCoins}
+      scope={scope}
+      value={value ?? ''}
+      options={required ? CURRENCY_CODES : ['', ...CURRENCY_CODES]}
+      names={{ '': t('None') }}
+      onSave={(currency) => onSave(currency || null)}
+    />
+  );
+};
+
 export const EditMember = ({
   label,
   icon = IconUserCircle,
@@ -227,7 +255,7 @@ export const EditMember = ({
       <SelectMember.Linked
         scope={scope}
         value={value}
-        members={memberQueries}
+        members={teamMembers}
         noneLabel={t('No one')}
         addLabel={t('Add')}
         emptyLabel={t('No one')}

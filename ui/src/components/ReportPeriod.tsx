@@ -8,6 +8,7 @@ import {
   Popover,
   toIsoDay,
   useFilterContext,
+  useMediaQuery,
 } from 'erxes-ui';
 import { createParser, parseAsIsoDate, useQueryState } from 'nuqs';
 import { type ComponentType, type ReactNode, useState } from 'react';
@@ -84,11 +85,19 @@ export const FilterChip = ({
   );
 };
 
+const useDateRange = (range: ReportRange) => {
+  const compact = useMediaQuery('(max-width: 639px)');
+  const from = compact ? range.from : day(range.from);
+  const to = compact ? range.to : day(range.to);
+
+  return range.from === range.to ? from : `${from} – ${to}`;
+};
+
 const PeriodChip = ({ range, custom }: Period) => {
   const { t } = useTranslation('tms');
   const { setOpen, setView } = useFilterContext();
   const label = t('Report period');
-  const dates = range.from === range.to ? day(range.from) : `${day(range.from)} – ${day(range.to)}`;
+  const dates = useDateRange(range);
 
   const edit = () => {
     setView(PERIOD);
@@ -146,11 +155,11 @@ const PeriodCalendar = ({ range, select }: Period) => {
 
 const PeriodOptions = ({
   presets,
-  select,
+  period,
   items,
 }: {
   presets?: readonly number[];
-  select: Period['select'];
+  period: Period;
   items?: ReactNode;
 }) => {
   const { t } = useTranslation('tms');
@@ -159,7 +168,7 @@ const PeriodOptions = ({
     <Command>
       <Command.Input placeholder={t('Add filter…')} focusOnMount />
       <Command.List>
-        <Filter.Item value={PERIOD} keywords={[t('Report period')]}>
+        <Filter.Item value={PERIOD} active={period.custom} keywords={[t('Report period')]}>
           <IconCalendar />
           {t('Report period')}
         </Filter.Item>
@@ -173,7 +182,7 @@ const PeriodOptions = ({
                 <Filter.CommandItem
                   key={days}
                   value={label}
-                  onSelect={() => select({ from: isoDay(), to: isoDay(days) })}
+                  onSelect={() => period.select({ from: isoDay(), to: isoDay(days) })}
                 >
                   {label}
                 </Filter.CommandItem>
@@ -212,10 +221,10 @@ export const ReportPeriodFilter = ({
   return (
     <PageSubHeader className="items-center">
       <Filter id={id}>
-        <div className="mr-3 flex min-w-0 flex-1 flex-wrap items-center gap-1">
+        <Filter.Bar className="min-w-0">
           <PeriodChip {...period} />
           {chips}
-        </div>
+        </Filter.Bar>
         <Filter.Popover scope={id}>
           <Popover.Trigger
             render={
@@ -237,7 +246,7 @@ export const ReportPeriodFilter = ({
             aria-label={t('Add filter…')}
           >
             <Filter.View>
-              <PeriodOptions presets={presets} select={period.select} items={items} />
+              <PeriodOptions presets={presets} period={period} items={items} />
             </Filter.View>
             {views}
             <Filter.View filterKey={PERIOD}>

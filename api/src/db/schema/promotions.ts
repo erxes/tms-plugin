@@ -10,7 +10,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { base, money, table } from '../table.ts';
-import { tours } from './catalog.ts';
+import { channels, tours } from './catalog.ts';
 
 export const PROMOTION_KINDS = ['percent', 'amount'] as const;
 
@@ -22,6 +22,8 @@ export const promotions = table(
   'promotions',
   {
     ...base(),
+    /** Null makes this record available to every sales channel. */
+    channelId: text(),
     /** Kept in capitals; entered in any case. */
     code: text().notNull(),
     name: text().notNull().default(''),
@@ -46,6 +48,11 @@ export const promotions = table(
     createdBy: text().notNull(),
   },
   (t) => [
+    foreignKey({
+      name: 'tms_promotions_channel_fk',
+      columns: [t.orgId, t.channelId],
+      foreignColumns: [channels.orgId, channels.id],
+    }),
     uniqueIndex('tms_promotions_org_code_key').on(t.orgId, t.code),
     unique('tms_promotions_org_id_key').on(t.orgId, t.id),
     foreignKey({

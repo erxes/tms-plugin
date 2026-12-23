@@ -911,6 +911,11 @@
                       }
                     ]
                   },
+                  "itineraryTemplateId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
                   "values": {
                     "type": "object",
                     "propertyNames": {
@@ -2767,6 +2772,9 @@
                         "name": {
                           "type": "string"
                         },
+                        "difficulty": {
+                          "type": "string"
+                        },
                         "summary": {
                           "type": "string"
                         },
@@ -2806,6 +2814,7 @@
                       },
                       "required": [
                         "name",
+                        "difficulty",
                         "summary",
                         "description",
                         "highlights",
@@ -2822,6 +2831,7 @@
                       "items": {
                         "enum": [
                           "name",
+                          "difficulty",
                           "summary",
                           "description",
                           "highlights",
@@ -5370,6 +5380,1019 @@
         ]
       }
     },
+    "/itineraryTemplates/list": {
+      "post": {
+        "operationId": "itineraryTemplates.list",
+        "summary": "List reusable itinerary templates for a sales channel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 50
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-native-type": "date"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "contentLanguage": {
+                            "enum": [
+                              "mn",
+                              "en"
+                            ],
+                            "type": "string"
+                          },
+                          "durationDays": {
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
+                          },
+                          "createdBy": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "createdAt",
+                          "updatedAt",
+                          "name",
+                          "channelId",
+                          "contentLanguage",
+                          "durationDays",
+                          "createdBy"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/itineraryTemplates/get": {
+      "post": {
+        "operationId": "itineraryTemplates.get",
+        "summary": "Read an itinerary template with its days and photos",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "contentLanguage": {
+                      "enum": [
+                        "mn",
+                        "en"
+                      ],
+                      "type": "string"
+                    },
+                    "durationDays": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "coverImageId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000,
+                            "default": ""
+                          },
+                          "location": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "startTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "endTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "activities": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "default": []
+                          },
+                          "meals": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "default": []
+                          },
+                          "accommodation": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "transport": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "supplierId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "notes": {
+                            "type": "string",
+                            "maxLength": 5000,
+                            "default": ""
+                          },
+                          "meetingPoint": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "meetingTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparation": {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          "safety": {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          "optionalActivities": {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          "supplierName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "dayNumber",
+                          "title",
+                          "supplierName"
+                        ]
+                      }
+                    },
+                    "pictures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "altMn": {
+                            "type": "string",
+                            "maxLength": 250
+                          },
+                          "altEn": {
+                            "type": "string",
+                            "maxLength": 250
+                          },
+                          "captionMn": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "captionEn": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "decorative": {
+                            "type": "boolean"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
+                          },
+                          "fileId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "contentType": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "altMn",
+                          "altEn",
+                          "captionMn",
+                          "captionEn",
+                          "decorative",
+                          "dayNumber",
+                          "fileId",
+                          "name",
+                          "contentType"
+                        ]
+                      }
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "name",
+                    "channelId",
+                    "contentLanguage",
+                    "durationDays",
+                    "notes",
+                    "coverImageId",
+                    "days",
+                    "pictures",
+                    "createdBy"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ],
+        "x-erxes-reads": true
+      }
+    },
+    "/itineraryTemplates/save": {
+      "post": {
+        "operationId": "itineraryTemplates.save",
+        "summary": "Create or update a reusable itinerary without changing existing tours",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "contentLanguage": {
+                    "enum": [
+                      "mn",
+                      "en"
+                    ],
+                    "type": "string"
+                  },
+                  "durationDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "default": ""
+                  },
+                  "coverImageId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "days": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "dayNumber": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "description": {
+                          "type": "string",
+                          "maxLength": 5000,
+                          "default": ""
+                        },
+                        "location": {
+                          "type": "string",
+                          "maxLength": 200,
+                          "default": ""
+                        },
+                        "startTime": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "endTime": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "activities": {
+                          "type": "array",
+                          "maxItems": 50,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "default": []
+                        },
+                        "meals": {
+                          "type": "array",
+                          "maxItems": 50,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "default": []
+                        },
+                        "accommodation": {
+                          "type": "string",
+                          "maxLength": 200,
+                          "default": ""
+                        },
+                        "transport": {
+                          "type": "string",
+                          "maxLength": 200,
+                          "default": ""
+                        },
+                        "supplierId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "notes": {
+                          "type": "string",
+                          "maxLength": 5000,
+                          "default": ""
+                        },
+                        "meetingPoint": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "meetingTime": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "preparation": {
+                          "type": "string",
+                          "maxLength": 5000
+                        },
+                        "safety": {
+                          "type": "string",
+                          "maxLength": 5000
+                        },
+                        "optionalActivities": {
+                          "type": "string",
+                          "maxLength": 5000
+                        }
+                      },
+                      "required": [
+                        "dayNumber",
+                        "title"
+                      ]
+                    }
+                  },
+                  "pictures": {
+                    "type": "array",
+                    "maxItems": 4000,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "altMn": {
+                          "type": "string",
+                          "maxLength": 250
+                        },
+                        "altEn": {
+                          "type": "string",
+                          "maxLength": 250
+                        },
+                        "captionMn": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "captionEn": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "decorative": {
+                          "type": "boolean"
+                        },
+                        "dayNumber": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365
+                        },
+                        "fileId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "altMn",
+                        "altEn",
+                        "captionMn",
+                        "captionEn",
+                        "decorative",
+                        "dayNumber",
+                        "fileId"
+                      ]
+                    },
+                    "default": []
+                  }
+                },
+                "required": [
+                  "name",
+                  "contentLanguage",
+                  "durationDays",
+                  "days"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "contentLanguage": {
+                      "enum": [
+                        "mn",
+                        "en"
+                      ],
+                      "type": "string"
+                    },
+                    "durationDays": {
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "coverImageId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000,
+                            "default": ""
+                          },
+                          "location": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "startTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "endTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "activities": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "default": []
+                          },
+                          "meals": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "default": []
+                          },
+                          "accommodation": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "transport": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "default": ""
+                          },
+                          "supplierId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "notes": {
+                            "type": "string",
+                            "maxLength": 5000,
+                            "default": ""
+                          },
+                          "meetingPoint": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "meetingTime": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparation": {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          "safety": {
+                            "type": "string",
+                            "maxLength": 5000
+                          },
+                          "optionalActivities": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        },
+                        "required": [
+                          "dayNumber",
+                          "title"
+                        ]
+                      }
+                    },
+                    "pictures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "altMn": {
+                            "type": "string",
+                            "maxLength": 250
+                          },
+                          "altEn": {
+                            "type": "string",
+                            "maxLength": 250
+                          },
+                          "captionMn": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "captionEn": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "decorative": {
+                            "type": "boolean"
+                          },
+                          "dayNumber": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
+                          },
+                          "fileId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "contentType": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "altMn",
+                          "altEn",
+                          "captionMn",
+                          "captionEn",
+                          "decorative",
+                          "dayNumber",
+                          "fileId",
+                          "name",
+                          "contentType"
+                        ]
+                      }
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "name",
+                    "channelId",
+                    "contentLanguage",
+                    "durationDays",
+                    "notes",
+                    "coverImageId",
+                    "days",
+                    "pictures",
+                    "createdBy"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
+      }
+    },
+    "/itineraryTemplates/remove": {
+      "post": {
+        "operationId": "itineraryTemplates.remove",
+        "summary": "Delete an itinerary template and keep existing tours",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.manage"
+        ]
+      }
+    },
     "/translations/list": {
       "post": {
         "operationId": "translations.list",
@@ -5935,6 +6958,16 @@
                           }
                         ]
                       },
+                      "difficulty": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "summary": {
                         "anyOf": [
                           {
@@ -6042,6 +7075,7 @@
                         "items": {
                           "enum": [
                             "name",
+                            "difficulty",
                             "summary",
                             "description",
                             "highlights",
@@ -6063,6 +7097,7 @@
                       "tourId",
                       "language",
                       "name",
+                      "difficulty",
                       "summary",
                       "description",
                       "highlights",
@@ -6103,6 +7138,17 @@
                       {
                         "type": "string",
                         "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "difficulty": {
+                    "anyOf": [
+                      {
+                        "type": "string",
                         "maxLength": 200
                       },
                       {
@@ -6286,6 +7332,16 @@
                         }
                       ]
                     },
+                    "difficulty": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "summary": {
                       "anyOf": [
                         {
@@ -6393,6 +7449,7 @@
                       "items": {
                         "enum": [
                           "name",
+                          "difficulty",
                           "summary",
                           "description",
                           "highlights",
@@ -6414,6 +7471,7 @@
                     "tourId",
                     "language",
                     "name",
+                    "difficulty",
                     "summary",
                     "description",
                     "highlights",
@@ -8108,6 +9166,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Show the channel’s departures, seats and effective capacity within shared inventory."
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "filter": {
+                    "type": "string"
+                  },
                   "date": {
                     "type": "string",
                     "format": "date"
@@ -8128,6 +9199,10 @@
                     "today": {
                       "type": "string",
                       "format": "date"
+                    },
+                    "localTime": {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                     },
                     "nextStartDate": {
                       "anyOf": [
@@ -8164,6 +9239,7 @@
                   },
                   "required": [
                     "today",
+                    "localTime",
                     "nextStartDate",
                     "days"
                   ]
@@ -8234,6 +9310,12 @@
                     "minLength": 1,
                     "maxLength": 100
                   },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Show the channel’s departures, seats and effective capacity within shared inventory."
+                  },
                   "websiteChannelId": {
                     "type": "string",
                     "minLength": 1,
@@ -8254,6 +9336,11 @@
                   "startDate": {
                     "type": "string",
                     "format": "date"
+                  },
+                  "startsFrom": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Only departures starting on or after this day."
                   },
                   "from": {
                     "type": "string",
@@ -13333,6 +14420,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -13364,6 +14456,16 @@
                             "type": "string",
                             "format": "date-time",
                             "x-native-type": "date"
+                          },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "name": {
                             "type": "string"
@@ -13397,6 +14499,7 @@
                           "id",
                           "createdAt",
                           "updatedAt",
+                          "channelId",
                           "name",
                           "description",
                           "unit",
@@ -13478,6 +14581,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -13510,6 +14623,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "unit",
@@ -13540,6 +14654,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -13599,6 +14725,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -13631,6 +14767,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "unit",
@@ -13660,6 +14797,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -13722,6 +14871,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -13754,6 +14913,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "unit",
@@ -13871,6 +15031,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -13902,6 +15067,16 @@
                             "type": "string",
                             "format": "date-time",
                             "x-native-type": "date"
+                          },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "name": {
                             "type": "string"
@@ -13940,6 +15115,7 @@
                           "id",
                           "createdAt",
                           "updatedAt",
+                          "channelId",
                           "name",
                           "description",
                           "imageId",
@@ -14021,6 +15197,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14058,6 +15244,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -14088,6 +15275,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -14146,6 +15345,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14183,6 +15392,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -14212,6 +15422,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -14275,6 +15497,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14312,6 +15544,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -14429,6 +15662,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -14460,6 +15698,16 @@
                             "type": "string",
                             "format": "date-time",
                             "x-native-type": "date"
+                          },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "name": {
                             "type": "string"
@@ -14498,6 +15746,7 @@
                           "id",
                           "createdAt",
                           "updatedAt",
+                          "channelId",
                           "name",
                           "description",
                           "imageId",
@@ -14579,6 +15828,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14616,6 +15875,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -14646,6 +15906,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -14704,6 +15976,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14741,6 +16023,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -14770,6 +16053,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -14833,6 +16128,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -14870,6 +16175,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "name",
                     "description",
                     "imageId",
@@ -14967,6 +16273,11 @@
                     "type": "string",
                     "minLength": 8,
                     "maxLength": 200
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -15235,6 +16546,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -16860,6 +18176,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -24673,6 +25994,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -26193,6 +27519,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }
@@ -26224,6 +27555,16 @@
                             "type": "string",
                             "format": "date-time",
                             "x-native-type": "date"
+                          },
+                          "channelId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "code": {
                             "type": "string"
@@ -26364,6 +27705,7 @@
                           "id",
                           "createdAt",
                           "updatedAt",
+                          "channelId",
                           "code",
                           "name",
                           "kind",
@@ -26453,6 +27795,16 @@
                       "type": "string",
                       "format": "date-time",
                       "x-native-type": "date"
+                    },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "code": {
                       "type": "string"
@@ -26593,6 +27945,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "code",
                     "name",
                     "kind",
@@ -26635,6 +27988,18 @@
                   "code": {
                     "type": "string",
                     "pattern": "^[A-Z0-9][A-Z0-9_-]{2,39}$"
+                  },
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "name": {
                     "type": "string",
@@ -26785,6 +28150,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "code": {
                       "type": "string"
                     },
@@ -26924,6 +28299,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "code",
                     "name",
                     "kind",
@@ -26965,6 +28341,18 @@
                   "code": {
                     "type": "string",
                     "pattern": "^[A-Z0-9][A-Z0-9_-]{2,39}$"
+                  },
+                  "channelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "name": {
                     "type": "string",
@@ -27119,6 +28507,16 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
+                    "channelId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "code": {
                       "type": "string"
                     },
@@ -27258,6 +28656,7 @@
                     "id",
                     "createdAt",
                     "updatedAt",
+                    "channelId",
                     "code",
                     "name",
                     "kind",
@@ -28470,6 +29869,11 @@
                     "minLength": 1,
                     "maxLength": 100
                   },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
                   "status": {
                     "enum": [
                       "draft",
@@ -28631,6 +30035,22 @@
                         "supplierFollowUps",
                         "resourceConflicts"
                       ]
+                    },
+                    "riskCounts": {
+                      "type": "object",
+                      "propertyNames": {
+                        "enum": [
+                          "ready",
+                          "at_risk",
+                          "blocked"
+                        ],
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
                     },
                     "assignedSupplierFollowUps": {
                       "type": "array",
@@ -29046,6 +30466,7 @@
                     "from",
                     "to",
                     "summary",
+                    "riskCounts",
                     "assignedSupplierFollowUps",
                     "items",
                     "nextCursor"
@@ -40381,7 +41802,7 @@
     "/reports/overview": {
       "post": {
         "operationId": "reports.overview",
-        "summary": "Count seats, bookings, ready departures, open incidents and overdue tasks between two YYYY-MM-DD dates, with money if allowed",
+        "summary": "Count seats, bookings, ready departures, open incidents and overdue tasks between two YYYY-MM-DD dates, optionally for one channel. Margin is for all channels together",
         "requestBody": {
           "required": true,
           "content": {
@@ -40396,6 +41817,11 @@
                   "to": {
                     "type": "string",
                     "format": "date"
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -40580,7 +42006,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
               }
             }
           }
@@ -48325,6 +49758,11 @@
                     ],
                     "type": "string"
                   },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
                   "customerId": {
                     "type": "string",
                     "minLength": 1,
@@ -51205,6 +52643,11 @@
                       "by",
                       "direction"
                     ]
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }

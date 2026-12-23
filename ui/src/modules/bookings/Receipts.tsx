@@ -12,7 +12,7 @@ import { useAccess } from '~/lib/access.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { dateTime, money } from '~/lib/format.ts';
-import { useAfterChange } from '~/lib/mutate.ts';
+import { notifySuccess, useChangeEffects } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 
 type Receipt = Outputs['receipts']['list'][number];
@@ -79,7 +79,7 @@ const ReceiptButtons = ({
 
   const print = useMutation(
     orpc.receipts.print.mutationOptions(
-      useAfterChange([], ({ html }: { html: string }) => {
+      useChangeEffects([], ({ html }: { html: string }) => {
         printHtml(html).catch(failed);
       }),
     ),
@@ -125,8 +125,8 @@ const EmailForm = ({
 
   const send = useMutation(
     orpc.receipts.email.mutationOptions(
-      useAfterChange([], (_sent: { ok: true }) => {
-        toast({ title: t('Receipt sent') });
+      useChangeEffects([], (_sent: { ok: true }) => {
+        notifySuccess(t('Receipt sent'));
         onClose();
       }),
     ),

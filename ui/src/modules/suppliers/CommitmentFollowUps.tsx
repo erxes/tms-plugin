@@ -1,10 +1,11 @@
+import { teamMembers } from '~/lib/teamMembers.ts';
 import { memberQueries } from '@erxes/core-contract/client';
 import { IconCalendar, IconNotes, IconUserCircle } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { Badge, Button, MemberLink, PanelFormRow, SelectMember } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { CardForm } from '~/components/SaveForm.tsx';
 import { text } from '~/lib/form.ts';
 import { day } from '~/lib/format.ts';
@@ -77,7 +78,7 @@ const EditFollowUp = ({ id, editor, close }: { id: string; editor: Editor; close
       }}
     >
       {action === 'schedule' ? (
-        <>
+        <FormGroup title={t('Basic information')}>
           <FormInput
             icon={IconCalendar}
             label={t('Next follow-up date')}
@@ -90,12 +91,12 @@ const EditFollowUp = ({ id, editor, close }: { id: string; editor: Editor; close
             <SelectMember.Field
               value={assignee}
               onValueChange={setAssignee}
-              members={memberQueries}
+              members={teamMembers}
               noneLabel={t('No one')}
               placeholder={t('Pick a member')}
             />
           </PanelFormRow>
-        </>
+        </FormGroup>
       ) : (
         <p className="text-sm">
           {t('Resolving a follow-up does not confirm the supplier or change departure readiness.')}

@@ -11,6 +11,7 @@ import { countUses, type PromotionRow, todayOf } from './model.ts';
 export interface Redeeming {
   id: string | null;
   tourId: string;
+  channelId: string | null;
   customerId: string | null;
   currency: string;
   /** What the booking comes to before the code: its subtotal less the discount. */
@@ -80,7 +81,9 @@ const termsFor = async (
     .where(eq(promotions.code, code))
     .for('update');
 
-  if (!promotion) throw conflict('No promo code {{code}}', { code });
+  if (!promotion || (promotion.channelId && promotion.channelId !== booking.channelId)) {
+    throw conflict('No promo code {{code}}', { code });
+  }
 
   assertFits(promotion, booking, await todayOf(tx));
   await assertUses(tx, promotion, booking);

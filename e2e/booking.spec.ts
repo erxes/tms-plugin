@@ -24,6 +24,9 @@ test('a member confirms a booking from its page and the departure counts its sea
   await expectAccessible(page);
 
   await act(page, 'Батлах');
+  await expect(page.getByRole('region', { name: 'Мэдэгдлүүд' })).toContainText(
+    'Захиалга баталгаажсан',
+  );
   await expect(page.getByText('Баталгаажсан').first()).toBeVisible();
 
   await expect

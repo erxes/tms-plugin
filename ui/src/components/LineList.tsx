@@ -1,5 +1,5 @@
 import { IconPlus, IconTrash } from '@tabler/icons-react';
-import { Button, Input } from 'erxes-ui';
+import { Button, Textarea } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 
 export interface LineRow {
@@ -54,7 +54,9 @@ export const LineList = ({
         <ul className="flex flex-col gap-2" aria-label={label}>
           {rows.map((row) => (
             <li key={row.key} className="flex items-center gap-2">
-              <Input
+              <Textarea
+                rows={2}
+                className="min-h-7 field-sizing-content resize-none"
                 aria-label={label}
                 value={row.text}
                 maxLength={120}
@@ -62,7 +64,9 @@ export const LineList = ({
                 onChange={(event) =>
                   onChange(
                     rows.map((other) =>
-                      other.key === row.key ? { ...other, text: event.target.value } : other,
+                      other.key === row.key
+                        ? { ...other, text: event.target.value.replace(/[\r\n]+/g, ' ') }
+                        : other,
                     ),
                   )
                 }

@@ -5,7 +5,7 @@ import { channels, departures, tours } from '#/db/schema/catalog.ts';
 import { tasks } from '#/db/schema/tasks.ts';
 import { bookings } from '#/db/schema/bookings.ts';
 import { reads } from '#/orpc.ts';
-import { seatCounts } from '../departures/capacity.ts';
+import { departureInChannel, seatsForView, listedOn } from '../distribution/allocation.ts';
 import { attention } from './attention.ts';
 import { Id } from '../shared.ts';
 import {
@@ -47,9 +47,9 @@ const moneyByCurrency = (rows: ReportRow[]) =>
 const overview = reads(PERMISSIONS.view)
   .route({
     summary:
-      'Count seats, bookings, ready departures, open incidents and overdue tasks between two YYYY-MM-DD dates, with money if allowed',
+      'Count seats, bookings, ready departures, open incidents and overdue tasks between two YYYY-MM-DD dates, optionally for one channel. Margin is for all channels together',
   })
-  .input(Range.omit({ tourId: true }))
+  .input(Range.omit({ tourId: true }).extend({ channelId: Id.optional() }))
   .output(
     z.object({
       activeTours: z.int(),
@@ -81,10 +81,19 @@ const overview = reads(PERMISSIONS.view)
     }),
   )
   .handler(async ({ input, context: { tx, member } }) => {
+    const { channelId } = input;
+    const scoped = departureInChannel(tx, channelId);
+
     const [active] = await tx
       .select({ value: count() })
       .from(tours)
-      .where(and(eq(tours.status, 'published'), eq(tours.kind, 'product')));
+      .where(
+        and(
+          eq(tours.status, 'published'),
+          eq(tours.kind, 'product'),
+          channelId ? listedOn(tx, channelId) : undefined,
+        ),
+      );
 
     const upcoming = await tx
       .select({ id: departures.id, capacity: departures.capacity, readyAt: departures.readyAt })
@@ -94,19 +103,23 @@ const overview = reads(PERMISSIONS.view)
           gte(departures.startDate, input.from),
           lte(departures.startDate, input.to),
           ne(departures.status, 'cancelled'),
+          scoped,
         ),
       );
 
-    const seats = await seatCounts(
-      tx,
-      upcoming.map((row) => row.id),
-    );
+    const seats = await seatsForView(tx, upcoming, channelId);
 
     const byStatus = await tx
       .select({ status: bookings.status, value: count() })
       .from(bookings)
       .innerJoin(departures, eq(departures.id, bookings.departureId))
-      .where(and(gte(departures.startDate, input.from), lte(departures.startDate, input.to)))
+      .where(
+        and(
+          gte(departures.startDate, input.from),
+          lte(departures.startDate, input.to),
+          channelId ? eq(bookings.channelId, channelId) : undefined,
+        ),
+      )
       .groupBy(bookings.status);
 
     const [open] = await tx
@@ -124,25 +137,23 @@ const overview = reads(PERMISSIONS.view)
           gte(departures.startDate, input.from),
           lte(departures.startDate, input.to),
           ne(departures.status, 'cancelled'),
+          scoped,
           inArray(tasks.status, ['pending', 'in_progress', 'blocked']),
         ),
       );
 
-    const all = [...seats.values()];
-    const rows = member.can(PERMISSIONS.costView) ? await profitabilityOf(tx, input) : null;
+    // Costs belong to the whole departure. A channel reports revenue and commission via channelSales.
+    const rows =
+      !channelId && member.can(PERMISSIONS.costView) ? await profitabilityOf(tx, input) : null;
 
     return {
       activeTours: active?.value ?? 0,
       departures: upcoming.length,
-      soldOut: upcoming.filter((row) => {
-        const taken = seats.get(row.id);
-
-        return taken !== undefined && taken.confirmed + taken.held >= row.capacity;
-      }).length,
+      soldOut: seats.filter((row) => row.soldOut).length,
       ready: upcoming.filter((row) => row.readyAt !== null).length,
-      capacity: upcoming.reduce((total, row) => total + row.capacity, 0),
-      passengers: all.reduce((total, row) => total + row.confirmed, 0),
-      heldSeats: all.reduce((total, row) => total + row.held, 0),
+      capacity: seats.reduce((total, row) => total + row.capacity, 0),
+      passengers: seats.reduce((total, row) => total + row.confirmedSeats, 0),
+      heldSeats: seats.reduce((total, row) => total + row.heldSeats, 0),
       bookingsByStatus: Object.fromEntries(byStatus.map((row) => [row.status, row.value])),
       openIncidents: open?.incidents ?? 0,
       overdueTasks: open?.overdue ?? 0,

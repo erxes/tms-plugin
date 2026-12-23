@@ -10,8 +10,7 @@ type Counts = Outputs['operations']['dashboard']['summary']['supplierFollowUps']
 
 const PILL = 'rounded-md border px-2 py-0.5 text-xs tabular-nums';
 
-/** Supplier follow-ups by state, one pill each; `busy` hides the states with none. */
-export const FollowUpCounts = ({ counts, busy = false }: { counts: Counts; busy?: boolean }) => {
+export const FollowUpCounts = ({ counts }: { counts: Counts }) => {
   const { t } = useTranslation('tms');
 
   const items = [
@@ -45,17 +44,16 @@ export const FollowUpCounts = ({ counts, busy = false }: { counts: Counts; busy?
       tone: '',
       text: t('Resolved follow-ups: {{value}}', { value: counts.resolved }),
     },
-  ].filter((item) => !busy || item.count > 0);
+  ].filter((item) => item.count > 0);
+
+  if (!items.length) return null;
 
   return (
-    <div className="grid min-w-0 gap-1.5 text-sm">
-      <h4 className="text-xs font-medium text-muted-foreground">{t('Supplier follow-ups')}</h4>
+    <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+      <span className="text-xs font-medium text-muted-foreground">{t('Supplier follow-ups')}</span>
       <ul className="flex flex-wrap gap-1.5">
         {items.map((item) => (
-          <li
-            key={item.key}
-            className={cn(PILL, item.count > 0 ? item.tone : 'text-muted-foreground')}
-          >
+          <li key={item.key} className={cn(PILL, item.tone)}>
             {item.text}
           </li>
         ))}

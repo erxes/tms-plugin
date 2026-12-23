@@ -59,9 +59,12 @@ The hourly `core.link` job gives bookings and passengers typed before this
 their core customer, a batch at a time. Until then they show the name as typed.
 Their typed columns stay in the tables, unread once linked.
 
-## In core's side panel
+## Record pages and panels
 
-Bookings, departures, tours, suppliers, resources and channels open in core's
+Saved tours open at `/tms/tours/<id>`. The row menu also opens the tour builder
+directly. Creating a tour opens its builder. Both views keep the selected channel.
+
+Bookings, departures, suppliers, resources and channels open in core's
 side panel (`recordTypes` in `ui/src/config.tsx`). Each has a title, a "more"
 menu, a Detail tab, its own tabs, a New form and a full page at
 `/tms/<list>/<id>`. A menu action such as Cancel opens its form on the Detail
@@ -93,7 +96,7 @@ departures" tile.
 
 ## Lists
 
-The six lists use core's view bar, filter and display menu. Core keeps saved
+Record lists use core's view bar, filter and display menu. Core keeps saved
 views under `tms:<record>`. A list's `filter` is core's condition group as
 JSON. `compileFilter` from `@erxes/plugin-sdk/filter` turns it into
 parameterised SQL over the list's allow-list (`*_FILTER`); any other path or
@@ -101,22 +104,40 @@ operator is refused with `INVALID_FILTER`. Bookings filter by customer and
 suppliers by company. A column header sorts by the keys in `*_SORTABLE`, kept
 in the address. Lists page by cursor. Departures list upcoming first.
 
-Tours, departures and bookings tick rows for core's command bar: export the
-ticked rows to CSV, archive tours (one `tours.setStatus` each, since each
+Only tables with bulk actions let members select rows. Tours, departures and bookings
+use core's command bar to export the ticked rows to CSV, archive tours (one `tours.setStatus` each, since each
 archives a core product), close or cancel departures (`departures.closeMany`,
 `departures.cancelMany`) and cancel bookings (`bookings.cancelMany`). A bulk
 change runs in one transaction, so it lands whole or not at all.
 
 ## Sidebar
 
-Overview, then Products (tours, departures, calendar), Sales (enquiries,
+Overview, then Products (tours, departures), Sales (enquiries,
 quotations, bookings, waitlist, seat holds), Operations (departure operations, resources, suppliers) and Finance
 and distribution (payments, channels, reports), each page shown to members who may see it
-(`ui/src/lib/nav.ts`). The channel switcher on top sets
-`?channel=`, kept as you move between pages: a view filter, not a partition.
-Tours list those published on the channel, bookings those sold through it and
-the sales-by-channel report only that channel (`channelId` on `tours.list`,
-`bookings.list` and `reports.channelSales`). Other pages ignore it.
+(`ui/src/lib/nav.ts`). The sidebar keeps `?channel=` across pages and Settings.
+The channel filter follows enquiries to quotations and bookings to payments. Seat holds
+and waitlist entries use their own channel, even when several channels sell the departure.
+Departures offers Table and Calendar in the same display menu. Both use the selected channel,
+search and saved filters. In Calendar, the filter bar shows the month and counts matching
+starts in that month. The grid groups starts by local day and hour. Shift + scroll
+moves between days with the hours pinned. A separate row shows departures without a time.
+The date picker marks matching starts. The calendar marks a departure as past at
+its return time in the operator's time zone, or after its last day if there is
+no return time. The recorded status stays in the details.
+Overview counts that channel's published tours, bookings, holds and enquiries. Departures,
+calendar and operations include its listed departures and those with bookings or live holds.
+A departure listing overrides the tour listing. Free seats must fit both shared capacity
+and the channel allocation. Readiness and incidents concern the whole departure.
+One channel shows its revenue and commission. Only All channels shows margin, since costs
+belong to the departure. General settings apply to the organisation. Payments can override
+the default per channel. Sales and deposits edits the selected channel's terms. All channels
+edits the shared sales rules. Website and Website API require a selected channel.
+
+Library add-ons, destinations, tour categories and promo codes can belong to one channel.
+A null channel shares the record with every channel. A channel's lists and pickers show both.
+The tour keeps its own copies of add-ons and its own place names. A booking can only use
+a shared code or one for its channel, including when staff change the code later.
 
 Quotations, like other rows that belong to a record, have a plain list
 (`PlainListPage`): every organisation's rows by status and search, each opening
@@ -264,10 +285,19 @@ departure is unfinished. A published itinerary never changes; database triggers 
 (`drizzle/0020_itinerary_published_guard.sql`). The free-text `tour_type` is retired: the link
 job moves values naming a scheduling or market exactly and leaves the rest in the column.
 
+Members with `tms.tour.manage` can save a complete day plan under Settings → Itinerary builder.
+Templates created under All channels are shared. A channel also shows its own templates.
+When `tours.create` receives an `itineraryTemplateId`, it checks the length and copies the days,
+cover, notes and photo references into the tour's first editable itinerary. Changing or deleting
+the template leaves existing tours intact. In Tour builder, members can also preview a template
+and replace the days in the editor. Saving commits the copy with the usual revision checks.
+The tour keeps its length and language. The usual itinerary publishing rules still apply.
+
 ## Tour content and pictures
 
-A tour's own text is in its `content_language` (`mn` or `en`; new tours take the organisation's
-`content_language`). Content is structured: name, summary (a line or two), description,
+A tour's own text is in its `content_language` (`mn` or `en`). New tours use the selected
+template's language or default to the organisation's language. The content includes a name,
+a short summary, a description,
 highlights, included, excluded, important information, terms, an SEO title (70) and description
 (160), and its places as an ordered `destinations` list. `destination` keeps them joined for lists,
 filters and the v1 API; a client that sends only `destination` gets the list split from it, and

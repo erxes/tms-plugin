@@ -1,3 +1,5 @@
+import { RecordDetails } from '~/components/RecordDetails.tsx';
+import { DepartureEdit } from './DepartureForm.tsx';
 import {
   IconBed,
   IconCalendarEvent,
@@ -10,7 +12,7 @@ import {
   IconUsersGroup,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordSlotProps } from 'erxes-ui';
+import { type TRecordSlotProps } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Editable, EditNumber, EditText } from '~/components/EditFields.tsx';
@@ -73,7 +75,13 @@ const Summary = ({ departure }: { departure: Departure }) => {
       : `${day(departure.startDate)} – ${day(departure.endDate)}`;
 
   return (
-    <PanelSection title={t('Departure')}>
+    <RecordDetails
+      key={departure.id}
+      title={t('Departure details')}
+      permission="tms.departure.manage"
+      available={CHANGEABLE.has(departure.status)}
+      renderEdit={(done) => <DepartureEdit departure={departure} onDone={done} />}
+    >
       <Field label="Tour" icon={IconMap2}>
         <TourName tourId={departure.tourId} />
       </Field>
@@ -123,7 +131,7 @@ const Summary = ({ departure }: { departure: Departure }) => {
         />
       </Editable>
       <MemberRow label="Created by" memberId={departure.createdBy} />
-    </PanelSection>
+    </RecordDetails>
   );
 };
 

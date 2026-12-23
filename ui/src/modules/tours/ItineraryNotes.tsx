@@ -7,13 +7,36 @@ import { complete, unwritten } from './itinerarySaving.ts';
 
 type Version = Outputs['itineraries']['get'];
 
+export const LengthNote = ({ count, duration }: { count: number; duration: number }) => {
+  const { t } = useTranslation('tms');
+
+  if (count === duration) return null;
+
+  return (
+    <p role="note" className="mb-3 text-sm text-warning-text">
+      {t(
+        'The itinerary has {{count}} days and the tour is set to {{duration}}. Match the length in Basic information.',
+        { count, duration },
+      )}
+    </p>
+  );
+};
+
 /** What a saved itinerary still lacks before it can go out with the tour, in plain words. */
-export const Unfinished = ({ version, tour }: { version: Version; tour: Tour }) => {
+export const Unfinished = ({
+  version,
+  tour,
+  showMissing = true,
+}: {
+  version: Version;
+  tour: Tour;
+  showMissing?: boolean;
+}) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const days = unwritten(version, tour);
 
-  if (days.length)
+  if (showMissing && days.length)
     return (
       <p role="note" className="text-sm text-muted-foreground">
         {t(

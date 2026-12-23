@@ -1,17 +1,17 @@
-import { contactSearchQueries, memberQueries } from '@erxes/core-contract/client';
+import { teamMembers } from '~/lib/teamMembers.ts';
+import { contactSearchQueries } from '@erxes/core-contract/client';
+import { useChannel } from '@/channels/useChannel.ts';
 import { type Icon, IconPlus } from '@tabler/icons-react';
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
 import {
   Button,
   type Crumb,
   DisplayMenu,
-  Empty,
   ListFilter,
-  ListFilterEmpty,
   oneOf,
   RecordList,
-  RecordTable,
   type RecordTableColumnDef,
+  type TListDisplayOption,
   type TListFilterField,
   type TRecordTableSort,
   useListDisplay,
@@ -25,12 +25,14 @@ import { type Action, useAccess } from '~/lib/access.tsx';
 import { label } from '~/lib/format.ts';
 import { useListFilter } from '~/lib/listFilter.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
+import { useRecordNavigation } from '~/lib/recordNavigation.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { CursorTable } from './CursorTable.tsx';
 import { MoreOnScroll } from './MoreOnScroll.tsx';
 import { moreColumn } from './Columns.tsx';
-import { ListQueryError } from './ListQueryError.tsx';
+import { ListEmpty } from './ListEmpty.tsx';
+import { QueryError } from './QueryError.tsx';
 import { Page } from './Page.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
 
@@ -61,7 +63,7 @@ const sortParser = createParser<TRecordTableSort>({
 const useListSort = () => useQueryState('sort', sortParser);
 
 /** The list's search, filters and sort from the URL, for a list API's input. */
-export const useListParams = <S extends string>({
+const useListParams = <S extends string>({
   sortable,
   fields,
 }: {
@@ -81,7 +83,16 @@ export const useListInput = <S extends string>(spec: {
   fields: readonly { path: string }[];
 }) => pagesOf(useListParams(spec));
 
-const DISPLAYS = ['table', 'list'] as const;
+export const useChannelListInput = <S extends string>(spec: {
+  sortable: readonly S[];
+  fields: readonly { path: string }[];
+}) => {
+  const [channel] = useChannel();
+
+  return pagesOf({ ...useListParams(spec), channelId: channel ?? undefined });
+};
+
+type Displays = readonly ['table', 'list' | TListDisplayOption];
 
 export interface ListSpec<T extends { id: string }, P extends string, S extends string = string> {
   name: string;
@@ -111,7 +122,8 @@ const Groups = <T extends { id: string }, P extends string, S extends string>({
   spec: ListSpec<T, P, S>;
   rows: T[];
 }) => {
-  const { open } = useOpenRecord();
+  const { openRecord } = useRecordNavigation();
+  const [channel] = useChannel();
 
   const groups = spec.statuses
     .map((status) => ({
@@ -123,8 +135,9 @@ const Groups = <T extends { id: string }, P extends string, S extends string>({
     .filter((group) => group.rows.length);
 
   return (
-    <RecordList.Provider listId={`${PLUGIN}-${spec.name}`}>
+    <RecordList.Provider key={channel} listId={`${PLUGIN}-${spec.name}`}>
       <RecordList
+        selectable={false}
         groups={groups}
         rowId={(row) => row.id}
         rowLabel={spec.rowName}
@@ -133,7 +146,7 @@ const Groups = <T extends { id: string }, P extends string, S extends string>({
             <button
               type="button"
               className="truncate font-medium hover:underline"
-              onClick={() => open({ contentType: spec.recordType, contentId: row.id })}
+              onClick={() => openRecord(spec.recordType, row.id)}
             >
               {spec.rowName(row)}
             </button>
@@ -152,26 +165,23 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
   spec,
   rows,
   query,
-  bulk: Bulk,
+  grouped,
+  bulk,
 }: {
   spec: ListSpec<T, P, S>;
   rows: T[];
+  grouped: boolean;
   query: UseInfiniteQueryResult<InfiniteData<Paged<T>>>;
   bulk?: Bulk<T>;
 }) => {
-  const [display] = useListDisplay(`${PLUGIN}-${spec.name}`, DISPLAYS);
   const [sort, setSort] = useListSort();
 
   const columns = useMemo(
-    () => [
-      moreColumn<T>(spec.recordType),
-      ...(Bulk ? [RecordTable.checkboxColumnOf<T>()] : []),
-      ...spec.columns,
-    ],
-    [Bulk, spec.recordType, spec.columns],
+    () => [moreColumn<T>(spec.recordType), ...spec.columns],
+    [spec.recordType, spec.columns],
   );
 
-  if (display === 'list') {
+  if (grouped) {
     return (
       <div className="min-h-0 flex-1 overflow-auto">
         {query.isPending ? (
@@ -197,27 +207,29 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
       sorting={{ sort, sortable: spec.sortable, onSortChange: (next) => void setSort(next) }}
       sticky={[
         'more',
-        ...(Bulk ? ['checkbox'] : []),
         ...(spec.columns.some((column) => column.id === 'picture') ? ['picture'] : []),
         'name',
       ]}
       className="m-3 tms-list-table"
-    >
-      {Bulk && <Bulk rows={rows} />}
-    </CursorTable>
+      bulk={bulk}
+    />
   );
 };
+
+interface ListBarProps {
+  count?: number;
+  capped?: boolean;
+  controls?: ReactNode;
+}
 
 /** The saved views, the filter bar with the count, and the display menu. */
 const Bar = <T extends { id: string }, P extends string, S extends string>({
   spec,
   count,
   capped,
-}: {
-  spec: ListSpec<T, P, S>;
-  count: number | undefined;
-  capped: boolean;
-}) => {
+  controls,
+  displays,
+}: ListBarProps & { spec: ListSpec<T, P, S>; displays: Displays }) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -230,16 +242,20 @@ const Bar = <T extends { id: string }, P extends string, S extends string>({
           label: t(field.label),
           options: field.options?.map((value) => ({ value, label: label(value) })),
         }))}
-        members={memberQueries}
+        members={teamMembers}
         contacts={contactSearchQueries}
         totalCount={count}
         totalCapped={capped}
       >
-        <DisplayMenu list={`${PLUGIN}-${spec.name}`} displays={DISPLAYS} />
+        {controls}
+        <DisplayMenu list={`${PLUGIN}-${spec.name}`} displays={displays} />
       </ListFilter>
     </ViewBar>
   );
 };
+
+/** Each display supplies its own results and controls to the same filter bar. */
+export type ListLayout = (view: ListBarProps & { content: ReactNode }) => ReactNode;
 
 export const ListPage = <T extends { id: string }, P extends string, S extends string>({
   spec,
@@ -247,27 +263,32 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
   bulk,
   actions,
   parent,
+  alternative,
 }: {
   spec: ListSpec<T, P, S>;
   query: UseInfiniteQueryResult<InfiniteData<Paged<T>>>;
   bulk?: Bulk<T>;
   actions?: ReactNode;
+  alternative?: TListDisplayOption & { render: (layout: ListLayout) => ReactNode };
   /** The page the list sits under, such as Settings, first in the breadcrumbs. */
   parent?: Crumb;
 }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
+  const { can, readOnly } = useAccess();
   const { openNew } = useOpenRecord();
   const rows = rowsOf(query.data);
 
-  const add = spec.newLabel && can(spec.permission) && (
+  const displays: Displays = ['table', alternative ?? 'list'];
+  const [display] = useListDisplay(`${PLUGIN}-${spec.name}`, displays);
+
+  const add = spec.newLabel && !readOnly && can(spec.permission) && (
     <Button onClick={() => openNew(spec.recordType)}>
       <IconPlus />
       {t(spec.newLabel)}
     </Button>
   );
 
-  return (
+  const layout: ListLayout = ({ content, ...bar }) => (
     <Page
       icon={spec.icon}
       crumbs={[...(parent ? [parent] : []), { label: t(spec.title) }]}
@@ -282,35 +303,25 @@ export const ListPage = <T extends { id: string }, P extends string, S extends s
           add
         )
       }
-      bar={
-        <Bar
-          spec={spec}
-          count={query.isPending ? undefined : rows.length}
-          capped={query.hasNextPage}
-        />
-      }
+      bar={<Bar spec={spec} displays={displays} {...bar} />}
     >
-      {(!query.error || query.isFetchNextPageError) && (
-        <Rows spec={spec} rows={rows} query={query} bulk={bulk} />
-      )}
-      <ListQueryError query={query} />
-      {!query.isPending && !query.error && !rows.length && (
-        <ListFilterEmpty
-          records={t(spec.records)}
-          fallback={
-            <Empty className="pointer-events-none absolute inset-x-0 top-10 bottom-0 justify-center">
-              <Empty.Header>
-                <Empty.Media variant="icon">
-                  <spec.icon />
-                </Empty.Media>
-                <Empty.Title>{t(spec.emptyTitle)}</Empty.Title>
-                <Empty.Description className="max-w-80">{t(spec.emptyText)}</Empty.Description>
-              </Empty.Header>
-              {add && <Empty.Content className="pointer-events-auto">{add}</Empty.Content>}
-            </Empty>
-          }
-        />
-      )}
+      {content}
     </Page>
   );
+
+  if (alternative && display === alternative.key) return alternative.render(layout);
+
+  return layout({
+    count: query.isPending ? undefined : rows.length,
+    capped: query.hasNextPage,
+    content: (
+      <>
+        {(!query.error || query.isFetchNextPageError) && (
+          <Rows grouped={display === 'list'} spec={spec} rows={rows} query={query} bulk={bulk} />
+        )}
+        <QueryError query={query} />
+        {!query.isPending && !query.error && !rows.length && <ListEmpty spec={spec} add={add} />}
+      </>
+    ),
+  });
 };

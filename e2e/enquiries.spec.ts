@@ -29,6 +29,13 @@ const reviewInMongolian = async (
   await page.getByRole('button', { name: 'Хуваарийн төлөвлөгөөг батлах' }).click();
 };
 
+const chooseTravelDate = async (page: Page, start: string) => {
+  const dates = page.getByRole('button', { name: /Огноо ба үргэлжлэх хугацаа/ });
+  await dates.click();
+  await pickDay(page, 'Эхлэх', start);
+  await dates.click();
+};
+
 const dayFromNow = (days: number) =>
   new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -47,7 +54,7 @@ test('a member takes an enquiry, quotes it, issues and accepts the quote, and bo
   await page.getByRole('textbox', { name: 'Нэр' }).fill(name);
   await page.getByRole('textbox', { name: 'Утас' }).fill(`+9768${String(Date.now()).slice(-7)}`);
   await page.getByRole('textbox', { name: 'Очих газрууд' }).fill('Говь');
-  await pickDay(page, 'Эхлэх', start);
+  await chooseTravelDate(page, start);
   await page.getByRole('spinbutton', { name: 'Насанд хүрэгчид' }).fill('2');
   await page.getByRole('button', { name: 'Хүсэлт үүсгэх' }).click();
 
@@ -296,4 +303,34 @@ test('the accepted FIT plan can be reviewed and confirmed on a narrow English sc
   await expect(page.getByText('Departure plan confirmed', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open departure', exact: true })).toBeVisible();
   await expect(confirm).toHaveCount(0);
+});
+
+test('an enquiry with a budget reopens the requirements if its currency is missing', async ({
+  page,
+  pluginURL,
+  tms,
+}) => {
+  const name = 'Төсөв ' + unique();
+  await seeSettings(page, pluginURL, { defaultCurrency: null });
+  await page.goto('/tms/enquiries');
+  await page.getByRole('button', { name: 'Шинэ хүсэлт' }).first().click();
+  await page.getByRole('textbox', { name: 'Нэр' }).fill(name);
+  const requirements = page.getByRole('button', { name: /^Шаардлага/ });
+  await requirements.click();
+  const budget = page.getByRole('spinbutton', { name: 'Төсөв' });
+  await budget.fill('250');
+  await requirements.click();
+  await expect(budget).toBeHidden();
+  const submit = page.getByRole('button', { name: 'Хүсэлт үүсгэх' });
+  await submit.click();
+  await expect(budget).toHaveValue('250');
+  await expect(budget).toBeVisible();
+  await page.getByRole('button', { name: /^Валют/ }).click();
+  await page.getByPlaceholder('Хайх').fill('USD');
+  await page.getByRole('option', { name: 'USD' }).click();
+  await requirements.click();
+  await submit.click();
+  await expect
+    .poll(async () => (await tms.enquiries.list({ search: name })).items)
+    .toMatchObject([{ budget: 25_000, budgetCurrency: 'USD' }]);
 });

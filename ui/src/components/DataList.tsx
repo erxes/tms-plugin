@@ -1,4 +1,4 @@
-import { Skeleton, Table, useMediaQuery } from 'erxes-ui';
+import { cn, Skeleton, Table, useMediaQuery } from 'erxes-ui';
 import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type More, MoreOnScroll } from './MoreOnScroll.tsx';
@@ -13,6 +13,13 @@ export interface Column<T> {
   align?: 'end';
 }
 
+interface ListRows<T> {
+  columns: Column<T>[];
+  compact?: boolean;
+  rows: T[];
+  rowKey: (row: T) => string;
+}
+
 const blank = (value: ReactNode) =>
   value === null || value === undefined || value === '' || value === false;
 
@@ -20,22 +27,19 @@ const blank = (value: ReactNode) =>
  * Each row as a card of heading and value: on a phone, every column shows without scrolling.
  * A column with nothing to say for the row is left out of its card.
  */
-const Cards = <T,>({
-  columns,
-  rows,
-  rowKey,
-}: {
-  columns: Column<T>[];
-  rows: T[];
-  rowKey: (row: T) => string;
-}) => {
+const Cards = <T,>({ columns, compact, rows, rowKey }: ListRows<T>) => {
   const { t } = useTranslation('tms');
 
   return (
     <ul className="flex flex-col gap-2">
       {rows.map((row) => (
         <li key={rowKey(row)} className="rounded-lg border p-3">
-          <dl className="grid grid-cols-field gap-x-3 gap-y-1.5 text-sm">
+          <dl
+            className={cn(
+              'grid grid-cols-field gap-x-3',
+              compact ? 'gap-y-1 text-xs' : 'gap-y-1.5 text-sm',
+            )}
+          >
             {columns.map((column) => {
               const value = column.cell(row);
 
@@ -55,6 +59,51 @@ const Cards = <T,>({
   );
 };
 
+const DesktopTable = <T,>({ columns, compact, rows, rowKey }: ListRows<T>) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <div className="overflow-x-auto rounded-lg border">
+      <Table className="table-auto">
+        <Table.Header>
+          <Table.Row>
+            {columns.map((column) => (
+              <Table.Head
+                key={column.header}
+                className={cn(compact && 'h-8', column.align === 'end' && 'text-right')}
+              >
+                {t(column.header)}
+              </Table.Head>
+            ))}
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {rows.map((row) => (
+            <Table.Row key={rowKey(row)}>
+              {columns.map((column) => (
+                <Table.Cell
+                  key={column.header}
+                  text={compact ? 'sm' : 'default'}
+                  numeric={column.align === 'end'}
+                >
+                  <span
+                    className={cn(
+                      'flex items-center gap-1.5 px-2',
+                      column.align === 'end' && 'justify-end',
+                    )}
+                  >
+                    {column.cell(row)}
+                  </span>
+                </Table.Cell>
+              ))}
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </Table>
+    </div>
+  );
+};
+
 /**
  * A plain table of rows, or a card per row on a narrow screen; `empty` shows instead when there
  * are none, once they have loaded (`pending`) without an `error`. With `more`, scrolling to its
@@ -62,16 +111,14 @@ const Cards = <T,>({
  */
 export const DataList = <T,>({
   columns,
+  compact,
   rows,
   rowKey,
   empty,
   pending = false,
   error,
   more,
-}: {
-  columns: Column<T>[];
-  rows: T[];
-  rowKey: (row: T) => string;
+}: ListRows<T> & {
   empty: string;
   pending?: boolean;
   error?: { message: string } | null;
@@ -85,43 +132,9 @@ export const DataList = <T,>({
   return rows.length ? (
     <div className="grid grid-cols-1">
       {wide ? (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table className="table-auto">
-            <Table.Header>
-              <Table.Row>
-                {columns.map((column) => (
-                  <Table.Head
-                    key={column.header}
-                    className={column.align === 'end' ? 'text-right' : undefined}
-                  >
-                    {t(column.header)}
-                  </Table.Head>
-                ))}
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {rows.map((row) => (
-                <Table.Row key={rowKey(row)}>
-                  {columns.map((column) => (
-                    <Table.Cell key={column.header}>
-                      <span
-                        className={
-                          column.align === 'end'
-                            ? 'flex items-center justify-end gap-1.5 px-2 text-sm tabular-nums'
-                            : 'flex items-center gap-1.5 px-2 text-sm'
-                        }
-                      >
-                        {column.cell(row)}
-                      </span>
-                    </Table.Cell>
-                  ))}
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
-        </div>
+        <DesktopTable compact={compact} columns={columns} rows={rows} rowKey={rowKey} />
       ) : (
-        <Cards columns={columns} rows={rows} rowKey={rowKey} />
+        <Cards compact={compact} columns={columns} rows={rows} rowKey={rowKey} />
       )}
       {more && (
         <MoreOnScroll more={more}>

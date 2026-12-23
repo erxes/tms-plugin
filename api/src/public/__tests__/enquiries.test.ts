@@ -111,6 +111,14 @@ describe('website enquiry intake', () => {
 
     expect(quotation).toMatchObject({ status: 'draft', enquiryId: id, adults: 3 });
     expect(quotation.days).toHaveLength(3);
+    await expect(staff.quotations.listAll({ channelId: channel.id })).resolves.toMatchObject({
+      items: [{ id: quotation.id }],
+    });
+    const other = await client.channels.create({ name: 'Other', kind: 'agent' });
+
+    await expect(staff.quotations.listAll({ channelId: other.id })).resolves.toMatchObject({
+      items: [],
+    });
     expect(await client.enquiries.get({ id })).toMatchObject({ status: 'in_progress' });
   });
 

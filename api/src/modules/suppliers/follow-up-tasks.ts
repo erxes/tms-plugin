@@ -19,6 +19,7 @@ import { suppliers } from '#/db/schema/operations.ts';
 import { SUPPLIER_FOLLOW_UP_KINDS, tasks } from '#/db/schema/tasks.ts';
 import { inOrder } from '#/lib/sequence.ts';
 import { startOfDay } from '#/lib/days.ts';
+import { departureInChannel } from '../distribution/allocation.ts';
 import { Day, Id } from '../shared.ts';
 import {
   FOLLOW_UP_REASONS,
@@ -285,7 +286,12 @@ export const AssignedFollowUp = FollowUp.pick({ kind: true, day: true, state: tr
   supplierName: z.string().nullable(),
 });
 
-export const assignedFollowUps = async (tx: Tx, userId: string, today: string) => {
+export const assignedFollowUps = async (
+  tx: Tx,
+  userId: string,
+  today: string,
+  channelId?: string,
+) => {
   const rows = await tx
     .select({
       commitmentId: supplierCommitments.id,
@@ -301,6 +307,7 @@ export const assignedFollowUps = async (tx: Tx, userId: string, today: string) =
     .leftJoin(suppliers, eq(suppliers.id, supplierCommitments.supplierId))
     .where(
       and(
+        departureInChannel(tx, channelId),
         eq(tasks.assigneeUserId, userId),
         ne(tasks.status, 'completed'),
         isNotNull(tasks.followUpBasis),
