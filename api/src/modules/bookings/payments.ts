@@ -7,15 +7,16 @@ import { type Tx, withOrg } from '#/db/client.ts';
 import { publishEvent } from '#/db/outbox.ts';
 import { bookings, payments } from '#/db/schema/bookings.ts';
 import { tours } from '#/db/schema/catalog.ts';
+import { inOrder } from '#/lib/sequence.ts';
 import { callsCore } from '#/orpc.ts';
 import { invoiceRouting } from '../settings/payments.ts';
-import { conflict, found, Id, Money } from '../shared.ts';
+import { conflict, digitsOf, found, Id, Money } from '../shared.ts';
 import { BuyerFields, checkBuyer, taxBuyerOf } from './buyer.ts';
 import { whilePaying } from './claim.ts';
 import { linesOf } from './invoiceLines.ts';
 import { inInvoiceCurrency, invoiceInPayable, toBooking } from './invoiceFx.ts';
 import { queueClosing } from './closeJob.ts';
-import { lockBooking, Payment, paymentColumns } from './model.ts';
+import { type BookingRow, lockBooking, Payment, paymentColumns } from './model.ts';
 import { soldAs } from './soldAs.ts';
 import { say } from '#/sentences.ts';
 import { dueAtBooking } from './schedule.ts';
@@ -50,7 +51,45 @@ export const loadToPay = async (tx: Tx, bookingId: string) => {
   return { booking, tour, deposit: await dueAtBooking(tx, booking) };
 };
 
-/** Sets the booking's totals from its invoices; publishes `tms.booking.paid` when it becomes paid in full. */
+/** `55,500 MNT`: an amount in minor units, as a summary's data. */
+const amountOf = (minor: number, currency: string) =>
+  `${new Intl.NumberFormat('en', { maximumFractionDigits: digitsOf(currency) }).format(minor / 10 ** digitsOf(currency))} ${currency}`;
+
+/** Says on the booking's timeline that money came in or went back, and how much. */
+const publishMoney = (
+  tx: Tx,
+  orgId: string,
+  booking: BookingRow,
+  { paid, refunded, actorUserId }: { paid: number; refunded: number; actorUserId: string | null },
+) => {
+  const { id, number, currency } = booking;
+
+  const moved = [
+    ['tms.booking.payment_received', 'paymentReceived', paid - booking.paidAmount],
+    ['tms.booking.refunded', 'bookingRefunded', refunded - booking.refundedAmount],
+  ] as const;
+
+  return inOrder(
+    moved.filter(([, , amount]) => amount > 0),
+    ([type, sentence, amount]) =>
+      publishEvent(tx, {
+        orgId,
+        type,
+        entityType: 'booking',
+        entityId: id,
+        customerId: booking.customerId,
+        payload: { bookingId: id, number, amount, paid, refunded, currency },
+        summary: say(sentence, { amount: amountOf(amount, currency), number }),
+        actorUserId,
+        dedupeKey: `${type}:${id}:${paid}:${refunded}`,
+      }),
+  );
+};
+
+/**
+ * Sets the booking's totals from its invoices; publishes what came in or went back, and
+ * `tms.booking.paid` when it becomes paid in full.
+ */
 const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: string | null) => {
   const booking = await lockBooking(tx, bookingId);
 
@@ -70,6 +109,7 @@ const totalUp = async (tx: Tx, orgOf: string, bookingId: string, actorUserId: st
       .update(bookings)
       .set({ paidAmount: paid, refundedAmount: refunded })
       .where(eq(bookings.id, bookingId));
+    await publishMoney(tx, orgOf, booking, { paid, refunded, actorUserId });
   }
 
   if (paid >= booking.totalAmount && booking.paidAmount < booking.totalAmount) {

@@ -3,6 +3,7 @@ import { escapeLike, FilterParam } from '@erxes/plugin-sdk/filter';
 import { ORPCError } from '@orpc/server';
 import { type AnyColumn, asc, desc, ilike, or, type SQL, sql, type Table } from 'drizzle-orm';
 import { z } from 'zod';
+import { dayIn } from '#/lib/days.ts';
 import { logger } from '#/logger.ts';
 
 export const Id = z.string().trim().min(1).max(100);
@@ -49,6 +50,18 @@ export const digitsOf = (currency: string) =>
 
 /** A calendar day, `2026-07-14`. */
 export const Day = z.iso.date();
+
+/** A birth date: no later than today, wherever on earth the day is furthest on. */
+export const BirthDate = Day.refine((day) => day <= dayIn('Etc/GMT-14'), 'a day up to today');
+
+/** A phone number as a traveller types it, kept as its digits and a leading `+`. */
+export const Phone = z
+  .string()
+  .trim()
+  .max(40)
+  .regex(/^\+?[0-9() .-]+$/)
+  .transform((phone) => phone.replace(/[() .-]/g, ''))
+  .pipe(z.string().regex(/^\+?\d{6,15}$/));
 
 /** A time of day, `08:30`. */
 export const TimeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM');

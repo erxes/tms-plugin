@@ -31,6 +31,27 @@ const ONE_WAY: Partial<Record<AuthProblem, Record<'email' | 'phone', string>>> =
   },
 };
 
+/** What a code refused leaves on the page: the code step, to type it again or text it. */
+const TRY_AGAIN = new Set<AuthProblem>(['code', 'pending', 'failed']);
+
+type Sent = Extract<StepAnswer, { ok: true }>;
+
+/**
+ * The code on its way, while there is one to type: a wrong code keeps the step and what was
+ * entered, and only another problem goes back to the address.
+ */
+export const useSentCode = (answer: StepAnswer | undefined) => {
+  const [last, setLast] = useState<Sent | null>(null);
+
+  if (answer?.ok && answer !== last) setLast(answer);
+
+  if (!answer) return null;
+
+  if (answer.ok) return answer;
+
+  return TRY_AGAIN.has(answer.problem) ? last : null;
+};
+
 /** The only way in, or null when the portal offers both. */
 const onlyWay = (methods: SignInMethods) => {
   if (methods.email && methods.phone) return null;
@@ -133,13 +154,7 @@ export const AddressFields = ({
  * Where the code went, or (on a portal where travellers text it) what to text and where. A sign-up
  * always gets a code; a sign-in only when the address has an account, which the page never tells.
  */
-const SentNote = ({
-  sent,
-  purpose,
-}: {
-  sent: Extract<StepAnswer, { ok: true }>;
-  purpose: 'sign-in' | 'sign-up';
-}) => {
+const SentNote = ({ sent, purpose }: { sent: Sent; purpose: 'sign-in' | 'sign-up' }) => {
   const { t } = useTranslation();
   const minutes = Math.max(1, Math.round(sent.expiresInSeconds / 60));
   const values = { address: sent.address.value, minutes };
@@ -184,7 +199,7 @@ export const CodeStep = ({
   submitLabel,
   carry = {},
 }: {
-  sent: Extract<StepAnswer, { ok: true }>;
+  sent: Sent;
   purpose: 'sign-in' | 'sign-up';
   intent: string;
   resend: string;

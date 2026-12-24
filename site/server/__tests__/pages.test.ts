@@ -83,6 +83,16 @@ const routes = ({ path, company }: Call) => {
 
 const { at } = sitesUnderTest(routes);
 
+describe('a page’s title', () => {
+  it('is in the page’s language', async () => {
+    const english = await visit(at.direct, GOBI_HOST, `/en/tours/${TOUR.id}/enquiry`);
+    const mongolian = await visit(at.direct, GOBI_HOST, `/mn/tours/${TOUR.id}/enquiry`);
+
+    expect(english.text).toMatch(/<title>Tour enquiry/);
+    expect(mongolian.text).toMatch(/<title>Аяллын хүсэлт/);
+  });
+});
+
 describe('the menus', () => {
   it('show Destinations only when the company’s tours go somewhere', async () => {
     const gobi = await visit(at.direct, GOBI_HOST, '/en');

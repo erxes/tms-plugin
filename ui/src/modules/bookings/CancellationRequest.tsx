@@ -18,7 +18,7 @@ export const useCancellationNotice = (onDone?: () => void) => {
     onDone?.();
     notifySuccess(
       refundDue > 0
-        ? t('Cancelled. Refund due: {{amount}}', { amount: money(refundDue, currency) })
+        ? t('Cancelled, {{amount}} to refund', { amount: money(refundDue, currency) })
         : t('Cancelled'),
     );
   };

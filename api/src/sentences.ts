@@ -75,6 +75,14 @@ const SENTENCES = {
     'Declined the request to cancel booking {{number}}',
     '{{number}} захиалгыг цуцлах хүсэлтийг татгалзсан',
   ],
+  paymentReceived: [
+    'Received {{amount}} for booking {{number}}',
+    'Захиалга {{number}}: {{amount}} төлбөр хүлээн авсан',
+  ],
+  bookingRefunded: [
+    'Refunded {{amount}} of booking {{number}}',
+    'Захиалга {{number}}: {{amount}} буцаасан',
+  ],
   bookingPaid: ['Booking {{number}} paid in full', 'Захиалга {{number}} бүрэн төлөгдсөн'],
   seatsHeld: [
     'Held seats on {{departure}}: {{seats}}',

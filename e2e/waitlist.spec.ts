@@ -65,6 +65,29 @@ test('a traveller waits on a full departure without a seat, then books the seat 
   expect(errors).toEqual([]);
 });
 
+test('a member adds a traveller who waits on a website’s channel', async ({ page, tms }) => {
+  const departure = await openDeparture(tms, 1);
+  const channel = await tms.channels.create({ name: `Вэб ${unique()}`, kind: 'website' });
+  const name = `Сувд ${unique()}`;
+
+  await tms.listings.save({ channelId: channel.id, tourId: departure.tourId });
+  await tms.bookings.create({ departureId: departure.id, passengers: [{ firstName: 'Болд' }] });
+
+  await page.goto(`/tms/departures/${departure.id}`);
+  await openTab(page, 'Хүлээлгийн жагсаалт');
+  await page.getByRole('button', { name: 'Хүлээлгийн жагсаалтад нэмэх' }).click();
+  await page.getByRole('textbox', { name: 'Аялагч' }).fill(name);
+  await page.getByRole('textbox', { name: 'Имэйл' }).fill(`suvd.${unique()}@example.mn`);
+  await page.getByLabel('Суваг', { exact: true }).click();
+  // A plain list, or a searched one once the organisation has many channels.
+  await page.getByRole('option', { name: new RegExp(channel.name) }).click();
+  await page.getByRole('button', { name: 'Хүлээлгийн жагсаалтад нэмэх' }).last().click();
+
+  await expect
+    .poll(async () => tms.waitlist.list({ departureId: departure.id }))
+    .toMatchObject([{ channelId: channel.id }]);
+});
+
 test('the waitlist page lists who waits on every departure and opens one in the side panel', async ({
   page,
   tms,

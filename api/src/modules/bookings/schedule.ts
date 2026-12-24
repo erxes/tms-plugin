@@ -2,7 +2,7 @@ import { asc, eq, lt, sql, sum as sqlSum } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { db, type Tx } from '#/db/client.ts';
-import type { PAYMENT_DUE_KINDS } from '#/db/schema/bookings.ts';
+import type { BOOKING_STATUSES, PAYMENT_DUE_KINDS } from '#/db/schema/bookings.ts';
 import { bookings, paymentDues } from '#/db/schema/bookings.ts';
 import { channels, tours } from '#/db/schema/catalog.ts';
 import { settings } from '#/db/schema/settings.ts';
@@ -18,7 +18,8 @@ export interface Due {
   amount: number;
 }
 
-export const PAYMENT_DUE_STATUSES = ['paid', 'due', 'overdue'] as const;
+/** `cancelled`: the booking was cancelled before this row was paid, so nobody owes it. */
+export const PAYMENT_DUE_STATUSES = ['paid', 'due', 'overdue', 'cancelled'] as const;
 
 export const PaymentDue = createSelectSchema(paymentDues)
   .pick({ id: true, kind: true, dueDate: true, amount: true })
@@ -147,6 +148,7 @@ export const duesOf = (tx: Tx, bookingId: string) =>
 
 interface Paying {
   id: string;
+  status: (typeof BOOKING_STATUSES)[number];
   currency: string;
   paidAmount: number;
   refundedAmount: number;
@@ -183,6 +185,10 @@ export const scheduleOf = async (tx: Tx, booking: Paying): Promise<PaymentDue[]>
   return labelled(
     covered(rows, booking.paidAmount - booking.refundedAmount, dayIn(zone)).map((row) => ({
       ...row,
+      status:
+        booking.status === 'cancelled' && row.status !== 'paid'
+          ? ('cancelled' as const)
+          : row.status,
       currency: booking.currency,
     })),
   );

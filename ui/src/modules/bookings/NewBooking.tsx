@@ -9,6 +9,7 @@ import {
   IconPlus,
   IconTrash,
   IconUser,
+  IconUserCheck,
   IconUserOff,
   IconUsers,
   IconUserStar,
@@ -30,29 +31,60 @@ import { BOOKING_CHANNELS, oneOf, PASSENGER_TYPES, ROOM_PREFERENCES } from '~/li
 import { orpc } from '~/orpc.ts';
 import { chosenAddons, NewBookingAddons } from './NewBookingAddons.tsx';
 
-const passengerOf = (form: FormData, index: number) => ({
+/** The contact, when they travel too: TMS knows a passenger by the contact's own name. */
+const contactAsPassenger = (form: FormData) => {
+  const [firstName = '', ...rest] = text(form, 'contactName').split(/\s+/);
+
+  return { firstName, lastName: rest.join(' '), travellerOnly: false };
+};
+
+const typedPassenger = (form: FormData, index: number) => ({
   firstName: text(form, `firstName-${index}`),
   lastName: text(form, `lastName-${index}`),
+  travellerOnly: checked(form, `travellerOnly-${index}`),
+});
+
+const passengerOf = (form: FormData, index: number, isContact: boolean) => ({
+  ...(isContact ? contactAsPassenger(form) : typedPassenger(form, index)),
   passengerType: oneOf(PASSENGER_TYPES, text(form, `passengerType-${index}`)),
   roomType: oneOf(ROOM_PREFERENCES, text(form, `roomType-${index}`)),
-  travellerOnly: checked(form, `travellerOnly-${index}`),
 });
 
 const PassengerRow = ({
   id,
   number,
+  isContact,
+  onContact,
   onRemove,
 }: {
   id: number;
   number: number;
+  /** The contact is this passenger: their name and customer record are the contact's. */
+  isContact: boolean;
+  /** Only the first passenger may be the contact. */
+  onContact?: (isContact: boolean) => void;
   onRemove?: () => void;
 }) => {
   const { t } = useTranslation('tms');
 
   return (
     <FormGroup title={t('Passenger {{n}}', { n: number })}>
-      <FormInput label={t('First name')} icon={IconUser} name={`firstName-${id}`} required />
-      <FormInput label={t('Last name')} icon={IconUser} name={`lastName-${id}`} />
+      {onContact && (
+        <FormCheck
+          label={t('The contact travels')}
+          icon={IconUserCheck}
+          hint={t('Passenger 1 is the contact above, under one customer record.')}
+          name="contactTravels"
+          defaultChecked={isContact}
+          onChange={onContact}
+        />
+      )}
+      {!isContact && (
+        <>
+          <FormInput label={t('First name')} icon={IconUser} name={`firstName-${id}`} required />
+          <FormInput label={t('Last name')} icon={IconUser} name={`lastName-${id}`} />
+        </>
+      )}
       <FormSelect
         label={t('Type')}
         icon={IconUsers}
@@ -67,12 +99,15 @@ const PassengerRow = ({
         options={ROOM_PREFERENCES}
         defaultValue="twin"
       />
-      <FormCheck
-        label={t('Record name only')}
-        icon={IconUserOff}
-        hint={t('No customer record is made for them; the booking keeps its customer.')}
-        name={`travellerOnly-${id}`}
-      />
+      {!isContact && (
+        <FormCheck
+          label={t('Record name only')}
+          icon={IconUserOff}
+          hint={t('No customer record is made for them; the booking keeps its customer.')}
+          name={`travellerOnly-${id}`}
+          defaultChecked
+        />
+      )}
       {onRemove && (
         <div>
           <Button type="button" size="sm" variant="ghost" onClick={onRemove}>
@@ -151,6 +186,8 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
   const { t } = useTranslation('tms');
   const { needs } = useAccess();
   const [rows, setRows] = useState([0]);
+  // The row that is the contact, while they travel: removing it leaves the others as typed.
+  const [contactRow, setContactRow] = useState<number | null>(0);
   const [values, setValues] = useState<Record<string, TDataValue>>({});
   const departureId = typeof defaults.departureId === 'string' ? defaults.departureId : undefined;
   const [picked, setPicked] = useState<string | undefined>();
@@ -175,7 +212,7 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
       commissionPercent: optionalNumber(form, 'commissionPercent') ?? undefined,
       notes: text(form, 'notes'),
       promoCode: text(form, 'promoCode') || undefined,
-      passengers: rows.map((id) => passengerOf(form, id)),
+      passengers: rows.map((id) => passengerOf(form, id, id === contactRow)),
       addons: chosenAddons(form, rows),
       values,
     });
@@ -197,6 +234,8 @@ export const BookingNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps)
           key={id}
           id={id}
           number={index + 1}
+          isContact={id === contactRow}
+          onContact={index === 0 ? (travels) => setContactRow(travels ? id : null) : undefined}
           onRemove={
             rows.length > 1 ? () => setRows(rows.filter((other) => other !== id)) : undefined
           }

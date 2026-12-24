@@ -501,5 +501,9 @@
   "What to bring and wear": "Авах зүйлс ба хувцас",
   "Safety and accessibility": "Аюулгүй байдал ба хүртээмж",
   "Optional activities": "Нэмэлт үйл ажиллагаа",
-  "Some day information is shown in {{language}}.": "Өдрийн зарим мэдээлэл {{language}} хэлээр харагдаж байна."
+  "Some day information is shown in {{language}}.": "Өдрийн зарим мэдээлэл {{language}} хэлээр харагдаж байна.",
+  "Write a phone number, like +976 9911 2233": "Утасны дугаараа +976 9911 2233 маягаар бичнэ үү",
+  "Write a date of birth up to today": "Төрсөн огноо өнөөдрөөс хойш байж болохгүй",
+  "Not issued yet": "Хараахан гараагүй",
+  "Tour enquiry": "Аяллын хүсэлт"
 }

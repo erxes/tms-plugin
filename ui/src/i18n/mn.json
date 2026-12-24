@@ -1634,7 +1634,7 @@
   "Approve and cancel": "Зөвшөөрч цуцлах",
   "Decline request": "Хүсэлтийг татгалзах",
   "Decline the request to cancel {{number}}": "{{number}}-ийг цуцлах хүсэлтийг татгалзах",
-  "Cancelled. Refund due: {{amount}}": "Цуцлагдлаа. Буцаах дүн: {{amount}}",
+  "Cancelled, {{amount}} to refund": "Цуцлагдлаа, буцаах дүн {{amount}}",
   "#{{place}}": "#{{place}}",
   "A colour is #rrggbb": "Өнгийг #rrggbb хэлбэрээр оруулна",
   "A member who may list tours on channels publishes the website.": "Суваг дээр аялал байршуулах эрхтэй ажилтан вэбсайтыг нийтэлнэ.",
@@ -2396,5 +2396,8 @@
   "Revenue and expenses": "Орлого ба зардал",
   "Cost and commission": "Зардал ба шимтгэл",
   "Forecast loss": "Хүлээгдэж буй алдагдал",
-  "Group by": "Бүлэглэх"
+  "Group by": "Бүлэглэх",
+  "The contact travels": "Захиалагч өөрөө аялна",
+  "Passenger 1 is the contact above, under one customer record.": "1-р аялагч нь дээрх захиалагч бөгөөд нэг харилцагчаар бүртгэгдэнэ.",
+  "On a website’s channel, the traveller books the offered seats there. On our own, the office books them.": "Вэбсайтын суваг сонговол аялагч санал болгосон суудлаа тэндээс захиална. Өөрсдийнх бол оффис захиална."
 }

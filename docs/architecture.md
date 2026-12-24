@@ -34,7 +34,8 @@ person is one customer.
 
 A booking's customer is always a core customer: they buy. A passenger may be
 traveller-only (`traveller_only`): a name and details on the booking's row, no
-core customer found or made. The office ticks it per passenger; a booking from an
+core customer found or made. In New booking the contact is passenger 1 unless unticked, and
+the others are traveller-only unless unticked; a booking from an
 accepted quotation makes every traveller one except the customer's own row. Without a
 contact, the first passenger who is a customer books; a booking with none is
 refused. Traveller-only passengers are listed, checked in, marked no-show,
@@ -186,6 +187,10 @@ cancels the booking's open online invoices. When the money arrives, a member wit
 `tms.payment.record` records it on the booking (`payments.record`): core keeps it as a paid
 invoice (`method: transfer`), so the totals, the receipt and `tms.booking.paid` follow.
 
+Every payment, online or recorded, publishes `tms.booking.payment_received` and every refund
+`tms.booking.refunded`, each with its amount, so the booking's activity shows what came in and
+went back; `tms.booking.paid` follows once it is paid in full.
+
 Core issues the eBarimt tax receipt for a paid invoice when the organisation
 has eBarimt on for TMS, from that line and the invoice's `taxBuyer`. A payment
 request names the buyer: a person by default, a person by their 8-digit
@@ -259,7 +264,9 @@ seats, capacity and money from going negative.
 A full departure takes a waitlist (`tms_waitlist`): a customer, seats, an optional
 channel and a note, in line by when they joined. Joining is refused while the seats
 still fit, and on a departure off sale for another reason. An entry on a channel may
-wait when only that channel's allocation is used up; its offer must fit both.
+wait when only that channel's allocation is used up; its offer must fit both. The office picks
+the channel when it adds someone: only a website's channel has a page where the traveller takes
+the offer, so without one the message has no link and the office books it.
 
 Every event that frees seats (`tms.booking.cancelled`, `.moved`, `.passenger_removed`,
 `tms.hold.released`, `tms.departure.capacity_changed`, `.updated`) queues a
@@ -429,7 +436,7 @@ Settings. A new booking gets its schedule (`tms_payment_dues`): the deposit on
 the day of booking, the installments evenly between, then the balance; booked
 inside the balance window, all of it is due at once. Paid state is never
 stored: the booking's paid amount, less refunds, covers the rows oldest due
-first. When the total changes (passengers, a discount, another departure) the
+first. Once the booking is cancelled, unpaid rows read `cancelled`. When the total changes (passengers, a discount, another departure) the
 rows not yet paid are planned again from the terms; fully paid rows stay.
 `tms.payment.manage` may edit a schedule whose amounts add up to the total,
 due by the departure. "Deposit before confirming" asks for what falls due on

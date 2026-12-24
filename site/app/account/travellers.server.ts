@@ -11,13 +11,20 @@ import type { Language } from '../languages.ts';
 
 export const travellersPage = async (visit: SiteRequest, number: string, language: Language) => {
   const me = visit.guest(null).me.bookings;
-  const [booking, state] = await Promise.all([me.get({ number }), me.travellers({ number })]);
+
+  const [booking, state, { today }] = await Promise.all([
+    me.get({ number }),
+    me.travellers({ number }),
+    visit.tms.site(),
+  ]);
 
   return {
     number: booking.number,
     tourName: booking.tourName,
     dates: datesOf(booking.startDate, booking.endDate, language),
     open: state.open,
+    today,
+    startDate: state.startDate,
     travellers: state.travellers,
   };
 };

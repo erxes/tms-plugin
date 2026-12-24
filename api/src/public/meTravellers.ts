@@ -9,7 +9,7 @@ import { customers } from '#/db/schema/customers.ts';
 import { dayIn } from '#/lib/days.ts';
 import { lockBooking } from '#/modules/bookings/model.ts';
 import { timezoneOf } from '#/modules/settings/settings.ts';
-import { conflict, Day, found, Id } from '#/modules/shared.ts';
+import { BirthDate, conflict, Day, found, Id, refuse } from '#/modules/shared.ts';
 import { BookingNumber } from './payments.ts';
 import { base, mine } from './traveller.ts';
 
@@ -27,7 +27,7 @@ const Changes = z.object({
   firstName: Text.optional(),
   lastName: Text.optional(),
   nationality: Text.optional(),
-  birthDate: Day.nullable().optional(),
+  birthDate: BirthDate.nullable().optional(),
   documentType: Text.optional(),
   documentNumber: Text.optional(),
   documentExpiry: Day.nullable().optional(),
@@ -231,8 +231,12 @@ const update = base
       const booking = await lockBooking(tx, bookingId);
       const me = context.customer.customerId;
 
-      if (!(await windowOf(tx, booking.id)).open) {
-        throw conflict('These details can no longer change online: contact the company');
+      const { open, startDate } = await windowOf(tx, booking.id);
+
+      if (!open) throw conflict('These details can no longer change online: contact the company');
+
+      if (changes.documentExpiry && changes.documentExpiry < startDate) {
+        throw refuse('BAD_REQUEST', 'This document expires before the trip starts');
       }
 
       const row = (await rowsOf(tx, booking.id)).find((each) => each.passenger.id === id);

@@ -13,7 +13,7 @@ import { customers } from '#/db/schema/customers.ts';
 import { repricedAddons } from '../addons/model.ts';
 import { quote } from '../pricing/quote.ts';
 import { planPayments } from './schedule.ts';
-import { CancellationPolicy, Day, found, refuse, Short, Text } from '../shared.ts';
+import { BirthDate, CancellationPolicy, Day, found, refuse, Short, Text } from '../shared.ts';
 
 const {
   orgId,
@@ -168,7 +168,7 @@ export const PassengerInput = z.object({
   roomType: z.enum(ROOM_PREFERENCES).optional(),
   email: z.union([z.email(), z.literal('')]).optional(),
   phone: Short.optional(),
-  birthDate: Day.nullable().optional(),
+  birthDate: BirthDate.nullable().optional(),
   nationality: Short.optional(),
   documentType: Short.optional(),
   documentNumber: Short.optional(),

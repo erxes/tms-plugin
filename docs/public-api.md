@@ -151,7 +151,9 @@ Answers never show the office's notes, who in the office made a record, supplier
    organisation's hold time; a lapsed hold keeps none. Seats never oversell, even when many
    holds arrive at once: the extra ones answer 409.
 2. `POST /capacity-holds/{id}/confirm` with the contact and `passengers`. Or skip the hold:
-   `POST /bookings` holds and books in one call.
+   `POST /bookings` holds and books in one call. A phone is empty or 6 to 15 digits (`+`, spaces,
+   dots, dashes and brackets are fine) and a birth date is no later than today; else 400.
+   A travel document changed later on `/me` has to last until the trip starts.
 3. `POST /bookings/{id}/payments` with `part`: `deposit` or `balance` (the default), and
    `gatewayId`: one of `GET /payments/gateways`, the channel's payment accounts (Settings ›
    Payments), else its first. Picking another account cancels the open invoices on the others.
@@ -178,7 +180,7 @@ Answers never show the office's notes, who in the office made a record, supplier
    the channel offers no bank transfer.
    The booking's answer, from `POST /bookings` and the `/me` booking routes, carries its
    `schedule`: flat rows of `id`, `kind` (`deposit`, `installment`, `balance`), `label`,
-   `dueDate`, `amount`, `currency`, `paidAmount` and `status` (`paid`, `due`, `overdue`),
+   `dueDate`, `amount`, `currency`, `paidAmount` and `status` (`paid`, `due`, `overdue`, `cancelled`),
    oldest due first. Payments cover the rows in that order. `deposit` asks for what falls
    due on the day of booking: the deposit row, or all of it when booked inside the balance
    window. The office may change the schedule and plans it again when the total changes.

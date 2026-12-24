@@ -201,6 +201,25 @@ describe('payment schedules', () => {
     expect(listed?.overdue).toBe(250_000);
   });
 
+  it('asks for nothing more once the booking is cancelled', async () => {
+    const client = clientAs(newOrg());
+
+    await client.settings.update({ paymentTerms: terms(30, 7) });
+
+    const { booking } = await booked(client);
+    const [deposit] = (await client.bookings.get({ id: booking.id })).schedule;
+
+    await client.payments.record({ bookingId: booking.id, amount: deposit?.amount ?? 0 });
+    await client.bookings.cancel({ id: booking.id, reason: 'Changed plans' });
+
+    const { schedule } = await client.bookings.get({ id: booking.id });
+
+    expect(schedule.map(({ kind, status }) => [kind, status])).toEqual([
+      ['deposit', 'paid'],
+      ['balance', 'cancelled'],
+    ]);
+  });
+
   it('cancels a booking left unpaid past the grace days, only when that is turned on', async () => {
     const org = newOrg();
     const client = clientAs(org);

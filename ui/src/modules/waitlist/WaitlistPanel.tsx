@@ -28,6 +28,7 @@ import { int, text } from '~/lib/form.ts';
 import { dateTime, day, isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { DEPARTURE } from '~/lib/records.ts';
+import { channelOf, ChannelSelect } from '@/channels/ChannelSelect.tsx';
 import { useChannel } from '@/channels/useChannel.ts';
 import { orpc } from '~/orpc.ts';
 import { ConvertForm, EntryActions, WAITLIST_KEYS } from './EntryForms.tsx';
@@ -114,7 +115,7 @@ export const WaitlistNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps
 
   const save = (form: FormData) =>
     add.mutate({
-      channelId: channel ?? undefined,
+      channelId: channelOf(form),
       departureId: departureId ?? text(form, 'departureId'),
       contactName: text(form, 'contactName'),
       contactPhone: text(form, 'contactPhone'),
@@ -149,6 +150,12 @@ export const WaitlistNew = ({ defaults, onCreated, onCancel }: TRecordDraftProps
           max={500}
           defaultValue={1}
         />
+        <ChannelSelect label={t('Channel')} none={t('Our own')} defaultValue={channel} />
+        <p className="px-2 text-sm text-muted-foreground">
+          {t(
+            'On a website’s channel, the traveller books the offered seats there. On our own, the office books them.',
+          )}
+        </p>
       </FormGroup>
       <FormGroup title={t('Contact')}>
         <FormInput

@@ -85,6 +85,9 @@ export const teamFor = (orgId: string, knows: (customerId: string) => boolean) =
       create: async (input: CustomerNotificationInput) => {
         if (team.down) throw new ORPCError('SERVICE_UNAVAILABLE', { status: 503 });
 
+        // As core: a link opens on one portal, so it comes with that portal.
+        if (input.link && !input.portalId) throw new ORPCError('INVALID_INPUT', { status: 400 });
+
         const ids = input.customerIds ?? [];
 
         if (!ids.every(knows)) throw new ORPCError('INVALID_RECIPIENT', { status: 400 });

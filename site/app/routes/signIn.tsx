@@ -1,7 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { Form, Link, redirect, useNavigation } from 'react-router';
 import { safeReturnPath, sendCode, signInWithCode } from '../account/auth.server.ts';
-import { AddressFields, AuthProblemNote, CodeStep, codeIntro } from '../account/AuthForms.tsx';
+import {
+  AddressFields,
+  AuthProblemNote,
+  CodeStep,
+  codeIntro,
+  useSentCode,
+} from '../account/AuthForms.tsx';
 import { AuthShell } from '../account/AuthShell.tsx';
 import { methodsOf } from '../account/signInPage.server.ts';
 import { siteContext } from '../context.ts';
@@ -47,7 +53,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
   const { t } = useTranslation();
   const busy = useNavigation().state !== 'idle';
   const { language, next, ended, methods } = loaderData;
-  const sent = actionData?.ok ? actionData : null;
+  const sent = useSentCode(actionData);
   const problem = actionData?.ok === false ? actionData.problem : null;
   const signUp = `/${language}/sign-up?${new URLSearchParams({ next })}`;
 

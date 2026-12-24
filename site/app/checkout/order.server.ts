@@ -54,8 +54,8 @@ export const Ordered = BookForm.omit({ acceptedTotal: true });
 
 export type Ordered = z.infer<typeof Ordered>;
 
-/** A field and what it lacks: `travellers.0.lastName: required`. */
-export type FieldProblems = Record<string, 'required' | 'email'>;
+/** A field and what is wrong with it: `travellers.0.lastName: required`. */
+export type FieldProblems = Record<string, 'required' | 'email' | 'phone' | 'birthDate'>;
 
 /** What the form still lacks, field by field; empty when TMS may have it. */
 export const problemsOf = (form: BookForm, details: Detail[]): FieldProblems => ({

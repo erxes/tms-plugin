@@ -4,6 +4,7 @@ import { data, Form, useNavigation } from 'react-router';
 import { z } from 'zod';
 import { endedOr, signInFirst } from '../account/auth.server.ts';
 import { siteContext } from '../context.ts';
+import { isBirthDate } from '../inputs.ts';
 import { languageOf } from '../languages.ts';
 import { pageMeta } from '../meta.ts';
 import { Button } from '../ui/button.tsx';
@@ -44,7 +45,7 @@ export const loader = async ({ context, params, request }: Route.LoaderArgs) => 
 const Changes = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().max(100),
-  birthDate: z.union([z.iso.date(), z.literal('')]),
+  birthDate: z.union([z.iso.date().refine(isBirthDate), z.literal('')]),
 });
 
 export const action = async ({ context, params, request }: Route.ActionArgs) => {

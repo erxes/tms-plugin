@@ -46,6 +46,18 @@ const textOf = (node: Argument | Expression): string[] => {
   return [];
 };
 
+/** The page names `pageMeta` translates itself: its `heading`. */
+const headingsIn = (page: Argument | undefined) =>
+  page?.type === 'ObjectExpression'
+    ? page.properties.flatMap((property) =>
+        property.type === 'Property' &&
+        property.key.type === 'Identifier' &&
+        property.key.name === 'heading'
+          ? textOf(property.value)
+          : [],
+      )
+    : [];
+
 const isT = (callee: Expression) =>
   (callee.type === 'Identifier' && callee.name === 't') ||
   (callee.type === 'MemberExpression' &&
@@ -78,6 +90,10 @@ const read = (patterns: string[]): Code => {
           code.templates.push(new RegExp(`^${parts.map(escape).join('.+')}$`));
       },
       CallExpression: (node) => {
+        if (node.callee.type === 'Identifier' && node.callee.name === 'pageMeta')
+          for (const text of headingsIn(node.arguments.at(2)))
+            code.keys.set(text, { file, english: text });
+
         const [key, fallback] = node.arguments;
 
         if (!key || !isT(node.callee)) return;

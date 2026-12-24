@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vite-plus/test';
 import { runQueuedJobs, serveApi } from '#/test/core-http.ts';
 import { addCustomer } from '#/test/fake-core.ts';
+import { sentToCustomers } from '#/test/fake-team.ts';
 import { people } from '#/test/helpers.ts';
 import { channelOnPortal, shop, text, tokens, usePortalApi } from './portal.ts';
 
@@ -67,6 +68,22 @@ const offered = async () => {
 };
 
 describe('a waitlist offer on the website', () => {
+  it('reaches its traveller with a link that opens on the portal they waited on', async () => {
+    const { org, saraa, id, portalId } = await offered();
+
+    await runQueuedJobs(org);
+
+    expect(
+      sentToCustomers(org).filter((message) => message.kind === 'tms.waitlist.offered'),
+    ).toEqual([
+      expect.objectContaining({
+        customerIds: [saraa.id],
+        portalId,
+        link: `/me/waitlist/${id}`,
+      }),
+    ]);
+  });
+
   it('opens only for its traveller on its channel', async () => {
     const { org, client, saraa, id, holdId, portalId } = await offered();
     const tuul = addCustomer(org, { firstName: 'Tuul', primaryEmail: 'tuul@example.mn' });

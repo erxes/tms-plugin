@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { coreInvoices, payInvoice } from '#/test/fake-payments.ts';
-import { auditOf, clientAs, newOrg, openDeparture, people } from '#/test/helpers.ts';
+import { auditOf, clientAs, eventsOf, newOrg, openDeparture, people } from '#/test/helpers.ts';
 
 const booked = async (org = newOrg()) => {
   const client = clientAs(org);
@@ -49,6 +49,33 @@ describe('recording a bank transfer by hand', () => {
       paidAmount: booking.totalAmount,
       toPay: 0,
     });
+  });
+
+  it('puts each payment on the booking’s activity, with how much came in', async () => {
+    const { org, client, booking } = await booked();
+    const rest = booking.totalAmount - 55_501;
+
+    await client.payments.record({ bookingId: booking.id, amount: 55_501 });
+    await client.payments.record({ bookingId: booking.id, amount: rest });
+
+    const money = (await eventsOf(org)).filter(
+      ({ type }) => type === 'tms.booking.payment_received' || type === 'tms.booking.paid',
+    );
+
+    expect(money).toMatchObject([
+      {
+        type: 'tms.booking.payment_received',
+        entity_id: booking.id,
+        payload: { amount: 55_501, paid: 55_501, currency: booking.currency },
+      },
+      {
+        type: 'tms.booking.payment_received',
+        payload: { amount: rest, paid: booking.totalAmount },
+      },
+      { type: 'tms.booking.paid' },
+    ]);
+    // In whole units, as members read money, not in the minor units it is stored in.
+    expect(money[0]?.summary).toBe(`Received 555.01 MNT for booking ${booking.number}`);
   });
 
   it('refuses more than is left to pay, and a cancelled booking', async () => {

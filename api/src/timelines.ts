@@ -39,7 +39,9 @@ const EVENTS = [
   ['tms.booking.cancellation_requested', 'Cancellation requested', 'IconTicket', ORANGE],
   ['tms.booking.cancellation_declined', 'Cancellation request declined', 'IconTicket', GREY],
   ['tms.booking.reinstated', 'Tour booking reinstated', 'IconTicket', BLUE],
+  ['tms.booking.payment_received', 'Tour booking payment received', 'IconCash', GREEN],
   ['tms.booking.paid', 'Tour booking paid', 'IconCash', GREEN],
+  ['tms.booking.refunded', 'Tour booking refunded', 'IconCash', ORANGE],
   ['tms.booking.passenger_added', 'Passenger added', 'IconUserCheck', BLUE],
   ['tms.booking.passenger_removed', 'Passenger removed', 'IconUsers', ORANGE],
   ['tms.hold.created', 'Seats held', 'IconTicket', GREY],
@@ -127,6 +129,8 @@ const START = field('startDate', 'Start date', 'date');
 const PASSENGERS = field('passengers', 'Passengers', 'number');
 const TOTAL = field('total', 'Total', 'number');
 const PAID = field('paid', 'Paid', 'number');
+const REFUNDED = field('refunded', 'Refunded', 'number');
+const AMOUNT = field('amount', 'Amount', 'number');
 const ACTIVE = field('active', 'Active', 'boolean');
 const CHANGED = field('changed', 'Changed fields', 'list');
 
@@ -226,7 +230,9 @@ const EVENT_FIELDS = {
   ],
   'tms.booking.cancellation_declined': [BOOKING, NUMBER, field('note', 'Note')],
   'tms.booking.reinstated': [BOOKING, NUMBER, DEPARTURE, CHANNEL, PASSENGERS],
+  'tms.booking.payment_received': [BOOKING, NUMBER, AMOUNT, PAID, CURRENCY],
   'tms.booking.paid': [BOOKING, NUMBER, PAID, CURRENCY],
+  'tms.booking.refunded': [BOOKING, NUMBER, AMOUNT, REFUNDED, CURRENCY],
   'tms.booking.passenger_added': PASSENGER_FIELDS,
   'tms.booking.passenger_removed': PASSENGER_FIELDS,
   'tms.hold.created': [...HOLD_FIELDS, field('expiresAt', 'Expires', 'date')],

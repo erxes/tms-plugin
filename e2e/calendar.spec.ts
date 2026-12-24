@@ -72,7 +72,6 @@ test('a member opens a scheduled day, sees live seats and books the chosen depar
   await item.getByRole('button', { name: `${trip.code} хуваарьт шинэ захиалга` }).click();
   await expect(item).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Холбоо барих' }).fill('Номин');
-  await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill('Туяа');
   await page.getByRole('button', { name: 'Захиалга үүсгэх' }).click();
   await expect.poll(async () => (await tms.departures.get({ id: trip.id })).availableSeats).toBe(1);
 });

@@ -16,11 +16,12 @@ test('a member books two travellers on an open departure from the bookings page'
   await page.getByPlaceholder('Хайх').fill(departure.code);
   await page.getByRole('option', { name: new RegExp(departure.code) }).click();
   await page.getByRole('textbox', { name: 'Холбоо барих' }).fill(contact);
-  await page.getByRole('textbox', { name: 'Нэр' }).first().fill('Цэцэг');
+  // The contact travels unless unticked: passenger 1 asks for no second name.
+  await expect(page.getByRole('checkbox', { name: 'Захиалагч өөрөө аялна' })).toBeChecked();
   await page.getByRole('button', { name: 'Аялагч нэмэх' }).click();
   await page.getByRole('textbox', { name: 'Нэр' }).last().fill('Ариун');
-  // The second traveller is a name on the booking only, not a customer.
-  await page.getByRole('checkbox', { name: 'Зөвхөн нэр бүртгэх' }).last().check();
+  // The second traveller is a name on the booking only, not a customer, unless unticked.
+  await expect(page.getByRole('checkbox', { name: 'Зөвхөн нэр бүртгэх' })).toBeChecked();
   await page.getByRole('button', { name: 'Захиалга үүсгэх' }).click();
 
   // The new booking opens in the panel.
@@ -39,7 +40,35 @@ test('a member books two travellers on an open departure from the bookings page'
     ['Цэцэг', false],
     ['Ариун', true],
   ]);
+  // The contact and passenger 1 are one customer, never two.
+  expect(detail.passengers[0]?.customerId).toBe(detail.customerId);
   expect(detail.passengers[1]?.customerId).toBeNull();
+});
+
+test('removing the contact’s row books only the traveller typed', async ({ page, tms }) => {
+  const departure = await openDeparture(tms, 4);
+  const contact = `Цэцэг ${unique()}`;
+
+  await page.goto('/tms/bookings');
+  await page.getByRole('button', { name: 'Шинэ захиалга' }).first().click();
+  await page.getByRole('button', { name: /^Хуваарь/ }).click();
+  await page.getByPlaceholder('Хайх').fill(departure.code);
+  await page.getByRole('option', { name: new RegExp(departure.code) }).click();
+  await page.getByRole('textbox', { name: 'Холбоо барих' }).fill(contact);
+  await page.getByRole('button', { name: 'Аялагч нэмэх' }).click();
+  await page.getByRole('textbox', { name: 'Нэр' }).last().fill('Ариун');
+  await page.getByRole('button', { name: 'Аялагч хасах' }).first().click();
+  await expect(page.getByRole('checkbox', { name: 'Захиалагч өөрөө аялна' })).not.toBeChecked();
+  await page.getByRole('button', { name: 'Захиалга үүсгэх' }).click();
+
+  await expect
+    .poll(async () => (await tms.bookings.list({ departureId: departure.id })).items)
+    .toMatchObject([{ customerName: contact }]);
+
+  const [booking] = (await tms.bookings.list({ departureId: departure.id })).items;
+  const { passengers } = await tms.bookings.get({ id: booking?.id ?? '' });
+
+  expect(passengers.map((row) => [row.firstName, row.travellerOnly])).toEqual([['Ариун', true]]);
 });
 
 test('a member adds a traveller to a booking and removes one', async ({ page, tms }) => {
