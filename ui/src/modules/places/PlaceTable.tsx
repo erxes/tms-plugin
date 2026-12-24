@@ -59,7 +59,6 @@ const columnsOf = (kind: PlaceKind): Column<Row>[] => [
       </span>
     ),
   },
-  { header: 'Tours', cell: (row) => row.place?.tours ?? '', align: 'end' },
 ];
 
 /**

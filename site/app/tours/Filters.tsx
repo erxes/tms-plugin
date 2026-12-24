@@ -6,8 +6,8 @@ import { Button } from '../ui/button.tsx';
 import { Field, Select } from '../ui/form.tsx';
 
 export interface FilterOptions {
-  destinations: { value: string; count: number }[];
-  categories: { value: string; count: number }[];
+  destinations: { value: string; label: string; count: number }[];
+  categories: { value: string; label: string; count: number }[];
   markets: { value: 'inbound' | 'outbound' | 'domestic'; count: number }[];
   months: { value: string; label: string; count: number }[];
   lengths: ('short' | 'medium' | 'long')[];
@@ -67,7 +67,7 @@ const FilterChoices = ({ filters, options }: { filters: Filters; options: Filter
         value={filters.destination}
         options={options.destinations.map((option) => ({
           value: option.value,
-          label: `${option.value} (${option.count})`,
+          label: `${option.label} (${option.count})`,
         }))}
       />
       <Choice
@@ -77,7 +77,7 @@ const FilterChoices = ({ filters, options }: { filters: Filters; options: Filter
         value={filters.category}
         options={options.categories.map((option) => ({
           value: option.value,
-          label: `${option.value} (${option.count})`,
+          label: `${option.label} (${option.count})`,
         }))}
       />
       {options.markets.length > 1 && (

@@ -1,8 +1,9 @@
 import { type Icon, IconPlus, IconX } from '@tabler/icons-react';
-import { Button, Input, PanelFormRow, useFieldControl } from 'erxes-ui';
+import { Button, Input, useFieldControl } from 'erxes-ui';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useError } from './Forms.tsx';
+import { FormRow } from './StackedRow.tsx';
 
 interface Item {
   key: string;
@@ -18,6 +19,10 @@ interface RowProps {
   field: string;
   name: string;
   placeholder?: string;
+  /** The id of the list's label. */
+  labelId: string;
+  /** The only box stays: emptying it empties the list. */
+  only: boolean;
   /** Just added: it takes the focus. */
   focused: boolean;
   onFocused: () => void;
@@ -31,6 +36,8 @@ const Row = ({
   field,
   name,
   placeholder,
+  labelId,
+  only,
   focused,
   onFocused,
   onNext,
@@ -66,7 +73,7 @@ const Row = ({
         maxLength={500}
         {...control}
         // Named by the row's label and its number: "Highlights 2".
-        aria-labelledby={[control['aria-labelledby'], number].filter(Boolean).join(' ')}
+        aria-labelledby={`${control['aria-labelledby'] ?? labelId} ${number}`}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
             event.preventDefault();
@@ -74,15 +81,17 @@ const Row = ({
           }
         }}
       />
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={t('Remove item {{n}} of {{field}}', { field, n })}
-        onClick={onRemove}
-      >
-        <IconX />
-      </Button>
+      {!only && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t('Remove item {{n}} of {{field}}', { field, n })}
+          onClick={onRemove}
+        >
+          <IconX />
+        </Button>
+      )}
     </li>
   );
 };
@@ -99,6 +108,7 @@ export const ListField = ({
   hint,
   defaultValue,
   placeholders = [],
+  wide,
   onEdit,
 }: {
   label: string;
@@ -108,10 +118,13 @@ export const ListField = ({
   defaultValue: string[];
   /** Shown in each empty box, by its place: a translation shows the original's items. */
   placeholders?: string[];
+  /** On a wide page the list takes both columns. */
+  wide?: boolean;
   onEdit?: () => void;
 }) => {
   const { t } = useTranslation('tms');
   const [items, setItems] = useState(() => itemsOf(defaultValue));
+  const labelId = useId();
   const [focus, setFocus] = useState<string | null>(null);
 
   const insert = (after: number) => {
@@ -128,7 +141,14 @@ export const ListField = ({
   };
 
   return (
-    <PanelFormRow label={label} icon={icon} hint={hint} error={useError(name)}>
+    <FormRow
+      label={label}
+      labelId={labelId}
+      icon={icon}
+      hint={hint}
+      wide={wide}
+      error={useError(name)}
+    >
       <div className="flex min-w-0 flex-col gap-1.5">
         <ol className="flex flex-col gap-1.5" aria-label={label}>
           {items.map((item, index) => (
@@ -139,6 +159,8 @@ export const ListField = ({
               field={label}
               name={name}
               placeholder={placeholders[index]}
+              labelId={labelId}
+              only={items.length === 1}
               focused={item.key === focus}
               onFocused={() => setFocus(null)}
               onNext={() => insert(index)}
@@ -157,6 +179,6 @@ export const ListField = ({
           {t('Add item')}
         </Button>
       </div>
-    </PanelFormRow>
+    </FormRow>
   );
 };

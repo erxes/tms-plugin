@@ -138,7 +138,6 @@ const focusNewTitle = (container: RefObject<HTMLElement | null>) => {
 
 /** One day in full: its number and menu, its entries and pictures, then the steps to its neighbours. */
 const DayPanel = ({
-  tour,
   plan,
   index,
   shown,
@@ -147,7 +146,6 @@ const DayPanel = ({
   add,
   written,
 }: {
-  tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
   plan: DayPlan;
   index: number;
   shown: boolean;
@@ -184,13 +182,7 @@ const DayPanel = ({
         onRemove={(entry) => plan.removeEntry(day.key, entry)}
         onMove={(entry, direction) => plan.moveEntry(day.key, entry, direction)}
       >
-        <DayPictures
-          day={day}
-          dayNumber={index + 1}
-          plan={plan}
-          base={tour.contentLanguage}
-          editable={editable}
-        />
+        <DayPictures day={day} dayNumber={index + 1} plan={plan} editable={editable} />
       </DayFields>
       <DaySteps plan={plan} index={index} pick={pick} add={add} />
     </section>
@@ -199,7 +191,7 @@ const DayPanel = ({
 
 interface DayListProps {
   template?: boolean;
-  tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
+  tour: Pick<Tour, 'durationDays'>;
   editable: boolean;
   plan: DayPlan;
   /** The version's cover and notes, shown from the rail's last row. */
@@ -245,7 +237,6 @@ export const DayList = ({ tour, template, editable, plan, settings }: DayListPro
           {plan.days.map((day, index) => (
             <DayPanel
               key={day.key}
-              tour={tour}
               plan={plan}
               index={index}
               shown={day.key === shown}

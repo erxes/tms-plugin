@@ -78,7 +78,8 @@ test('the Website page warns of a tour sold with no cancellation policy, a porta
   // Warnings never hold the website back: a draft saves and can be published.
   await page
     .getByRole('group', { name: 'Гарчиг', exact: true })
-    .getByRole('textbox', { name: 'Монгол' })
+    .getByRole('textbox', { name: /^Гарчиг/ })
+    .first()
     .fill(`Говь руу ${unique()}`);
   await page.getByRole('button', { name: 'Ноорог хадгалах' }).click();
   await expect(

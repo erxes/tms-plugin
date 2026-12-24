@@ -26,7 +26,7 @@ export const loader = async ({ context, request, params }: Route.LoaderArgs) => 
 
   // The catalogue's facets, kept for 20 seconds as the home and tours pages ask for them. Unknown
   // (TMS did not answer) keeps Destinations in the menu: its page says what went wrong.
-  const facets = await attempt(visit, 'the facets', () => visit.tms.tours.facets());
+  const facets = await attempt(visit, 'the facets', () => visit.tms.tours.facets({ language }));
 
   return {
     site,

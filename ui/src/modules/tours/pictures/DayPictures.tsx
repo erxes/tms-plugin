@@ -2,7 +2,6 @@ import { useIsMutating } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { newPicture, type DayPlan, type DraftPicture, type PlanDay } from '@/tours/dayPlan.ts';
-import type { Language } from '@/tours/languages.ts';
 import { PictureList, type PictureOps } from './Pictures.tsx';
 import { AddTile } from '@/tours/AddTile.tsx';
 import { useUploads } from './upload.tsx';
@@ -20,8 +19,6 @@ const usePhotoEdits = (day: PlanDay, plan: DayPlan): PictureOps => {
     staged: true,
     pending: uploading > 0,
     error: null,
-    save: (id, words) =>
-      edit((rows) => rows.map((row) => (row.id === id ? { ...row, ...words } : row))),
     remove: (photo) => edit((rows) => rows.filter((row) => row.id !== photo.id)),
     replace: (photo, fileId, name) => {
       const fresh = newPicture(fileId, name);
@@ -84,13 +81,11 @@ export const DayPictures = ({
   day,
   dayNumber,
   plan,
-  base,
   editable,
 }: {
   day: PlanDay;
   dayNumber: number;
   plan: DayPlan;
-  base: Language;
   editable: boolean;
 }) => {
   const { t } = useTranslation('tms');
@@ -125,7 +120,6 @@ export const DayPictures = ({
           label={label}
           pictures={pictures}
           movable={pictures}
-          base={base}
           editable={editable}
           ops={ops}
         />

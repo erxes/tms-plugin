@@ -229,6 +229,14 @@ export interface DayWords {
 /** A day's translations by language. The tour's own language never has one. */
 export type DayTranslations = Partial<Record<(typeof CONTENT_LANGUAGES)[number], DayWords>>;
 
+/** A record's name and description in a language besides its own; a field left out shows its own. */
+export interface NameWords {
+  name?: string;
+  description?: string;
+}
+
+export type NameTranslations = Partial<Record<(typeof CONTENT_LANGUAGES)[number], NameWords>>;
+
 export const itineraryDays = table(
   'itinerary_days',
   {

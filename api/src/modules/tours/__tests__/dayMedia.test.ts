@@ -149,39 +149,4 @@ describe('itinerary day pictures', () => {
       dayPictures: [{ dayNumber: 1, alt: 'Тэмээ', caption: 'Camels at dawn' }],
     });
   });
-
-  it('needs alt text in the tour’s language on every picture that is not decoration', async () => {
-    const org = newOrg();
-    const client = clientAs(org);
-    const { tour, draft } = await withDraft(client);
-
-    const needs = async () =>
-      (await client.tours.publishCheck({ id: tour.id })).find(
-        (check) => check.need === 'pictureAlt',
-      )?.met;
-
-    const cover = await client.media.add({
-      tourId: tour.id,
-      fileId: addFile(org).id,
-      altEn: 'Dunes',
-    });
-
-    expect(await needs()).toBe(false);
-    await expect(client.tours.publishChanges({ id: tour.id })).rejects.toThrow(
-      'alt text on every picture that is not decoration',
-    );
-
-    await client.media.update({ id: cover.id, decorative: true });
-    expect(await needs()).toBe(true);
-
-    // A day picture counts once its version is published.
-    await client.dayMedia.add({ itineraryId: draft.id, dayNumber: 1, fileId: addFile(org).id });
-    await client.itineraries.saveDays({
-      id: draft.id,
-      days: [1, 2, 3].map((dayNumber) => ({ dayNumber, title: `Day ${dayNumber}` })),
-    });
-    expect(await needs()).toBe(true);
-    await client.itineraries.publish({ id: draft.id });
-    expect(await needs()).toBe(false);
-  });
 });

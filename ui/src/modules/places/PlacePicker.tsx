@@ -101,11 +101,14 @@ export const PlaceLibrary = ({ kind, picked, onChange }: ListProps) => {
 export const PlaceCombobox = ({
   kind,
   id,
+  labelledBy,
   value,
   onChange,
 }: {
   kind: PlaceKind;
   id?: string;
+  /** Names the picker where no form row does. */
+  labelledBy?: string;
   value: string;
   onChange: (name: string) => void;
 }) => {
@@ -115,7 +118,7 @@ export const PlaceCombobox = ({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <Combobox.Trigger id={id} variant="bordered" className="w-full">
+      <Combobox.Trigger id={id} aria-labelledby={labelledBy} variant="bordered" className="w-full">
         <Combobox.Value
           value={value ? <RowName row={{ name: value, place: named(value) }} /> : undefined}
           placeholder={t(kind.none)}

@@ -18,8 +18,6 @@ const names = (mn: boolean) => ({
   remove: mn ? 'Өдрийг устгах' : 'Delete day',
   confirmDelete: mn ? 'Өдрийг устгах' : 'Delete day',
   addPhotos: mn ? 'Зураг нэмэх' : 'Add pictures',
-  caption: mn ? 'Тайлбар ба зургийн эх сурвалж' : 'Caption and credits',
-  alt: mn ? 'Орлуулах текст' : 'Alt text',
   earlier: mn ? 'lake.png-г өмнө нь шилжүүлэх' : 'Move lake.png earlier',
   breakfast: mn ? 'Өглөөний цай' : 'Breakfast',
   unwritten: mn ? 'Гарчиг оруулна уу' : 'Add a title',
@@ -62,21 +60,8 @@ const upload = async (page: Page, view: Editor) => {
   await expect(photos).toHaveCount(2);
   await photos.first().locator('img').scrollIntoViewIfNeeded();
   await expect(photos.first().locator('img')).toHaveJSProperty('naturalWidth', 1);
-  await photos
-    .nth(0)
-    .getByRole('textbox', { name: view.copy.alt })
-    .first()
-    .pressSequentially('Camp');
-  await photos.nth(1).getByRole('textbox', { name: view.copy.alt }).first().fill('Lake');
-  await photos
-    .nth(1)
-    .getByRole('textbox', { name: view.copy.caption })
-    .first()
-    .fill('Photo by synthetic fixture author · CC0 · cropped');
   await camp.getByRole('button', { name: view.copy.earlier, exact: true }).click();
-  await expect(photos.nth(0).getByRole('textbox', { name: view.copy.alt }).first()).toHaveValue(
-    'Lake',
-  );
+  await expect(photos.nth(0).locator('img')).toHaveAttribute('alt', 'lake.png');
 };
 
 const arrange = async (page: Page, view: Editor) => {
@@ -149,11 +134,11 @@ const checkSavedPlan = async (tms: Client, id: string) => {
     accommodation: 'Ger camp',
     meals: ['breakfast'],
   });
-  expect(saved.pictures.map(({ dayNumber, altMn }) => [dayNumber, altMn])).toEqual([
-    [2, 'Lake'],
-    [2, 'Camp'],
-    [6, 'Lake'],
-    [6, 'Camp'],
+  expect(saved.pictures.map(({ dayNumber, name }) => [dayNumber, name])).toEqual([
+    [2, 'lake.png'],
+    [2, 'camp.png'],
+    [6, 'lake.png'],
+    [6, 'camp.png'],
   ]);
   expect(saved.pictures[0]?.fileId).toBe(saved.pictures[2]?.fileId);
 };
@@ -206,9 +191,7 @@ test('authors a seven-day tour, carries pending entries and photos through the n
   await tms.tours.update({ id: tour.id, durationDays: 8 });
   await page.reload();
   await expect(await view.titleOf(6)).toHaveValue('Camp before saved');
-  await expect(view.day(6).getByRole('textbox', { name: view.copy.caption }).first()).toHaveValue(
-    'Photo by synthetic fixture author · CC0 · cropped',
-  );
+  await expect(view.day(6).locator('img').first()).toHaveAttribute('alt', 'lake.png');
   await expectAccessible(page);
 
   const overflow = await page

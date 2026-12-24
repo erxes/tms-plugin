@@ -83,6 +83,7 @@ describe('add-on library', () => {
     const horse = await client.addonLibrary.create({
       name: 'Horse riding',
       description: 'Two hours with a herder.',
+      translations: { mn: { name: 'Морь унах' } },
       price: 90_000,
       currency: 'MNT',
       active: false,
@@ -111,6 +112,7 @@ describe('add-on library', () => {
         tourId: tour.id,
         name: 'Horse riding',
         description: 'Two hours with a herder.',
+        translations: { mn: { name: 'Морь унах' } },
         unit: 'per_passenger',
         price: 90_000,
         active: true,

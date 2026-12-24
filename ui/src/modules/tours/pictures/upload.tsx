@@ -66,12 +66,15 @@ export const useUploads = () => {
 export const PickFiles = ({
   label,
   icon: Icon,
+  compact,
   multiple,
   disabled,
   onFiles,
 }: {
   label: string;
   icon: typeof IconPhotoPlus;
+  /** The icon alone, named by its label. */
+  compact?: boolean;
   multiple?: boolean;
   disabled?: boolean;
   onFiles: (files: FileList | null) => void;
@@ -95,13 +98,15 @@ export const PickFiles = ({
       />
       <Button
         type="button"
-        variant="outline"
-        size="sm"
+        variant={compact ? 'ghost' : 'outline'}
+        size={compact ? 'icon' : 'sm'}
+        aria-label={label}
+        title={compact ? label : undefined}
         disabled={disabled}
         onClick={() => input.current?.click()}
       >
         <Icon />
-        {label}
+        {!compact && label}
       </Button>
     </>
   );

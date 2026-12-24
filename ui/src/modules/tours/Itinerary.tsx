@@ -1,6 +1,4 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { IconPencil } from '@tabler/icons-react';
-import { Button } from 'erxes-ui';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageForm } from './ImageField.tsx';
@@ -16,7 +14,7 @@ import { type Template, galleryOf, itineraryOf, useDayPlan } from './dayPlan.ts'
 import { DayList } from './ItineraryDayList.tsx';
 import { VersionFields } from './VersionFields.tsx';
 import { NoItinerary, Stale, Unfinished } from './ItineraryNotes.tsx';
-import { ItineraryOverview } from './ItineraryOverview.tsx';
+import { SavedItinerary } from './SavedItinerary.tsx';
 import { useLeaveEdit, useSaveItinerary } from './itinerarySaving.ts';
 import { useTourWrites } from './builder/writes.ts';
 
@@ -24,6 +22,8 @@ type Version = Outputs['itineraries']['get'];
 
 /** What a page around the editor hears: an edit begun, a save done, changes dropped. */
 interface Watch {
+  /** Say which days are still to be written; off when the page around already does. */
+  showMissing?: boolean;
   onEdit?: () => void;
   onSaved?: () => void;
   onDiscard?: () => void;
@@ -52,7 +52,7 @@ const VersionDays = ({
   /** An edit of a finished itinerary that has saved nothing yet: Cancel leaves it. */
   untouched: boolean;
   saving: ReturnType<typeof useSaveItinerary>;
-} & Omit<Watch, 'onSaved'>) => {
+} & Omit<Watch, 'onSaved' | 'showMissing'>) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
   const editable = version.status === 'draft' && can('tms.tour.manage');
@@ -145,9 +145,9 @@ const SavedVersion = ({
   dirty,
   setDirty,
   onSaved,
+  showMissing = true,
   ...watch
 }: VersionEditorProps & { version: Version; loading: boolean; error: Error | null }) => {
-  const { t } = useTranslation('tms');
   const { can } = useAccess();
   const confirmDiscard = useConfirmDiscard();
   const writes = useTourWrites();
@@ -177,19 +177,13 @@ const SavedVersion = ({
 
   if ((version.status !== 'draft' && !dirty) || !can('tms.tour.manage'))
     return (
-      <section className="flex flex-col gap-3">
-        {can('tms.tour.manage') && (
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <div className="min-w-0 flex-1 basis-64">{picker}</div>
-            <Button className="ml-auto" disabled={busy || loading} onClick={onStart}>
-              <IconPencil />
-              {t('Edit itinerary')}
-            </Button>
-          </div>
-        )}
-        <ErrorText error={error} />
-        <ItineraryOverview version={version} />
-      </section>
+      <SavedItinerary
+        version={version}
+        picker={picker}
+        busy={busy || loading}
+        error={error}
+        onStart={onStart}
+      />
     );
 
   return (
@@ -197,7 +191,13 @@ const SavedVersion = ({
       {stale && <Stale busy={loading || writes} onReload={() => void reload()} />}
       <ErrorText error={error} />
       {!stale && !error && picker}
-      {!dirty && <Unfinished version={version} tour={tour} showMissing={version.days.length > 0} />}
+      {!dirty && (
+        <Unfinished
+          version={version}
+          tour={tour}
+          showMissing={showMissing && version.days.length > 0}
+        />
+      )}
       <VersionDays
         key={choice?.key ?? editor.round}
         template={choice?.template}

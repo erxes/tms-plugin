@@ -2,7 +2,7 @@ import { IconPhotoPlus, IconTrash } from '@tabler/icons-react';
 import { Button, ColorPicker, Form, Input, Textarea } from 'erxes-ui';
 import { type FieldPathByValue, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { LANGUAGE_NAMES } from '@/tours/languages.ts';
+import { labelIn } from '@/tours/languages.ts';
 import { fileUrl, PickFiles, useUploads } from '@/tours/pictures/upload.tsx';
 import type { Draft } from './draft.ts';
 
@@ -82,13 +82,13 @@ export const WordsField = ({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium">{label}</legend>
+      <legend className="sr-only">{label}</legend>
       <div className="grid gap-3 md:grid-cols-2">
         {languages.map((language) => (
           <LineField
             key={language}
             name={`${name}.${language}`}
-            label={t(LANGUAGE_NAMES[language])}
+            label={languages.length > 1 ? labelIn(label, language) : label}
             maxLength={maxLength}
             rows={rows}
             placeholder={

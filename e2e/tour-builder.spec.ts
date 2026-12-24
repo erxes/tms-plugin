@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Client } from '@tms/api';
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
 import { itineraryEditor } from './itineraryEditor.ts';
-import { nameNew } from './records.ts';
+import { nameNew, pickLanguage } from './records.ts';
 import { picture } from './tours.ts';
 
 type Tour = Awaited<ReturnType<Client['tours']['create']>>;
@@ -89,7 +89,7 @@ const content = async (page: Page, tms: Client, tour: Tour) => {
     .poll(async () => tms.tours.get({ id: tour.id }))
     .toMatchObject({ summary: 'Элс, хавцал, гэр.', highlights: ['Хонгор элс', 'Ёлын ам'] });
 
-  await page.getByRole('button', { name: /^Англи/ }).click();
+  await pickLanguage(page, 'Англи');
   await page.getByRole('textbox', { name: 'Нэр' }).fill('Gobi in two days');
   await page.getByRole('textbox', { name: 'Товч тайлбар' }).fill('Dunes, canyons and a ger.');
   await page.getByRole('button', { name: 'Англи орчуулга хадгалах' }).click();
@@ -118,58 +118,11 @@ const pictures = async (page: Page, tms: Client, tour: Tour) => {
   await expect
     .poll(async () => (await tms.media.list({ tourId: tour.id })).map((row) => row.id)[1])
     .toBe(last?.id);
-  // Alt text in both languages, each card's Mongolian first; publishing needs the Mongolian.
-  const cards = page.getByRole('list', { name: 'Зургууд' }).getByRole('listitem');
-
-  const coverWords = cards.first().getByRole('textbox', { name: 'Орлуулах текст' });
-  const allowSave = Promise.withResolvers<void>();
-
-  // Let the first blur save finish after the member has started editing the other language.
-  await page.route(
-    '**/api/rpc/media/update',
-    async (route) => {
-      await allowSave.promise;
-      await route.continue();
-    },
-    { times: 1 },
-  );
-
-  try {
-    await expect(cards.first()).toContainText('Орлуулах текст хэрэгтэй');
-    await coverWords.first().fill('Говийн манхан');
-    await coverWords.nth(1).fill('Gobi dunes');
-  } finally {
-    allowSave.resolve();
-  }
-
-  await expect(cards.first()).toContainText('Англи дутуу');
-  await expect(coverWords.nth(1)).toBeFocused();
-  await expect(coverWords.nth(1)).toHaveValue('Gobi dunes');
-  await cards.nth(1).getByRole('textbox', { name: 'Орлуулах текст' }).first().fill('Хавцал');
-  await cards
-    .nth(2)
-    .getByRole('checkbox', { name: 'Зөвхөн чимэглэл: орлуулах текст шаардлагагүй' })
-    .click();
-  await cards.nth(0).getByRole('textbox', { name: 'Тайлбар бичвэр' }).first().click();
-  await expect
-    .poll(async () =>
-      (await tms.media.list({ tourId: tour.id })).map((row) => [
-        row.altMn,
-        row.altEn,
-        row.decorative,
-      ]),
-    )
-    .toEqual([
-      ['Говийн манхан', 'Gobi dunes', false],
-      ['Хавцал', '', false],
-      ['', '', true],
-    ]);
   await expect.poll(async () => (await tms.media.list({ tourId: tour.id }))[0]?.id).toBe(cover?.id);
-  await expect(cards.first()).toContainText('Тайлбар бүрэн');
 };
 
 const itinerary = async (page: Page, tms: Client, tour: Tour) => {
-  // The itinerary: two entries on day 1, the second moved first, a picture with alt text, and
+  // The itinerary: two entries on day 1, the second moved first, a picture and
   // day 2. One save finishes it, as every day is written.
   const editor = itineraryEditor(page);
 
@@ -193,11 +146,6 @@ const itinerary = async (page: Page, tms: Client, tour: Tour) => {
   const dayOne = page.getByRole('list', { name: '1-р өдрийн зургууд' }).getByRole('listitem');
 
   await expect(dayOne).toHaveCount(1);
-  await dayOne.getByRole('textbox', { name: 'Орлуулах текст' }).first().fill('Хонгор элсэн манхан');
-  await dayOne
-    .getByRole('textbox', { name: 'Тайлбар ба зургийн эх сурвалж' })
-    .first()
-    .fill('Зураг: туршилтын зохиогч');
   await editor.day(1).getByRole('button', { name: 'Дараагийн өдөр' }).click();
   await editor.titles(2).fill('Ёлын ам');
   await editor.save.click();
@@ -210,8 +158,8 @@ const itinerary = async (page: Page, tms: Client, tour: Tour) => {
     (await tms.itineraries.get({ id: version?.id ?? '' })).days.map((day) => day.title),
   ).toEqual(['Хонгор элс', 'Нисэх', 'Ёлын ам']);
   expect(
-    (await tms.dayMedia.list({ itineraryId: version?.id ?? '' })).map((row) => row.altMn),
-  ).toEqual(['Хонгор элсэн манхан']);
+    (await tms.dayMedia.list({ itineraryId: version?.id ?? '' })).map((row) => row.name),
+  ).toEqual(['day.png']);
 };
 
 const publish = async (page: Page, tms: Client, tour: Tour) => {
@@ -219,13 +167,14 @@ const publish = async (page: Page, tms: Client, tour: Tour) => {
   await step(page, 'Урьдчилан харах ба нийтлэх');
   const preview = page.getByRole('article', { name: 'Харилцагчид харагдах байдал' });
 
-  await expect(preview).toContainText('Ноорог: нийтэлбэл харагдах байдал');
-  await expect(page.getByRole('region', { name: 'Вэб захиалгын бэлэн байдал' })).toContainText(
+  await expect(preview).toContainText('Нийтэлбэл ингэж харагдана.');
+  await expect(page.getByRole('region', { name: 'Вэбсайтаас захиалга авах' })).toContainText(
     'ойролцоогоор 20 секунд',
   );
   await expect(preview.getByRole('heading', { name: tour.name })).toBeVisible();
   await expect(preview.getByText('Хонгор элс').first()).toBeVisible();
-  await expect(preview.getByRole('img', { name: 'Хонгор элсэн манхан' })).toBeVisible();
+  // A picture without words of its own is read out as its day.
+  await expect(preview.getByRole('img', { name: 'Нисэх' })).toBeVisible();
   await page.getByRole('button', { name: 'Англи', exact: true }).click();
   await expect(preview.getByRole('heading', { name: 'Gobi in two days' })).toBeVisible();
   await expect(preview.getByRole('note')).toContainText('Орчуулаагүй талбар');
@@ -252,25 +201,27 @@ const editPublished = async (page: Page, tms: Client, tour: Tour) => {
   const preview = page.getByRole('article', { name: 'Харилцагчид харагдах байдал' });
 
   await expect(preview).toContainText('Шинэчилсэн товч тайлбар.');
-  await page.getByRole('button', { name: 'Нийтэлсэн (1-р хувилбар)' }).click();
+  await page.getByRole('button', { name: 'Одоо нийтэлсэн' }).click();
   await expect(preview).toContainText('Нийтэлсэн 1-р хувилбар');
   await expect(preview).not.toContainText('Шинэчилсэн товч тайлбар.');
   await expectAccessible(page);
 
   await expect(page.getByRole('button', { name: 'Өөрчлөлтийг нийтлэх' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Ноорог', exact: true }).click();
+  await page.getByRole('button', { name: 'Өөрчлөлттэй', exact: true }).click();
   await page.getByRole('button', { name: 'Өөрчлөлтийг нийтлэх' }).click();
   await page.getByRole('button', { name: 'Баталгаажуулж нийтлэх' }).click();
   await expect
     .poll(async () => (await tms.tours.revisions({ id: tour.id })).map((row) => row.version))
     .toEqual([2, 1]);
   await expect(page.getByText('Нийтлээгүй өөрчлөлттэй')).toBeHidden();
+  await expect(preview).toContainText('Нийтэлсэн 2-р хувилбар.');
+  await page.getByText('Өмнө нийтэлсэн хувилбарууд').click();
   await page.getByRole('button', { name: '1-р хувилбарыг харах' }).click();
   await expect(preview).toContainText('Өмнөх 1-р хувилбар.');
   await expect(preview).not.toContainText('Шинэчилсэн товч тайлбар.');
   await expect(preview.getByRole('heading', { name: 'Үнэ', exact: true })).toHaveCount(0);
   await expect(preview.getByRole('heading', { name: 'Бүх сувгийн хуваарь' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Нийтэлсэн (2-р хувилбар)' }).click();
+  await page.getByRole('button', { name: 'Одоо нийтэлсэн' }).click();
   await expect(preview).toContainText('Нийтэлсэн 2-р хувилбар.');
   await expect(preview).toContainText('Шинэчилсэн товч тайлбар.');
   await expect(preview.getByRole('heading', { name: 'Үнэ', exact: true })).toBeVisible();

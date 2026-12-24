@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
 import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
+import { TranslatedFields, translationsOf } from '~/components/TranslatedFields.tsx';
+import { useOwnLanguage } from '@/tours/languages.ts';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { ADDON_UNITS, oneOf } from '~/lib/options.ts';
@@ -24,14 +26,16 @@ const itemOf = (form: FormData) => {
     unit: oneOf(ADDON_UNITS, text(form, 'unit')),
     price: fromAmountInput(text(form, 'price') || '0', currency),
     currency,
+    translations: translationsOf(form),
   };
 };
 
 const LibraryFields = ({ item, currency }: { item?: LibraryAddon; currency?: string | null }) => {
   const { t } = useTranslation('tms');
+  const own = useOwnLanguage();
 
   return (
-    <>
+    <TranslatedFields item={item} own={own}>
       <FormGroup title={t('Basic information')}>
         <ChannelField channelId={item?.channelId} />
         <FormInput
@@ -75,7 +79,7 @@ const LibraryFields = ({ item, currency }: { item?: LibraryAddon; currency?: str
           hint={t('Only tours in this currency can take it.')}
         />
       </FormGroup>
-    </>
+    </TranslatedFields>
   );
 };
 

@@ -3,6 +3,8 @@ import { Input, Textarea } from 'erxes-ui';
 import { useId } from 'react';
 import type { useTranslation } from 'react-i18next';
 import type { Outputs, Tour } from '~/lib/api.ts';
+import { type Language, labelIn, otherLanguage } from './languages.ts';
+import { mealName, STANDARD_MEALS } from './meals.ts';
 
 type TFunction = ReturnType<typeof useTranslation<'tms'>>['t'];
 
@@ -108,7 +110,15 @@ export const dayFields = (t: TFunction, day: Day, words: DayWords = {}): Field[]
       original: day.activities,
       value: words.activities ?? [],
     },
-    { name: 'meals', label: t('Meals'), original: day.meals, value: words.meals ?? [] },
+    {
+      name: 'meals',
+      label: t('Meals'),
+      // The website names the standard meals itself: only a member's own words need translating.
+      original: day.meals.some((meal) => !STANDARD_MEALS.some((standard) => standard === meal))
+        ? day.meals.map((meal) => mealName(t, meal))
+        : [],
+      value: words.meals ?? [],
+    },
     {
       name: 'accommodation',
       label: t('Stay'),
@@ -150,6 +160,8 @@ export const dayFields = (t: TFunction, day: Day, words: DayWords = {}): Field[]
     },
   ].map((field) => ({ ...field, name: `${field.name}-${day.id}` }));
 
+const LABEL = 'flex items-center gap-1 text-xs font-medium text-muted-foreground';
+
 const Original = ({ value }: { value: string | string[] }) =>
   Array.isArray(value) ? (
     <ul className="list-disc pl-4">
@@ -162,31 +174,47 @@ const Original = ({ value }: { value: string | string[] }) =>
   );
 
 /** The original on the left, its translation on the right; a list is translated line by line. */
-export const FieldRow = ({ field, disabled }: { field: Field; disabled: boolean }) => {
+export const FieldRow = ({
+  field,
+  language,
+  disabled,
+}: {
+  field: Field;
+  language: Language;
+  disabled: boolean;
+}) => {
   const id = useId();
   const list = Array.isArray(field.value);
   const value = Array.isArray(field.value) ? field.value.join('\n') : field.value;
   const rows = Array.isArray(field.original) ? Math.max(field.original.length, 2) : 4;
 
   return (
-    <div className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
-      <label
-        htmlFor={id}
-        className="flex items-center gap-1 text-xs font-medium text-muted-foreground sm:col-span-2"
-      >
-        {field.label}
-        {filled(field.value) && (
-          <IconCircleCheckFilled className="size-3.5 text-success" aria-hidden />
-        )}
-      </label>
-      <div className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
-        <Original value={field.original} />
+    <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className={LABEL}>{labelIn(field.label, otherLanguage(language))}</span>
+        <div className="flex-1 rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
+          <Original value={field.original} />
+        </div>
       </div>
-      {field.long || list ? (
-        <Textarea id={id} name={field.name} defaultValue={value} rows={rows} disabled={disabled} />
-      ) : (
-        <Input id={id} name={field.name} defaultValue={value} disabled={disabled} />
-      )}
+      <div className="flex min-w-0 flex-col gap-1">
+        <label htmlFor={id} className={LABEL}>
+          {labelIn(field.label, language)}
+          {filled(field.value) && (
+            <IconCircleCheckFilled className="size-3.5 text-success" aria-hidden />
+          )}
+        </label>
+        {field.long || list ? (
+          <Textarea
+            id={id}
+            name={field.name}
+            defaultValue={value}
+            rows={rows}
+            disabled={disabled}
+          />
+        ) : (
+          <Input id={id} name={field.name} defaultValue={value} disabled={disabled} />
+        )}
+      </div>
     </div>
   );
 };

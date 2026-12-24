@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { IconPlus } from '@tabler/icons-react';
 import { Button, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { type Column, DataList } from '~/components/DataList.tsx';
+import { type Column, DataList, usedColumns } from '~/components/DataList.tsx';
 import { Section } from '~/components/Page.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
 import { RecordRowMenu } from '~/components/RecordRowMenu.tsx';
@@ -57,7 +57,7 @@ export const Addons = ({ tour }: { tour: Tour }) => {
         rows={addons.data ?? []}
         rowKey={(row) => row.id}
         renderMenu={(row) => <RecordRowMenu recordType={TOUR_ADDON} id={row.id} />}
-        columns={columnsOf(tour.currency)}
+        columns={usedColumns(columnsOf(tour.currency), addons.data ?? [])}
         pending={addons.isPending}
         error={addons.error}
         empty={t('No add-ons yet')}

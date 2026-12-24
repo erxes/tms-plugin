@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { PERMISSIONS } from '#/core.ts';
 import { withOrg } from '#/db/client.ts';
 import { itineraries, itineraryDays, tours } from '#/db/schema/catalog.ts';
+import { addFile } from '#/test/fake-files.ts';
 import { ALL, type Client, clientAs, newOrg, openDeparture, where } from '#/test/helpers.ts';
 
 const lake = {
@@ -92,7 +93,8 @@ describe('tour classification', () => {
 
 describe('publishing a tour', () => {
   it('lists what publishing needs, and publishes once the tour has it all', async () => {
-    const client = clientAs(newOrg());
+    const org = newOrg();
+    const client = clientAs(org);
     const tour = await client.tours.create({ ...lake, description: '' });
 
     expect(await needsOf(client, tour.id)).toEqual({
@@ -101,7 +103,6 @@ describe('publishing a tour', () => {
       itinerary: false,
       itineraryDays: false,
       price: false,
-      pictureAlt: true,
     });
     await expect(client.tours.setStatus({ id: tour.id, status: 'published' })).rejects.toThrow(
       'To publish, the tour needs a description; a market (inbound, outbound or domestic); a published itinerary; an adult price',
@@ -110,15 +111,10 @@ describe('publishing a tour', () => {
     await client.tours.update({ id: tour.id, description: lake.description, market: 'inbound' });
     await publishItinerary(client, tour.id, [1, 2]);
     await client.prices.create({ tourId: tour.id, passengerType: 'adult', amount: 500_000 });
+    // A picture needs no words of its own.
+    await client.media.add({ tourId: tour.id, fileId: addFile(org).id });
 
-    expect(Object.values(await needsOf(client, tour.id))).toEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-    ]);
+    expect(Object.values(await needsOf(client, tour.id))).toEqual([true, true, true, true, true]);
     await expect(
       client.tours.setStatus({ id: tour.id, status: 'published' }),
     ).resolves.toMatchObject({ status: 'published' });
@@ -252,7 +248,7 @@ describe('who may see and publish', () => {
         id: tour.id,
       }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
-    await expect(viewer.tours.publishCheck({ id: tour.id })).resolves.toHaveLength(6);
+    await expect(viewer.tours.publishCheck({ id: tour.id })).resolves.toHaveLength(5);
   });
 });
 

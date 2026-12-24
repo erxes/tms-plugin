@@ -10,7 +10,7 @@ import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { TrackedForm, useBuilder } from './state.tsx';
 import type { Translation } from './steps.ts';
-import { LANGUAGE_NAMES } from '@/tours/languages.ts';
+import { labelIn, LANGUAGE_NAMES, otherLanguage } from '@/tours/languages.ts';
 
 export const TranslatedBasics = ({
   tour,
@@ -21,20 +21,22 @@ export const TranslatedBasics = ({
 }) => {
   const { t } = useTranslation('tms');
   const language = t(LANGUAGE_NAMES[tour.contentLanguage]);
+  const other = otherLanguage(tour.contentLanguage);
 
   return (
     <FormGroup title={t('The tour')}>
       <FormInput
-        label={t('Name')}
+        label={labelIn(t('Name'), other)}
         icon={IconLetterCase}
         name="name"
+        wide
         maxLength={200}
         defaultValue={translation?.name ?? ''}
         placeholder={tour.name}
         hint={`${language} · ${tour.name}`}
       />
       <FormInput
-        label={t('Difficulty')}
+        label={labelIn(t('Difficulty'), other)}
         icon={IconMountain}
         name="difficulty"
         maxLength={200}
@@ -42,7 +44,7 @@ export const TranslatedBasics = ({
         placeholder={tour.difficulty}
         hint={tour.difficulty ? `${language} · ${tour.difficulty}` : undefined}
       />
-      <p className="text-xs text-muted-foreground">
+      <p className="col-span-full text-xs text-muted-foreground">
         {t(
           'Empty fields use the original text. Code, duration and selling settings are shared across languages.',
         )}

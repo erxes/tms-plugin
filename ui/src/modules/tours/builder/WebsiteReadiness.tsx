@@ -1,5 +1,6 @@
+import { IconCircleCheck, IconCircleDashed } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ErrorText } from '~/components/Page.tsx';
@@ -13,6 +14,71 @@ import { ChannelPicker } from '@/settings/ChannelPicker.tsx';
 
 const LINK = 'text-primary-text underline underline-offset-2';
 
+/** One thing online booking needs: ticked, or what to do about it. */
+const Need = ({ met, children }: { met: boolean; children: ReactNode }) => (
+  <div className="flex items-start gap-2">
+    {met ? (
+      <IconCircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success-text" />
+    ) : (
+      <IconCircleDashed aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+    )}
+    <div className="flex min-w-0 flex-col gap-1">{children}</div>
+  </div>
+);
+
+/** Whether customers can book a date on the channel's website, or what stands in the way. */
+const useDepartures = (tour: Tour, channel: Channel, listed: boolean) => {
+  const { t } = useTranslation('tms');
+  const { can } = useAccess();
+  const fixedPrice = tour.pricingMode !== 'on_request';
+  const published = tour.status === 'published';
+  const live = listed && channel.active && Boolean(channel.portalId);
+
+  const dates = useQuery({
+    ...orpc.departures.list.queryOptions({
+      input: { tourId: tour.id, websiteChannelId: channel.id, status: 'open', limit: 200 },
+    }),
+    enabled: published && live && fixedPrice,
+  });
+
+  if (!published) return t('Publish the tour before dates can be booked on the website.');
+
+  if (!live) return t('An active website listing is needed before customers can book a date.');
+
+  if (!fixedPrice) return t('Price on request. Customers arrange the booking with the company.');
+
+  if (dates.isPending) return t('Checking website departure availability…');
+
+  if (!dates.data) return <ErrorText error={dates.error} />;
+
+  if (!dates.data.websiteBooking) {
+    return (
+      <>
+        {t('Online booking is turned off for this channel.')}{' '}
+        {can('tms.channel.manage') && (
+          <Link
+            to={`/tms/settings/website?channel=${encodeURIComponent(channel.id)}`}
+            className={LINK}
+          >
+            {t('Website API settings')}
+          </Link>
+        )}
+      </>
+    );
+  }
+
+  if (dates.data.items.some((date) => (date.websiteSeats ?? 0) > 0)) return null;
+
+  if (dates.data.nextCursor)
+    return t('No website seats on the dates checked. Review the remaining departures.');
+
+  return tour.scheduling === 'on_request'
+    ? t('Dates on request. Customers arrange a date with the company.')
+    : t(
+        'No open departure with seats on this channel. Check the dates, capacity, listing allocation and cutoffs.',
+      );
+};
+
 const DepartureState = ({
   tour,
   channel,
@@ -23,66 +89,18 @@ const DepartureState = ({
   listed: boolean;
 }) => {
   const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const fixedPrice = tour.pricingMode !== 'on_request';
-  const published = tour.status === 'published';
-
-  const dates = useQuery({
-    ...orpc.departures.list.queryOptions({
-      input: { tourId: tour.id, websiteChannelId: channel.id, status: 'open', limit: 200 },
-    }),
-    enabled: published && listed && channel.active && Boolean(channel.portalId) && fixedPrice,
-  });
-
-  if (!published) return <p>{t('Publish the tour before dates can be booked on the website.')}</p>;
-
-  if (!listed || !channel.active || !channel.portalId) {
-    return <p>{t('An active website listing is needed before customers can book a date.')}</p>;
-  }
-
-  if (!fixedPrice)
-    return <p>{t('Price on request. Customers arrange the booking with the company.')}</p>;
-
-  if (dates.isPending) return <p>{t('Checking website departure availability…')}</p>;
-
-  if (!dates.data) return <ErrorText error={dates.error} />;
-
-  if (!dates.data.websiteBooking) {
-    return (
-      <p>
-        {t('Online booking is turned off for this channel.')}{' '}
-        {can('tms.channel.manage') && (
-          <Link
-            to={`/tms/settings/website?channel=${encodeURIComponent(channel.id)}`}
-            className={LINK}
-          >
-            {t('Website API settings')}
-          </Link>
-        )}
-      </p>
-    );
-  }
-
-  if (dates.data.items.some((date) => (date.websiteSeats ?? 0) > 0)) {
-    return (
-      <p className="text-success-text">
-        {t('An open departure has seats on this website channel.')}
-      </p>
-    );
-  }
-
-  if (dates.data.nextCursor) {
-    return <p>{t('No website seats on the dates checked. Review the remaining departures.')}</p>;
-  }
+  const link = useChannelLink();
+  const problem = useDepartures(tour, channel, listed);
 
   return (
-    <p>
-      {tour.scheduling === 'on_request'
-        ? t('Dates on request. Customers arrange a date with the company.')
-        : t(
-            'No open departure with seats on this channel. Check the dates, capacity, listing allocation and cutoffs.',
-          )}
-    </p>
+    <Need met={problem === null}>
+      <div aria-live="polite">
+        {problem ?? t('An open departure has seats on this website channel.')}
+      </div>
+      <Link to={link(`${tourPath(tour.id)}?tab=departures`)} className={LINK}>
+        {t('Open tour departures')}
+      </Link>
+    </Need>
   );
 };
 
@@ -90,7 +108,7 @@ const ListingState = ({ channel, listed }: { channel: Channel; listed: boolean }
   const { t } = useTranslation('tms');
 
   return (
-    <>
+    <Need met={listed && channel.active && Boolean(channel.portalId)}>
       <p>
         {listed
           ? t('Published listing on this channel.')
@@ -98,7 +116,10 @@ const ListingState = ({ channel, listed }: { channel: Channel; listed: boolean }
       </p>
       {!channel.active && <p>{t('This channel is inactive.')}</p>}
       {!channel.portalId && <p>{t('Connect a portal to this channel to use it on a website.')}</p>}
-    </>
+      <Link to={`${detailPath(CHANNEL)(channel.id)}?tab=listings`} className={LINK}>
+        {t('Open channel listings')}
+      </Link>
+    </Need>
   );
 };
 
@@ -106,7 +127,6 @@ const ListingState = ({ channel, listed }: { channel: Channel; listed: boolean }
 export const WebsiteReadiness = ({ tour }: { tour: Tour }) => {
   const { t } = useTranslation('tms');
   const [currentChannel] = useChannel();
-  const link = useChannelLink();
   const [picked, pick] = useState<string>();
   const channels = useQuery(orpc.channels.list.queryOptions({ input: { limit: 200 } }));
   const listings = useQuery(orpc.listings.list.queryOptions({ input: { tourId: tour.id } }));
@@ -129,7 +149,7 @@ export const WebsiteReadiness = ({ tour }: { tour: Tour }) => {
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-md border p-3 text-sm"
+      className="flex flex-col gap-3 rounded-lg border p-4 text-sm"
       aria-label={t('Website booking readiness')}
     >
       <h3 className="font-semibold">{t('Website booking readiness')}</h3>
@@ -139,23 +159,13 @@ export const WebsiteReadiness = ({ tour }: { tour: Tour }) => {
       )}
       {channels.isSuccess && listings.isSuccess && (
         <>
-          <p className="text-muted-foreground">
-            {t(
-              'The public catalogue can take about 20 seconds to reflect changes. Checkout checks live availability.',
-            )}
-          </p>
-          <h4 className="font-medium">{t('Channel listing')}</h4>
           {channel ? (
             <>
-              <ChannelPicker channels={options} value={channel.id} onChange={pick} />
+              {options.length > 1 && (
+                <ChannelPicker channels={options} value={channel.id} onChange={pick} />
+              )}
               <ListingState channel={channel} listed={listed} />
-              <Link to={`${detailPath(CHANNEL)(channel.id)}?tab=listings`} className={LINK}>
-                {t('Open channel listings')}
-              </Link>
-              <h4 className="font-medium">{t('Departure availability')}</h4>
-              <div aria-live="polite">
-                <DepartureState tour={tour} channel={channel} listed={listed} />
-              </div>
+              <DepartureState tour={tour} channel={channel} listed={listed} />
             </>
           ) : (
             <>
@@ -165,9 +175,11 @@ export const WebsiteReadiness = ({ tour }: { tour: Tour }) => {
               </Link>
             </>
           )}
-          <Link to={link(`${tourPath(tour.id)}?tab=departures`)} className={LINK}>
-            {t('Open tour departures')}
-          </Link>
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'The public catalogue can take about 20 seconds to reflect changes. Checkout checks live availability.',
+            )}
+          </p>
         </>
       )}
     </section>

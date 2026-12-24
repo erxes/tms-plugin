@@ -63,10 +63,6 @@ export const wordsIn = (
   caption: picture[CAPTION[language]] || picture[CAPTION[base]],
 });
 
-/** Whether a picture lacks the alt text publishing needs: in the tour's own language. */
-export const needsAlt = (picture: PictureWords, base: Language) =>
-  !picture.decorative && !picture[ALT[base]];
-
 /**
  * The file as core has it for this organisation: one this organisation's members uploaded, fully
  * stored, and a picture. Core answers only for the organisation the plugin asks as.

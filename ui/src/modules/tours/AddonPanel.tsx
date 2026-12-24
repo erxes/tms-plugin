@@ -15,6 +15,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { TranslatedDetails } from '~/components/TranslatedFields.tsx';
 import { RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
 import { FormGroup } from '~/components/Forms.tsx';
 import { AddonEdit } from './AddonForm.tsx';
@@ -98,6 +99,7 @@ const AddonBody = ({ tour, addon }: { tour: Tour; addon: Addon }) => {
           </Field>
         </FormGroup>
       )}
+      <TranslatedDetails item={addon} />
     </RecordDetails>
   );
 };

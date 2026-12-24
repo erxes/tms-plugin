@@ -38,7 +38,7 @@ export const WordInput = ({
         pattern={required ? String.raw`.*\S.*` : undefined}
         placeholder={placeholder}
         aria-invalid={!!error}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={error ? `${id}-note` : undefined}
       />
     </StackedRow>
   );

@@ -269,7 +269,8 @@ test('the Website page keeps a draft apart from what visitors see, in Mongolian,
 
   await page
     .getByRole('group', { name: 'Гарчиг', exact: true })
-    .getByRole('textbox', { name: 'Монгол' })
+    .getByRole('textbox', { name: /^Гарчиг/ })
+    .first()
     .fill(headline);
   await page.getByRole('textbox', { name: 'Facebook' }).fill('javascript:alert(1)');
   await page.getByRole('button', { name: 'Ноорог хадгалах' }).click();

@@ -250,13 +250,13 @@ describe('filters and facets', () => {
     expect(facets.total).toBe(3);
     expect(facets.destinations).toEqual(
       expect.arrayContaining([
-        { value: 'Khuvsgul', count: 1, picture: null, description: '' },
-        { value: 'Bayan-Ulgii', count: 1, picture: null, description: '' },
+        { value: 'Khuvsgul', label: 'Khuvsgul', count: 1, picture: null, description: '' },
+        { value: 'Bayan-Ulgii', label: 'Bayan-Ulgii', count: 1, picture: null, description: '' },
       ]),
     );
     expect(facets.categories).toEqual([
-      { value: 'Culture', count: 1 },
-      { value: 'Nature', count: 1 },
+      { value: 'Culture', label: 'Culture', count: 1 },
+      { value: 'Nature', label: 'Nature', count: 1 },
     ]);
     expect(facets.markets).toEqual([
       { value: 'domestic', count: 2 },

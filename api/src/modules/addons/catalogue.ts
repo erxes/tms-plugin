@@ -8,11 +8,13 @@ import { reads, writes } from '#/orpc.ts';
 import { conflict, found, Id, Money, Name, Text } from '../shared.ts';
 import { loadTour } from '../tours/tours.ts';
 import { libraryAddonsOf } from './library.ts';
+import { NameTranslations } from '../translations/names.ts';
 import { Addon, addonColumns, loadAddon } from './model.ts';
 
 const Fields = z.object({
   name: Name,
   description: Text.optional(),
+  translations: NameTranslations.optional(),
   unit: z.enum(ADDON_UNITS).optional(),
   price: Money,
   /** Most a booking, or a passenger when priced per passenger, can take; null is no limit. */
@@ -121,6 +123,7 @@ const addFromLibrary = writes(PERMISSIONS.tourManage)
           tourId: tour.id,
           name: item.name,
           description: item.description,
+          translations: item.translations,
           unit: item.unit,
           price: item.price,
           active: true,

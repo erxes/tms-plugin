@@ -2386,8 +2386,7 @@
                           "market",
                           "itinerary",
                           "itineraryDays",
-                          "price",
-                          "pictureAlt"
+                          "price"
                         ],
                         "type": "string"
                       },
@@ -13539,6 +13538,37 @@
                       "description": {
                         "type": "string"
                       },
+                      "translations": {
+                        "type": "object",
+                        "properties": {
+                          "mn": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              "description": {
+                                "type": "string",
+                                "maxLength": 5000
+                              }
+                            }
+                          },
+                          "en": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              "description": {
+                                "type": "string",
+                                "maxLength": 5000
+                              }
+                            }
+                          }
+                        }
+                      },
                       "unit": {
                         "enum": [
                           "per_passenger",
@@ -13591,6 +13621,7 @@
                       "tourId",
                       "name",
                       "description",
+                      "translations",
                       "unit",
                       "price",
                       "maxQuantity",
@@ -13664,6 +13695,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "unit": {
                       "enum": [
                         "per_passenger",
@@ -13716,6 +13778,7 @@
                     "tourId",
                     "name",
                     "description",
+                    "translations",
                     "unit",
                     "price",
                     "maxQuantity",
@@ -13753,6 +13816,37 @@
                   "description": {
                     "type": "string",
                     "maxLength": 5000
+                  },
+                  "translations": {
+                    "type": "object",
+                    "properties": {
+                      "mn": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      },
+                      "en": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      }
+                    }
                   },
                   "unit": {
                     "enum": [
@@ -13843,6 +13937,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "unit": {
                       "enum": [
                         "per_passenger",
@@ -13895,6 +14020,7 @@
                     "tourId",
                     "name",
                     "description",
+                    "translations",
                     "unit",
                     "price",
                     "maxQuantity",
@@ -13979,6 +14105,37 @@
                       "description": {
                         "type": "string"
                       },
+                      "translations": {
+                        "type": "object",
+                        "properties": {
+                          "mn": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              "description": {
+                                "type": "string",
+                                "maxLength": 5000
+                              }
+                            }
+                          },
+                          "en": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              "description": {
+                                "type": "string",
+                                "maxLength": 5000
+                              }
+                            }
+                          }
+                        }
+                      },
                       "unit": {
                         "enum": [
                           "per_passenger",
@@ -14031,6 +14188,7 @@
                       "tourId",
                       "name",
                       "description",
+                      "translations",
                       "unit",
                       "price",
                       "maxQuantity",
@@ -14068,6 +14226,37 @@
                   "description": {
                     "type": "string",
                     "maxLength": 5000
+                  },
+                  "translations": {
+                    "type": "object",
+                    "properties": {
+                      "mn": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      },
+                      "en": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      }
+                    }
                   },
                   "unit": {
                     "enum": [
@@ -14156,6 +14345,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "unit": {
                       "enum": [
                         "per_passenger",
@@ -14208,6 +14428,7 @@
                     "tourId",
                     "name",
                     "description",
+                    "translations",
                     "unit",
                     "price",
                     "maxQuantity",
@@ -14473,6 +14694,37 @@
                           "description": {
                             "type": "string"
                           },
+                          "translations": {
+                            "type": "object",
+                            "properties": {
+                              "mn": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "description": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  }
+                                }
+                              },
+                              "en": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "description": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  }
+                                }
+                              }
+                            }
+                          },
                           "unit": {
                             "enum": [
                               "per_passenger",
@@ -14502,6 +14754,7 @@
                           "channelId",
                           "name",
                           "description",
+                          "translations",
                           "unit",
                           "price",
                           "currency",
@@ -14597,6 +14850,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "unit": {
                       "enum": [
                         "per_passenger",
@@ -14626,6 +14910,7 @@
                     "channelId",
                     "name",
                     "description",
+                    "translations",
                     "unit",
                     "price",
                     "currency",
@@ -14674,6 +14959,37 @@
                   "description": {
                     "type": "string",
                     "maxLength": 5000
+                  },
+                  "translations": {
+                    "type": "object",
+                    "properties": {
+                      "mn": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      },
+                      "en": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      }
+                    }
                   },
                   "unit": {
                     "enum": [
@@ -14741,6 +15057,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "unit": {
                       "enum": [
                         "per_passenger",
@@ -14770,6 +15117,7 @@
                     "channelId",
                     "name",
                     "description",
+                    "translations",
                     "unit",
                     "price",
                     "currency",
@@ -14817,6 +15165,37 @@
                   "description": {
                     "type": "string",
                     "maxLength": 5000
+                  },
+                  "translations": {
+                    "type": "object",
+                    "properties": {
+                      "mn": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      },
+                      "en": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      }
+                    }
                   },
                   "unit": {
                     "enum": [
@@ -14887,6 +15266,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "unit": {
                       "enum": [
                         "per_passenger",
@@ -14916,6 +15326,7 @@
                     "channelId",
                     "name",
                     "description",
+                    "translations",
                     "unit",
                     "price",
                     "currency",
@@ -15084,6 +15495,37 @@
                           "description": {
                             "type": "string"
                           },
+                          "translations": {
+                            "type": "object",
+                            "properties": {
+                              "mn": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "description": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  }
+                                }
+                              },
+                              "en": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "description": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  }
+                                }
+                              }
+                            }
+                          },
                           "imageId": {
                             "anyOf": [
                               {
@@ -15118,6 +15560,7 @@
                           "channelId",
                           "name",
                           "description",
+                          "translations",
                           "imageId",
                           "active",
                           "position",
@@ -15213,6 +15656,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "imageId": {
                       "anyOf": [
                         {
@@ -15247,6 +15721,7 @@
                     "channelId",
                     "name",
                     "description",
+                    "translations",
                     "imageId",
                     "active",
                     "position",
@@ -15295,6 +15770,37 @@
                   "description": {
                     "type": "string",
                     "maxLength": 5000
+                  },
+                  "translations": {
+                    "type": "object",
+                    "properties": {
+                      "mn": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      },
+                      "en": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      }
+                    }
                   },
                   "imageId": {
                     "anyOf": [
@@ -15361,6 +15867,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "imageId": {
                       "anyOf": [
                         {
@@ -15395,6 +15932,7 @@
                     "channelId",
                     "name",
                     "description",
+                    "translations",
                     "imageId",
                     "active",
                     "position",
@@ -15442,6 +15980,37 @@
                   "description": {
                     "type": "string",
                     "maxLength": 5000
+                  },
+                  "translations": {
+                    "type": "object",
+                    "properties": {
+                      "mn": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      },
+                      "en": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      }
+                    }
                   },
                   "imageId": {
                     "anyOf": [
@@ -15513,6 +16082,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "imageId": {
                       "anyOf": [
                         {
@@ -15547,6 +16147,7 @@
                     "channelId",
                     "name",
                     "description",
+                    "translations",
                     "imageId",
                     "active",
                     "position",
@@ -15715,6 +16316,37 @@
                           "description": {
                             "type": "string"
                           },
+                          "translations": {
+                            "type": "object",
+                            "properties": {
+                              "mn": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "description": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  }
+                                }
+                              },
+                              "en": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "description": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  }
+                                }
+                              }
+                            }
+                          },
                           "imageId": {
                             "anyOf": [
                               {
@@ -15749,6 +16381,7 @@
                           "channelId",
                           "name",
                           "description",
+                          "translations",
                           "imageId",
                           "active",
                           "position",
@@ -15844,6 +16477,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "imageId": {
                       "anyOf": [
                         {
@@ -15878,6 +16542,7 @@
                     "channelId",
                     "name",
                     "description",
+                    "translations",
                     "imageId",
                     "active",
                     "position",
@@ -15926,6 +16591,37 @@
                   "description": {
                     "type": "string",
                     "maxLength": 5000
+                  },
+                  "translations": {
+                    "type": "object",
+                    "properties": {
+                      "mn": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      },
+                      "en": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      }
+                    }
                   },
                   "imageId": {
                     "anyOf": [
@@ -15992,6 +16688,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "imageId": {
                       "anyOf": [
                         {
@@ -16026,6 +16753,7 @@
                     "channelId",
                     "name",
                     "description",
+                    "translations",
                     "imageId",
                     "active",
                     "position",
@@ -16073,6 +16801,37 @@
                   "description": {
                     "type": "string",
                     "maxLength": 5000
+                  },
+                  "translations": {
+                    "type": "object",
+                    "properties": {
+                      "mn": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      },
+                      "en": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 5000
+                          }
+                        }
+                      }
+                    }
                   },
                   "imageId": {
                     "anyOf": [
@@ -16144,6 +16903,37 @@
                     "description": {
                       "type": "string"
                     },
+                    "translations": {
+                      "type": "object",
+                      "properties": {
+                        "mn": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        },
+                        "en": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 5000
+                            }
+                          }
+                        }
+                      }
+                    },
                     "imageId": {
                       "anyOf": [
                         {
@@ -16178,6 +16968,7 @@
                     "channelId",
                     "name",
                     "description",
+                    "translations",
                     "imageId",
                     "active",
                     "position",

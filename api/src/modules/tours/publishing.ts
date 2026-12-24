@@ -11,28 +11,10 @@ import {
   type TOUR_MARKETS,
 } from '#/db/schema/catalog.ts';
 import { priceRules } from '#/db/schema/pricing.ts';
-import { itineraryDayMedia, tourMedia } from '#/db/schema/content.ts';
 import { conflict, type Reason, say } from '../shared.ts';
-import { needsAlt } from './pictures.ts';
-
-/** A picture's words, as the alt-text check reads them, from either picture table. */
-const wordsOf = (table: typeof tourMedia | typeof itineraryDayMedia) => ({
-  altMn: table.altMn,
-  altEn: table.altEn,
-  captionMn: table.captionMn,
-  captionEn: table.captionEn,
-  decorative: table.decorative,
-});
 
 /** What a tour needs before it is published, in the order the UI lists them. */
-const PUBLISH_NEEDS = [
-  'description',
-  'market',
-  'itinerary',
-  'itineraryDays',
-  'price',
-  'pictureAlt',
-] as const;
+const PUBLISH_NEEDS = ['description', 'market', 'itinerary', 'itineraryDays', 'price'] as const;
 
 type Need = (typeof PUBLISH_NEEDS)[number];
 
@@ -60,26 +42,6 @@ const latestPublished = async (tx: Tx, tourId: string) =>
       .orderBy(desc(itineraries.version))
       .limit(1)
   )[0];
-
-/**
- * Every picture the public would see has alt text in the tour's language, unless it is only
- * decoration: the tour's own pictures and those of its latest published itinerary's days.
- */
-const picturesWorded = async (tx: Tx, tour: Checked) => {
-  const itinerary = await latestPublished(tx, tour.id);
-
-  const pictures = [
-    ...(await tx.select(wordsOf(tourMedia)).from(tourMedia).where(eq(tourMedia.tourId, tour.id))),
-    ...(itinerary
-      ? await tx
-          .select(wordsOf(itineraryDayMedia))
-          .from(itineraryDayMedia)
-          .where(eq(itineraryDayMedia.itineraryId, itinerary.id))
-      : []),
-  ];
-
-  return !pictures.some((picture) => needsAlt(picture, tour.contentLanguage));
-};
 
 /** The day numbers of the tour's latest published itinerary, or null when none is published. */
 const publishedDays = async (tx: Tx, tourId: string) => {
@@ -131,7 +93,6 @@ export const publishChecks = async (tx: Tx, tour: Checked): Promise<PublishCheck
     itinerary: days !== null,
     itineraryDays: days !== null && covers(days, tour.durationDays),
     price: await hasPrice(tx, tour),
-    pictureAlt: await picturesWorded(tx, tour),
   };
 
   return PUBLISH_NEEDS.map((need) => ({ need, met: met[need] }));
@@ -144,7 +105,6 @@ const REASONS: Record<Need, (tour: Checked) => Reason> = {
   itineraryDays: (tour) =>
     say('a published itinerary for days 1 to {{days}}', { days: tour.durationDays }),
   price: (tour) => say(tour.pricingMode === 'per_group' ? 'a group price' : 'an adult price'),
-  pictureAlt: () => say('alt text on every picture that is not decoration'),
 };
 
 /** The needs not met; the itinerary's days aren't named while it has no itinerary at all. */

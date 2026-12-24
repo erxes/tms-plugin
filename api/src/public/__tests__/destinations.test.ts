@@ -12,6 +12,7 @@ const Facets = z.object({
   destinations: z.array(
     z.object({
       value: z.string(),
+      label: z.string(),
       count: z.int(),
       picture: z.string().nullable(),
       description: z.string(),
@@ -81,6 +82,64 @@ describe('destinations on the website', () => {
         })
       ).status,
     ).toBe(404);
+  });
+
+  it('names destinations and categories in the language asked, and filters by their own name', async () => {
+    const { client, channel, key } = await shop();
+    const tour = await tourTo(client, channel.id, ['Хөвсгөл', 'Мөрөн']);
+
+    await client.tours.update({ id: tour.id, category: 'Аялал' });
+    await client.tours.publishChanges({ id: tour.id });
+
+    const [lake] = (await client.destinations.list({ search: 'Хөвсгөл' })).items;
+    const [category] = (await client.tourCategories.list({ search: 'Аялал' })).items;
+
+    await client.destinations.update({
+      id: lake?.id ?? '',
+      description: 'Хөх нуур.',
+      translations: { en: { name: 'Khuvsgul', description: 'A blue lake.' } },
+    });
+    await client.tourCategories.update({
+      id: category?.id ?? '',
+      translations: { en: { name: 'Journey' } },
+    });
+
+    const facets = await call(key, 'GET', '/tours/facets?language=en');
+
+    expect(Facets.parse(facets.body).destinations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          value: 'Хөвсгөл',
+          label: 'Khuvsgul',
+          description: 'A blue lake.',
+        }),
+        // Not translated: its own name shows.
+        expect.objectContaining({ value: 'Мөрөн', label: 'Мөрөн' }),
+      ]),
+    );
+    expect(facets.body.categories).toContainEqual({ value: 'Аялал', label: 'Journey', count: 1 });
+
+    const listed = await call(
+      key,
+      'GET',
+      `/tours?language=en&destination=${encodeURIComponent('Хөвсгөл')}`,
+    );
+
+    expect(listed.body.items).toMatchObject([
+      {
+        id: tour.id,
+        destinations: ['Khuvsgul', 'Мөрөн'],
+        destination: 'Khuvsgul, Мөрөн',
+        category: 'Journey',
+      },
+    ]);
+    expect((await call(key, 'GET', `/tours/${tour.id}`)).body).toMatchObject({
+      destinations: ['Хөвсгөл', 'Мөрөн'],
+      category: 'Аялал',
+    });
+    expect(
+      Facets.parse((await call(key, 'GET', '/tours/facets')).body).destinations,
+    ).toContainEqual(expect.objectContaining({ value: 'Хөвсгөл', label: 'Хөвсгөл' }));
   });
 
   it('keeps the published name after a rename until the tour is published again', async () => {

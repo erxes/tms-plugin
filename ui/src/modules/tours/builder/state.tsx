@@ -1,5 +1,14 @@
-import { type ComponentProps, createContext, type ReactNode, use, useMemo, useState } from 'react';
+import {
+  type ComponentProps,
+  createContext,
+  type ReactNode,
+  use,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { SaveForm } from '~/components/SaveForm.tsx';
+import { StackedForm } from '~/components/StackedRow.tsx';
 
 interface Builder {
   /** A step has changes not saved yet. */
@@ -11,6 +20,8 @@ interface Builder {
   saved: () => void;
   /** Dropped without saving. */
   discard: () => void;
+  /** What to do once the save under way is done; an edit or a discard forgets it. */
+  afterSave: (next: () => void) => void;
 }
 
 const State = createContext<Builder | null>(null);
@@ -19,16 +30,29 @@ export const BuilderState = ({ children }: { children: ReactNode }) => {
   const [dirty, setDirty] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
 
+  const next = useRef<(() => void) | null>(null);
+
   const value = useMemo(
     () => ({
       dirty,
       savedAt,
-      touch: () => setDirty(true),
+      touch: () => {
+        next.current = null;
+        setDirty(true);
+      },
       saved: () => {
         setDirty(false);
         setSavedAt(new Date());
+        next.current?.();
+        next.current = null;
       },
-      discard: () => setDirty(false),
+      discard: () => {
+        next.current = null;
+        setDirty(false);
+      },
+      afterSave: (then: () => void) => {
+        next.current = then;
+      },
     }),
     [dirty, savedAt],
   );
@@ -44,7 +68,7 @@ export const useBuilder = () => {
   return builder;
 };
 
-/** Cancel resets the entire step, including pickers and lists with their own state. */
+/** A step's form, its fields in two columns. Cancel resets the entire step, including pickers and lists with their own state. */
 export const TrackedForm = (props: Omit<ComponentProps<typeof SaveForm>, 'onCancel'>) => {
   const { touch, discard } = useBuilder();
   const [round, setRound] = useState(0);
@@ -56,7 +80,9 @@ export const TrackedForm = (props: Omit<ComponentProps<typeof SaveForm>, 'onCanc
 
   return (
     <div className="contents" onInput={touch} onChange={touch}>
-      <SaveForm key={round} {...props} onCancel={cancel} />
+      <StackedForm value>
+        <SaveForm key={round} {...props} onCancel={cancel} />
+      </StackedForm>
     </div>
   );
 };

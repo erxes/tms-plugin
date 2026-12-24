@@ -44,8 +44,16 @@ const List = ({
     </section>
   );
 
-/** Pictures as the customer sees them: words in the language read, the cover large. */
-const Gallery = ({ pictures, large = true }: { pictures: Shown[]; large?: boolean }) => {
+/** Pictures as the customer sees them, the cover large; `name` says whose they are. */
+const Gallery = ({
+  pictures,
+  name,
+  large = true,
+}: {
+  pictures: Shown[];
+  name: string;
+  large?: boolean;
+}) => {
   const [cover, ...rest] = pictures;
 
   if (!cover) return null;
@@ -55,7 +63,7 @@ const Gallery = ({ pictures, large = true }: { pictures: Shown[]; large?: boolea
       <figure className="overflow-hidden rounded-lg bg-muted">
         <img
           src={cover.url}
-          alt={cover.decorative ? '' : cover.alt}
+          alt={cover.decorative ? '' : cover.alt || name}
           className={
             large ? 'aspect-video w-full object-cover' : 'aspect-video w-full max-w-sm object-cover'
           }
@@ -71,7 +79,7 @@ const Gallery = ({ pictures, large = true }: { pictures: Shown[]; large?: boolea
               <figure className="min-w-0">
                 <img
                   src={picture.url}
-                  alt={picture.decorative ? '' : picture.alt}
+                  alt={picture.decorative ? '' : picture.alt || name}
                   className="aspect-square w-full rounded-md object-cover"
                   loading="lazy"
                 />
@@ -127,6 +135,7 @@ const Days = ({ preview }: { preview: Preview }) => {
           {days[index + 1]?.dayNumber !== entry.dayNumber && (
             <Gallery
               large={false}
+              name={entry.title}
               pictures={preview.dayPictures.filter(
                 (picture) => picture.dayNumber === entry.dayNumber,
               )}
@@ -254,7 +263,7 @@ export const TourPreview = ({
     >
       <p className="text-xs font-medium">
         {version === undefined
-          ? t('Draft: what publishing would show. The public does not see it yet.')
+          ? t('What publishing would show. Travellers do not see it yet.')
           : historical
             ? t('Historical version {{version}}. Kept for reference.', { version })
             : t(
@@ -277,7 +286,7 @@ export const TourPreview = ({
           })}
         </p>
       )}
-      <Gallery pictures={preview.pictures} />
+      <Gallery name={preview.words.name} pictures={preview.pictures} />
       <PreviewHeading preview={preview} duration={historical ? undefined : tour.durationDays} />
       {words.description && <p className="text-sm whitespace-pre-wrap">{words.description}</p>}
       <List title={t('Highlights')} items={words.highlights} icon={IconCheck} />

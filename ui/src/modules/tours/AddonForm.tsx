@@ -17,6 +17,7 @@ import { FormCheck } from '~/components/CheckFields.tsx';
 import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
 import { Loaded } from '~/components/Panel.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
+import { TranslatedFields, translationsOf } from '~/components/TranslatedFields.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { checked, int, optionalInt, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -33,6 +34,7 @@ const fieldsOf = (form: FormData, currency: string) => ({
   dayNumber: optionalInt(form, 'dayNumber'),
   active: checked(form, 'active'),
   position: int(form, 'position'),
+  translations: translationsOf(form),
 });
 
 const AddonLimits = ({ tour, addon }: { tour: Tour; addon?: Addon }) => {
@@ -85,7 +87,7 @@ const AddonFields = ({ tour, addon }: { tour: Tour; addon?: Addon }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <>
+    <TranslatedFields item={addon} own={tour.contentLanguage}>
       <FormGroup title={t('Basic information')}>
         <FormInput
           icon={IconTag}
@@ -130,7 +132,7 @@ const AddonFields = ({ tour, addon }: { tour: Tour; addon?: Addon }) => {
         />
       </FormGroup>
       <AddonLimits tour={tour} addon={addon} />
-    </>
+    </TranslatedFields>
   );
 };
 

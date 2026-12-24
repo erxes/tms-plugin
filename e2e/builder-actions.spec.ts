@@ -66,6 +66,7 @@ test('the step controls stay together, validate, discard and save the current fo
   await expect(cancel).toHaveCount(0);
   await back.click();
   await expect(name).toHaveValue(tour.name + ' 2');
+  await expect(page).toHaveURL(/step=basics/);
   await page.reload();
   await expect(name).toHaveValue(tour.name + ' 2');
 });
@@ -96,7 +97,7 @@ test('step progress updates on save and all nine steps fit on a phone', async ({
   await basics.focus();
   await page.keyboard.press('Tab');
   await expect(steps.nth(1)).toBeFocused();
-  await expect(page.getByRole('tooltip', { name: /Зөвлөмж/ })).toContainText(
+  await expect(page.getByRole('tooltip', { name: /Нэмбэл сайн/ })).toContainText(
     'Дор хаяж нэг очих газар',
   );
   await page.keyboard.press('Escape');
@@ -118,4 +119,30 @@ test('step progress updates on save and all nine steps fit on a phone', async ({
   await page.reload();
   await expect(steps.last()).toHaveAttribute('aria-current', 'step');
   await expect(progress).toHaveJSProperty('value', 2);
+});
+
+test('going on with unsaved changes saves them first', async ({ page, tms }) => {
+  const tour = await tms.tours.create({
+    name: `Говь ${unique()}`,
+    currency: 'MNT',
+    durationDays: 1,
+    market: 'domestic',
+  });
+
+  await page.goto(`/tms/tours/${tour.id}/builder`);
+
+  const name = page.getByRole('textbox', { name: 'Нэр', exact: true });
+  const next = page.getByRole('button', { name: /^Хадгалаад дараах/ });
+
+  // A field that is wrong keeps the member on the step, with the field to correct.
+  await name.fill('');
+  await next.click();
+  await expect(page.getByText('Энэ талбарыг бөглөнө үү')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Үндсэн мэдээлэл' })).toBeVisible();
+
+  await name.fill(`${tour.name} 2`);
+  await next.click();
+  await expect(page.getByRole('heading', { name: 'Очих газар ба ангилал' })).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect.poll(async () => (await tms.tours.get({ id: tour.id })).name).toBe(`${tour.name} 2`);
 });

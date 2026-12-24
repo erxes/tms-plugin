@@ -170,7 +170,7 @@ const getTour = readsCore('catalog:read')
         pictures: read.pictures,
         itineraryCoverUrl: itinerary?.coverImageId ? url(itinerary.coverImageId) : null,
         itinerary: plan.days.map(({ imageIds, ...day }) => ({ ...day, images: imageIds.map(url) })),
-        addons: await onSaleAddons(tx, found.id),
+        addons: await onSaleAddons(tx, found.id, read.tour.language),
         paymentTerms: await termsFor(tx, { tourId: found.id, channelId }),
         // What a booking is sold with, so the website shows the rule the traveller will have.
         cancellationPolicy: await policyOf(tx, member.orgId, read.tour),

@@ -53,7 +53,6 @@ export const PublishChecklist = ({
     itinerary: t('A published itinerary'),
     itineraryDays: t('Itinerary days 1 to {{days}}', { days: tour.durationDays }),
     price: t(PRICE_NEED[tour.pricingMode]),
-    pictureAlt: t('Alt text on every picture that is not decoration'),
   };
 
   const rows = checks.data ?? [];

@@ -1,8 +1,17 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, foreignKey, index, integer, text, unique } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  text,
+  unique,
+} from 'drizzle-orm/pg-core';
 import { base, money, table } from '../table.ts';
 import { bookings, passengers } from './bookings.ts';
-import { channels, tours } from './catalog.ts';
+import { channels, type NameTranslations, tours } from './catalog.ts';
 
 /** How an add-on is counted: for each passenger who takes it, or once for the booking. */
 export const ADDON_UNITS = ['per_passenger', 'per_booking'] as const;
@@ -22,6 +31,7 @@ export const addonLibrary = table(
     channelId: text(),
     name: text().notNull(),
     description: text().notNull().default(''),
+    translations: jsonb().$type<NameTranslations>().notNull().default({}),
     unit: text({ enum: ADDON_UNITS }).notNull().default('per_passenger'),
     /** In minor units of `currency`; a tour in another currency can't take it. */
     price: money().notNull(),
@@ -53,6 +63,7 @@ export const addons = table(
     tourId: text().notNull(),
     name: text().notNull(),
     description: text().notNull().default(''),
+    translations: jsonb().$type<NameTranslations>().notNull().default({}),
     unit: text({ enum: ADDON_UNITS }).notNull().default('per_passenger'),
     price: money().notNull(),
     /** Most a booking (or one passenger, per passenger) can take; null is no limit. */

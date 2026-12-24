@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { IconPlus } from '@tabler/icons-react';
 import { Button, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { type Column, DataList } from '~/components/DataList.tsx';
+import { type Column, DataList, usedColumns } from '~/components/DataList.tsx';
 import { Section } from '~/components/Page.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
 import { RecordRowMenu } from '~/components/RecordRowMenu.tsx';
@@ -34,7 +34,7 @@ const columnsOf = (tour: Tour, channels: Map<string, string>): Column<Rule>[] =>
     cell: (row) => (row.singleSupplement ? money(row.singleSupplement, tour.currency) : ''),
     align: 'end',
   },
-  { header: 'From group of', cell: (row) => row.minPassengers },
+  { header: 'From group of', cell: (row) => (row.minPassengers > 1 ? row.minPassengers : '') },
   { header: 'Valid', cell: validity },
   { header: 'Departure only', cell: departureOf },
   {
@@ -81,7 +81,7 @@ export const Prices = ({ tour }: { tour: Tour }) => {
         rows={rules.data ?? []}
         rowKey={(row) => row.id}
         renderMenu={(row) => <RecordRowMenu recordType={PRICE} id={row.id} />}
-        columns={columnsOf(tour, channels)}
+        columns={usedColumns(columnsOf(tour, channels), rules.data ?? [])}
         pending={rules.isPending}
         error={rules.error}
         empty={t('No prices yet')}

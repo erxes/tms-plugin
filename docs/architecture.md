@@ -327,10 +327,9 @@ description, else the newest tour's cover.
   (core checks size and type), then TMS asks core (`files:read`) that the file is this
   organisation's, fully stored and an image before keeping it. A tour has a cover and a gallery in
   order (`tms_tour_media`); each day of an itinerary version has its own pictures in order
-  (`tms_itinerary_day_media`, by day number, so saving a draft's days keeps them). Each picture has
-  alt text and a caption in Mongolian and English, falling back to the tour's language like its
-  text, and may be marked decoration. Publishing needs alt text in the tour's language on every
-  picture that is not decoration, the tour's own and its latest published itinerary's.
+  (`tms_itinerary_day_media`, by day number, so saving a draft's days keeps them). The builder asks
+  for no words on a picture: a page without alt text reads out the tour's name or the day's title.
+  The API still takes alt text, a caption in Mongolian and English and a decoration mark.
 - A published itinerary version's pictures never change (a trigger refuses it, as for its days);
   a new draft copies them. Taking a picture off says whether a tour, a day, a published
   revision or the tour's core product still shows the file; only when nothing does, the
