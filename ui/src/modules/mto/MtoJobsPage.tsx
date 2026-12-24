@@ -15,6 +15,7 @@ import { Link } from 'react-router-dom';
 import { column, moreColumn, nameColumn } from '~/components/Columns.tsx';
 import { CursorTable } from '~/components/CursorTable.tsx';
 import { ErrorText, Page } from '~/components/Page.tsx';
+import { RecordRowMenu } from '~/components/RecordRowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { day } from '~/lib/format.ts';
 import { reasonsOf } from '~/lib/mutate.ts';
@@ -42,7 +43,7 @@ const Locked = ({ reason }: { reason?: string }) => {
 };
 
 const COLUMNS = [
-  moreColumn<Job>(MTO_JOB),
+  moreColumn<Job>((job) => <RecordRowMenu recordType={MTO_JOB} id={job.id} />),
   nameColumn<Job>('Title', IconLetterCase, MTO_JOB, (job) => job.title, 280),
   column('status', 'Status', IconCircleCheck, (job: Job) => <StatusBadge status={job.status} />),
   column('deadline', 'Deadline', IconCalendar, (job: Job) => job.deadline && day(job.deadline)),

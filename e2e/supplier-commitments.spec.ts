@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { coreClient, expect, expectAccessible, pluginClient, test, unique } from './fixtures.ts';
+import { actOnRow, formPanel } from './records.ts';
 import { openDeparture } from './tours.ts';
 
 const words = {
   mn: {
+    actions: 'Үйлдэл',
     heading: 'Нийлүүлэгчийн захиалга',
     supplierNone: 'Нийлүүлэгч сонгоогүй',
     search: 'Хайх',
@@ -22,7 +24,7 @@ const words = {
     file: 'Хавсралтыг татах',
     partial: 'Дутуу тоо хэмжээ: 1',
     partialStatus: 'Хэсэгчлэн баталгаажсан',
-    edit: 'Хэрэгцээг засах',
+    edit: 'Засах',
     changed: 'Дахин баталгаажуулах шаардлагатай',
     history: 'Баталгаажуулалтын түүх',
     cancel: 'Захиалгыг цуцлах',
@@ -30,6 +32,7 @@ const words = {
     cancelRecord: 'Нийлүүлэгчийн цуцлалтыг бүртгэх',
   },
   en: {
+    actions: 'Actions',
     heading: 'Supplier commitments',
     supplierNone: 'Supplier undecided',
     search: 'Search',
@@ -48,7 +51,7 @@ const words = {
     file: 'Download attachment',
     partial: 'Still needed: 1',
     partialStatus: 'Partly confirmed',
-    edit: 'Edit requirement',
+    edit: 'Edit',
     changed: 'Reconfirmation required',
     history: 'Confirmation history',
     cancel: 'Cancel commitment',
@@ -104,18 +107,19 @@ for (const language of ['mn', 'en'] as const) {
     await expect(page.getByRole('heading', { name: copy.heading })).toBeVisible();
     await exerciseNewRequirement(page, copy, supplier.name, service.name);
     const card = page.locator('li').filter({ has: page.getByRole('heading', { name: title }) });
+    const panel = formPanel(page);
 
-    await card.getByRole('button', { name: copy.request, exact: true }).click();
-    await card.getByRole('button', { name: copy.recordRequest }).click();
-    await card.getByRole('button', { name: copy.confirm, exact: true }).click();
-    await card.getByRole('spinbutton', { name: copy.confirmQuantity }).fill('2');
-    await card.getByRole('textbox', { name: copy.reference }).fill('CAMP-TEST-02');
-    await card.getByLabel(copy.attachment).setInputFiles({
+    await actOnRow(page, card, copy.request, copy.actions);
+    await panel.getByRole('button', { name: copy.recordRequest }).click();
+    await actOnRow(page, card, copy.confirm, copy.actions);
+    await panel.getByRole('spinbutton', { name: copy.confirmQuantity }).fill('2');
+    await panel.getByRole('textbox', { name: copy.reference }).fill('CAMP-TEST-02');
+    await panel.getByLabel(copy.attachment).setInputFiles({
       name: 'supplier-confirmation.txt',
       mimeType: 'text/plain',
       buffer: Buffer.from('Synthetic confirmation evidence'),
     });
-    await card.getByRole('button', { name: copy.confirmRecord, exact: true }).click();
+    await panel.getByRole('button', { name: copy.confirmRecord, exact: true }).click();
 
     await expect(card.getByText(copy.partial, { exact: true })).toBeVisible();
     await expect(card.getByText(copy.partialStatus, { exact: true })).toBeVisible();
@@ -180,21 +184,22 @@ const exerciseNewRequirement = async (
 
 const changeAndCancel = async (page: Page, copy: Copy, title: string, url: string) => {
   const card = page.locator('li').filter({ has: page.getByRole('heading', { name: title }) });
+  const panel = formPanel(page);
 
-  await card.getByRole('button', { name: copy.edit, exact: true }).click();
-  await card.getByRole('spinbutton', { name: copy.quantity }).fill('4');
-  await card.getByRole('button', { name: copy.save, exact: true }).click();
+  await actOnRow(page, card, copy.edit, copy.actions);
+  await panel.getByRole('spinbutton', { name: copy.quantity }).fill('4');
+  await panel.getByRole('button', { name: copy.save, exact: true }).click();
   await expect(card.getByText(copy.changed, { exact: true })).toBeVisible();
   await page.goto(url);
   await expect(card.getByText(copy.changed, { exact: true })).toBeVisible();
   await card.getByRole('button', { name: copy.history }).click();
   await expect(card.getByText('CAMP-TEST-02')).toBeVisible();
   await expect(card.getByRole('link', { name: copy.file })).toBeVisible();
-  await card.getByRole('button', { name: copy.cancel, exact: true }).click();
-  await card
+  await actOnRow(page, card, copy.cancel, copy.actions);
+  await panel
     .getByRole('textbox', { name: copy.reason, exact: true })
     .fill('Cancelled with the camp');
-  await card.getByRole('button', { name: copy.cancelRecord, exact: true }).click();
+  await panel.getByRole('button', { name: copy.cancelRecord, exact: true }).click();
   await expect(card.getByText('Cancelled with the camp')).toBeVisible();
 };
 
@@ -247,7 +252,7 @@ test('a staff member with view permission can inspect commitments and is refused
     await page.goto(`/tms/departures/${departure.id}?tab=readiness`);
     await expect(page.getByRole('heading', { name: row.title })).toBeVisible();
     await expect(page.getByRole('button', { name: words.en.add })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: words.en.edit })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: words.en.actions, exact: true })).toHaveCount(0);
     await expect(
       viewer.supplierCommitments.update({
         id: row.id,

@@ -1,11 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { IconCoins, IconPlus } from '@tabler/icons-react';
-import { Button, PanelSection } from 'erxes-ui';
+import { IconCircleCheck, IconCoins, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
+import { Button } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { Field } from '~/components/Panel.tsx';
+import { RowMenu } from '~/components/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure } from '~/lib/api.ts';
@@ -14,7 +16,7 @@ import { useAfterChange } from '~/lib/mutate.ts';
 import { type Cost, costKeys, EditPlanned, PlanCost, RecordActual } from './CostForms.tsx';
 import { orpc } from '~/orpc.ts';
 
-const CostButtons = ({
+const CostMenu = ({
   cost,
   recordable,
   onRecord,
@@ -30,41 +32,33 @@ const CostButtons = ({
   const after = useAfterChange(costKeys);
   const approve = useMutation(orpc.costs.approve.mutationOptions(after));
   const remove = useMutation(orpc.costs.remove.mutationOptions(after));
+  const planned = cost.status === 'planned';
 
   return (
-    <div className="flex flex-wrap gap-1">
-      {cost.status === 'planned' && (
-        <Button size="sm" variant="outline" onClick={onEdit}>
-          {t('Edit planned cost')}
-        </Button>
-      )}
-      {recordable && cost.status !== 'approved' && (
-        <Button size="sm" variant="outline" onClick={onRecord}>
-          {t('Record actual')}
-        </Button>
-      )}
-      {cost.status === 'recorded' && can('tms.cost.approve') && (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={approve.isPending}
-          onClick={() => approve.mutate({ id: cost.id })}
-        >
-          {t('Approve')}
-        </Button>
-      )}
-      {cost.status === 'planned' && (
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={remove.isPending}
-          onClick={() => remove.mutate({ id: cost.id })}
-        >
-          {t('Remove')}
-        </Button>
-      )}
-      <ErrorText error={approve.error ?? remove.error} />
-    </div>
+    <RowMenu
+      items={[
+        { label: t('Edit'), icon: IconPencil, shown: planned, run: onEdit },
+        {
+          label: t('Record actual'),
+          icon: IconCoins,
+          shown: recordable && cost.status !== 'approved',
+          run: onRecord,
+        },
+        {
+          label: t('Approve'),
+          icon: IconCircleCheck,
+          shown: cost.status === 'recorded' && can('tms.cost.approve'),
+          run: () => approve.mutate({ id: cost.id }),
+        },
+        {
+          label: t('Remove'),
+          icon: IconTrash,
+          shown: planned,
+          run: () => remove.mutate({ id: cost.id }),
+          destructive: true,
+        },
+      ]}
+    />
   );
 };
 
@@ -127,17 +121,20 @@ const COLUMNS: Column<Cost>[] = [
 
 type CostEdit = { type: 'actual' | 'planned'; cost: Cost };
 
-const actionsColumn = (recordable: boolean, edit: (selection: CostEdit) => void): Column<Cost> => ({
-  header: 'Actions',
-  cell: (row) => (
-    <CostButtons
-      cost={row}
-      recordable={recordable}
-      onRecord={() => edit({ type: 'actual', cost: row })}
-      onEdit={() => edit({ type: 'planned', cost: row })}
-    />
-  ),
-});
+const EditCost = ({ edit: { type, cost }, onDone }: { edit: CostEdit; onDone: () => void }) => {
+  const { t } = useTranslation('tms');
+  const CostForm = type === 'actual' ? RecordActual : EditPlanned;
+
+  return (
+    <FormSheet
+      title={type === 'actual' ? t('Actual cost') : t('Edit planned cost')}
+      description={cost.description}
+      onClose={onDone}
+    >
+      <CostForm cost={cost} onDone={onDone} />
+    </FormSheet>
+  );
+};
 
 const sum = (rows: Cost[], pick: (row: Cost) => number) =>
   rows.reduce((total, row) => total + pick(row), 0);
@@ -187,33 +184,6 @@ export const Costs = ({ departure }: { departure: Departure }) => {
   const manage = can('tms.cost.manage') && departure.status !== 'cancelled';
   const recordable = departure.status === 'in_progress' || departure.status === 'completed';
 
-  if (edit) {
-    const CostForm = edit.type === 'actual' ? RecordActual : EditPlanned;
-
-    return (
-      <PanelSection
-        title={
-          edit.cost.description ||
-          (edit.type === 'actual' ? t('Actual cost') : t('Edit planned cost'))
-        }
-      >
-        <CostForm cost={edit.cost} onDone={() => setEdit(null)} />
-      </PanelSection>
-    );
-  }
-
-  if (planning && tour.data) {
-    return (
-      <PanelSection title={t('Plan a cost')}>
-        <PlanCost
-          departure={departure}
-          currency={tour.data.currency}
-          onDone={() => setPlanning(false)}
-        />
-      </PanelSection>
-    );
-  }
-
   return (
     <Section
       title={t('Costs')}
@@ -233,9 +203,31 @@ export const Costs = ({ departure }: { departure: Departure }) => {
         rows={rows}
         pending={costs.isPending}
         rowKey={(row) => row.id}
-        columns={manage ? [...COLUMNS, actionsColumn(recordable, setEdit)] : COLUMNS}
+        renderMenu={
+          manage
+            ? (row) => (
+                <CostMenu
+                  cost={row}
+                  recordable={recordable}
+                  onRecord={() => setEdit({ type: 'actual', cost: row })}
+                  onEdit={() => setEdit({ type: 'planned', cost: row })}
+                />
+              )
+            : undefined
+        }
+        columns={COLUMNS}
         empty={t('No costs yet')}
       />
+      {edit && <EditCost edit={edit} onDone={() => setEdit(null)} />}
+      {planning && tour.data && (
+        <FormSheet title={t('Plan a cost')} onClose={() => setPlanning(false)}>
+          <PlanCost
+            departure={departure}
+            currency={tour.data.currency}
+            onDone={() => setPlanning(false)}
+          />
+        </FormSheet>
+      )}
     </Section>
   );
 };

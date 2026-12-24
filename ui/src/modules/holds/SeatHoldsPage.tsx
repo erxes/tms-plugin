@@ -20,12 +20,13 @@ import {
   type ListSpec,
   useChannelListInput,
 } from '~/components/ListPage.tsx';
+import { RecordRowMenu } from '~/components/RecordRowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { dateTime, day } from '~/lib/format.ts';
 import { BOOKING, HOLD } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-import { holdState, Release } from './HoldPanel.tsx';
+import { holdState, useReleaseItem } from './HoldPanel.tsx';
 
 type Listed = Outputs['holds']['listAll']['items'][number];
 
@@ -52,6 +53,10 @@ const KeptBy = ({ hold }: { hold: Listed }) => {
   return hold.channelName ?? '';
 };
 
+const HoldMenu = ({ hold }: { hold: Listed }) => (
+  <RecordRowMenu recordType={HOLD} id={hold.id} actions={[useReleaseItem(hold)]} />
+);
+
 const departureOf = (row: Listed) => `${row.departureCode} · ${day(row.startDate)}`;
 
 const COLUMNS = [
@@ -67,7 +72,6 @@ const COLUMNS = [
     120,
   ),
   column('expiresAt', 'Expires', IconClockHour4, (row: Listed) => dateTime(row.expiresAt), 150),
-  column('release', 'Actions', IconHandStop, (row: Listed) => <Release hold={row} />, 100),
   column('createdAt', 'Created', IconCalendar, (row: Listed) => dateTime(row.createdAt), 150),
   memberColumn('createdBy', 'Created by', (row: Listed) => row.createdBy),
 ];
@@ -107,6 +111,7 @@ const SPEC: ListSpec<Listed, FilterPaths['holds'], SortKeys['holds']> = {
   statuses: STATES,
   rowName: departureOf,
   summary: (row) => `${row.tourName} · ${row.seats}`,
+  menu: (row) => <HoldMenu hold={row} />,
 };
 
 /**

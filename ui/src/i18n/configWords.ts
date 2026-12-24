@@ -38,6 +38,7 @@ export const addConfigWords = () => {
       Readiness: 'Бэлэн байдал',
       Resource: 'Нөөц',
       Rooming: 'Өрөө хуваарилалт',
+      Service: 'Үйлчилгээ',
       Services: 'Үйлчилгээ',
       Settings: 'Тохиргоо',
       Supplier: 'Нийлүүлэгч',

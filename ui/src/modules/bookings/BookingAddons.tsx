@@ -1,10 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { IconHash, IconPlus, IconPuzzle, IconUser } from '@tabler/icons-react';
-import { Button, PanelSection } from 'erxes-ui';
+import { IconHash, IconPlus, IconPuzzle, IconTrash, IconUser } from '@tabler/icons-react';
+import { Button } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
+import { RowMenu } from '~/components/RowMenu.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { Section } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
@@ -21,21 +23,26 @@ const keys = [orpc.bookings.key(), orpc.departures.key(), orpc.operations.key(),
 const nameOf = (passenger: BookingDetail['passengers'][number]) =>
   [passenger.firstName, passenger.lastName].filter(Boolean).join(' ');
 
-const RemoveAddon = ({ taken }: { taken: Taken }) => {
+const TakenMenu = ({ taken }: { taken: Taken }) => {
   const { t } = useTranslation('tms');
-  const remove = useMutation(orpc.bookingAddons.remove.mutationOptions(useAfterChange(keys)));
+  const run = useMutation(orpc.bookingAddons.remove.mutationOptions(useAfterChange(keys)));
 
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      disabled={remove.isPending}
-      onClick={() => remove.mutate({ id: taken.id })}
-    >
-      {t('Remove')}
-    </Button>
+    <RowMenu
+      items={[
+        {
+          label: t('Remove'),
+          icon: IconTrash,
+          shown: true,
+          run: () => run.mutate({ id: taken.id }),
+          destructive: true,
+        },
+      ]}
+    />
   );
 };
+
+const menuOf = (taken: Taken) => <TakenMenu taken={taken} />;
 
 const AddonForm = ({ booking, onClose }: { booking: BookingDetail; onClose: () => void }) => {
   const { t } = useTranslation('tms');
@@ -58,7 +65,7 @@ const AddonForm = ({ booking, onClose }: { booking: BookingDetail; onClose: () =
     });
 
   return (
-    <PanelSection title={t('Add add-on')}>
+    <FormSheet title={t('Add add-on')} onClose={onClose}>
       <SaveForm
         save={save}
         error={add.error}
@@ -104,11 +111,11 @@ const AddonForm = ({ booking, onClose }: { booking: BookingDetail; onClose: () =
           />
         </FormGroup>
       </SaveForm>
-    </PanelSection>
+    </FormSheet>
   );
 };
 
-const columnsOf = (booking: BookingDetail, manage: boolean): Column<Taken>[] => {
+const columnsOf = (booking: BookingDetail): Column<Taken>[] => {
   const passengers = new Map(booking.passengers.map((passenger) => [passenger.id, passenger]));
 
   const whoTakes = (row: Taken) => {
@@ -126,7 +133,6 @@ const columnsOf = (booking: BookingDetail, manage: boolean): Column<Taken>[] => 
       cell: (row) => `${row.quantity} × ${money(row.unitPrice, booking.currency)}`,
       align: 'end',
     },
-    ...(manage ? [{ header: 'Actions', cell: (row: Taken) => <RemoveAddon taken={row} /> }] : []),
   ];
 };
 
@@ -140,8 +146,6 @@ export const BookingAddons = ({ booking }: { booking: BookingDetail }) => {
 
   const manage =
     can('tms.booking.manage') && ['pending', 'on_hold', 'confirmed'].includes(booking.status);
-
-  if (adding) return <AddonForm booking={booking} onClose={() => setAdding(false)} />;
 
   return (
     <Section
@@ -158,9 +162,11 @@ export const BookingAddons = ({ booking }: { booking: BookingDetail }) => {
       <DataList
         rows={booking.addons}
         rowKey={(row) => row.id}
-        columns={columnsOf(booking, manage)}
+        renderMenu={manage ? menuOf : undefined}
+        columns={columnsOf(booking)}
         empty={t('No add-ons')}
       />
+      {adding && <AddonForm booking={booking} onClose={() => setAdding(false)} />}
     </Section>
   );
 };

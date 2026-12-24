@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { IconPlus } from '@tabler/icons-react';
+import { IconPlus, IconUserMinus } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
+import { RowMenu } from '~/components/RowMenu.tsx';
 import { RESOURCE } from '~/lib/records.ts';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
@@ -22,19 +23,22 @@ const keys = [
   orpc.resourceUnavailability.conflicts.key(),
 ];
 
-const Release = ({ row }: { row: Assignment }) => {
+const AssignmentMenu = ({ row }: { row: Assignment }) => {
   const { t } = useTranslation('tms');
-  const release = useMutation(orpc.assignments.release.mutationOptions(useAfterChange(keys)));
+  const run = useMutation(orpc.assignments.release.mutationOptions(useAfterChange(keys)));
 
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      disabled={release.isPending}
-      onClick={() => release.mutate({ id: row.id })}
-    >
-      {t('Release')}
-    </Button>
+    <RowMenu
+      items={[
+        {
+          label: t('Release'),
+          icon: IconUserMinus,
+          shown: true,
+          run: () => run.mutate({ id: row.id }),
+          destructive: true,
+        },
+      ]}
+    />
   );
 };
 
@@ -53,7 +57,7 @@ const COLUMNS: Column<Assignment>[] = [
   { header: 'Until', cell: (row) => scheduledTime(row.endsLocal) },
 ];
 
-const ACTIONS: Column<Assignment> = { header: 'Actions', cell: (row) => <Release row={row} /> };
+const menuOf = (row: Assignment) => <AssignmentMenu row={row} />;
 
 /** Who and what goes on the departure; double bookings are refused. */
 export const Assignments = ({ departure }: { departure: Departure }) => {
@@ -82,8 +86,7 @@ export const Assignments = ({ departure }: { departure: Departure }) => {
       title={t('Team and vehicles')}
       actions={
         manage &&
-        timezone &&
-        !adding && (
+        timezone && (
           <Button variant="outline" onClick={() => setAdding(true)}>
             <IconPlus />
             {t('Assign')}
@@ -100,17 +103,17 @@ export const Assignments = ({ departure }: { departure: Departure }) => {
         </p>
       )}
       <ErrorText error={summary.error} />
-      {adding && manage && timezone ? (
+      <DataList
+        rows={assignments.data ?? []}
+        rowKey={(row) => row.id}
+        renderMenu={manage ? menuOf : undefined}
+        columns={COLUMNS}
+        pending={assignments.isPending}
+        error={assignments.error}
+        empty={t('Nobody assigned yet')}
+      />
+      {adding && manage && timezone && (
         <AssignResource departure={departure} timezone={timezone} onDone={() => setAdding(false)} />
-      ) : (
-        <DataList
-          rows={assignments.data ?? []}
-          rowKey={(row) => row.id}
-          columns={manage ? [...COLUMNS, ACTIONS] : COLUMNS}
-          pending={assignments.isPending}
-          error={assignments.error}
-          empty={t('Nobody assigned yet')}
-        />
       )}
     </Section>
   );

@@ -1,8 +1,9 @@
 import { IconBuildingBank, IconCoins, IconNote } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { PanelSection, fromAmountInput, toAmountInput } from 'erxes-ui';
+import { fromAmountInput, toAmountInput } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput } from '~/components/Forms.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import type { BookingDetail } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
@@ -28,7 +29,7 @@ export const RecordPaymentForm = ({
   );
 
   return (
-    <PanelSection title={t('Record payment')}>
+    <FormSheet title={t('Record payment')} onClose={onClose}>
       <SaveForm
         save={(form) =>
           record.mutate({
@@ -71,6 +72,6 @@ export const RecordPaymentForm = ({
           />
         </FormGroup>
       </SaveForm>
-    </PanelSection>
+    </FormSheet>
   );
 };

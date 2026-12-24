@@ -1,17 +1,20 @@
 import type { Page } from '@playwright/test';
 import { coreClient, pluginClient, expect, expectAccessible, test, unique } from './fixtures.ts';
+import { act, actOnRow } from './records.ts';
 import { picture, openDeparture, inDays } from './tours.ts';
 
-const edit = (page: Page) => page.getByRole('button', { name: 'Засах', exact: true });
+const edit = (page: Page) => act(page, 'Засах');
 
 const start = async (page: Page, path: string) => {
   await page.goto('/tms/' + path);
-  await edit(page).click();
+  await edit(page);
 };
 
 const save = async (page: Page) => {
-  await page.getByRole('button', { name: 'Хадгалах', exact: true }).click();
-  await expect(edit(page)).toBeVisible();
+  const button = page.getByRole('button', { name: 'Хадгалах', exact: true });
+
+  await button.click();
+  await expect(button).toHaveCount(0);
 };
 
 test('a channel edit keeps portal settings and closed notes after reloading', async ({
@@ -33,7 +36,7 @@ test('a channel edit keeps portal settings and closed notes after reloading', as
   await page.screenshot({ path: info.outputPath('channel-edit.png') });
   await save(page);
   await page.reload();
-  await edit(page).click();
+  await edit(page);
   await expect(commission).toHaveValue('12.5');
   expect(await tms.channels.get({ id: channel.id })).toMatchObject({
     kind: 'agent',
@@ -78,14 +81,14 @@ test('resource editing preserves tags and the day rate in minor units', async ({
 
   const resource = await tms.resources.create(fields);
   await page.goto('/tms/resources/' + resource.id);
-  await expect(edit(page)).toBeVisible();
+  await expect(page.getByText(fields.notes)).toBeVisible();
   await page.screenshot({ path: info.outputPath('resource-detail.png') });
-  await edit(page).click();
+  await edit(page);
   await expect(page.locator('input[name=costRate]')).toHaveValue('2345.67');
   const name = page.locator('input[name=name]');
   await name.fill('Цуцлах');
   await page.getByRole('button', { name: 'Цуцлах', exact: true }).click();
-  await edit(page).click();
+  await edit(page);
   await expect(name).toHaveValue(fields.name);
   await name.fill('Хөтөч Бат');
   await page.screenshot({ path: info.outputPath('resource-edit.png') });
@@ -155,7 +158,7 @@ test('tour and departure edits preserve the schedule, description and itinerary 
   });
   expect(await tms.tours.images({ id: dep.tourId })).toHaveLength(1);
   await page.reload();
-  await edit(page).click();
+  await edit(page);
   await page.getByRole('button', { name: /Тайлбар ба зургууд/ }).click();
   await expect(pictures.locator('img')).toHaveCount(1);
   await start(page, 'departures/' + dep.id);
@@ -265,4 +268,54 @@ test('a manager can change public details without seeing or overwriting rates or
   } finally {
     await context.close();
   }
+});
+
+test('a row’s menu opens its record on the edit form, and only while it can change', async ({
+  page,
+  tms,
+}, info) => {
+  const name = 'Хөтөч ' + unique();
+  const resource = await tms.resources.create({ type: 'guide', name });
+
+  await page.goto('/tms/resources');
+
+  const row = page.getByRole('row').filter({ hasText: name });
+  const field = page.locator('input[name=name]');
+
+  await actOnRow(page, row, 'Засах');
+  await expect(field).toHaveValue(name);
+  await page.screenshot({ path: info.outputPath('row-edit.png') });
+  await field.fill(name + ' Б');
+  await save(page);
+  expect(await tms.resources.get({ id: resource.id })).toMatchObject({ name: name + ' Б' });
+
+  // Closing the panel mid-edit forgets the form: the name opens the details.
+  await actOnRow(page, row, 'Засах');
+  await expect(field).toBeVisible();
+  await page
+    .getByRole('complementary')
+    .last()
+    .getByRole('button', { name: 'Хаах', exact: true })
+    .click();
+  await expect(field).toHaveCount(0);
+  await row.getByText(name).click();
+  await expect(page.getByRole('tabpanel').last()).toContainText(name);
+  await expect(field).toHaveCount(0);
+
+  const dep = await openDeparture(tms, 4);
+
+  const booking = await tms.bookings.create({
+    departureId: dep.id,
+    passengers: [{ firstName: 'Бат' }],
+  });
+
+  await tms.bookings.cancel({ id: booking.id, reason: 'Өвчтэй' });
+  await page.goto('/tms/bookings');
+  await page
+    .getByRole('row')
+    .filter({ hasText: booking.number })
+    .getByRole('button', { name: 'Үйлдэл', exact: true })
+    .click();
+  await expect(page.getByRole('option', { name: 'Нээх', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Засах' })).toHaveCount(0);
 });

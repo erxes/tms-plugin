@@ -1,4 +1,5 @@
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { openResourceWeek } from './resourceWeek.ts';
 
 test('the weekly schedule fits its controls on a phone and clears an empty search', async ({
   page,
@@ -7,8 +8,8 @@ test('the weekly schedule fits its controls on a phone and clears an empty searc
   const name = 'A Driver ' + unique();
   await tms.resources.create({ name, type: 'driver' });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/tms/resources');
-  await page.getByRole('link', { name: 'Долоо хоногийн хуваарь' }).click();
+  await openResourceWeek(page, {});
+  await expect(page.getByRole('link', { name: 'Долоо хоногийн хуваарь' })).toHaveCount(0);
 
   const previous = page.getByRole('button', { name: 'Өмнөх долоо хоног' });
   const next = page.getByRole('button', { name: 'Дараагийн долоо хоног' });
@@ -16,17 +17,13 @@ test('the weekly schedule fits its controls on a phone and clears an empty searc
   await expect(previous).toBeInViewport();
   expect((await previous.boundingBox())?.y).toBe((await next.boundingBox())?.y);
 
-  const search = page.getByRole('searchbox', { name: 'Нөөц хайх' });
-  await expect(search).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('combobox', { name: 'Төрөл' })).toBeInViewport({ ratio: 1 });
-  expect((await search.boundingBox())?.width).toBeGreaterThan(120);
-  await search.fill('missing-' + unique());
-  await expect(page.getByText('Шүүлтүүрт тохирох нөөц олдсонгүй')).toBeVisible();
-  await page.getByRole('button', { name: 'Шүүлтүүрийг арилгах' }).click();
-  await expect(search).toHaveValue('');
   const schedule = page.getByRole('region', { name: 'Долоо хоногийн хуваарь' });
   await expect(schedule).toBeVisible();
-  await search.fill(name);
+  await openResourceWeek(page, { search: 'missing-' + unique() });
+  await expect(schedule).toHaveCount(0);
+  await page.getByRole('button', { name: 'Шүүлтүүр цэвэрлэх' }).click();
+  await expect(schedule).toBeVisible();
+  await openResourceWeek(page, { search: name });
   await expect(schedule.getByText(name, { exact: true })).toBeVisible();
   await expectAccessible(page);
 });

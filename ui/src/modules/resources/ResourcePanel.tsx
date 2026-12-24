@@ -4,10 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import type { TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
+import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Loaded, PanelTitle, RecordLink, TabBody } from '~/components/Panel.tsx';
 import type { Outputs, Resource } from '~/lib/api.ts';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { dateTime } from '~/lib/format.ts';
-import { DEPARTURE } from '~/lib/records.ts';
+import { DEPARTURE, RESOURCE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { ResourceDetails, ResourceFacts } from './ResourceFacts.tsx';
 
@@ -28,7 +30,7 @@ const ResourceBody = ({ resource }: { resource: Resource }) => {
     <RecordDetails
       key={resource.id}
       title={t('Basic information')}
-      permission="tms.resource.manage"
+      record={{ type: RESOURCE, id: resource.id }}
       renderEdit={(done) => <ResourceEdit resource={resource} done={done} />}
     >
       <ResourceFacts resource={resource} />
@@ -42,6 +44,16 @@ export const ResourceDetail = ({ contentId }: TRecordSlotProps) => (
     {(resource) => <ResourceBody resource={resource} />}
   </Loaded>
 );
+
+const ResourceMenu = ({ resource }: { resource: Resource }) => (
+  <MoreMenu items={[useEditItem(RESOURCE, resource.id)]} />
+);
+
+export const ResourceActions = ({ contentId }: TRecordSlotProps) => {
+  const resource = useResource(contentId).data;
+
+  return resource ? <ResourceMenu resource={resource} /> : null;
+};
 
 type Assignment = Outputs['assignments']['list'][number];
 

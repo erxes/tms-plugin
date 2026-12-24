@@ -26,6 +26,7 @@ import {
   type RecordType,
   RESOURCE,
   SUPPLIER,
+  SUPPLIER_SERVICE,
   TOUR_ADDON,
   TOUR,
 } from './records.ts';
@@ -70,6 +71,7 @@ const PLAN_FEATURES: Partial<Record<string, Feature>> = {
   operations: 'readiness',
   [LIST_PATHS[RESOURCE]]: 'resources',
   [LIST_PATHS[SUPPLIER]]: 'suppliers',
+  [LIST_PATHS[SUPPLIER_SERVICE]]: 'suppliers',
   [LIST_PATHS[TOUR_ADDON]]: 'addons',
 };
 

@@ -21,7 +21,7 @@ describe('contracts and rates', () => {
       paymentTerms: '30 days',
     });
 
-    await client.suppliers.addService({
+    const night = await client.suppliers.addService({
       supplierId: supplier.id,
       name: 'Ger night',
       unitCost: 80_000,
@@ -39,6 +39,17 @@ describe('contracts and rates', () => {
       contractReference: '',
       paymentTerms: '',
       services: [{ name: 'Ger night', unitCost: null }],
+    });
+    await expect(viewer.suppliers.getService({ id: night.id })).resolves.toMatchObject({
+      name: 'Ger night',
+      unitCost: null,
+    });
+    await expect(client.suppliers.getService({ id: night.id })).resolves.toMatchObject({
+      unitCost: 80_000,
+    });
+    await expect(clientAs(newOrg()).suppliers.getService({ id: night.id })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: 'No such service',
     });
     await expect(viewer.suppliers.list({})).resolves.toMatchObject({
       items: [{ contractReference: '', paymentTerms: '' }],

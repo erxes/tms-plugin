@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { Section } from '~/components/Page.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
+import { RecordRowMenu } from '~/components/RecordRowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
 import { label, money } from '~/lib/format.ts';
@@ -55,6 +56,7 @@ export const Addons = ({ tour }: { tour: Tour }) => {
       <DataList
         rows={addons.data ?? []}
         rowKey={(row) => row.id}
+        renderMenu={(row) => <RecordRowMenu recordType={TOUR_ADDON} id={row.id} />}
         columns={columnsOf(tour.currency)}
         pending={addons.isPending}
         error={addons.error}

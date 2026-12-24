@@ -1,16 +1,21 @@
-import { IconUser } from '@tabler/icons-react';
+import { IconArmchair, IconTicket, IconTrash, IconUser } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, PanelSection, useConfirm, useOpenRecord } from 'erxes-ui';
+import { useConfirm, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput } from '~/components/Forms.tsx';
+import type { MenuItem } from '~/components/MoreMenu.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
+import { useCanEdit } from '~/lib/access.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { BOOKING } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
-type Entry = Pick<Outputs['waitlist']['list'][number], 'id' | 'seats' | 'status' | 'customerId'>;
+type Entry = Pick<
+  Outputs['waitlist']['list'][number],
+  'id' | 'seats' | 'status' | 'customerId' | 'position'
+>;
 
 /** What a change to a waitlist entry can change. */
 export const WAITLIST_KEYS = [
@@ -49,39 +54,38 @@ export const ConvertForm = ({ entry, onClose }: { entry: Entry; onClose: () => v
     });
 
   return (
-    <PanelSection title={t('Book the offer')}>
-      <SaveForm
-        save={save}
-        error={convert.error}
-        pending={convert.isPending}
-        submit={t('Create booking')}
-        onCancel={onClose}
-      >
-        <p className="text-sm text-muted-foreground">
-          {t('The waiting traveller is the first passenger.')}
-        </p>
-        {others.map((number) => (
-          <FormGroup key={number} title={t('Passenger {{n}}', { n: number })}>
-            <FormInput
-              label={t('First name')}
-              icon={IconUser}
-              name={`firstName-${number}`}
-              required
-            />
-            <FormInput label={t('Last name')} icon={IconUser} name={`lastName-${number}`} />
-          </FormGroup>
-        ))}
-      </SaveForm>
-    </PanelSection>
+    <SaveForm
+      save={save}
+      error={convert.error}
+      pending={convert.isPending}
+      submit={t('Create booking')}
+      onCancel={onClose}
+    >
+      <p className="text-sm text-muted-foreground">
+        {t('The waiting traveller is the first passenger.')}
+      </p>
+      {others.map((number) => (
+        <FormGroup key={number} title={t('Passenger {{n}}', { n: number })}>
+          <FormInput
+            label={t('First name')}
+            icon={IconUser}
+            name={`firstName-${number}`}
+            required
+          />
+          <FormInput label={t('Last name')} icon={IconUser} name={`lastName-${number}`} />
+        </FormGroup>
+      ))}
+    </SaveForm>
   );
 };
 
-export const EntryActions = ({ entry, onConvert }: { entry: Entry; onConvert: () => void }) => {
+/** What staff can do for a traveller still in line: offer seats, book the offer, take them off. */
+export const useEntryItems = (entry: Entry, onConvert: () => void): MenuItem[] => {
   const { t } = useTranslation('tms');
   const { confirm } = useConfirm();
   const offer = useMutation(orpc.waitlist.offer.mutationOptions(useAfterChange(WAITLIST_KEYS)));
   const remove = useMutation(orpc.waitlist.remove.mutationOptions(useAfterChange(WAITLIST_KEYS)));
-  const pending = offer.isPending || remove.isPending;
+  const manage = useCanEdit('tms.booking.manage') && entry.position !== null;
 
   const askRemove = () =>
     void confirm({
@@ -94,26 +98,21 @@ export const EntryActions = ({ entry, onConvert }: { entry: Entry; onConvert: ()
       },
     }).then(() => remove.mutate({ id: entry.id }));
 
-  return (
-    <div className="flex gap-1">
-      {entry.status === 'waiting' && (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={pending}
-          onClick={() => offer.mutate({ id: entry.id })}
-        >
-          {t('Offer seats')}
-        </Button>
-      )}
-      {entry.status === 'offered' && (
-        <Button size="sm" variant="outline" disabled={pending} onClick={onConvert}>
-          {t('Book')}
-        </Button>
-      )}
-      <Button size="sm" variant="ghost" disabled={pending} onClick={askRemove}>
-        {t('Remove')}
-      </Button>
-    </div>
-  );
+  return [
+    {
+      label: t('Offer seats'),
+      icon: IconArmchair,
+      primary: true,
+      shown: manage && entry.status === 'waiting',
+      run: () => offer.mutate({ id: entry.id }),
+    },
+    {
+      label: t('Book'),
+      icon: IconTicket,
+      primary: true,
+      shown: manage && entry.status === 'offered',
+      run: onConvert,
+    },
+    { label: t('Remove'), icon: IconTrash, shown: manage, run: askRemove, destructive: true },
+  ];
 };

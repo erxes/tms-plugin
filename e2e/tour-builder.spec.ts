@@ -182,7 +182,10 @@ const itinerary = async (page: Page, tms: Client, tour: Tour) => {
 
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    editor.day(1).getByRole('button', { name: 'Зураг нэмэх', exact: true }).click(),
+    editor
+      .day(1)
+      .getByRole('button', { name: /^Зураг нэмэх/ })
+      .click(),
   ]);
 
   await chooser.setFiles([picture('day.png')]);

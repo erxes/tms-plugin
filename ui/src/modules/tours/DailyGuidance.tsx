@@ -98,7 +98,7 @@ export const DailyGuidance = ({
       hasValues={holdsWords}
       filled={filled || written(values)}
       icon={IconClock}
-      label={t('Times and traveller details (optional)')}
+      label={t('Times and traveller details')}
     >
       <p className="text-xs text-muted-foreground">
         {t('Travellers see these details. Keep supplier instructions in Private staff notes.')}

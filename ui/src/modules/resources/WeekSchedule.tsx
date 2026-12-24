@@ -1,4 +1,12 @@
-import { IconBus, IconSteeringWheel, IconUser } from '@tabler/icons-react';
+import {
+  type Icon,
+  IconBox,
+  IconBus,
+  IconSteeringWheel,
+  IconTool,
+  IconUser,
+  IconUsersGroup,
+} from '@tabler/icons-react';
 import { cn, useFormat, useMediaQuery } from 'erxes-ui';
 import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -48,14 +56,22 @@ const ScheduleCard = ({ slot, date }: { slot: Slot; date: Day }) => {
   );
 };
 
+const TYPE_ICONS = {
+  guide: IconUser,
+  driver: IconSteeringWheel,
+  vehicle: IconBus,
+  equipment: IconTool,
+  staff: IconUsersGroup,
+  other: IconBox,
+} satisfies Record<Resource['type'], Icon>;
+
 const ResourceName = ({ row }: { row: Resource }) => {
-  const Icon =
-    row.type === 'vehicle' ? IconBus : row.type === 'driver' ? IconSteeringWheel : IconUser;
+  const TypeIcon = TYPE_ICONS[row.type];
 
   return (
     <div className="flex min-w-0 items-center gap-2">
       <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-        <Icon className="size-4" />
+        <TypeIcon className="size-4" />
       </span>
       <div className="min-w-0 text-sm wrap-anywhere">
         <RecordLink contentType={RESOURCE} contentId={row.id}>

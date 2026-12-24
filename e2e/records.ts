@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /**
  * Runs an action of the open record: its next step is a button beside the menu, the rest sit
@@ -21,6 +21,22 @@ export const act = async (page: Page, action: string) => {
   await page.getByRole('menuitem', { name: action }).click();
   await page.getByRole('menu').waitFor({ state: 'hidden' });
 };
+
+/** Runs an action from the "…" menu at the start of a list's row or a card. */
+export const actOnRow = async (page: Page, row: Locator, action: string, menu = 'Үйлдэл') => {
+  // A card may hold others, each with its own menu; the row's comes first.
+  await row.getByRole('button', { name: menu, exact: true }).first().click();
+
+  const item = page.getByRole('option', { name: action, exact: true });
+
+  // While the menu animates out it holds the focus, and Escape, from what the spec does next.
+  await item.click();
+  await item.waitFor({ state: 'hidden' });
+};
+
+/** The side panel a list or card opens its form in; a toast is a dialog too, without a form. */
+export const formPanel = (page: Page) =>
+  page.getByRole('dialog').filter({ has: page.locator('form') });
 
 /** The tab row of the record shown last (the side panel over a page). */
 const tabRow = (page: Page) => page.getByRole('tablist', { name: 'Бичлэгийн навигаци' }).last();

@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { coreClient, expect, expectAccessible, pluginClient, test, unique } from './fixtures.ts';
+import { actOnRow, formPanel } from './records.ts';
 import { inDays, openDeparture } from './tours.ts';
 
 const words = {
   en: {
+    actions: 'Actions',
     pick: 'Pick a member',
     record: 'Record follow-up',
     save: 'Save follow-up',
@@ -16,6 +18,7 @@ const words = {
     showAll: 'Show all supplier commitments',
   },
   mn: {
+    actions: 'Үйлдэл',
     pick: 'Гишүүн сонгох',
     record: 'Эргэн холболтыг бүртгэх',
     save: 'Эргэн холболтыг хадгалах',
@@ -77,19 +80,22 @@ for (const language of ['en', 'mn'] as const) {
       .getByRole('listitem')
       .filter({ has: page.getByRole('heading', { name: target.title, exact: true }) });
 
+    const followUp = commitment.getByRole('listitem');
+    const panel = formPanel(page);
+
     await expect(commitment.getByText(copy.overdue, { exact: true })).toBeVisible();
-    await commitment.getByRole('button', { name: copy.record, exact: true }).click();
+    await actOnRow(page, followUp, copy.record, copy.actions);
     const note = `Synthetic follow-up call ${suffix}`;
-    await commitment.getByLabel(copy.date).fill(inDays(3));
-    await commitment.getByLabel(copy.note).fill(note);
+    await panel.getByLabel(copy.date).fill(inDays(3));
+    await panel.getByLabel(copy.note).fill(note);
     const { user } = await api.auth.me();
-    await commitment.getByText(copy.pick, { exact: true }).click();
+    await panel.getByText(copy.pick, { exact: true }).click();
     await page
       .getByRole('option')
       .filter({ has: page.getByText(user.fullName ?? '', { exact: true }) })
       .click();
     await expectAccessible(page);
-    await commitment.getByRole('button', { name: copy.save, exact: true }).click();
+    await panel.getByRole('button', { name: copy.save, exact: true }).click();
     await expect(commitment.getByText(note, { exact: true })).toBeVisible();
     await page.reload();
     await expect(commitment.getByText(note, { exact: true })).toBeVisible();
@@ -105,8 +111,8 @@ for (const language of ['en', 'mn'] as const) {
     await taskLink.click();
     await expect(page.getByRole('link', { name: copy.showAll, exact: true })).toBeVisible();
     await commitment.screenshot({ path: info.outputPath(`supplier-follow-up-${language}.png`) });
-    await commitment.getByRole('button', { name: copy.resolve, exact: true }).click();
-    await commitment.getByRole('button', { name: copy.resolve, exact: true }).click();
+    await actOnRow(page, followUp, copy.resolve, copy.actions);
+    await panel.getByRole('button', { name: copy.resolve, exact: true }).click();
     await expect(commitment.getByText(copy.resolved, { exact: true })).toBeVisible();
     const dashboard = await tms.operations.dashboard({ tourId: departure.tourId });
     expect(dashboard.items).toMatchObject([
@@ -184,9 +190,7 @@ test('tour-view-only staff receive safe reminder state without notes or controls
     await expect(page.getByRole('heading', { name: commitment.title, exact: true })).toBeVisible();
     await expect(page.getByText('Scheduled follow-up', { exact: true })).toBeVisible();
     await expect(page.getByText(note)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Record follow-up', exact: true })).toHaveCount(
-      0,
-    );
+    await expect(page.getByRole('button', { name: 'Actions', exact: true })).toHaveCount(0);
     expect(
       JSON.stringify(await viewer.supplierCommitments.list({ departureId: departure.id })),
     ).not.toContain(note);

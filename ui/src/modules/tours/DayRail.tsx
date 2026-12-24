@@ -1,10 +1,4 @@
-import {
-  IconAlertTriangle,
-  IconCircleCheck,
-  IconMapPin,
-  IconPhoto,
-  IconPlus,
-} from '@tabler/icons-react';
+import { IconAlertTriangle, IconCheck, IconPhoto, IconPlus } from '@tabler/icons-react';
 import { Button, cn } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,59 +13,96 @@ export interface RailDay {
   complete: boolean;
 }
 
-const DayStatus = ({ day }: { day: RailDay }) => {
+const BADGE =
+  'flex size-6 flex-none items-center justify-center rounded-full text-xs font-semibold';
+
+/** The day's number, until it is written or the last save found a problem in it. */
+const DayBadge = ({ day, number }: { day: RailDay; number: number }) => {
   const { t } = useTranslation('tms');
 
-  return day.invalid ? (
-    <IconAlertTriangle
-      aria-label={t('Needs fixing')}
-      className="size-4 flex-none text-destructive"
-    />
-  ) : day.complete ? (
-    <IconCircleCheck aria-label={t('Written')} className="size-4 flex-none text-success" />
-  ) : (
-    <IconMapPin aria-hidden className="size-4 flex-none" />
+  if (day.invalid)
+    return (
+      <span className={cn(BADGE, 'bg-destructive/10 text-destructive')}>
+        <IconAlertTriangle aria-label={t('Needs fixing')} className="size-4" />
+      </span>
+    );
+
+  if (day.complete)
+    return (
+      <span className={cn(BADGE, 'bg-success/10 text-success')}>
+        <IconCheck aria-label={t('Written')} className="size-4" />
+      </span>
+    );
+
+  return (
+    <span aria-hidden className={cn(BADGE, 'border bg-background tabular-nums')}>
+      {number}
+    </span>
   );
 };
 
-const ROW =
-  'flex w-full min-w-0 shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent';
-
+/** One row to pick; `shown` marks the one on the page. */
 const Row = ({
   shown,
   onPick,
-  icon,
-  label,
-  detail,
+  children,
 }: {
   shown: boolean;
   onPick: () => void;
-  icon: ReactNode;
-  label: string;
-  detail?: string;
+  children: ReactNode;
 }) => (
   <button
     type="button"
     aria-current={shown ? 'true' : undefined}
     onClick={onPick}
-    className={cn(ROW, shown && 'bg-primary/10 text-primary-text hover:bg-primary/10')}
+    className={cn(
+      'flex w-full min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent',
+      shown && 'bg-primary/10 text-primary-text hover:bg-primary/10',
+    )}
   >
-    {icon}
-    <span className="flex min-w-0 flex-col gap-1">
-      <span className="font-medium @3xl:whitespace-nowrap">{label}</span>
-      {detail && (
-        <span className="hidden truncate text-xs text-muted-foreground @3xl:block">{detail}</span>
-      )}
-    </span>
+    {children}
   </button>
 );
+
+/** A day by its number and its title: the title leads, since it is what tells days apart. */
+const DayRow = ({
+  day,
+  number,
+  ...row
+}: {
+  day: RailDay;
+  number: number;
+  shown: boolean;
+  onPick: () => void;
+}) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <Row {...row}>
+      <DayBadge day={day} number={number} />
+      <span className="flex min-w-0 flex-col">
+        <span className="font-medium whitespace-nowrap @3xl:text-xs @3xl:font-normal @3xl:text-muted-foreground">
+          {t('Day {{n}}', { n: number })}
+        </span>
+        <span
+          className={cn(
+            'hidden truncate @3xl:block',
+            day.title ? 'font-medium' : 'text-muted-foreground',
+          )}
+        >
+          {day.title || t('Add a title')}
+        </span>
+      </span>
+    </Row>
+  );
+};
 
 const DayCount = ({ days }: { days: RailDay[] }) => {
   const { t } = useTranslation('tms');
   const written = days.filter((day) => day.complete && !day.invalid).length;
 
   return (
-    <div className="col-span-full flex flex-col gap-2 px-2 py-1">
+    <div className="flex w-full flex-col gap-2 px-2 py-1">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">{t('Days')}</h3>
         <span aria-hidden className="text-xs text-muted-foreground tabular-nums">
@@ -139,41 +170,46 @@ export const DayRail = ({
     <nav
       aria-label={t('Days')}
       className={cn(
-        'grid min-w-0 grid-cols-2 flex-col gap-2 p-3 @3xl:sticky @3xl:flex @3xl:w-64 @3xl:flex-none @3xl:gap-3 @3xl:p-4',
+        'flex min-w-0 flex-wrap items-center gap-2 p-3 @3xl:sticky @3xl:w-64 @3xl:flex-none @3xl:flex-col @3xl:flex-nowrap @3xl:items-stretch @3xl:gap-3 @3xl:p-4',
         stickyHeader ? '@3xl:top-20' : '@3xl:top-0',
       )}
     >
       <DayCount days={days} />
-      <ol className="col-span-full flex min-w-0 gap-1 overflow-x-auto @3xl:max-h-80 @3xl:flex-col @3xl:overflow-y-auto">
+      <ol className="flex w-full min-w-0 gap-1 overflow-x-auto @3xl:max-h-96 @3xl:flex-col @3xl:overflow-y-auto">
         {days.map((day, index) => (
           <li
             ref={day.key === shown ? revealDay : undefined}
             key={day.key}
             className="min-w-0 shrink-0"
           >
-            <Row
+            <DayRow
+              day={day}
+              number={index + 1}
               shown={day.key === shown}
               onPick={() => onPick(day.key)}
-              label={t('Day {{n}}', { n: index + 1 })}
-              detail={day.title || t('Add a title')}
-              icon={<DayStatus day={day} />}
             />
           </li>
         ))}
       </ol>
       {add && (
-        <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={add}>
+        <Button
+          type="button"
+          variant="outline"
+          className="@3xl:w-full"
+          disabled={busy}
+          onClick={add}
+        >
           <IconPlus aria-hidden />
           {t('Add day')}
         </Button>
       )}
-      <div className="@3xl:border-t @3xl:pt-2">
-        <Row
-          shown={shown === settings}
-          onPick={() => onPick(settings)}
-          label={t('Cover and notes')}
-          icon={<IconPhoto aria-hidden className="size-4 flex-none text-muted-foreground" />}
-        />
+      <div className="min-w-0 flex-1 @3xl:flex-none @3xl:border-t @3xl:pt-2">
+        <Row shown={shown === settings} onPick={() => onPick(settings)}>
+          <span className={BADGE}>
+            <IconPhoto aria-hidden className="size-4" />
+          </span>
+          <span className="min-w-0 font-medium">{t('Cover and notes')}</span>
+        </Row>
       </div>
     </nav>
   );

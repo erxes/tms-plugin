@@ -34,6 +34,7 @@ import {
   price,
   resource,
   supplier,
+  supplierService,
   tour,
   tourAddon,
 } from '~/lib/configSlots.ts';
@@ -46,6 +47,7 @@ import {
   PRICE,
   RESOURCE,
   SUPPLIER,
+  SUPPLIER_SERVICE,
   timelineOf,
   TOUR,
   TOUR_ADDON,
@@ -232,11 +234,21 @@ export const RECORD_TYPES: IUIConfig['recordTypes'] = [
     dataFields: dataFieldsOf('supplier'),
   },
   {
+    contentType: SUPPLIER_SERVICE,
+    title: 'Service',
+    icon: IconList,
+    detailPath: detailPath(SUPPLIER_SERVICE),
+    Title: later(async () => (await supplierService()).ServiceTitle),
+    Detail: later(async () => (await supplierService()).ServiceDetail),
+    New: later(async () => (await supplierService()).ServiceNew),
+  },
+  {
     contentType: RESOURCE,
     title: 'Resource',
     icon: IconTool,
     detailPath: detailPath(RESOURCE),
     Title: later(async () => (await resource()).ResourceTitle),
+    Actions: later(async () => (await resource()).ResourceActions),
     Detail: later(async () => (await resource()).ResourceDetail),
     tabs: [
       {

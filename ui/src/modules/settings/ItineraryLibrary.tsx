@@ -1,4 +1,4 @@
-import { IconPlus, IconRoute, IconTrash } from '@tabler/icons-react';
+import { IconPencil, IconPlus, IconRoute, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, useConfirm } from 'erxes-ui';
 import { useState } from 'react';
@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { TemplateFields } from '@/tours/TemplateFields.tsx';
 import { LeaveGuard, useConfirmDiscard } from '~/components/LeaveGuard.tsx';
 import { ErrorText } from '~/components/Page.tsx';
+import { CardMenu } from '~/components/RowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -14,7 +15,8 @@ import { orpc } from '~/orpc.ts';
 import { useTourWrites } from '@/tours/builder/writes.ts';
 import { type Template, galleryOf, itineraryOf, useDayPlan } from '@/tours/dayPlan.ts';
 import { ImageForm } from '@/tours/ImageField.tsx';
-import { DayList, VersionFields } from '@/tours/ItineraryDayList.tsx';
+import { DayList } from '@/tours/ItineraryDayList.tsx';
+import { VersionFields } from '@/tours/VersionFields.tsx';
 import type { Language } from '@/tours/languages.ts';
 import { type Summary, useTemplateDetails, useTemplates } from '@/tours/TemplateChoice.tsx';
 import { useChannelDirty } from './SettingsLayout.tsx';
@@ -73,7 +75,7 @@ const TemplateForm = ({
   };
 
   return (
-    <div className="@container" onChange={edited} onInput={edited}>
+    <div className="@container flex flex-1 flex-col" onChange={edited} onInput={edited}>
       <LeaveGuard dirty={dirty} />
       <ImageForm
         inline
@@ -185,6 +187,23 @@ const LibraryList = ({ channel, open }: { channel: string | null; open: (id: str
         <ul className="divide-y rounded-lg border">
           {rows.map((row) => (
             <li key={row.id} className="flex items-center gap-3 p-3">
+              <CardMenu
+                items={[
+                  {
+                    label: t('Edit'),
+                    icon: IconPencil,
+                    shown: !readOnly,
+                    run: () => open(row.id),
+                  },
+                  {
+                    label: t('Delete'),
+                    icon: IconTrash,
+                    shown: !readOnly,
+                    run: () => void ask(row),
+                    destructive: true,
+                  },
+                ]}
+              />
               <IconRoute aria-hidden className="size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1 text-sm">
                 <p className="truncate font-medium">{row.name}</p>
@@ -193,22 +212,6 @@ const LibraryList = ({ channel, open }: { channel: string | null; open: (id: str
                   {!row.channelId && ` · ${t('All channels')}`}
                 </p>
               </div>
-              {!readOnly && (
-                <>
-                  <Button variant="outline" size="sm" onClick={() => open(row.id)}>
-                    {t('Edit')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t('Delete')}
-                    disabled={remove.isPending}
-                    onClick={() => void ask(row)}
-                  >
-                    <IconTrash aria-hidden />
-                  </Button>
-                </>
-              )}
             </li>
           ))}
         </ul>

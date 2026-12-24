@@ -38,6 +38,13 @@ export const useAccess = () => {
   };
 };
 
+/** Whether the member may change what `permission` covers; never while the plan is read-only. */
+export const useCanEdit = (permission?: Action) => {
+  const { can, readOnly } = useAccess();
+
+  return !!permission && can(permission) && !readOnly;
+};
+
 const cameFromInside = () => {
   const state: unknown = window.history.state;
 

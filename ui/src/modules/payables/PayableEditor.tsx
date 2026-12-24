@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { Commitment } from '@/suppliers/CommitmentFields.tsx';
 import { RateField, rateInput } from '~/components/CurrencyRateField.tsx';
 import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
-import { CardForm } from '~/components/SaveForm.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import type { Inputs, Outputs } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { money } from '~/lib/format.ts';
@@ -88,7 +88,7 @@ export const DraftPayableForm = ({
   });
 
   return (
-    <CardForm
+    <SaveForm
       save={(form) => {
         if (!draft.isPending) draft.mutate(form);
       }}
@@ -119,7 +119,7 @@ export const DraftPayableForm = ({
         <RateField from={currency} to={tourCurrency} />
         <Attachment />
       </FormGroup>
-    </CardForm>
+    </SaveForm>
   );
 };
 
@@ -170,7 +170,7 @@ export const PayableTransitionForm = ({
   });
 
   return (
-    <CardForm
+    <SaveForm
       save={(form) => {
         if (!update.isPending) update.mutate(form);
       }}
@@ -183,7 +183,7 @@ export const PayableTransitionForm = ({
       {action !== 'approve' && (
         <FormInput icon={IconNotes} label={t('Reason')} name="reason" required maxLength={200} />
       )}
-    </CardForm>
+    </SaveForm>
   );
 };
 
@@ -211,7 +211,7 @@ export const SupplierPaymentForm = ({ payable, close }: EditorProps & { payable:
   });
 
   return (
-    <CardForm
+    <SaveForm
       save={(form) => {
         if (!save.isPending) save.mutate(form);
       }}
@@ -258,6 +258,6 @@ export const SupplierPaymentForm = ({ payable, close }: EditorProps & { payable:
         <RateField from={payable.currency} to={payable.tourCurrency} />
         <Attachment />
       </FormGroup>
-    </CardForm>
+    </SaveForm>
   );
 };

@@ -51,7 +51,7 @@ const upload = async (page: Page, view: Editor) => {
 
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    camp.getByRole('button', { name: view.copy.addPhotos, exact: true }).click(),
+    camp.getByRole('button', { name: view.copy.addPhotos }).click(),
   ]);
 
   await chooser.setFiles(
@@ -185,7 +185,6 @@ test('authors a seven-day tour, carries pending entries and photos through the n
   const camp = await view.show(2);
 
   await view.title(2).fill('Camp before saved');
-  await camp.getByRole('button', { name: mn ? /Байр, хоол/ : /Stay, meals/ }).click();
   await camp
     .getByRole('textbox', { name: mn ? 'Байр' : 'Stay', exact: true })
     .first()

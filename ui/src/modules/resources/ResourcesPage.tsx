@@ -11,9 +11,7 @@ import {
 } from '@tabler/icons-react';
 import type { FilterPaths, SortKeys } from '@tms/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { buttonVariants } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { column, memberColumn, nameColumn } from '~/components/Columns.tsx';
 import { type ListField, ListPage, type ListSpec, useListInput } from '~/components/ListPage.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -22,6 +20,7 @@ import { label, money } from '~/lib/format.ts';
 import { RESOURCE_STATUSES, RESOURCE_TYPES } from '~/lib/options.ts';
 import { RESOURCE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
+import { ResourceCalendar } from './ResourceCalendar.tsx';
 
 const rate = (row: Resource) =>
   row.costRate != null && row.currency ? money(row.costRate, row.currency) : '';
@@ -89,17 +88,12 @@ export const ResourcesPage = () => {
     <ListPage
       spec={SPEC}
       query={query}
-      actions={
-        <Link
-          to="/tms/resources/schedule"
-          aria-label={t('Weekly schedule')}
-          className={buttonVariants({ variant: 'outline' })}
-        >
-          <IconCalendarWeek />
-          <span className="hidden sm:inline">{t('Weekly schedule')}</span>
-          <span className="sm:hidden">{t('Schedule')}</span>
-        </Link>
-      }
+      alternative={{
+        key: 'calendar',
+        label: t('Calendar'),
+        icon: IconCalendarWeek,
+        render: (layout) => <ResourceCalendar spec={SPEC} layout={layout} />,
+      }}
     />
   );
 };

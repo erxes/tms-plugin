@@ -21,6 +21,9 @@ export const useUploads = () => {
     onError: notifyError,
     onSuccess: () => notifySuccess(t('Upload complete')),
     mutationFn: async ({ files, done }: { files: File[]; done: Attach }) => {
+      if (files.some((file) => !file.type.startsWith('image/')))
+        throw new Error(t('Choose image files'));
+
       const results = await Promise.allSettled(files.map(uploadFile));
       const failed = files.filter((_, index) => results[index]?.status === 'rejected');
 
@@ -48,7 +51,7 @@ export const useUploads = () => {
     },
   });
 
-  const send = (files: FileList | null, done: Attach) => {
+  const send = (files: FileList | File[] | null, done: Attach) => {
     if (files?.length) upload.mutate({ files: Array.from(files), done });
   };
 

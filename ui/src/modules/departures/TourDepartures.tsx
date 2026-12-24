@@ -4,6 +4,7 @@ import { Button, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { DataList } from '~/components/DataList.tsx';
 import { Section } from '~/components/Page.tsx';
+import { RecordRowMenu } from '~/components/RecordRowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { DEPARTURE } from '~/lib/records.ts';
@@ -42,6 +43,9 @@ export const TourDepartures = ({ tour }: { tour: Tour }) => {
         rows={rowsOf(departures.data)}
         more={departures}
         rowKey={(row) => row.id}
+        renderMenu={(row) => (
+          <RecordRowMenu recordType={DEPARTURE} id={row.id} status={row.status} />
+        )}
         columns={DEPARTURE_COLUMNS}
         pending={departures.isPending}
         error={departures.error}

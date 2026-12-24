@@ -50,7 +50,7 @@ test('a traveller waits on a full departure without a seat, then books the seat 
   await expect(entry).toContainText('Санал болгосон');
   await expect.poll(async () => (await tms.departures.get({ id: departure.id })).heldSeats).toBe(1);
 
-  await entry.getByRole('button', { name: 'Захиалга болгох' }).click();
+  await page.getByRole('button', { name: 'Захиалга болгох' }).click();
   await expect(page.getByText('Захиалга болгох').first()).toBeVisible();
   await page.getByRole('button', { name: 'Захиалга үүсгэх' }).click();
 

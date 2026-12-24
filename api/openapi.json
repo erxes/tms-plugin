@@ -34537,7 +34537,7 @@
     "/assignments/week": {
       "post": {
         "operationId": "assignments.week",
-        "summary": "Get weekly assignments and unavailability in the organisation time zone",
+        "summary": "Get the assignments and unavailability of resources, filtered and searched as their list is, for one week in the organisation time zone",
         "requestBody": {
           "required": true,
           "content": {
@@ -34558,12 +34558,7 @@
                     "type": "string",
                     "format": "date"
                   },
-                  "type": {
-                    "enum": [
-                      "vehicle",
-                      "guide",
-                      "driver"
-                    ],
+                  "filter": {
                     "type": "string"
                   },
                   "search": {
@@ -35953,6 +35948,138 @@
         "x-erxes-permissions": [
           "tms.supplier.approve"
         ]
+      }
+    },
+    "/suppliers/getService": {
+      "post": {
+        "operationId": "suppliers.getService",
+        "summary": "One supplier service; its rate shows only to members who may see contracts",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "supplierId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "enum": [
+                        "accommodation",
+                        "transport",
+                        "guide",
+                        "meals",
+                        "activity",
+                        "fees",
+                        "other"
+                      ],
+                      "type": "string"
+                    },
+                    "unit": {
+                      "enum": [
+                        "per_person",
+                        "per_group",
+                        "per_day",
+                        "per_night",
+                        "per_unit"
+                      ],
+                      "type": "string"
+                    },
+                    "unitCost": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "capacity": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "createdAt",
+                    "updatedAt",
+                    "supplierId",
+                    "name",
+                    "category",
+                    "unit",
+                    "unitCost",
+                    "currency",
+                    "capacity",
+                    "active",
+                    "notes"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-erxes-permissions": [
+          "tms.tour.view"
+        ],
+        "x-erxes-reads": true
       }
     },
     "/suppliers/addService": {

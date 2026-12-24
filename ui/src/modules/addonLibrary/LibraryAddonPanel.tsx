@@ -14,8 +14,10 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormGroup } from '~/components/Forms.tsx';
-import { useCanEdit, RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
+import { RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
 import { LibraryAddonEdit } from './LibraryAddonForm.tsx';
+import { useCanEdit } from '~/lib/access.tsx';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, PanelTitle } from '~/components/Panel.tsx';
 import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
@@ -50,8 +52,8 @@ const LibraryAddonBody = ({ item }: { item: LibraryAddon }) => {
     <RecordDetails
       key={item.id}
       title={t('Basic information')}
-      permission="tms.tour.manage"
       createdBy={item.createdBy}
+      record={{ type: ADDON_LIBRARY, id: item.id }}
       renderEdit={(done) => <LibraryAddonEdit item={item} done={done} />}
     >
       <ChannelRow channelId={item.channelId} />
@@ -114,9 +116,12 @@ const Menu = ({ item }: { item: LibraryAddon }) => {
   const save = useSave(item.id);
   const remove = useRemove(item);
 
+  const edit = useEditItem(ADDON_LIBRARY, item.id);
+
   return (
     <MoreMenu
       items={[
+        edit,
         {
           label: item.active ? t('Switch off') : t('Switch on'),
           icon: item.active ? IconPlayerPause : IconPlayerPlay,

@@ -1,19 +1,14 @@
 import { CORE_API_PREFIX } from '@erxes/core-contract';
 import { useIsMutating, useMutation } from '@tanstack/react-query';
-import {
-  IconLoader2,
-  IconPhotoPlus,
-  IconStar,
-  IconStarFilled,
-  IconTrash,
-} from '@tabler/icons-react';
-import { Button } from 'erxes-ui';
-import { type ComponentProps, createContext, useContext, useId, useRef, useState } from 'react';
+import { IconStar, IconStarFilled, IconTrash } from '@tabler/icons-react';
+import { Button, cn } from 'erxes-ui';
+import { type ComponentProps, createContext, useContext, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CardForm, SaveForm } from '~/components/SaveForm.tsx';
 import { notifyError, notifySuccess } from '~/lib/mutate.ts';
 import { ErrorText } from '~/components/Page.tsx';
 import { uploadFile } from '~/lib/uploadFile.ts';
+import { AddTile } from './AddTile.tsx';
 
 /** All pickers in one form must finish uploading before it can be saved. */
 const FormId = createContext('');
@@ -137,65 +132,26 @@ const ImageTile = ({
   );
 };
 
-/** A dashed tile that opens the file picker, or takes images dropped on it. */
-const AddTile = ({
-  label,
+/** The field's last tile: wide for its one cover image, square after a gallery's images. */
+const AddImage = ({
   cover,
   uploading,
-  multiple,
-  onFiles,
-}: {
-  label: string;
-  cover: boolean;
-  uploading: boolean;
-  multiple: boolean;
-  onFiles: (files: File[]) => void;
-}) => {
+  ...tile
+}: { cover: boolean } & Pick<
+  ComponentProps<typeof AddTile>,
+  'label' | 'uploading' | 'onFiles'
+>) => {
   const { t } = useTranslation('tms');
-  const picker = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => picker.current?.click()}
-        onDragOver={(event) => {
-          event.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setOver(false);
-          onFiles(Array.from(event.dataTransfer.files));
-        }}
-        className={`flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-2 text-center text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none ${cover ? 'aspect-video' : 'aspect-square'} ${over ? 'border-primary bg-primary/5 text-primary' : ''}`}
-      >
-        {uploading ? (
-          <IconLoader2 aria-hidden className="size-5 animate-spin" />
-        ) : (
-          <IconPhotoPlus aria-hidden className="size-5" />
-        )}
-        <span className="font-medium">
-          {uploading ? t('Uploading…') : cover ? t('Upload image') : t('Upload images')}
-        </span>
-        {cover && !uploading && <span>{t('or drop it here')}</span>}
-      </button>
-      <input
-        ref={picker}
-        type="file"
-        accept="image/*"
-        multiple={multiple}
-        hidden
-        aria-label={label}
-        onChange={(event) => {
-          const files = Array.from(event.currentTarget.files ?? []);
-          event.currentTarget.value = '';
-          onFiles(files);
-        }}
-      />
-    </>
+    <AddTile
+      {...tile}
+      title={uploading ? t('Uploading…') : cover ? t('Upload image') : t('Upload images')}
+      hint={cover && !uploading ? t('or drop it here') : undefined}
+      className={cn('flex-col', cover ? 'aspect-video' : 'aspect-square')}
+      uploading={uploading}
+      multiple={!cover}
+    />
   );
 };
 
@@ -302,11 +258,10 @@ export const ImageField = ({
           />
         ))}
         {!disabled && (cover ? !ids.length : ids.length < limit) && (
-          <AddTile
+          <AddImage
             label={label}
             cover={cover}
             uploading={upload.isPending}
-            multiple={!cover}
             onFiles={(files) => {
               if (files.length) upload.mutate(files);
             }}

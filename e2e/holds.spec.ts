@@ -1,5 +1,5 @@
 import { expect, expectAccessible, test } from './fixtures.ts';
-import { act } from './records.ts';
+import { act, actOnRow } from './records.ts';
 import { openDeparture } from './tours.ts';
 
 test('the seat holds page lists holds and releases one back on sale', async ({
@@ -19,7 +19,7 @@ test('the seat holds page lists holds and releases one back on sale', async ({
   await expectAccessible(page);
   await page.screenshot({ path: result.outputPath('holds.png') });
 
-  await row.getByRole('button', { name: 'Чөлөөлөх' }).click();
+  await actOnRow(page, row, 'Чөлөөлөх');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Чөлөөлөх' }).click();
   await expect(row).toContainText('Чөлөөлсөн');
   await expect.poll(async () => (await tms.departures.get({ id: departure.id })).heldSeats).toBe(0);

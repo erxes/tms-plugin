@@ -28,6 +28,7 @@ import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Inputs, Supplier } from '~/lib/api.ts';
 import { SUPPLIER } from '~/lib/records.ts';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { SupplierCommitments } from './Commitments.tsx';
@@ -117,7 +118,7 @@ const SupplierBody = ({ supplier }: { supplier: Supplier }) => {
     <RecordDetails
       key={supplier.id}
       title={t('Company')}
-      permission="tms.supplier.manage"
+      record={{ type: SUPPLIER, id: supplier.id }}
       renderEdit={(done) => <SupplierEdit supplier={supplier} done={done} />}
     >
       <Field label="Company" icon={IconBuilding}>
@@ -168,9 +169,12 @@ const Approval = ({ supplier }: { supplier: Supplier }) => {
   const to = (status: 'approved' | 'inactive') => setStatus.mutate({ id: supplier.id, status });
   const approver = can('tms.supplier.approve');
 
+  const edit = useEditItem(SUPPLIER, supplier.id);
+
   return (
     <MoreMenu
       items={[
+        edit,
         {
           label: t('Approve'),
           icon: IconCircleCheck,

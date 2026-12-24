@@ -15,9 +15,9 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { PanelSection } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { FormCheck } from '~/components/CheckFields.tsx';
 import { FormDate } from '~/components/DateFields.tsx';
@@ -253,7 +253,7 @@ export const PassengerForm = ({
   };
 
   return (
-    <PanelSection title={passenger ? fullName(passenger) : t('New passenger')}>
+    <FormSheet title={passenger ? fullName(passenger) : t('New passenger')} onClose={onClose}>
       <SaveForm
         save={save}
         error={error}
@@ -264,6 +264,6 @@ export const PassengerForm = ({
         <PassengerFields passenger={passenger} />
         {passenger && <Roommate booking={booking} passenger={passenger} />}
       </SaveForm>
-    </PanelSection>
+    </FormSheet>
   );
 };

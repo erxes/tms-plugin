@@ -9,7 +9,7 @@ import {
   supplierServices,
   suppliers,
 } from '#/db/schema/operations.ts';
-import { writes } from '#/orpc.ts';
+import { reads, writes } from '#/orpc.ts';
 import { assertMay, Currency, found, Id, Money, Name, Text } from '../shared.ts';
 
 const { orgId, ...columns } = getTableColumns(supplierServices);
@@ -37,6 +37,19 @@ const CONTRACT = PERMISSIONS.supplierContract;
 
 export const shownService = (member: PluginMember) => (service: ServiceRow) =>
   member.can(CONTRACT) ? service : { ...service, unitCost: null };
+
+const getService = reads(PERMISSIONS.view)
+  .route({ summary: 'One supplier service; its rate shows only to members who may see contracts' })
+  .input(z.object({ id: Id }))
+  .output(Service)
+  .handler(async ({ input, context: { tx, member } }) => {
+    const [service] = await tx
+      .select(serviceColumns)
+      .from(supplierServices)
+      .where(eq(supplierServices.id, input.id));
+
+    return shownService(member)(found(service, 'No such service'));
+  });
 
 const addService = writes(PERMISSIONS.supplierManage)
   .route({ summary: 'Add a service to a supplier, with its unit cost in minor units and currency' })
@@ -85,4 +98,4 @@ const updateService = writes(PERMISSIONS.supplierManage)
     return shownService(member)(found(service, 'No such service'));
   });
 
-export const serviceProcedures = { addService, updateService };
+export const serviceProcedures = { getService, addService, updateService };

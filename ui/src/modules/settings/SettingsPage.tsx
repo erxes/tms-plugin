@@ -197,10 +197,10 @@ export const SettingsPage = () => {
         className={cn(
           'mx-auto w-full px-4 pt-4 pb-6 sm:px-6 lg:pt-6',
           section?.wide ? 'max-w-5xl' : 'max-w-3xl',
-          section.id === 'itineraries' && 'max-w-6xl',
+          section.id === 'itineraries' && 'flex min-h-full max-w-6xl flex-col',
         )}
       >
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
           {failure ? (
             <Failed error={failure} retry={() => void settings.refetch()} />
           ) : (

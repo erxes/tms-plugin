@@ -1,9 +1,12 @@
 import type { Page } from '@playwright/test';
 import { coreClient, expect, expectAccessible, pluginClient, test, unique } from './fixtures.ts';
+import { actOnRow } from './records.ts';
+import { openResourceWeek } from './resourceWeek.ts';
 import { openDeparture } from './tours.ts';
 
 const copy = {
   mn: {
+    actions: 'Үйлдэл',
     add: 'Завгүй хугацаа нэмэх',
     from: 'Эхлэх',
     until: 'Хүртэл',
@@ -15,7 +18,6 @@ const copy = {
     inspect: 'Давхцлыг шалгах',
     conflicts: 'Давхацсан томилолт',
     title: 'Долоо хоногийн хуваарь',
-    search: 'Нөөц хайх',
     next: 'Дараагийн долоо хоног',
     blocker: 'Гаралтаас өмнө давхацсан нөөцийн завгүй хугацааг зохицуулна уу',
     resolve: 'Хугацааг шийдвэрлэсэн гэж тэмдэглэх',
@@ -24,6 +26,7 @@ const copy = {
     history: (name: string) => `${name}-ийн завгүй хугацааг бүртгэлээ`,
   },
   en: {
+    actions: 'Actions',
     add: 'Add unavailability',
     from: 'From',
     until: 'Until',
@@ -35,7 +38,6 @@ const copy = {
     inspect: 'Inspect conflicts',
     conflicts: 'Conflicting assignments',
     title: 'Weekly schedule',
-    search: 'Search resources',
     next: 'Next week',
     blocker: 'Resolve conflicting resource unavailability before departure',
     resolve: 'Resolve period',
@@ -97,8 +99,7 @@ for (const language of ['mn', 'en'] as const) {
     await page.goto(`/tms/departures/${departure.id}?tab=readiness`);
     await expect(page.getByText(`${words.blocker} (${resource.name}).`)).toBeVisible();
 
-    await page.goto(`/tms/resources/schedule?date=${departure.startDate}`);
-    await page.getByRole('searchbox', { name: words.search }).fill(resource.name);
+    await openResourceWeek(page, { date: departure.startDate, search: resource.name, language });
     const calendar = page.getByRole('region', { name: words.title, exact: true });
 
     await expect(calendar.getByText(words.reason, { exact: true })).toBeVisible();
@@ -122,7 +123,12 @@ for (const language of ['mn', 'en'] as const) {
     await expect(calendar.getByText(words.reason, { exact: true })).toHaveCount(0);
 
     await page.goto(resourceUrl);
-    await page.getByRole('button', { name: words.resolve, exact: true }).click();
+    await actOnRow(
+      page,
+      page.getByRole('listitem').filter({ hasText: words.reason }),
+      words.resolve,
+      words.actions,
+    );
     await page.getByRole('button', { name: words.confirm }).click();
     await expect(page.getByText(words.resolved, { exact: true })).toBeVisible();
     expect(await tms.assignments.list({ departureId: departure.id })).toMatchObject([
@@ -183,6 +189,7 @@ test('a resource viewer sees the period and cannot manage it', async ({
     await page.goto(`/tms/resources/${resource.id}?tab=availability`);
     await expect(page.getByRole('heading', { name: 'Staff leave' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add unavailability' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Actions', exact: true })).toHaveCount(0);
     await expect(page.getByText('Management note')).toHaveCount(0);
     await expect(
       viewer.resourceUnavailability.update({

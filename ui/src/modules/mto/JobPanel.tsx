@@ -11,7 +11,6 @@ import {
   IconMail,
   IconMapPin,
   IconNotes,
-  IconPencil,
   IconPhone,
   IconTrash,
   IconUsers,
@@ -27,9 +26,9 @@ import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { dateTime, day, label } from '~/lib/format.ts';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { MTO_JOB } from '~/lib/records.ts';
-import { usePanelForm } from '~/lib/panelForm.ts';
 import { orpc } from '~/orpc.ts';
 import { JobEdit } from './JobForm.tsx';
 import { type Job, useJob } from './jobs.ts';
@@ -62,7 +61,7 @@ const Summary = ({ job }: { job: Job }) => {
     <RecordDetails
       title={t('Job offer')}
       key={job.id}
-      permission="tms.mto.register"
+      record={{ type: MTO_JOB, id: job.id }}
       renderEdit={(done) => <JobEdit job={job} onDone={done} />}
     >
       <Field label="Status" icon={IconCircleCheck}>
@@ -125,14 +124,8 @@ const Gone = () => {
   return <ErrorText error={{ message: t('This job offer is no longer on MTO.') }} />;
 };
 
-const JobBody = ({ job }: { job: Job }) => {
-  const { form, close } = usePanelForm(MTO_JOB, job.id);
-
-  return form === 'edit' ? <JobEdit job={job} onDone={close} /> : <Summary job={job} />;
-};
-
 export const JobDetail = ({ contentId }: TRecordSlotProps) => (
-  <Loaded query={useJob(contentId)}>{(job) => (job ? <JobBody job={job} /> : <Gone />)}</Loaded>
+  <Loaded query={useJob(contentId)}>{(job) => (job ? <Summary job={job} /> : <Gone />)}</Loaded>
 );
 
 const useRemove = (job: Job) => {
@@ -163,7 +156,6 @@ const useRemove = (job: Job) => {
 const useJobMenu = (job: Job): MenuItem[] => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
-  const form = usePanelForm(MTO_JOB, job.id);
   const remove = useRemove(job);
   const manage = can('tms.mto.register');
 
@@ -171,7 +163,10 @@ const useJobMenu = (job: Job): MenuItem[] => {
     orpc.mto.updateJob.mutationOptions(useAfterChange([orpc.mto.myJobs.key()])),
   );
 
+  const edit = useEditItem(MTO_JOB, job.id);
+
   return [
+    edit,
     {
       label: t('Publish'),
       icon: IconWorldUpload,
@@ -185,7 +180,6 @@ const useJobMenu = (job: Job): MenuItem[] => {
       shown: manage && job.status === 'published',
       run: () => update.mutate({ id: job.id, status: 'draft' }),
     },
-    { label: t('Edit'), icon: IconPencil, shown: manage, run: () => form.open('edit') },
     { label: t('Delete'), icon: IconTrash, shown: manage, run: remove, destructive: true },
   ];
 };

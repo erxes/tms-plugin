@@ -1,18 +1,12 @@
 import { IconCoins, IconMessage } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  Button,
-  PanelSection,
-  amountStep,
-  fromAmountInput,
-  toAmountInput,
-  useConfirm,
-} from 'erxes-ui';
+import { Button, amountStep, fromAmountInput, toAmountInput, useConfirm } from 'erxes-ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormCheck } from '~/components/CheckFields.tsx';
 import { FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { Loaded } from '~/components/Panel.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import type { BookingDetail, Outputs } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
@@ -218,18 +212,20 @@ export const RefundForm = ({
   const query = useQuery(orpc.payments.refundQuote.queryOptions({ input }));
 
   return (
-    <PanelSection title={t('Refund')}>
+    <FormSheet title={t('Refund')} onClose={onClose}>
       <Loaded query={query}>
         {(quote) => (
           <>
-            <Totals quote={quote} />
-            {quote.remaining !== null && quote.remaining > quote.paymentRefundable && (
-              <p className="text-sm text-muted-foreground">
-                {t(
-                  'This payment cannot cover the full refund due. Use another eligible payment for the balance.',
-                )}
-              </p>
-            )}
+            <div className="flex flex-col gap-2 border-b p-3">
+              <Totals quote={quote} />
+              {quote.remaining !== null && quote.remaining > quote.paymentRefundable && (
+                <p className="text-sm text-muted-foreground">
+                  {t(
+                    'This payment cannot cover the full refund due. Use another eligible payment for the balance.',
+                  )}
+                </p>
+              )}
+            </div>
             {quote.activeStatus ? (
               <RefundStatus input={input} quote={quote} onClose={onClose} />
             ) : quote.maximum > 0 ? (
@@ -240,7 +236,7 @@ export const RefundForm = ({
                 reload={() => void query.refetch()}
               />
             ) : (
-              <div className="flex flex-col items-start gap-2 text-sm">
+              <div className="flex flex-col items-start gap-2 p-3 text-sm">
                 <p>{t('No refund is available on this payment.')}</p>
                 <Button variant="ghost" onClick={onClose}>
                   {t('Back')}
@@ -250,6 +246,6 @@ export const RefundForm = ({
           </>
         )}
       </Loaded>
-    </PanelSection>
+    </FormSheet>
   );
 };

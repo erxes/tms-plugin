@@ -16,8 +16,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormGroup } from '~/components/Forms.tsx';
-import { useCanEdit, RecordDetails } from '~/components/RecordDetails.tsx';
+import { RecordDetails } from '~/components/RecordDetails.tsx';
 import { PromotionEdit } from './PromotionForm.tsx';
+import { useCanEdit } from '~/lib/access.tsx';
+import { PROMOTION } from '~/lib/records.ts';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, PanelTitle } from '~/components/Panel.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -81,8 +84,8 @@ const PromotionBody = ({ promotion }: { promotion: Promotion }) => {
     <RecordDetails
       key={promotion.id}
       title={t('Basic information')}
-      permission="tms.price.manage"
       createdBy={promotion.createdBy}
+      record={{ type: PROMOTION, id: promotion.id }}
       renderEdit={(done) => <PromotionEdit promotion={promotion} tour={picked} done={done} />}
     >
       <Field label="Code" icon={IconTicket}>
@@ -149,9 +152,12 @@ export const PromotionActions = ({ contentId }: TRecordSlotProps) => {
   const promotion = usePromotion(contentId).data;
   const save = useSave(contentId);
 
+  const edit = useEditItem(PROMOTION, contentId);
+
   return promotion ? (
     <MoreMenu
       items={[
+        edit,
         {
           label: promotion.active ? t('Switch off') : t('Switch on'),
           icon: promotion.active ? IconPlayerPause : IconPlayerPlay,

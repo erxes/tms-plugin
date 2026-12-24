@@ -17,6 +17,8 @@ test('a member offers an add-on on a tour, a passenger takes it and the booking 
 
   await page.goto(`/tms/tours/${departure.tourId}`);
   await openTab(page, 'Нэмэлт үйлчилгээ');
+  // Core writes the tab to the address a moment later; a panel opened before that loses the tab.
+  await expect(page).toHaveURL(/[?&]tab=addons/);
   // The add-on is made in the side panel, which then shows it, on sale.
   await page.getByRole('button', { name: 'Шинэ нэмэлт үйлчилгээ' }).click();
   await page.getByRole('textbox', { name: 'Нэр', exact: true }).fill('Морь унах');
@@ -24,7 +26,7 @@ test('a member offers an add-on on a tour, a passenger takes it and the booking 
   await page.getByRole('button', { name: 'Нэмэлт үйлчилгээ нэмэх' }).click();
   await expect(page.getByRole('tabpanel').last()).toContainText('Идэвхтэй');
   await expect(
-    page.getByRole('row', { name: /^Морь унах ₮500\.00 Аялагч тус бүрд/u }),
+    page.getByRole('row', { name: /Морь унах ₮500\.00 Аялагч тус бүрд/u }),
   ).toBeVisible();
   await expectAccessible(page);
 

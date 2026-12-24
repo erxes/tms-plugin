@@ -25,6 +25,7 @@ import { useAccess } from '~/lib/access.tsx';
 import type { Channel, Inputs } from '~/lib/api.ts';
 import { BOOKING_CHANNELS } from '~/lib/options.ts';
 import { CHANNEL } from '~/lib/records.ts';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
 import { usePortals } from './PortalChoiceField.tsx';
@@ -88,7 +89,7 @@ const ChannelBody = ({ channel }: { channel: Channel }) => {
     <RecordDetails
       key={channel.id}
       title={t('Basic information')}
-      permission="tms.channel.manage"
+      record={{ type: CHANNEL, id: channel.id }}
       renderEdit={(done) => <ChannelEdit channel={channel} done={done} />}
     >
       <Field label="Status" icon={IconCircleCheck}>
@@ -159,9 +160,12 @@ const ChannelMenu = ({ channel }: { channel: Channel }) => {
     orpc.channels.update.mutationOptions(useAfterChange([orpc.channels.key()])),
   );
 
+  const edit = useEditItem(CHANNEL, channel.id);
+
   return (
     <MoreMenu
       items={[
+        edit,
         {
           label: channel.active ? t('Switch off') : t('Switch on'),
           icon: channel.active ? IconPlayerPause : IconPlayerPlay,

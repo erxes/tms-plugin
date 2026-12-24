@@ -46,7 +46,7 @@ test('a member writes an add-on into the library once and adds it to a tour from
   await page.getByRole('button', { name: 'Аялалд 1-г нэмэх' }).click();
 
   await expect(
-    page.getByRole('row', { name: new RegExp(`^${name} ₮45\\.00 Аялагч тус бүрд`, 'u') }),
+    page.getByRole('row', { name: new RegExp(`${name} ₮45\\.00 Аялагч тус бүрд`, 'u') }),
   ).toBeVisible();
 
   const [added] = await tms.addons.list({ tourId: departure.tourId });

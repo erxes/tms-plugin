@@ -13,9 +13,11 @@ import { mealName, STANDARD_MEALS } from './meals.ts';
 export const MealsField = ({
   name,
   defaultValue = [],
+  row: Row = PanelFormRow,
 }: {
   name: string;
   defaultValue?: string[];
+  row?: typeof PanelFormRow;
 }) => {
   const { t } = useTranslation('tms');
   const box = useRef<HTMLDivElement>(null);
@@ -29,7 +31,7 @@ export const MealsField = ({
   };
 
   return (
-    <PanelFormRow label={t('Meals')} icon={IconToolsKitchen2} error={useError(name)}>
+    <Row label={t('Meals')} icon={IconToolsKitchen2} error={useError(name)}>
       <div ref={box} className="flex min-w-0 flex-wrap items-center gap-2">
         {meals.map((meal) => (
           <input key={meal} type="hidden" name={name} value={meal} />
@@ -37,7 +39,7 @@ export const MealsField = ({
         <ToggleGroup
           multiple
           className="max-w-full flex-wrap justify-start"
-          variant="outline"
+          variant="chip"
           size="sm"
           aria-label={t('Meals')}
           value={standard}
@@ -46,7 +48,7 @@ export const MealsField = ({
           }
         >
           {STANDARD_MEALS.map((meal) => (
-            <ToggleGroup.Item key={meal} value={meal} className="shrink-0">
+            <ToggleGroup.Item key={meal} value={meal} className="h-7 shrink-0">
               {standard.includes(meal) && <IconCheck aria-hidden />}
               {mealName(t, meal)}
             </ToggleGroup.Item>
@@ -60,6 +62,6 @@ export const MealsField = ({
           />
         )}
       </div>
-    </PanelFormRow>
+    </Row>
   );
 };

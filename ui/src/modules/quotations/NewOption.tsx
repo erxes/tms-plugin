@@ -1,9 +1,10 @@
 import { IconLetterCase } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PanelSection, type TRecordDraftProps } from 'erxes-ui';
+import { type TRecordDraftProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurrencySelect } from '~/components/CurrencySelect.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { FormGroup, FormInput } from '~/components/Forms.tsx';
 import { EnquiryPicker } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
@@ -87,9 +88,9 @@ export const NewOption = ({
   const { t } = useTranslation('tms');
 
   return (
-    <PanelSection title={t('New option')}>
+    <FormSheet title={t('New option')} onClose={() => onDone()}>
       <OptionForm enquiryId={enquiryId} onCreated={onDone} onCancel={() => onDone()} />
-    </PanelSection>
+    </FormSheet>
   );
 };
 

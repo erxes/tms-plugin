@@ -1,23 +1,22 @@
 import { IconLock } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, useOpenRecord } from 'erxes-ui';
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ErrorText, Section } from '~/components/Page.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
+import { Section } from '~/components/Page.tsx';
 import { ReasonForm } from '~/components/ReasonForm.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Enquiry, Quotation } from '~/lib/api.ts';
 import { day, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { BOOKING } from '~/lib/records.ts';
+import { usePanelForm } from '~/lib/panelForm.ts';
+import { QUOTATION } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { ConvertForm } from './ConvertForm.tsx';
 import { QuotationEditor } from './QuotationEditor.tsx';
 import { QuotationLines } from './QuotationLines.tsx';
 import { average, QuotationPreview, quotationName } from './QuotationPreview.tsx';
-
-type Form = 'decline' | 'book' | null;
 
 const Figures = ({ quotation }: { quotation: Quotation }) => {
   const { t } = useTranslation('tms');
@@ -56,93 +55,27 @@ const Figures = ({ quotation }: { quotation: Quotation }) => {
   );
 };
 
-/** What can happen to the quotation now, as the member may do it. */
-const Actions = ({
+const DeclineForm = ({
   quotation,
-  onForm,
-  onSelect,
+  inTab,
+  onDone,
 }: {
   quotation: Quotation;
-  onForm: (form: Form) => void;
-  onSelect: (id: string) => void;
+  /** In its enquiry's tab, where the form opens beside the page; its own panel shows it in place. */
+  inTab: boolean;
+  onDone: () => void;
 }) => {
-  const { t } = useTranslation('tms');
-  const { can } = useAccess();
-  const { open } = useOpenRecord();
-  const after = useAfterChange([orpc.quotations.key(), orpc.enquiries.key()]);
-  const issue = useMutation(orpc.quotations.issue.mutationOptions(after));
-  const accept = useMutation(orpc.quotations.accept.mutationOptions(after));
-
-  const revise = useMutation(
-    orpc.quotations.revise.mutationOptions(
-      useAfterChange([orpc.quotations.key()], (draft: { id: string }) => onSelect(draft.id)),
-    ),
-  );
-
-  const issuer = can('tms.quotation.issue');
-  const status = quotation.status;
-
-  const plan =
-    issuer &&
-    can('tms.departure.manage') &&
-    can('tms.booking.manage') &&
-    can('tms.booking.view') &&
-    can('tms.tour.view');
-
-  const pending = issue.isPending || accept.isPending || revise.isPending;
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {status === 'draft' && issuer && (
-        <Button disabled={pending} onClick={() => issue.mutate({ id: quotation.id })}>
-          {t('Issue')}
-        </Button>
-      )}
-      {status === 'issued' && issuer && (
-        <>
-          <Button disabled={pending} onClick={() => accept.mutate({ id: quotation.id })}>
-            {t('Accept')}
-          </Button>
-          <Button variant="outline" onClick={() => onForm('decline')}>
-            {t('Decline')}
-          </Button>
-        </>
-      )}
-      {['issued', 'declined', 'expired'].includes(status) && can('tms.quotation.manage') && (
-        <Button
-          variant="outline"
-          disabled={pending}
-          onClick={() => revise.mutate({ id: quotation.id })}
-        >
-          {t('Revise')}
-        </Button>
-      )}
-      {status === 'accepted' && plan && (
-        <Button onClick={() => onForm('book')}>{t('Review departure plan')}</Button>
-      )}
-      {quotation.bookingId && (
-        <Button
-          variant="outline"
-          onClick={() => open({ contentType: BOOKING, contentId: quotation.bookingId ?? '' })}
-        >
-          {t('Open booking')}
-        </Button>
-      )}
-      <ErrorText error={issue.error ?? accept.error ?? revise.error} />
-    </div>
-  );
-};
-
-const DeclineForm = ({ quotation, onDone }: { quotation: Quotation; onDone: () => void }) => {
   const { t } = useTranslation('tms');
 
   const decline = useMutation(
     orpc.quotations.decline.mutationOptions(useAfterChange([orpc.quotations.key()], onDone)),
   );
 
-  return (
+  const title = t('Decline {{name}}', { name: quotationName(quotation) });
+
+  const form = (
     <ReasonForm
-      title={t('Decline {{name}}', { name: quotationName(quotation) })}
+      title={inTab ? undefined : title}
       submit={t('Decline')}
       mutation={decline}
       reasons={[t('Too expensive'), t('Dates changed'), t('Chose another company')]}
@@ -150,28 +83,40 @@ const DeclineForm = ({ quotation, onDone }: { quotation: Quotation; onDone: () =
       onCancel={onDone}
     />
   );
+
+  return inTab ? (
+    <FormSheet title={title} onClose={onDone}>
+      {form}
+    </FormSheet>
+  ) : (
+    form
+  );
 };
 
 /** One quotation version: its figures and actions, then the editor (a draft) or what was sent. */
 export const QuotationView = ({
   quotation,
   enquiry,
-  onSelect,
+  menu,
 }: {
   quotation: Quotation;
   enquiry: Enquiry;
-  onSelect: (id: string) => void;
+  /** Its menu where it isn't the open record, whose menu is in the header. */
+  menu?: ReactNode;
 }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
-  const [form, setForm] = useState<Form>(null);
-  const [preview, setPreview] = useState(false);
+  const { form, close } = usePanelForm(QUOTATION, quotation.id);
   const editable = quotation.status === 'draft' && can('tms.quotation.manage');
 
-  if (form === 'decline') return <DeclineForm quotation={quotation} onDone={() => setForm(null)} />;
+  const inTab = menu !== undefined;
+
+  if (form === 'decline' && !inTab) {
+    return <DeclineForm quotation={quotation} inTab={false} onDone={close} />;
+  }
 
   if (form === 'book') {
-    return <ConvertForm quotation={quotation} enquiry={enquiry} onDone={() => setForm(null)} />;
+    return <ConvertForm quotation={quotation} enquiry={enquiry} onDone={close} />;
   }
 
   return (
@@ -182,13 +127,7 @@ export const QuotationView = ({
             {quotationName(quotation)} <StatusBadge status={quotation.status} />
           </span>
         }
-        actions={
-          editable && (
-            <Button variant="ghost" onClick={() => setPreview(!preview)}>
-              {preview ? t('Edit') : t('Customer view')}
-            </Button>
-          )
-        }
+        actions={menu}
       >
         <Figures quotation={quotation} />
         {quotation.missingRates > 0 && (
@@ -202,12 +141,11 @@ export const QuotationView = ({
             )}
           </output>
         )}
-        <Actions quotation={quotation} onForm={setForm} onSelect={onSelect} />
         {quotation.declineReason && (
           <p className="text-sm text-muted-foreground">{quotation.declineReason}</p>
         )}
       </Section>
-      {editable && !preview ? (
+      {editable && form !== 'preview' ? (
         <QuotationEditor key={quotation.id} quotation={quotation} />
       ) : (
         <QuotationPreview quotation={quotation} enquiry={enquiry} />
@@ -218,6 +156,7 @@ export const QuotationView = ({
           <IconLock className="size-4" aria-hidden /> {quotation.internalNotes}
         </p>
       )}
+      {form === 'decline' && <DeclineForm quotation={quotation} inTab onDone={close} />}
     </div>
   );
 };

@@ -1,10 +1,18 @@
-import { IconCoins, IconCreditCard } from '@tabler/icons-react';
+import {
+  IconCoins,
+  IconCreditCard,
+  IconReceipt,
+  IconReceiptRefund,
+  IconRefresh,
+} from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, PanelSection, fromAmountInput, toAmountInput } from 'erxes-ui';
+import { Button, fromAmountInput, toAmountInput } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
+import { RowMenu } from '~/components/RowMenu.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -75,9 +83,9 @@ const RequestForm = ({
   ).data;
 
   return (
-    <PanelSection title={t('Ask to pay')}>
+    <FormSheet title={t('Ask to pay')} onClose={onClose}>
       {request.data ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 overflow-y-auto p-3">
           <PayLink link={request.data} />
           <div>
             <Button variant="outline" onClick={onClose}>
@@ -130,48 +138,48 @@ const RequestForm = ({
           </FormGroup>
         </SaveForm>
       )}
-    </PanelSection>
+    </FormSheet>
   );
 };
 
-interface PaymentActions {
-  onRefund?: (payment: Payment) => void;
-  refundDue: number | null;
-  onBuyer: (payment: Payment) => void;
-}
-
-const PaymentButtons = ({
+const PaymentMenu = ({
   payment,
+  refundDue,
   onRefund,
   onBuyer,
-  refundDue,
-}: PaymentActions & { payment: Payment }) => {
+}: {
+  payment: Payment;
+  refundDue: number | null;
+  onRefund?: () => void;
+  onBuyer: () => void;
+}) => {
   const { t } = useTranslation('tms');
   const refresh = useMutation(orpc.payments.refresh.mutationOptions(useAfterChange(keys)));
+  const refunded = payment.status === 'refunded';
 
   return (
-    <div className="flex gap-1">
-      {payment.status === 'pending' && (
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={refresh.isPending}
-          onClick={() => refresh.mutate({ paymentId: payment.id })}
-        >
-          {t('Check status')}
-        </Button>
-      )}
-      {payment.status === 'paid' && (
-        <Button size="sm" variant="ghost" onClick={() => onBuyer(payment)}>
-          {t('Receipt')}
-        </Button>
-      )}
-      {onRefund && (payment.status === 'paid' || payment.status === 'refunded') && (
-        <Button size="sm" variant="outline" onClick={() => onRefund(payment)}>
-          {payment.status === 'refunded' || refundDue === 0 ? t('Refund status') : t('Refund')}
-        </Button>
-      )}
-    </div>
+    <RowMenu
+      items={[
+        {
+          label: t('Check status'),
+          icon: IconRefresh,
+          shown: payment.status === 'pending',
+          run: () => refresh.mutate({ paymentId: payment.id }),
+        },
+        {
+          label: t('Receipt'),
+          icon: IconReceipt,
+          shown: payment.status === 'paid',
+          run: onBuyer,
+        },
+        {
+          label: refunded || refundDue === 0 ? t('Refund status') : t('Refund'),
+          icon: IconReceiptRefund,
+          shown: onRefund !== undefined && (payment.status === 'paid' || refunded),
+          run: () => onRefund?.(),
+        },
+      ]}
+    />
   );
 };
 
@@ -183,48 +191,42 @@ const columnsOf = (currency: string): Column<Payment>[] => [
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
 ];
 
-const actionsColumn = (actions: PaymentActions): Column<Payment> => ({
-  header: 'Actions',
-  cell: (row) => <PaymentButtons payment={row} {...actions} />,
-});
+type Form = 'request' | 'record' | { kind: 'refund' | 'buyer'; payment: Payment };
+
+const PaymentForm = ({
+  form,
+  booking,
+  onClose,
+}: {
+  form: Form;
+  booking: BookingDetail;
+  onClose: () => void;
+}) => {
+  if (form === 'request') {
+    return <RequestForm booking={booking} due={booking.toPay} onClose={onClose} />;
+  }
+
+  if (form === 'record') {
+    return <RecordPaymentForm booking={booking} due={booking.toPay} onClose={onClose} />;
+  }
+
+  return form.kind === 'buyer' ? (
+    <BuyerForm paymentId={form.payment.id} bookingId={booking.id} onClose={onClose} />
+  ) : (
+    <RefundForm booking={booking} paymentId={form.payment.id} onClose={onClose} />
+  );
+};
 
 /** Payments run on core invoices; core reports when one is paid. */
 export const Payments = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
   const { can, needs } = useAccess();
-  const [requesting, setRequesting] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [refunding, setRefunding] = useState<Payment | null>(null);
-  const [buyerOfPayment, setBuyerOfPayment] = useState<Payment | null>(null);
+  const [form, setForm] = useState<Form | null>(null);
 
   const manage = can('tms.payment.manage');
   const records = can('tms.payment.record');
   const refundDue = booking.status === 'cancelled' ? booking.refundDue : null;
   const due = booking.toPay;
-
-  if (requesting) {
-    return <RequestForm booking={booking} due={due} onClose={() => setRequesting(false)} />;
-  }
-
-  if (recording) {
-    return <RecordPaymentForm booking={booking} due={due} onClose={() => setRecording(false)} />;
-  }
-
-  if (buyerOfPayment) {
-    return (
-      <BuyerForm
-        paymentId={buyerOfPayment.id}
-        bookingId={booking.id}
-        onClose={() => setBuyerOfPayment(null)}
-      />
-    );
-  }
-
-  if (refunding) {
-    return (
-      <RefundForm booking={booking} paymentId={refunding.id} onClose={() => setRefunding(null)} />
-    );
-  }
 
   return (
     <>
@@ -235,11 +237,11 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
           due > 0 && (
             <div className="flex gap-2">
               {records && (
-                <Button variant="outline" onClick={() => setRecording(true)}>
+                <Button variant="outline" onClick={() => setForm('record')}>
                   {t('Record payment')}
                 </Button>
               )}
-              {manage && <Button onClick={() => setRequesting(true)}>{t('Ask to pay')}</Button>}
+              {manage && <Button onClick={() => setForm('request')}>{t('Ask to pay')}</Button>}
             </div>
           )
         }
@@ -254,22 +256,28 @@ export const Payments = ({ booking }: { booking: BookingDetail }) => {
         <DataList
           rows={booking.payments}
           rowKey={(row) => row.id}
-          columns={
+          renderMenu={
             manage
-              ? [
-                  ...columnsOf(booking.currency),
-                  actionsColumn({
-                    onRefund: can('tms.booking.manage') ? setRefunding : undefined,
-                    onBuyer: setBuyerOfPayment,
-                    refundDue,
-                  }),
-                ]
-              : columnsOf(booking.currency)
+              ? (row) => (
+                  <PaymentMenu
+                    payment={row}
+                    refundDue={refundDue}
+                    onRefund={
+                      can('tms.booking.manage')
+                        ? () => setForm({ kind: 'refund', payment: row })
+                        : undefined
+                    }
+                    onBuyer={() => setForm({ kind: 'buyer', payment: row })}
+                  />
+                )
+              : undefined
           }
+          columns={columnsOf(booking.currency)}
           empty={t('No payments yet')}
         />
       </Section>
       <Receipts bookingId={booking.id} email={booking.customerEmail} />
+      {form && <PaymentForm form={form} booking={booking} onClose={() => setForm(null)} />}
     </>
   );
 };

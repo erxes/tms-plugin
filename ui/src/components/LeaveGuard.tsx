@@ -26,7 +26,7 @@ const leavingLink = (event: MouseEvent, within: string | undefined) => {
 };
 
 /** Confirms an explicit discard before switching an editor's view. */
-export const useConfirmDiscard = () => {
+export const useConfirmDiscard = (description?: string) => {
   const { t } = useTranslation('tms');
   const { confirm } = useConfirm();
 
@@ -34,7 +34,7 @@ export const useConfirmDiscard = () => {
     confirm({
       message: t('Leave without saving?'),
       options: {
-        description: t('Your changes on this step will be lost.'),
+        description: description ?? t('Your changes on this step will be lost.'),
         okLabel: t('Leave'),
         cancelLabel: t('stay-here', 'Stay'),
         variants: { ok: 'destructive' },

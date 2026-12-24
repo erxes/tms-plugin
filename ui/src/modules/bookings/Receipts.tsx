@@ -1,10 +1,12 @@
-import { IconMail } from '@tabler/icons-react';
+import { IconMail, IconPrinter } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, cn, PanelSection, printHtml, toast } from 'erxes-ui';
+import { cn, printHtml, toast } from 'erxes-ui';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { FormInput } from '~/components/Forms.tsx';
+import { RowMenu } from '~/components/RowMenu.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
@@ -68,7 +70,7 @@ const failed = (error: Error) => {
   toast({ variant: 'destructive', title: error.message });
 };
 
-const ReceiptButtons = ({
+const ReceiptMenu = ({
   row,
   onEmail,
 }: {
@@ -85,31 +87,27 @@ const ReceiptButtons = ({
     ),
   );
 
-  if (!inForce(row)) return null;
+  const issued = inForce(row);
 
   return (
-    <div className="flex gap-1">
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={print.isPending}
-        onClick={() => print.mutate({ id: row.id })}
-      >
-        {t('Print')}
-      </Button>
-      {onEmail && (
-        <Button size="sm" variant="ghost" onClick={() => onEmail(row)}>
-          {t('Send by email')}
-        </Button>
-      )}
-    </div>
+    <RowMenu
+      items={[
+        {
+          label: t('Print'),
+          icon: IconPrinter,
+          shown: issued,
+          run: () => print.mutate({ id: row.id }),
+        },
+        {
+          label: t('Send by email'),
+          icon: IconMail,
+          shown: issued && onEmail !== null,
+          run: () => onEmail?.(row),
+        },
+      ]}
+    />
   );
 };
-
-const actionsColumn = (onEmail: ((row: Receipt) => void) | null): Column<Receipt> => ({
-  header: 'Actions',
-  cell: (row) => <ReceiptButtons row={row} onEmail={onEmail} />,
-});
 
 /** Emails an issued receipt; the address starts as the booking customer's. */
 const EmailForm = ({
@@ -133,7 +131,7 @@ const EmailForm = ({
   );
 
   return (
-    <PanelSection title={t('Email the receipt')}>
+    <FormSheet title={t('Email the receipt')} onClose={onClose}>
       <SaveForm
         save={(form) => send.mutate({ id: receipt.id, to: text(form, 'to') })}
         error={send.error}
@@ -150,7 +148,7 @@ const EmailForm = ({
           defaultValue={email}
         />
       </SaveForm>
-    </PanelSection>
+    </FormSheet>
   );
 };
 
@@ -162,10 +160,6 @@ export const Receipts = ({ bookingId, email }: { bookingId: string; email: strin
   const receipts = useQuery(orpc.receipts.list.queryOptions({ input: { bookingId } }));
   const onEmail = can('tms.payment.manage') ? setEmailing : null;
 
-  if (emailing) {
-    return <EmailForm receipt={emailing} email={email} onClose={() => setEmailing(null)} />;
-  }
-
   return (
     <Section title={t('eBarimt')}>
       <DataList
@@ -173,9 +167,11 @@ export const Receipts = ({ bookingId, email }: { bookingId: string; email: strin
         pending={receipts.isPending}
         error={receipts.error}
         rowKey={(row) => row.id}
-        columns={[...COLUMNS, actionsColumn(onEmail)]}
+        renderMenu={(row) => <ReceiptMenu row={row} onEmail={onEmail} />}
+        columns={COLUMNS}
         empty={t('No receipts. erxes issues one for each paid payment when eBarimt is on.')}
       />
+      {emailing && <EmailForm receipt={emailing} email={email} onClose={() => setEmailing(null)} />}
     </Section>
   );
 };

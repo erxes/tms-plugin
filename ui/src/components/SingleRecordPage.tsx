@@ -1,5 +1,5 @@
 import { RecordBody } from './RecordBody.tsx';
-import { IconArrowLeft, IconMap2, IconSettings } from '@tabler/icons-react';
+import { type Icon, IconArrowLeft, IconSettings } from '@tabler/icons-react';
 import { buttonVariants, type RecordPageProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { useSettingsCrumb } from '@/settings/sections.ts';
@@ -13,10 +13,15 @@ export const SingleRecordPage = ({
   contentType,
   listPath,
   listName,
-}: RecordPageProps & { listName: string; listPath: string }) => {
+  listIcon,
+}: RecordPageProps & {
+  listName: string;
+  listPath: string;
+  /** The list's icon when it is a page of its own; without one, the list is in Settings. */
+  listIcon?: Icon;
+}) => {
   const { t } = useTranslation('tms');
   const settings = useSettingsCrumb();
-  const tour = listName === 'Tours';
   const type = RECORD_TYPES?.find((entry) => entry.contentType === contentType);
 
   if (!type) throw new Error('Unknown record type ' + contentType);
@@ -26,10 +31,10 @@ export const SingleRecordPage = ({
 
   return (
     <Page
-      icon={tour ? IconMap2 : IconSettings}
+      icon={listIcon ?? IconSettings}
       crumbs={
-        tour
-          ? [{ label: t('Tours'), to: listPath }, { label: t(type.title) }]
+        listIcon
+          ? [{ label: t(listName), to: listPath }, { label: t(type.title) }]
           : [settings, { label: t(listName) }]
       }
       actions={
