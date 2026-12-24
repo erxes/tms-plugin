@@ -5,18 +5,20 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '~/components/ContactName.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { Section } from '~/components/Page.tsx';
+import { RecordRowMenu } from '~/components/RecordRowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
 import { dateTime } from '~/lib/format.ts';
 import { WAITLIST } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-import { ConvertForm, EntryActions } from '@/waitlist/EntryForms.tsx';
+import { ConvertForm, useEntryItems } from '@/waitlist/EntryForms.tsx';
 
 type Entry = Outputs['waitlist']['list'][number];
 
-const columnsOf = (manage: boolean, convert: (entry: Entry) => void): Column<Entry>[] => [
+const COLUMNS: Column<Entry>[] = [
   { header: 'Place', cell: (row) => row.position ?? '' },
   {
     header: 'Traveller',
@@ -30,16 +32,11 @@ const columnsOf = (manage: boolean, convert: (entry: Entry) => void): Column<Ent
       row.status === 'offered' && row.offerExpiresAt ? dateTime(row.offerExpiresAt) : '',
   },
   { header: 'Note', cell: (row) => row.note },
-  ...(manage
-    ? [
-        {
-          header: 'Actions',
-          cell: (row: Entry) =>
-            row.position !== null && <EntryActions entry={row} onConvert={() => convert(row)} />,
-        },
-      ]
-    : []),
 ];
+
+const EntryMenu = ({ entry, onConvert }: { entry: Entry; onConvert: () => void }) => (
+  <RecordRowMenu recordType={WAITLIST} id={entry.id} actions={useEntryItems(entry, onConvert)} />
+);
 
 /**
  * Travellers waiting for seats on a full departure, in the order they joined. Freed seats go to
@@ -57,8 +54,6 @@ export const Waitlist = ({ departure }: { departure: Departure }) => {
 
   const manage = can('tms.booking.manage') && !readOnly;
   const close = () => setForm(null);
-
-  if (form) return <ConvertForm entry={form} onClose={close} />;
 
   return (
     <Section
@@ -79,11 +74,17 @@ export const Waitlist = ({ departure }: { departure: Departure }) => {
       <DataList
         rows={entries.data ?? []}
         rowKey={(row) => row.id}
-        columns={columnsOf(manage, setForm)}
+        renderMenu={(row) => <EntryMenu entry={row} onConvert={() => setForm(row)} />}
+        columns={COLUMNS}
         pending={entries.isPending}
         error={entries.error}
         empty={t('Nobody is waiting')}
       />
+      {form && (
+        <FormSheet title={t('Book the offer')} onClose={close}>
+          <ConvertForm entry={form} onClose={close} />
+        </FormSheet>
+      )}
     </Section>
   );
 };

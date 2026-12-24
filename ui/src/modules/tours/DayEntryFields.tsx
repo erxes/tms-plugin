@@ -14,7 +14,8 @@ import { FormTime } from '~/components/DateFields.tsx';
 import { FormInput, FormTextarea } from '~/components/Forms.tsx';
 import { TagsField } from '~/components/TagsField.tsx';
 import { SupplierPicker } from '~/components/RecordPickers.tsx';
-import { TemplateWords } from './TemplateFields.tsx';
+import { StackedRow } from '~/components/StackedRow.tsx';
+import { TemplateWords, WordInput } from './TemplateFields.tsx';
 import { DailyGuidance } from './DailyGuidance.tsx';
 import { MealsField } from './MealsField.tsx';
 import { type Entry, holdsWords, NO_SUPPLIER } from './entries.ts';
@@ -110,6 +111,37 @@ const Logistics = ({ day, name }: Part) => {
   );
 };
 
+/** The same on an itinerary's day: always in sight, since almost every day has them. */
+const ItineraryLogistics = ({ day, name }: Part) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <div className="grid min-w-0 items-start gap-4 @3xl:grid-cols-2">
+      <WordInput
+        label={t('Stay')}
+        name={name('accommodation')}
+        initial={day?.accommodation}
+        placeholder={t('e.g. Ger camp')}
+      />
+      <WordInput
+        label={t('Transport')}
+        name={name('transport')}
+        initial={day?.transport}
+        placeholder={t('e.g. Minibus')}
+      />
+      <MealsField row={StackedRow} name={name('meals')} defaultValue={day?.meals} />
+      <TagsField
+        row={StackedRow}
+        icon={IconActivity}
+        label={t('Activities')}
+        name={name('activities')}
+        placeholder={t('Type one and press Enter')}
+        defaultValue={day?.activities}
+      />
+    </div>
+  );
+};
+
 /** What staff keep to themselves: who supplies the day, and their notes. */
 const Staff = ({ day, name, notes }: Part & { notes: string }) => {
   const { t } = useTranslation('tms');
@@ -156,17 +188,8 @@ export const EntryFields = ({ entry, disabled, itinerary, titled }: EntryFieldsP
   return (
     <fieldset disabled={disabled} className="contents">
       <TemplateWords {...part} titled={titled} />
+      <ItineraryLogistics {...part} />
       <MoreFields>
-        <OptionalSection
-          hasValues={holdsWords}
-          label={t('Stay, meals and transport')}
-          icon={IconBed}
-          filled={
-            !!(day?.accommodation || day?.meals.length || day?.transport || day?.activities.length)
-          }
-        >
-          <Logistics {...part} />
-        </OptionalSection>
         {guidance}
         <OptionalSection
           hasValues={holdsWords}

@@ -1,5 +1,5 @@
 import { expect, expectAccessible, seeSettings, test, unique } from './fixtures.ts';
-import { act, openTab } from './records.ts';
+import { act, actOnRow, openTab } from './records.ts';
 
 test('a member adds a supplier as a new erxes company, prices a service, approves it and turns it off', async ({
   page,
@@ -38,8 +38,28 @@ test('a member adds a supplier as a new erxes company, prices a service, approve
     { name: 'Гэрт хоноглох', unitCost: 8_500_000, currency: 'MNT', active: true },
   ]);
 
-  await page.getByRole('button', { name: 'Унтраах' }).click();
-  await expect(page.getByRole('button', { name: 'Асаах' })).toBeVisible();
+  // The form opens with what is saved, and changes only what the member retypes.
+  const service = page.getByRole('row', { name: /Гэрт хоноглох/ });
+
+  const pick = (action: string) => actOnRow(page, service, action);
+
+  await pick('Засах');
+  await expect(page.getByRole('textbox', { name: 'Үйлчилгээ' })).toHaveValue('Гэрт хоноглох');
+  await page.getByRole('textbox', { name: 'Үйлчилгээ' }).fill('Гэрт хоноглох, 4 ор');
+  await page.getByRole('spinbutton', { name: 'Хөлс' }).fill('95000');
+  await page.getByRole('button', { name: 'Хадгалах', exact: true }).click();
+  await expect(page.getByRole('cell', { name: 'Гэрт хоноглох, 4 ор' })).toBeVisible();
+  expect((await tms.suppliers.get({ id: supplier?.id ?? '' })).services).toMatchObject([
+    {
+      name: 'Гэрт хоноглох, 4 ор',
+      category: 'accommodation',
+      unitCost: 9_500_000,
+      currency: 'MNT',
+    },
+  ]);
+
+  await pick('Унтраах');
+  await expect(service).toContainText('Идэвхгүй');
 
   const status = async () => (await tms.suppliers.get({ id: supplier?.id ?? '' })).status;
 

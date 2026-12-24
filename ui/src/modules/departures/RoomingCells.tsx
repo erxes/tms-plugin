@@ -1,6 +1,8 @@
+import { IconTrash } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, Input, Select } from 'erxes-ui';
+import { Input, Select } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { RowMenu } from '~/components/RowMenu.tsx';
 import { label } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { ROOM_TYPES } from '~/lib/options.ts';
@@ -58,20 +60,22 @@ export const RoomTypePicker = ({ room, name }: { room: Room; name: string }) => 
   );
 };
 
-export const RemoveRoom = ({ room, name }: { room: Room; name: string }) => {
+export const RoomMenu = ({ room }: { room: Room }) => {
   const { t } = useTranslation('tms');
   const remove = useMutation(orpc.rooming.removeRoom.mutationOptions(useRoomingChange()));
 
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      disabled={remove.isPending}
-      aria-label={`${t('Remove')} · ${name}`}
-      onClick={() => remove.mutate({ id: room.id })}
-    >
-      {t('Remove')}
-    </Button>
+    <RowMenu
+      items={[
+        {
+          label: t('Remove'),
+          icon: IconTrash,
+          shown: true,
+          run: () => remove.mutate({ id: room.id }),
+          destructive: true,
+        },
+      ]}
+    />
   );
 };
 

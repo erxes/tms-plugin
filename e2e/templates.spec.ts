@@ -1,4 +1,5 @@
 import { expect, expectAccessible, seeSettings, test, unique } from './fixtures.ts';
+import { actOnRow } from './records.ts';
 import { itineraryEditor } from './itineraryEditor.ts';
 
 // A classic scrollbar takes space from the centred editor when a section opens.
@@ -52,7 +53,7 @@ test('save a two-day itinerary in settings and choose it for a new tour', async 
   const row = page.getByRole('listitem').filter({ hasText: name });
   await expect(row).toBeVisible();
   await page.reload();
-  await row.getByRole('button', { name: 'Засах' }).click();
+  await actOnRow(page, row, 'Засах');
   await expect(editor.titles(1)).toHaveValue('Улаанбаатар — Тэрэлж');
   await editor.show(2);
   await expect(editor.titles(2)).toHaveValue('Мэлхий хад');
@@ -115,9 +116,13 @@ test('catch an unnamed day and keep details when their sections close', async ({
   await editor.titles(1).fill('Цагаан суварга');
   await expect(editor.titles(1)).toHaveAttribute('aria-invalid', 'false');
   const day = editor.day(1);
+  // Where they sleep and what they eat are asked at once, with nothing to open.
+  const stay = day.getByRole('textbox', { name: 'Байр', exact: true });
+  const dinner = day.getByRole('button', { name: 'Оройн хоол' });
+  await stay.fill('Жуулчны бааз');
+  await dinner.click();
 
   const sections = [
-    { label: /Байр, хоол/, field: 'Байр', value: 'Жуулчны бааз' },
     { label: /Цаг ба аялагчид/, field: 'Уулзах газар', value: 'Төв талбай' },
     { label: /Нийлүүлэгч, дотоод/, field: 'Дотоод тэмдэглэл', value: 'Жолоочтой холбогдох' },
   ];
@@ -137,7 +142,9 @@ test('catch an unnamed day and keep details when their sections close', async ({
   const row = page.getByRole('listitem').filter({ hasText: name });
   await expect(row).toBeVisible();
   await page.reload();
-  await row.getByRole('button', { name: 'Засах' }).click();
+  await actOnRow(page, row, 'Засах');
+  await expect(stay).toHaveValue('Жуулчны бааз');
+  await expect(dinner).toHaveAttribute('aria-pressed', 'true');
 
   for (const { label, field, value } of sections) {
     const toggle = day.getByRole('button', { name: label });
@@ -151,6 +158,32 @@ test('catch an unnamed day and keep details when their sections close', async ({
   await page.screenshot({ path: info.outputPath('details.png'), animations: 'disabled' });
   await day.getByRole('textbox', { name: 'Дотоод тэмдэглэл' }).scrollIntoViewIfNeeded();
   await expect(save).toBeInViewport();
+});
+
+test('write a template day after day and fill the page with it', async ({ page }) => {
+  await page.setViewportSize({ width: 1660, height: 1300 });
+  await page.goto('/tms/settings/itineraries');
+  await page.getByRole('button', { name: 'Шинэ загвар' }).click();
+  const editor = itineraryEditor(page);
+  await editor.titles(1).fill('Улаанбаатар');
+
+  // The last day's next step is a new day, ready to type in.
+  for (const n of [2, 3]) {
+    await editor
+      .day(n - 1)
+      .getByRole('button', { name: 'Дараагийн өдрийг нэмэх' })
+      .click();
+    await expect(editor.titles(n)).toBeFocused();
+    await editor.titles(n).fill(`Говь ${n}`);
+  }
+
+  await expect(editor.rail.getByRole('listitem')).toHaveCount(3);
+  await expect(editor.row(3)).toContainText('Говь 3');
+
+  // The day reaches the bottom of the page, but for the page's padding.
+  const box = await editor.day(3).boundingBox();
+
+  expect(box && 1300 - box.y - box.height).toBeLessThan(60);
 });
 
 test('a day is complete when every stop has a title', async ({ page }) => {
@@ -173,7 +206,7 @@ test('a day is complete when every stop has a title', async ({ page }) => {
   const row = page.getByRole('listitem').filter({ hasText: name });
   await expect(row).toBeVisible();
   await page.reload();
-  await row.getByRole('button', { name: 'Засах' }).click();
+  await actOnRow(page, row, 'Засах');
   await expect(editor.titles(1).first()).toHaveValue('Улаанбаатар');
   await expect(next).toHaveValue('Тэрэлж');
   await expect(progress).toHaveAttribute('value', '1');

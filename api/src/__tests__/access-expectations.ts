@@ -178,6 +178,7 @@ export const EXPECTED: Record<string, { needs: string[]; changes: boolean }> = {
   'suppliers.create': change(P.supplierManage),
   'suppliers.update': change(P.supplierManage),
   'suppliers.setStatus': change(P.supplierApprove),
+  'suppliers.getService': read(P.view),
   'suppliers.addService': change(P.supplierManage),
   'suppliers.updateService': change(P.supplierManage),
   'supplierCommitments.list': read(P.view),

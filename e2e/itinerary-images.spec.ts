@@ -1,5 +1,6 @@
 import { expect, test, unique } from './fixtures.ts';
 import { itineraryEditor } from './itineraryEditor.ts';
+import { act } from './records.ts';
 
 const picture = (name: string) => ({
   name: `${name}.png`,
@@ -18,6 +19,8 @@ test('a member uploads tour photos and selects the thumbnail', async ({ page, tm
   });
 
   await page.goto(`/tms/tours/${tour.id}`);
+  await act(page, 'Засах');
+  await page.getByRole('button', { name: /Тайлбар ба зургууд/ }).click();
   const gallery = page.getByRole('group', { name: 'Аяллын зургууд', exact: true });
   await gallery.locator('input[type=file]').setInputFiles([picture('mountain'), picture('lake')]);
   const photos = gallery.getByRole('img', { name: /^Аяллын зургууд/ });
@@ -64,8 +67,7 @@ test('a member saves a cover and ordered day gallery, then views the finished it
   const dayOne = page.getByRole('list', { name: '1-р өдрийн зургууд' });
   const dayTwo = page.getByRole('list', { name: '2-р өдрийн зургууд' });
 
-  const add = (n: number) =>
-    editor.day(n).getByRole('button', { name: 'Зураг нэмэх', exact: true });
+  const add = (n: number) => editor.day(n).getByRole('button', { name: /^Зураг нэмэх/ });
 
   // Day 1: two pictures, reordered, one replaced.
   await editor.titles(1).fill('Arrival');

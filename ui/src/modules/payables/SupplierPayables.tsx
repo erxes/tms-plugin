@@ -1,10 +1,21 @@
+import {
+  type Icon,
+  IconAlertTriangle,
+  IconCircleCheck,
+  IconCoins,
+  IconHistory,
+  IconLockOpen,
+  IconX,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { fileUrl } from '@/tours/pictures/upload.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
+import { CardMenu } from '~/components/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure } from '~/lib/api.ts';
@@ -98,12 +109,43 @@ const PayableValues = ({ row }: { row: Payable }) => {
   );
 };
 
+const ICONS: Record<PayableAction, Icon> = {
+  approve: IconCircleCheck,
+  record: IconCoins,
+  dispute: IconAlertTriangle,
+  release: IconLockOpen,
+  cancel: IconX,
+};
+
+interface Editing {
+  action: PayableAction;
+  row: Payable;
+}
+
+const EditPayable = ({ action, row, close }: Editing & { close: () => void }) => {
+  const { t } = useTranslation('tms');
+
+  return (
+    <FormSheet
+      title={t(actionLabel(action))}
+      description={`${row.supplierName} · ${row.invoiceReference}`}
+      onClose={close}
+    >
+      {action === 'record' ? (
+        <SupplierPaymentForm payable={row} close={close} />
+      ) : (
+        <PayableTransitionForm payable={row} action={action} close={close} />
+      )}
+    </FormSheet>
+  );
+};
+
 const PayableCard = ({ row }: { row: Payable }) => {
   const { t } = useTranslation('tms');
   const { can, readOnly } = useAccess();
   const approve = can('tms.cost.approve') && !readOnly;
   const actions: PayableAction[] = [];
-  const [editor, setEditor] = useState<{ action: PayableAction; row: Payable } | null>(null);
+  const [editor, setEditor] = useState<Editing | null>(null);
   const [history, setHistory] = useState(false);
 
   if (row.state === 'draft' && approve) actions.push('approve');
@@ -120,8 +162,17 @@ const PayableCard = ({ row }: { row: Payable }) => {
 
   return (
     <li className="grid min-w-0 gap-3 rounded-lg border p-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
+      <div className="flex items-start gap-2">
+        <CardMenu
+          items={actions.map((action) => ({
+            label: t(actionLabel(action)),
+            icon: ICONS[action],
+            shown: true,
+            run: () => setEditor({ action, row }),
+            destructive: action === 'cancel',
+          }))}
+        />
+        <div className="min-w-0 flex-1">
           <h3 className="font-medium wrap-anywhere">
             {row.supplierName} · {row.invoiceReference}
           </h3>
@@ -142,43 +193,21 @@ const PayableCard = ({ row }: { row: Payable }) => {
         </Link>
         {row.evidenceFileId && <Evidence id={row.evidenceFileId} />}
       </div>
-      {editor ? (
-        editor.action === 'record' ? (
-          <SupplierPaymentForm payable={editor.row} close={() => setEditor(null)} />
-        ) : (
-          <PayableTransitionForm
-            payable={editor.row}
-            action={editor.action}
-            close={() => setEditor(null)}
-          />
-        )
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {actions.map((action) => (
-            <Button
-              key={action}
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setEditor({ action, row })}
-            >
-              {t(actionLabel(action))}
-            </Button>
-          ))}
-          {row.paidAmount > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              aria-expanded={history}
-              onClick={() => setHistory(!history)}
-            >
-              {t('Supplier payment history')}
-            </Button>
-          )}
-        </div>
+      {row.paidAmount > 0 && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="-ml-2 self-start justify-self-start"
+          aria-expanded={history}
+          onClick={() => setHistory(!history)}
+        >
+          <IconHistory aria-hidden />
+          {t('Supplier payment history')}
+        </Button>
       )}
       {history && <PaymentHistory row={row} />}
+      {editor && <EditPayable {...editor} close={() => setEditor(null)} />}
     </li>
   );
 };

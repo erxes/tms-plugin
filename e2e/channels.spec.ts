@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
-import { openTab } from './records.ts';
+import { actOnRow, formPanel, openTab } from './records.ts';
 import { openDeparture } from './tours.ts';
 
 /** The website's server calling the website API with its portal token. */
@@ -176,4 +176,27 @@ test('one switcher keeps the channel across overview, settings and the return to
   await expect(page.getByRole('row').filter({ hasText: departure.code })).toBeVisible();
   await select('Бүх суваг');
   await expect(page).toHaveURL('/tms/overview');
+});
+
+test('the terms a channel sells a tour on change from its row, and it stays on sale', async ({
+  page,
+  tms,
+}) => {
+  const { tourId } = await openDeparture(tms, 4);
+  const { name } = await tms.tours.get({ id: tourId });
+  const channel = await tms.channels.create({ name: `Агент ${unique()}`, kind: 'agent' });
+
+  await tms.listings.save({ channelId: channel.id, tourId, allocation: 10 });
+  await page.goto(`/tms/channels/${channel.id}?tab=listings`);
+  await actOnRow(page, page.getByRole('row').filter({ hasText: name }), 'Засах');
+
+  const panel = formPanel(page);
+
+  await expect(panel.getByRole('spinbutton', { name: 'Суудал' })).toHaveValue('10');
+  await panel.getByRole('spinbutton', { name: 'Шимтгэл' }).fill('5');
+  await panel.getByRole('button', { name: 'Хадгалах' }).click();
+  await expect(panel).toHaveCount(0);
+  expect(await tms.listings.list({ channelId: channel.id })).toMatchObject([
+    { allocation: 10, commissionPercent: 5, published: true },
+  ]);
 });

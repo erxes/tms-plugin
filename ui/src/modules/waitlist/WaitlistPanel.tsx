@@ -13,25 +13,25 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
-import { useState } from 'react';
+import { PanelSection, type TRecordDraftProps, type TRecordSlotProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { ContactName } from '~/components/ContactName.tsx';
 import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, PanelTitle, RecordLink } from '~/components/Panel.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
-import { useAccess } from '~/lib/access.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { int, text } from '~/lib/form.ts';
 import { dateTime, day, isoDay } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { DEPARTURE } from '~/lib/records.ts';
+import { useForgetForm, usePanelForm } from '~/lib/panelForm.ts';
+import { DEPARTURE, WAITLIST } from '~/lib/records.ts';
 import { channelOf, ChannelSelect } from '@/channels/ChannelSelect.tsx';
 import { useChannel } from '@/channels/useChannel.ts';
 import { orpc } from '~/orpc.ts';
-import { ConvertForm, EntryActions, WAITLIST_KEYS } from './EntryForms.tsx';
+import { ConvertForm, useEntryItems, WAITLIST_KEYS } from './EntryForms.tsx';
 
 type Entry = Outputs['waitlist']['get'];
 
@@ -47,10 +47,15 @@ export const WaitlistTitle = ({ contentId }: TRecordSlotProps) => (
 
 const EntryBody = ({ entry }: { entry: Entry }) => {
   const { t } = useTranslation('tms');
-  const { can, readOnly } = useAccess();
-  const [booking, setBooking] = useState(false);
+  const { form, close } = usePanelForm(WAITLIST, entry.id);
 
-  if (booking) return <ConvertForm entry={entry} onClose={() => setBooking(false)} />;
+  if (form === 'book') {
+    return (
+      <PanelSection title={t('Book the offer')}>
+        <ConvertForm entry={entry} onClose={close} />
+      </PanelSection>
+    );
+  }
 
   return (
     <RecordDetails title={t('Waitlist')}>
@@ -85,11 +90,6 @@ const EntryBody = ({ entry }: { entry: Entry }) => {
       <Field label="Joined" icon={IconCalendar}>
         {dateTime(entry.createdAt)}
       </Field>
-      {entry.position !== null && can('tms.booking.manage') && !readOnly && (
-        <div className="px-2 pt-2">
-          <EntryActions entry={entry} onConvert={() => setBooking(true)} />
-        </div>
-      )}
     </RecordDetails>
   );
 };
@@ -97,6 +97,20 @@ const EntryBody = ({ entry }: { entry: Entry }) => {
 export const WaitlistDetail = ({ contentId }: TRecordSlotProps) => (
   <Loaded query={useEntry(contentId)}>{(entry) => <EntryBody entry={entry} />}</Loaded>
 );
+
+const Menu = ({ entry }: { entry: Entry }) => {
+  const { open } = usePanelForm(WAITLIST, entry.id);
+
+  useForgetForm(WAITLIST, entry.id);
+
+  return <MoreMenu items={useEntryItems(entry, () => open('book'))} />;
+};
+
+export const WaitlistActions = ({ contentId }: TRecordSlotProps) => {
+  const entry = useEntry(contentId).data;
+
+  return entry ? <Menu entry={entry} /> : null;
+};
 
 /**
  * Puts a traveller in line for a full departure: the one it was opened from, or one picked. The

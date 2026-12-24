@@ -18,6 +18,8 @@ interface ListRows<T> {
   compact?: boolean;
   rows: T[];
   rowKey: (row: T) => string;
+  /** The row's "…" menu (`RowMenu`), at its start. */
+  renderMenu?: (row: T) => ReactNode;
 }
 
 const blank = (value: ReactNode) =>
@@ -27,16 +29,17 @@ const blank = (value: ReactNode) =>
  * Each row as a card of heading and value: on a phone, every column shows without scrolling.
  * A column with nothing to say for the row is left out of its card.
  */
-const Cards = <T,>({ columns, compact, rows, rowKey }: ListRows<T>) => {
+const Cards = <T,>({ columns, compact, rows, rowKey, renderMenu }: ListRows<T>) => {
   const { t } = useTranslation('tms');
 
   return (
     <ul className="flex flex-col gap-2">
       {rows.map((row) => (
-        <li key={rowKey(row)} className="rounded-lg border p-3">
+        <li key={rowKey(row)} className="flex items-start gap-2 rounded-lg border p-3">
+          {renderMenu && <div className="-mt-1.5 size-8 shrink-0">{renderMenu(row)}</div>}
           <dl
             className={cn(
-              'grid grid-cols-field gap-x-3',
+              'grid min-w-0 flex-1 grid-cols-field gap-x-3',
               compact ? 'gap-y-1 text-xs' : 'gap-y-1.5 text-sm',
             )}
           >
@@ -59,7 +62,7 @@ const Cards = <T,>({ columns, compact, rows, rowKey }: ListRows<T>) => {
   );
 };
 
-const DesktopTable = <T,>({ columns, compact, rows, rowKey }: ListRows<T>) => {
+const DesktopTable = <T,>({ columns, compact, rows, rowKey, renderMenu }: ListRows<T>) => {
   const { t } = useTranslation('tms');
 
   return (
@@ -67,6 +70,11 @@ const DesktopTable = <T,>({ columns, compact, rows, rowKey }: ListRows<T>) => {
       <Table className="table-auto">
         <Table.Header>
           <Table.Row>
+            {renderMenu && (
+              <Table.Head>
+                <span className="sr-only">{t('Actions')}</span>
+              </Table.Head>
+            )}
             {columns.map((column) => (
               <Table.Head
                 key={column.header}
@@ -80,6 +88,11 @@ const DesktopTable = <T,>({ columns, compact, rows, rowKey }: ListRows<T>) => {
         <Table.Body>
           {rows.map((row) => (
             <Table.Row key={rowKey(row)}>
+              {renderMenu && (
+                <Table.Cell>
+                  <div className="size-8">{renderMenu(row)}</div>
+                </Table.Cell>
+              )}
               {columns.map((column) => (
                 <Table.Cell
                   key={column.header}
@@ -114,6 +127,7 @@ export const DataList = <T,>({
   compact,
   rows,
   rowKey,
+  renderMenu,
   empty,
   pending = false,
   error,
@@ -132,9 +146,21 @@ export const DataList = <T,>({
   return rows.length ? (
     <div className="grid grid-cols-1">
       {wide ? (
-        <DesktopTable compact={compact} columns={columns} rows={rows} rowKey={rowKey} />
+        <DesktopTable
+          compact={compact}
+          columns={columns}
+          rows={rows}
+          rowKey={rowKey}
+          renderMenu={renderMenu}
+        />
       ) : (
-        <Cards compact={compact} columns={columns} rows={rows} rowKey={rowKey} />
+        <Cards
+          compact={compact}
+          columns={columns}
+          rows={rows}
+          rowKey={rowKey}
+          renderMenu={renderMenu}
+        />
       )}
       {more && (
         <MoreOnScroll more={more}>

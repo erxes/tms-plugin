@@ -15,6 +15,7 @@ export const TagsField = ({
   hint,
   placeholder,
   defaultValue = [],
+  row: Row = PanelFormRow,
 }: {
   label: string;
   icon: Icon;
@@ -22,13 +23,14 @@ export const TagsField = ({
   hint?: string;
   placeholder?: string;
   defaultValue?: string[];
+  row?: typeof PanelFormRow;
 }) => {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [tags, setTags] = useState(defaultValue);
 
   return (
-    <PanelFormRow label={label} icon={icon} hint={hint} htmlFor={id} error={useError(name)}>
+    <Row label={label} icon={icon} hint={hint} htmlFor={id} error={useError(name)}>
       {/* Over the row's empty-field icon once a tag is in: it is drawn for a single-line input. */}
       <div ref={box} className={cn('min-w-0', tags.length > 0 && 'relative z-2')}>
         {tags.map((tag) => (
@@ -44,6 +46,6 @@ export const TagsField = ({
           }}
         />
       </div>
-    </PanelFormRow>
+    </Row>
   );
 };

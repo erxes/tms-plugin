@@ -38,7 +38,8 @@ const Departures = ({ range }: { range: ReportRange }) => {
   );
 
   const rows = rowsOf(departures.data);
-  // Core's table fills its box, so the box is as tall as its rows, up to a dozen; more scroll.
+  // Core's table fills its box: the box holds up to a dozen rows and grows into the space left
+  // below it on the page; more rows scroll.
   const empty = !departures.isPending && !departures.error && !rows.length;
   const shown = departures.isPending ? 8 : Math.min(rows.length, 12);
 
@@ -49,7 +50,7 @@ const Departures = ({ range }: { range: ReportRange }) => {
 
   return (
     <section
-      className="flex h-(--table-height) flex-col overflow-hidden rounded-lg border bg-background"
+      className="flex shrink-0 grow basis-(--table-height) flex-col overflow-hidden rounded-lg border bg-background"
       style={cssVariables}
     >
       <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b px-4">
@@ -64,7 +65,7 @@ const Departures = ({ range }: { range: ReportRange }) => {
       </header>
       <QueryError query={departures} />
       {empty ? (
-        <p className="m-3 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="m-3 flex flex-1 items-center justify-center rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
           {t('No departures in this period')}
         </p>
       ) : (
@@ -102,7 +103,7 @@ export const OverviewPage = () => {
       crumbs={[{ label: t('Overview') }]}
       bar={<ReportPeriodFilter id={`${PLUGIN}_overview`} period={period} presets={PRESETS} />}
     >
-      <div className="flex flex-col gap-3 p-3">
+      <div className="flex min-h-full flex-col gap-3 p-3">
         <QueryError query={overview} />
         {(overview.isPending || overview.data) && <OverviewKpis data={overview.data} />}
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">

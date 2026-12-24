@@ -127,3 +127,33 @@ test('a failed attention request can be retried without leaving the overview', a
   await expect(attention.getByRole('alert')).toHaveCount(0);
   await expect(retry).toHaveCount(0);
 });
+
+test('the departures card reaches the bottom of the overview', async ({ page, tms }) => {
+  const { startDate, code } = await openDeparture(tms, 5, inDays(10));
+
+  await page.setViewportSize({ width: 1660, height: 1400 });
+
+  // A period with one departure, then one with none.
+  for (const period of [`${startDate}..${startDate}`, '2031-01-01..2031-01-08']) {
+    await page.goto(`/tms/overview?period=${period}`);
+
+    const card = page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: 'Энэ хугацааны хуваарь' }) });
+
+    await expect(
+      period.startsWith(startDate)
+        ? card.getByText(code, { exact: true })
+        : card.getByText('Энэ хугацаанд хуваарь алга'),
+    ).toBeVisible();
+
+    // The page's own padding is all that is left below the card.
+    await expect
+      .poll(async () => {
+        const box = await card.boundingBox();
+
+        return box && Math.round(1400 - box.y - box.height);
+      })
+      .toBeLessThanOrEqual(12);
+  }
+});

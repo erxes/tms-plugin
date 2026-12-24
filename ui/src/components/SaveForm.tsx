@@ -197,7 +197,7 @@ export const CardForm = ({
             }
           });
       }}
-      className={heading ? 'flex min-w-0 flex-col gap-4' : 'flex flex-col gap-3'}
+      className={heading ? 'flex min-w-0 flex-1 flex-col gap-4' : 'flex flex-col gap-3'}
     >
       <FormErrors value={problems}>
         {heading && (

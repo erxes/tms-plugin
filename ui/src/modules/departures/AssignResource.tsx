@@ -7,12 +7,13 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
-import { Button, PanelSection, oneOf } from 'erxes-ui';
+import { Button, oneOf } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
 import { ErrorText } from '~/components/Page.tsx';
-import { CardForm } from '~/components/SaveForm.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import type { Departure, Outputs } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { scheduledTime } from '~/lib/format.ts';
@@ -223,8 +224,8 @@ export const AssignResource = ({
   };
 
   return (
-    <PanelSection title={t('Assign')}>
-      <CardForm
+    <FormSheet title={t('Assign')} onClose={onDone}>
+      <SaveForm
         onCancel={onDone}
         save={save}
         error={assign.error}
@@ -250,7 +251,7 @@ export const AssignResource = ({
             {t('Load more')}
           </Button>
         )}
-      </CardForm>
-    </PanelSection>
+      </SaveForm>
+    </FormSheet>
   );
 };

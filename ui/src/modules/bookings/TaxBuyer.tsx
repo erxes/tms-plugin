@@ -1,9 +1,9 @@
 import { IconBuilding, IconReceipt, IconUser } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { PanelSection } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormInput, FormSelect } from '~/components/Forms.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -80,7 +80,7 @@ export const BuyerForm = ({
   );
 
   return (
-    <PanelSection title={t('Change the receipt')}>
+    <FormSheet title={t('Change the receipt')} onClose={onClose}>
       <SaveForm
         save={(form) => change.mutate({ paymentId, ...buyerOf(form) })}
         error={change.error}
@@ -90,6 +90,6 @@ export const BuyerForm = ({
       >
         <BuyerFields />
       </SaveForm>
-    </PanelSection>
+    </FormSheet>
   );
 };

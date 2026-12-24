@@ -173,10 +173,6 @@ test('a member saves part of an itinerary and finishes it later', async ({ page,
   await page.getByRole('tab', { name: 'Маршрут' }).click();
   await page.getByRole('button', { name: 'Маршрут эхлүүлэх' }).click();
   await editor.titles(1).fill('Хатгал');
-  await editor
-    .day(1)
-    .getByRole('button', { name: /Байр, хоол/ })
-    .click();
   await editor.day(1).getByRole('button', { name: 'Өдрийн хоол' }).click();
   await editor.save.click();
 

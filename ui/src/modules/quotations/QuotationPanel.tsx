@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { type TRecordSlotProps, useOpenRecord } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { Field, Loaded, PanelTitle, RecordLink, TabBody } from '~/components/Panel.tsx';
+import { useForgetForm } from '~/lib/panelForm.ts';
 import { ENQUIRY, QUOTATION } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { quotationName } from './QuotationPreview.tsx';
+import { QuotationMenu } from './QuotationMenu.tsx';
 import { QuotationView } from './QuotationView.tsx';
 
 const useQuotation = (id: string) => useQuery(orpc.quotations.get.queryOptions({ input: { id } }));
@@ -22,7 +24,6 @@ export const QuotationTitle = ({ contentId }: TRecordSlotProps) => (
 /** The quotation with its enquiry, to edit, send, answer or book as the enquiry's tab does. */
 const QuotationBody = ({ enquiryId, contentId }: { enquiryId: string; contentId: string }) => {
   const { t } = useTranslation('tms');
-  const { open } = useOpenRecord();
   const quotation = useQuotation(contentId);
   const enquiry = useQuery(orpc.enquiries.get.queryOptions({ input: { id: enquiryId } }));
 
@@ -37,13 +38,7 @@ const QuotationBody = ({ enquiryId, contentId }: { enquiryId: string; contentId:
               </RecordLink>
             </Field>
           </RecordDetails>
-          {quotation.data && (
-            <QuotationView
-              quotation={quotation.data}
-              enquiry={loaded}
-              onSelect={(id) => open({ contentType: QUOTATION, contentId: id })}
-            />
-          )}
+          {quotation.data && <QuotationView quotation={quotation.data} enquiry={loaded} />}
         </TabBody>
       )}
     </Loaded>
@@ -55,3 +50,17 @@ export const QuotationDetail = ({ contentId }: TRecordSlotProps) => (
     {(quotation) => <QuotationBody enquiryId={quotation.enquiryId} contentId={contentId} />}
   </Loaded>
 );
+
+export const QuotationActions = ({ contentId }: TRecordSlotProps) => {
+  const { open } = useOpenRecord();
+  const quotation = useQuotation(contentId).data;
+
+  useForgetForm(QUOTATION, contentId);
+
+  return quotation ? (
+    <QuotationMenu
+      quotation={quotation}
+      onSelect={(id) => open({ contentType: QUOTATION, contentId: id })}
+    />
+  ) : null;
+};

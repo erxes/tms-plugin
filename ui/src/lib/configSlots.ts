@@ -31,6 +31,7 @@ export const tourAddon = () => import('@/tours/AddonPanel.tsx');
 export const libraryAddon = () => import('@/addonLibrary/LibraryAddonPanel.tsx');
 export const place = () => import('@/places/PlacePanel.tsx');
 export const supplier = () => import('@/suppliers/SupplierPanel.tsx');
+export const supplierService = () => import('@/suppliers/ServiceForm.tsx');
 export const resource = () => import('@/resources/ResourcePanel.tsx');
 export const channel = () => import('@/channels/ChannelPanel.tsx');
 export const enquiry = () => import('@/enquiries/EnquiryPanel.tsx');

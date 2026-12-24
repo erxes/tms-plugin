@@ -1,10 +1,11 @@
-import { IconPlus } from '@tabler/icons-react';
+import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { Section } from '~/components/Page.tsx';
+import { RowMenu } from '~/components/RowMenu.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { BookingDetail } from '~/lib/api.ts';
@@ -15,19 +16,23 @@ import { RowButton } from '~/components/Cells.tsx';
 import { ContactName } from '~/components/ContactName.tsx';
 import { type Passenger, PassengerForm, passengerKeys } from './PassengerForm.tsx';
 
-const RemovePassenger = ({ passenger }: { passenger: Passenger }) => {
+const PassengerMenu = ({ passenger, onEdit }: { passenger: Passenger; onEdit: () => void }) => {
   const { t } = useTranslation('tms');
   const remove = useMutation(orpc.passengers.remove.mutationOptions(useAfterChange(passengerKeys)));
 
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      disabled={remove.isPending}
-      onClick={() => remove.mutate({ id: passenger.id })}
-    >
-      {t('Remove')}
-    </Button>
+    <RowMenu
+      items={[
+        { label: t('Edit'), icon: IconPencil, shown: true, run: onEdit },
+        {
+          label: t('Remove'),
+          icon: IconTrash,
+          shown: true,
+          run: () => remove.mutate({ id: passenger.id }),
+          destructive: true,
+        },
+      ]}
+    />
   );
 };
 
@@ -66,11 +71,6 @@ const editColumn = (open: (row: Passenger) => void): Column<Passenger> => ({
 
 const TYPE: Column<Passenger> = { header: 'Type', cell: typeOf };
 
-const REMOVE: Column<Passenger> = {
-  header: 'Actions',
-  cell: (row) => <RemovePassenger passenger={row} />,
-};
-
 /** Who travels. Adding or removing one prices the booking again. */
 export const Passengers = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
@@ -79,16 +79,6 @@ export const Passengers = ({ booking }: { booking: BookingDetail }) => {
 
   const manage =
     can('tms.booking.manage') && ['pending', 'on_hold', 'confirmed'].includes(booking.status);
-
-  if (editing) {
-    return (
-      <PassengerForm
-        booking={booking}
-        passenger={editing === 'new' ? undefined : editing}
-        onClose={() => setEditing(null)}
-      />
-    );
-  }
 
   return (
     <Section
@@ -105,14 +95,21 @@ export const Passengers = ({ booking }: { booking: BookingDetail }) => {
       <DataList
         rows={booking.passengers}
         rowKey={(row) => row.id}
-        columns={[
-          PERSON,
-          manage ? editColumn(setEditing) : TYPE,
-          ...COLUMNS,
-          ...(manage ? [REMOVE] : []),
-        ]}
+        renderMenu={
+          manage
+            ? (row) => <PassengerMenu passenger={row} onEdit={() => setEditing(row)} />
+            : undefined
+        }
+        columns={[PERSON, manage ? editColumn(setEditing) : TYPE, ...COLUMNS]}
         empty={t('No passengers')}
       />
+      {editing && (
+        <PassengerForm
+          booking={booking}
+          passenger={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </Section>
   );
 };

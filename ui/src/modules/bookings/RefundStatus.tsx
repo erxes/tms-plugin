@@ -96,7 +96,7 @@ export const RefundStatus = ({
   if (!attempt) return null;
 
   return (
-    <div className="flex flex-col items-start gap-2 text-sm">
+    <div className="flex flex-col items-start gap-2 overflow-y-auto p-3 text-sm">
       <output>
         {quote.activeStatus === 'uncertain'
           ? t(

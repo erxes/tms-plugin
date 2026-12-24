@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { oneOf } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput, FormSelect, FormTextarea } from '~/components/Forms.tsx';
-import { CardForm } from '~/components/SaveForm.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import { text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
@@ -31,7 +31,7 @@ export const AvailabilityEditor = ({ resourceId, timezone, row, done }: EditorPr
   const update = useMutation(orpc.resourceUnavailability.update.mutationOptions(after));
 
   return (
-    <CardForm
+    <SaveForm
       error={create.error ?? update.error}
       pending={create.isPending || update.isPending}
       onCancel={done}
@@ -100,7 +100,7 @@ export const AvailabilityEditor = ({ resourceId, timezone, row, done }: EditorPr
           defaultValue={row?.description}
         />
       </FormGroup>
-    </CardForm>
+    </SaveForm>
   );
 };
 
@@ -139,7 +139,7 @@ export const AvailabilityActionForm = ({
   }[action];
 
   return (
-    <CardForm
+    <SaveForm
       submit={copy.label}
       error={update.error}
       pending={update.isPending}
@@ -149,6 +149,6 @@ export const AvailabilityActionForm = ({
       }
     >
       <p className="text-sm">{copy.message}</p>
-    </CardForm>
+    </SaveForm>
   );
 };

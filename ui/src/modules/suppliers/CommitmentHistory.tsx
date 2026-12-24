@@ -14,71 +14,68 @@ type HistoryItem = Outputs['supplierCommitments']['history']['items'][number];
 
 type Terms = HistoryItem['terms'] | Commitment;
 
-export const CommitmentFacts = ({ terms }: { terms: Terms }) => {
-  const { t } = useTranslation('tms');
+const datesOf = (terms: Terms) => {
   const start = [day(terms.startDate), terms.startTime].filter(Boolean).join(' ');
   const end = [day(terms.endDate), terms.endTime].filter(Boolean).join(' ');
 
-  const serviceDates =
-    !terms.startTime && terms.startDate === terms.endDate ? start : `${start} – ${end}`;
+  return !terms.startTime && terms.startDate === terms.endDate ? start : `${start} – ${end}`;
+};
+
+/** What was asked of the supplier and what they agreed to, each under its name. */
+export const CommitmentFacts = ({ terms }: { terms: Terms }) => {
+  const { t } = useTranslation('tms');
+
+  const facts: [string, string | false | null | undefined][] = [
+    [
+      t('Required quantity'),
+      terms.quantity === null ? t('Quantity needed') : `${terms.quantity} · ${label(terms.unit)}`,
+    ],
+    [t('Confirmed quantity'), terms.confirmedQuantity?.toString()],
+    [t('Confirm by'), terms.confirmBy && day(terms.confirmBy)],
+    [t('Cancel by'), terms.cancelBy && day(terms.cancelBy)],
+    [t('Supplier reference'), terms.reference],
+    [
+      t('Agreed total'),
+      terms.agreedAmount !== null &&
+        terms.agreedCurrency &&
+        money(terms.agreedAmount, terms.agreedCurrency),
+    ],
+  ];
 
   return (
-    <dl className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 text-sm wrap-anywhere">
-      <dt className="text-muted-foreground">{t('Service dates')}</dt>
-      <dd>{serviceDates}</dd>
-      <dt className="text-muted-foreground">{t('Required quantity')}</dt>
-      <dd>
-        {terms.quantity === null
-          ? t('Quantity needed')
-          : `${terms.quantity} · ${label(terms.unit)}`}
-      </dd>
-      {terms.confirmedQuantity !== null && (
-        <>
-          <dt className="text-muted-foreground">{t('Confirmed quantity')}</dt>
-          <dd>{terms.confirmedQuantity}</dd>
-        </>
-      )}
-      {terms.confirmBy && (
-        <>
-          <dt className="text-muted-foreground">{t('Confirm by')}</dt>
-          <dd>{day(terms.confirmBy)}</dd>
-        </>
-      )}
-      {terms.cancelBy && (
-        <>
-          <dt className="text-muted-foreground">{t('Cancel by')}</dt>
-          <dd>{day(terms.cancelBy)}</dd>
-        </>
-      )}
-      {terms.reference && (
-        <>
-          <dt className="text-muted-foreground">{t('Supplier reference')}</dt>
-          <dd>{terms.reference}</dd>
-        </>
-      )}
-      {terms.agreedAmount !== null && terms.agreedCurrency && (
-        <>
-          <dt className="text-muted-foreground">{t('Agreed total')}</dt>
-          <dd>{money(terms.agreedAmount, terms.agreedCurrency)}</dd>
-        </>
-      )}
-      {terms.notes && (
-        <>
-          <dt className="text-muted-foreground">{t('Staff notes')}</dt>
-          <dd className="whitespace-pre-wrap">{terms.notes}</dd>
-        </>
-      )}
-      {terms.evidenceFileId && (
-        <>
-          <dt className="text-muted-foreground">{t('Confirmation attachment')}</dt>
-          <dd>
-            <a className="underline" href={`${fileUrl(terms.evidenceFileId)}?download=1`}>
-              {t('Download attachment')}
-            </a>
-          </dd>
-        </>
-      )}
-    </dl>
+    <div className="@container">
+      <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-sm wrap-anywhere @md:grid-cols-3">
+        <div className="col-span-full @md:col-span-1">
+          <dt className="text-xs text-muted-foreground">{t('Service dates')}</dt>
+          <dd>{datesOf(terms)}</dd>
+        </div>
+        {facts.map(
+          ([name, value]) =>
+            value && (
+              <div key={name}>
+                <dt className="text-xs text-muted-foreground">{name}</dt>
+                <dd>{value}</dd>
+              </div>
+            ),
+        )}
+        {terms.evidenceFileId && (
+          <div>
+            <dt className="text-xs text-muted-foreground">{t('Confirmation attachment')}</dt>
+            <dd>
+              <a className="underline" href={`${fileUrl(terms.evidenceFileId)}?download=1`}>
+                {t('Download attachment')}
+              </a>
+            </dd>
+          </div>
+        )}
+        {terms.notes && (
+          <div className="col-span-full">
+            <dt className="text-xs text-muted-foreground">{t('Staff notes')}</dt>
+            <dd className="whitespace-pre-wrap">{terms.notes}</dd>
+          </div>
+        )}
+      </dl>
+    </div>
   );
 };
 
@@ -95,14 +92,14 @@ const TermHistory = ({ item }: { item: HistoryItem }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <li className="grid min-w-0 gap-2 rounded-md border p-2">
+    <li className="grid min-w-0 gap-2">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <strong>{t(ACTIONS[item.action])}</strong>
+        <strong className="font-medium">{t(ACTIONS[item.action])}</strong>
         <StatusBadge status={item.terms.status} />
-        <time>{dateTime(item.createdAt)}</time>
+        <time className="text-muted-foreground">{dateTime(item.createdAt)}</time>
         <MemberLink memberId={item.actorUserId} members={memberQueries} />
       </div>
-      <p className="text-sm font-medium wrap-anywhere">
+      <p className="text-sm text-muted-foreground wrap-anywhere">
         {[item.terms.title, item.terms.supplierName, item.terms.serviceName]
           .filter(Boolean)
           .join(' · ')}
@@ -127,7 +124,7 @@ export const CommitmentHistory = ({ id }: { id: string }) => {
   return (
     <div className="space-y-2">
       <ErrorText error={history.error} />
-      <ol className="grid gap-2">
+      <ol className="grid gap-4 border-l pl-3">
         {history.data?.pages
           .flatMap(({ items }) => items)
           .map((item) => (

@@ -19,6 +19,7 @@ import {
   RESOURCE,
   type RecordType,
   SUPPLIER,
+  SUPPLIER_SERVICE,
   TOUR,
   TOUR_ADDON,
   WAITLIST,
@@ -45,27 +46,25 @@ const SingleRecordPage = lazy(async () => ({
   default: (await import('~/components/SingleRecordPage.tsx')).SingleRecordPage,
 }));
 
-/** A record's own page; `list` is the page it goes back to when it has no list of its own. */
-const RecordAt = ({
-  contentType,
-  list = LIST_PATHS[contentType],
-}: {
-  contentType: RecordType;
-  list?: string;
-}) => {
+/** A record's own page; `list` is its parent's list, for a record that has none of its own. */
+const RecordAt = ({ contentType, list }: { contentType: RecordType; list?: string }) => {
   const link = useChannelLink();
   const contentId = useParams().id ?? '';
-  const listPath = link(`/${PLUGIN}/${list}`);
+  const listPath = link(`/${PLUGIN}/${list ?? LIST_PATHS[contentType]}`);
+  const parent = NAV.find((item) => item.path === list);
   const section = SETTINGS_RECORDS.find((item) => item.recordType === contentType);
 
-  if (section || contentType === PRICE || contentType === TOUR_ADDON) {
+  const single = parent ?? section;
+
+  if (single) {
     return (
       <SingleRecordPage
         key={contentId}
         contentType={contentType}
         contentId={contentId}
         listPath={listPath}
-        listName={section?.name ?? 'Tours'}
+        listName={single.name}
+        listIcon={parent?.icon}
       />
     );
   }
@@ -97,6 +96,7 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
   recordPage(PRICE, 'Tours', 'tms.tour.view', LIST_PATHS[TOUR]),
   recordPage(TOUR_ADDON, 'Tours', 'tms.tour.view', LIST_PATHS[TOUR]),
   recordPage(SUPPLIER, 'Suppliers', 'tms.tour.view'),
+  recordPage(SUPPLIER_SERVICE, 'Suppliers', 'tms.tour.view', LIST_PATHS[SUPPLIER]),
   recordPage(RESOURCE, 'Resources', 'tms.tour.view'),
   recordPage(CHANNEL, 'Channels', 'tms.tour.view'),
   recordPage(ENQUIRY, 'Enquiries', 'tms.enquiry.view'),
@@ -166,12 +166,6 @@ const ROUTES: { path: string; name: string; action: Action; Component: Component
     name: 'Resources',
     action: 'tms.tour.view',
     Component: page(() => import('@/resources/ResourcesPage.tsx'), 'ResourcesPage'),
-  },
-  {
-    path: 'resources/schedule',
-    name: 'Weekly schedule',
-    action: 'tms.tour.view',
-    Component: page(() => import('@/resources/ResourceSchedule.tsx'), 'ResourceSchedule'),
   },
   {
     path: 'suppliers',
@@ -292,7 +286,7 @@ const Pages = ({ home, wayOut }: { home: string; wayOut?: WayOut }) => {
 
 /** The page module web renders under `/tms/*` (loaded as `tms_ui/tms`). */
 export const Tms = () => {
-  const { t } = useTranslation('tms');
+  const { t, i18n } = useTranslation('tms');
   const { can } = useAccess();
   const settings = { name: 'Settings', path: 'settings', action: settingsAction(can) };
   const first = [...NAV, settings].find((item) => can(item.action));
@@ -304,7 +298,8 @@ export const Tms = () => {
   useMtoFirstVisit(home);
 
   return (
-    <RecordBodyHost>
+    // Statuses, dates and amounts are worded outside `t`: another language starts the pages afresh.
+    <RecordBodyHost key={i18n.language}>
       <Routes>
         <Route path="settings/*" element={<SettingsPages home={home} wayOut={wayOut} />} />
         <Route path="*" element={<Pages home={home} wayOut={wayOut} />} />

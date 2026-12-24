@@ -1,9 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { expect, expectAccessible, test } from './fixtures.ts';
+import { actOnRow } from './records.ts';
 import { openDeparture } from './tours.ts';
 
 const copy = {
   mn: {
+    actions: 'Үйлдэл',
     plan: 'Зардал төлөвлөх',
     add: 'Төлөвлөсөн зардал нэмэх',
     description: 'Тайлбар',
@@ -18,6 +20,7 @@ const copy = {
     exportCsv: 'CSV татах',
   },
   en: {
+    actions: 'Actions',
     plan: 'Plan a cost',
     add: 'Add planned cost',
     description: 'Description',
@@ -62,7 +65,7 @@ for (const language of ['mn', 'en'] as const) {
     await tms.operations.markReady({ id: departure.id });
     await tms.departures.start({ id: departure.id });
     await page.reload();
-    await line.getByRole('button', { name: words.record, exact: true }).click();
+    await actOnRow(page, line, words.record, words.actions);
 
     const rate = page.getByRole('spinbutton', { name: words.rate });
 

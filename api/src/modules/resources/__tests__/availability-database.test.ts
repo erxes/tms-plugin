@@ -107,7 +107,6 @@ it('rejects nonexistent and repeated local times and shows the shorter DST day i
 
   const week = await client.assignments.week({
     date: '2027-03-14',
-    type: 'guide',
     search: 'New York',
   });
 
@@ -119,6 +118,6 @@ it('rejects nonexistent and repeated local times and shows the shorter DST day i
 
   expect((sunday?.endsAt.getTime() ?? 0) - (sunday?.startsAt.getTime() ?? 0)).toBe(23 * 3_600_000);
   expect(
-    (await client.assignments.week({ date: '2027-03-14', type: 'driver' })).unavailability,
+    (await client.assignments.week({ date: '2027-03-14', search: 'Nobody' })).unavailability,
   ).toEqual([]);
 });

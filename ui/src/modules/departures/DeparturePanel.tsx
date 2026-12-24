@@ -20,13 +20,14 @@ import { Field, Loaded, MemberRow, PanelTitle, RecordLink, TabBody } from '~/com
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { type Feature, PlanGuard, useAccess } from '~/lib/access.tsx';
 import type { Departure, Inputs } from '~/lib/api.ts';
+import { useCanEditRecord } from '~/lib/editRecord.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { dateTime, day } from '~/lib/format.ts';
 import { usePanelForm } from '~/lib/panelForm.ts';
 import { DEPARTURE, TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { Assignments } from './Assignments.tsx';
-import { CHANGEABLE, DepartureForm, isAction } from './DepartureActions.tsx';
+import { DepartureForm, isAction } from './DepartureActions.tsx';
 import { DepartureBookings } from './DepartureBookings.tsx';
 import { DepartureProfitability } from '@/payables/DepartureProfitability.tsx';
 import { SupplierPayables } from '@/payables/SupplierPayables.tsx';
@@ -59,7 +60,8 @@ const TourName = ({ tourId }: { tourId: string }) => {
 
 const Summary = ({ departure }: { departure: Departure }) => {
   const { t } = useTranslation('tms');
-  const { can, needs } = useAccess();
+  const { needs } = useAccess();
+  const editable = useCanEditRecord(DEPARTURE, departure.status);
   const scope = `${DEPARTURE}.${departure.id}`;
 
   const update = useMutation(
@@ -78,8 +80,7 @@ const Summary = ({ departure }: { departure: Departure }) => {
     <RecordDetails
       key={departure.id}
       title={t('Departure details')}
-      permission="tms.departure.manage"
-      available={CHANGEABLE.has(departure.status)}
+      record={{ type: DEPARTURE, id: departure.id, status: departure.status }}
       renderEdit={(done) => <DepartureEdit departure={departure} onDone={done} />}
     >
       <Field label="Tour" icon={IconMap2}>
@@ -114,7 +115,7 @@ const Summary = ({ departure }: { departure: Departure }) => {
         </>
       )}
       {departure.readyBy && <MemberRow label="Signed off by" memberId={departure.readyBy} />}
-      <Editable editable={can('tms.departure.manage') && CHANGEABLE.has(departure.status)}>
+      <Editable editable={editable}>
         <EditNumber
           label="Min guests"
           icon={IconUsersGroup}

@@ -10,16 +10,18 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { useCanEdit, RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
+import { RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
 import { FormGroup } from '~/components/Forms.tsx';
 import { PriceEdit } from './PriceForm.tsx';
+import { useCanEdit } from '~/lib/access.tsx';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, PanelTitle, RecordLink } from '~/components/Panel.tsx';
 import { day, money } from '~/lib/format.ts';
 import { ChannelRow } from '@/channels/ChannelScope.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { TOUR } from '~/lib/records.ts';
+import { PRICE, TOUR } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { hasLimits, departureOf, pricedFor, priceName, type Rule } from './price.ts';
 
@@ -54,7 +56,7 @@ const PriceBody = ({ tour, rule }: { tour: Tour; rule: Rule }) => {
     <RecordDetails
       key={rule.id}
       title={t('Pricing')}
-      permission="tms.price.manage"
+      record={{ type: PRICE, id: rule.id }}
       renderEdit={(done) => <PriceEdit tour={tour} rule={rule} done={done} />}
     >
       <Field label="Tour" icon={IconMap2}>
@@ -133,9 +135,12 @@ const Menu = ({ rule }: { rule: Rule }) => {
       options: { okLabel: t('Remove'), variants: { ok: 'destructive' } },
     }).then(() => remove.mutate({ id: rule.id }));
 
+  const edit = useEditItem(PRICE, rule.id);
+
   return (
     <MoreMenu
       items={[
+        edit,
         {
           label: t('Remove'),
           icon: IconTrash,

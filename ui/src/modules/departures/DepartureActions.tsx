@@ -1,5 +1,4 @@
 import {
-  IconCalendarCog,
   IconCircleCheck,
   IconLock,
   IconLockOpen,
@@ -18,15 +17,13 @@ import { type MenuItem, MoreMenu } from '~/components/MoreMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure } from '~/lib/api.ts';
 import { int } from '~/lib/form.ts';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { usePanelForm } from '~/lib/panelForm.ts';
 import { DEPARTURE } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
-import { DepartureEdit } from './DepartureForm.tsx';
 
-export const CHANGEABLE = new Set(['draft', 'open', 'closed']);
-
-const ACTIONS = ['schedule', 'capacity', 'cancel'] as const;
+const ACTIONS = ['capacity', 'cancel'] as const;
 
 type Action = (typeof ACTIONS)[number];
 
@@ -102,23 +99,12 @@ export const DepartureForm = ({
   departure: Departure;
   action: Action;
   onDone: () => void;
-}) => {
-  const { t } = useTranslation('tms');
-
-  if (action === 'schedule') {
-    return (
-      <PanelSection title={t('Schedule of {{code}}', { code: departure.code })}>
-        <DepartureEdit departure={departure} onDone={onDone} />
-      </PanelSection>
-    );
-  }
-
-  return action === 'capacity' ? (
+}) =>
+  action === 'capacity' ? (
     <CapacityForm departure={departure} onDone={onDone} />
   ) : (
     <CancelForm departure={departure} onDone={onDone} />
   );
-};
 
 const useSteps = (departure: Departure): MenuItem[] => {
   const { t } = useTranslation('tms');
@@ -198,16 +184,13 @@ const Menu = ({ departure }: { departure: Departure }) => {
   const manage = can('tms.departure.manage');
   const live = departure.status !== 'completed' && departure.status !== 'cancelled';
 
+  const edit = useEditItem(DEPARTURE, departure.id, departure.status);
+
   return (
     <MoreMenu
       items={[
         ...steps.map((step) => ({ ...step, shown: step.shown && manage })),
-        {
-          label: t('Change schedule'),
-          icon: IconCalendarCog,
-          shown: manage && CHANGEABLE.has(departure.status),
-          run: () => form.open('schedule'),
-        },
+        edit,
         {
           label: t('Change seats'),
           icon: IconUsers,

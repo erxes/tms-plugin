@@ -25,16 +25,15 @@ import { type Action, useAccess } from '~/lib/access.tsx';
 import { label } from '~/lib/format.ts';
 import { useListFilter } from '~/lib/listFilter.ts';
 import { pagesOf, rowsOf } from '~/lib/paging.ts';
-import { useRecordNavigation } from '~/lib/recordNavigation.ts';
 import type { RecordType } from '~/lib/records.ts';
 import { PLUGIN } from '~/orpc.ts';
 import { CursorTable } from './CursorTable.tsx';
+import { ListGroups, ListRowMenu } from './ListGroups.tsx';
 import { MoreOnScroll } from './MoreOnScroll.tsx';
 import { moreColumn } from './Columns.tsx';
 import { ListEmpty } from './ListEmpty.tsx';
 import { QueryError } from './QueryError.tsx';
 import { Page } from './Page.tsx';
-import { StatusBadge } from './StatusBadge.tsx';
 
 export interface ListField<P extends string> {
   path: P;
@@ -113,50 +112,9 @@ export interface ListSpec<T extends { id: string }, P extends string, S extends 
   statuses: readonly string[];
   rowName: (row: T) => string;
   summary: (row: T) => ReactNode;
+  /** The row's menu when it has more than Open and Edit. */
+  menu?: (row: T) => ReactNode;
 }
-
-const Groups = <T extends { id: string }, P extends string, S extends string>({
-  spec,
-  rows,
-}: {
-  spec: ListSpec<T, P, S>;
-  rows: T[];
-}) => {
-  const { openRecord } = useRecordNavigation();
-  const [channel] = useChannel();
-
-  const groups = spec.statuses
-    .map((status) => ({
-      id: status,
-      label: label(status),
-      icon: <StatusBadge status={status} />,
-      rows: rows.filter((row) => spec.status(row) === status),
-    }))
-    .filter((group) => group.rows.length);
-
-  return (
-    <RecordList.Provider key={channel} listId={`${PLUGIN}-${spec.name}`}>
-      <RecordList
-        selectable={false}
-        groups={groups}
-        rowId={(row) => row.id}
-        rowLabel={spec.rowName}
-        renderRow={(row) => (
-          <div className="flex min-w-0 items-center gap-3 text-sm">
-            <button
-              type="button"
-              className="truncate font-medium hover:underline"
-              onClick={() => openRecord(spec.recordType, row.id)}
-            >
-              {spec.rowName(row)}
-            </button>
-            <span className="truncate text-muted-foreground">{spec.summary(row)}</span>
-          </div>
-        )}
-      />
-    </RecordList.Provider>
-  );
-};
 
 /** A list's actions on its ticked rows: a `SelectionBar` inside the table, which reads the ticks. */
 type Bulk<T> = ComponentType<{ rows: T[] }>;
@@ -177,8 +135,8 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
   const [sort, setSort] = useListSort();
 
   const columns = useMemo(
-    () => [moreColumn<T>(spec.recordType), ...spec.columns],
-    [spec.recordType, spec.columns],
+    () => [moreColumn<T>((row) => <ListRowMenu spec={spec} row={row} />), ...spec.columns],
+    [spec],
   );
 
   if (grouped) {
@@ -188,7 +146,7 @@ const Rows = <T extends { id: string }, P extends string, S extends string>({
           <RecordList.Skeleton />
         ) : (
           <>
-            <Groups spec={spec} rows={rows} />
+            <ListGroups spec={spec} rows={rows} />
             {!query.error && <MoreOnScroll more={query} />}
           </>
         )}

@@ -43,6 +43,7 @@ import { Quotations } from '@/quotations/Quotations.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Enquiry, Inputs } from '~/lib/api.ts';
 import { money } from '~/lib/format.ts';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { TOUR_MARKETS } from '~/lib/options.ts';
 import { usePanelForm } from '~/lib/panelForm.ts';
@@ -229,7 +230,7 @@ const EnquiryBody = ({ enquiry }: { enquiry: Enquiry }) => {
     <RecordDetails
       key={enquiry.id}
       title={t('Customer')}
-      permission="tms.enquiry.manage"
+      record={{ type: ENQUIRY, id: enquiry.id }}
       renderEdit={(done) => <EnquiryEdit enquiry={enquiry} done={done} />}
     >
       <EnquiryFacts enquiry={enquiry} />
@@ -253,7 +254,10 @@ const useEnquiryMenu = (enquiry: Enquiry): MenuItem[] => {
     orpc.enquiries.setStatus.mutationOptions(useAfterChange([orpc.enquiries.key()])),
   );
 
+  const edit = useEditItem(ENQUIRY, enquiry.id);
+
   return [
+    edit,
     {
       label: t('Start work'),
       icon: IconPlayerPlay,

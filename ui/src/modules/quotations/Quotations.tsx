@@ -1,19 +1,23 @@
-import { IconCopy, IconPlus } from '@tabler/icons-react';
+import { IconCopy, IconEye, IconPlus } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RowButton } from '~/components/Cells.tsx';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { ErrorText, Section } from '~/components/Page.tsx';
+import { RowMenu } from '~/components/RowMenu.tsx';
+import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Enquiry, Quotation } from '~/lib/api.ts';
 import { day, money } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
+import { useForgetForm } from '~/lib/panelForm.ts';
+import { QUOTATION } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 import { NewOption } from './NewOption.tsx';
 import { average, quotationName } from './QuotationPreview.tsx';
+import { QuotationMenu } from './QuotationMenu.tsx';
 import { QuotationView } from './QuotationView.tsx';
 
 /** Each option's latest version, side by side: what the customer is choosing between. */
@@ -37,36 +41,58 @@ const columnsOf = (open: (row: Quotation) => void, costs: boolean): Column<Quota
   { header: 'Valid until', cell: (row) => (row.validUntil ? day(row.validUntil) : '') },
 ];
 
-/** Another option with this one's programme, lines and terms, in one click. */
-const CopyOption = ({
+const OptionMenu = ({
   quotation,
-  onCreated,
+  open,
+  copyable,
 }: {
   quotation: Quotation;
-  onCreated: (id: string) => void;
+  open: (id: string) => void;
+  copyable: boolean;
 }) => {
   const { t } = useTranslation('tms');
 
   const create = useMutation(
     orpc.quotations.create.mutationOptions(
       useAfterChange([orpc.quotations.key(), orpc.enquiries.key()], (made: { id: string }) =>
-        onCreated(made.id),
+        open(made.id),
       ),
     ),
   );
 
   return (
-    <>
-      <Button
-        variant="outline"
-        disabled={create.isPending}
-        onClick={() => create.mutate({ enquiryId: quotation.enquiryId, copyOf: quotation.id })}
-      >
-        <IconCopy />
-        {t('Copy as new option')}
-      </Button>
-      <ErrorText error={create.error} />
-    </>
+    <RowMenu
+      items={[
+        { label: t('Open record'), icon: IconEye, shown: true, run: () => open(quotation.id) },
+        {
+          label: t('Copy as new option'),
+          icon: IconCopy,
+          shown: copyable,
+          run: () => create.mutate({ enquiryId: quotation.enquiryId, copyOf: quotation.id }),
+        },
+      ]}
+    />
+  );
+};
+
+const Selected = ({
+  quotation,
+  enquiry,
+  onSelect,
+}: {
+  quotation: Quotation;
+  enquiry: Enquiry;
+  onSelect: (id: string) => void;
+}) => {
+  // Here, not in the menu: booking takes the menu's place, and its form must stay open.
+  useForgetForm(QUOTATION, quotation.id);
+
+  return (
+    <QuotationView
+      quotation={quotation}
+      enquiry={enquiry}
+      menu={<QuotationMenu quotation={quotation} onSelect={onSelect} />}
+    />
   );
 };
 
@@ -91,38 +117,23 @@ export const Quotations = ({ enquiry }: { enquiry: Enquiry }) => {
   const open = (row: Quotation) => setPicked(row.id);
   const manager = can('tms.quotation.manage') && !['lost', 'booked'].includes(enquiry.status);
 
-  if (starting) {
-    return (
-      <NewOption
-        enquiryId={enquiry.id}
-        onDone={(id) => {
-          setStarting(false);
-
-          if (id) setPicked(id);
-        }}
-      />
-    );
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <Section
         title={t('Options')}
         actions={
           manager && (
-            <>
-              {selected && <CopyOption quotation={selected} onCreated={setPicked} />}
-              <Button variant="outline" onClick={() => setStarting(true)}>
-                <IconPlus />
-                {t('New option')}
-              </Button>
-            </>
+            <Button variant="outline" onClick={() => setStarting(true)}>
+              <IconPlus />
+              {t('New option')}
+            </Button>
           )
         }
       >
         <DataList
           rows={latest}
           rowKey={(row) => row.id}
+          renderMenu={(row) => <OptionMenu quotation={row} open={setPicked} copyable={manager} />}
           columns={columnsOf(open, costs)}
           pending={versions.isPending}
           error={versions.error}
@@ -136,17 +147,23 @@ export const Quotations = ({ enquiry }: { enquiry: Enquiry }) => {
           <DataList
             rows={rows.filter((row) => !latest.includes(row))}
             rowKey={(row) => row.id}
+            renderMenu={(row) => <OptionMenu quotation={row} open={setPicked} copyable={manager} />}
             columns={columnsOf(open, costs)}
             empty=""
           />
         </Section>
       )}
       {selected && (
-        <QuotationView
-          key={selected.id}
-          quotation={selected}
-          enquiry={enquiry}
-          onSelect={setPicked}
+        <Selected key={selected.id} quotation={selected} enquiry={enquiry} onSelect={setPicked} />
+      )}
+      {starting && (
+        <NewOption
+          enquiryId={enquiry.id}
+          onDone={(id) => {
+            setStarting(false);
+
+            if (id) setPicked(id);
+          }}
         />
       )}
     </div>

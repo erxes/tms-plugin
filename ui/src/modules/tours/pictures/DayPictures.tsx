@@ -1,12 +1,11 @@
 import { useIsMutating } from '@tanstack/react-query';
-import { IconPhotoPlus } from '@tabler/icons-react';
-import { Spinner } from 'erxes-ui';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { newPicture, type DayPlan, type DraftPicture, type PlanDay } from '@/tours/dayPlan.ts';
 import type { Language } from '@/tours/languages.ts';
 import { PictureList, type PictureOps } from './Pictures.tsx';
-import { PickFiles, useUploads } from './upload.tsx';
+import { AddTile } from '@/tours/AddTile.tsx';
+import { useUploads } from './upload.tsx';
 
 const append = (rows: DraftPicture[], photo: DraftPicture) =>
   rows.some((row) => row.fileId === photo.fileId) ? rows : [...rows, photo];
@@ -112,44 +111,36 @@ export const DayPictures = ({
 
   if (!pictures.length && !editable) return null;
 
-  const picker = editable && (
-    <PickFiles
-      label={t('Add pictures')}
-      icon={IconPhotoPlus}
-      multiple
-      disabled={sending}
-      onFiles={(files) => send(files, (fileId, file) => add(newPicture(fileId, file.name)))}
-    />
-  );
-
-  if (!pictures.length && !candidates.length && !sending) return picker;
-
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2 border-t pt-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-medium">{label}</span>
-        {picker}
-      </div>
+    <div className="flex w-full min-w-0 flex-col gap-2">
+      <span className="text-xs text-muted-foreground">{t('Pictures')}</span>
       {editable && (
         <ReusePhoto
           options={candidates}
           choose={(row) => add({ ...row, id: crypto.randomUUID(), savedId: undefined })}
         />
       )}
-      {sending && (
-        <output className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Spinner className="size-4" />
-          {t('Uploading…')}
-        </output>
+      {pictures.length > 0 && (
+        <PictureList
+          label={label}
+          pictures={pictures}
+          movable={pictures}
+          base={base}
+          editable={editable}
+          ops={ops}
+        />
       )}
-      <PictureList
-        label={label}
-        pictures={pictures}
-        movable={pictures}
-        base={base}
-        editable={editable}
-        ops={ops}
-      />
+      {editable && (
+        <AddTile
+          label={label}
+          title={sending ? t('Uploading…') : t('Add pictures')}
+          hint={sending ? undefined : t('or drop them here')}
+          className="min-h-16 flex-wrap"
+          uploading={sending}
+          multiple
+          onFiles={(files) => send(files, (fileId, file) => add(newPicture(fileId, file.name)))}
+        />
+      )}
     </div>
   );
 };

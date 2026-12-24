@@ -1,3 +1,4 @@
+import { compileFilter, FilterParam } from '@erxes/plugin-sdk/filter';
 import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PERMISSIONS } from '#/core.ts';
@@ -24,6 +25,7 @@ import {
 } from './assignment-window.ts';
 
 import { unavailabilityIn, unavailabilityQuery } from './availability-conflicts.ts';
+import { RESOURCE_FILTER } from './resources.ts';
 
 const resource = { id: resources.id, name: resources.name, type: resources.type };
 const ResourceRow = z.object({ id: Id, name: z.string(), type: z.enum(RESOURCE_TYPES) });
@@ -147,8 +149,6 @@ export const candidates = reads(PERMISSIONS.view)
     return { ...window, ...localWindow(window, zone), ...pageOf(rows, input.limit) };
   });
 
-const ScheduleType = z.enum(['vehicle', 'guide', 'driver']);
-
 const Slot = z.object({
   id: Id,
   resourceId: Id,
@@ -186,10 +186,11 @@ const mondayOf = (day: string) => {
 
 export const week = reads(PERMISSIONS.view)
   .route({
-    summary: 'Get weekly assignments and unavailability in the organisation time zone',
+    summary:
+      'Get the assignments and unavailability of resources, filtered and searched as their list is, for one week in the organisation time zone',
   })
   .input(
-    Page.extend({ date: Day.optional(), type: ScheduleType.optional(), search: Short.optional() }),
+    Page.extend({ date: Day.optional(), filter: FilterParam.optional(), search: Short.optional() }),
   )
   .output(
     z.object({
@@ -205,7 +206,7 @@ export const week = reads(PERMISSIONS.view)
       ),
     }),
   )
-  .handler(async ({ input, context: { tx } }) => {
+  .handler(async ({ input, context: { tx, member } }) => {
     const timezone = await timezoneOf(tx);
     const monday = mondayOf(input.date ?? dayIn(timezone));
     const previous = addDays(monday, -7);
@@ -224,9 +225,7 @@ export const week = reads(PERMISSIONS.view)
       .from(resources)
       .where(
         and(
-          input.type
-            ? eq(resources.type, input.type)
-            : inArray(resources.type, ScheduleType.options),
+          compileFilter(RESOURCE_FILTER, input.filter, { me: member.userId }),
           searchSql(input.search, resources.name),
           page.after,
         ),

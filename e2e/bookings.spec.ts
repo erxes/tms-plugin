@@ -1,6 +1,6 @@
 import type { Client } from '@tms/api';
 import { coreClient, expect, expectAccessible, pluginClient, test, unique } from './fixtures.ts';
-import { act, openTab } from './records.ts';
+import { act, actOnRow, openTab } from './records.ts';
 import { inDays, openDeparture } from './tours.ts';
 
 test('a member books two travellers on an open departure from the bookings page', async ({
@@ -87,10 +87,7 @@ test('a member adds a traveller to a booking and removes one', async ({ page, tm
   await page.getByRole('button', { name: 'Аялагч нэмэх' }).last().click();
 
   await expect(page.getByText('Аялагчид (2)')).toBeVisible();
-  await page
-    .getByRole('row', { name: /Тэмүүлэн Баяр/ })
-    .getByRole('button', { name: 'Хасах' })
-    .click();
+  await actOnRow(page, page.getByRole('row', { name: /Тэмүүлэн Баяр/ }), 'Хасах');
   await expect(page.getByText('Аялагчид (1)')).toBeVisible();
   expect((await tms.bookings.get({ id: booking.id })).passengers).toMatchObject([
     { firstName: 'Дулмаа' },

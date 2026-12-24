@@ -16,6 +16,7 @@ import { useAccess } from '~/lib/access.tsx';
 import type { BookingDetail } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
 import { isoDay } from '~/lib/format.ts';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { useAfterChange, useChangeEffects } from '~/lib/mutate.ts';
 import { usePanelForm } from '~/lib/panelForm.ts';
 import { BOOKING } from '~/lib/records.ts';
@@ -112,7 +113,10 @@ const useBookingMenu = (booking: BookingDetail): MenuItem[] => {
   const live = ['pending', 'on_hold', 'confirmed'].includes(booking.status);
   const input = { id: booking.id };
 
+  const edit = useEditItem(BOOKING, booking.id, booking.status);
+
   return [
+    edit,
     {
       label: t('Confirm'),
       icon: IconCircleCheck,

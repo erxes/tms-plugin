@@ -1,16 +1,7 @@
 import { memberQueries } from '@erxes/core-contract/client';
+import { type Icon, IconPhoto, IconUserCircle } from '@tabler/icons-react';
 import {
-  type Icon,
-  IconExternalLink,
-  IconLayoutList,
-  IconPhoto,
-  IconUserCircle,
-} from '@tabler/icons-react';
-import {
-  Combobox,
-  Command,
   MemberInline,
-  Popover,
   RecordTable,
   type RecordTableColumnDef,
   RecordTableInlineCell,
@@ -18,7 +9,7 @@ import {
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecordNavigation } from '~/lib/recordNavigation.ts';
-import { type RecordType, TOUR } from '~/lib/records.ts';
+import type { RecordType } from '~/lib/records.ts';
 
 const Head = ({ icon, label }: { icon: Icon; label: string }) => {
   const { t } = useTranslation('tms');
@@ -56,46 +47,17 @@ export const column = <T extends { id: string }>(
   },
 });
 
-const MoreCell = ({ recordType, id }: { recordType: RecordType; id: string }) => {
-  const { t } = useTranslation('tms');
-  const { openRecord, openBuilder } = useRecordNavigation();
-
-  return (
-    <Popover>
-      <Popover.Trigger
-        render={<RecordTable.MoreButton aria-label={t('Actions')} className="h-full w-full" />}
-      />
-      <Combobox.Content>
-        <Command shouldFilter={false}>
-          <Command.List>
-            <Command.Item value="open" onSelect={() => openRecord(recordType, id)}>
-              <IconExternalLink />
-              {recordType === TOUR ? t('Open tour') : t('Open record')}
-            </Command.Item>
-            {recordType === TOUR && (
-              <Command.Item value="builder" onSelect={() => openBuilder(id)}>
-                <IconLayoutList />
-                {t('Open tour builder')}
-              </Command.Item>
-            )}
-          </Command.List>
-        </Command>
-      </Combobox.Content>
-    </Popover>
-  );
-};
-
 /**
  * A list's first, pinned column, as core's lists have it: the column picker in its head, each
  * row's menu in its cell.
  */
 export const moreColumn = <T extends { id: string }>(
-  recordType: RecordType,
+  menu: (row: T) => ReactNode,
 ): RecordTableColumnDef<T> => ({
   id: 'more',
   size: 33,
   header: () => <RecordTable.ColumnSelector />,
-  cell: ({ row }) => <MoreCell recordType={recordType} id={row.original.id} />,
+  cell: ({ row }) => menu(row.original),
 });
 
 const Name = ({

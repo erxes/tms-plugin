@@ -5,18 +5,20 @@ import {
   IconCircleCheck,
   IconClockHour4,
   IconLink,
+  IconHandOff,
   IconMap,
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, type TRecordDraftProps, type TRecordSlotProps, useConfirm } from 'erxes-ui';
+import { type TRecordDraftProps, type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, FormInput } from '~/components/Forms.tsx';
+import { type MenuItem, MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, MemberRow, PanelTitle, RecordLink } from '~/components/Panel.tsx';
 import { DeparturePicker } from '~/components/RecordPickers.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
-import { useAccess } from '~/lib/access.tsx';
+import { useCanEdit } from '~/lib/access.tsx';
 import type { Outputs } from '~/lib/api.ts';
 import { int, optionalInt, text } from '~/lib/form.ts';
 import { dateTime, day, isoDay } from '~/lib/format.ts';
@@ -47,13 +49,11 @@ export const HoldTitle = ({ contentId }: TRecordSlotProps) => (
 );
 
 /** Puts a live hold's seats back on sale, once the member confirms. */
-export const Release = ({ hold }: { hold: Hold }) => {
+export const useReleaseItem = (hold: Hold): MenuItem => {
   const { t } = useTranslation('tms');
-  const { can, readOnly } = useAccess();
   const { confirm } = useConfirm();
   const release = useMutation(orpc.holds.release.mutationOptions(useAfterChange(keys)));
-
-  if (!hold.live || !can('tms.booking.manage') || readOnly) return null;
+  const manage = useCanEdit('tms.booking.manage');
 
   const ask = () =>
     void confirm({
@@ -65,11 +65,13 @@ export const Release = ({ hold }: { hold: Hold }) => {
       },
     }).then(() => release.mutate({ id: hold.id }));
 
-  return (
-    <Button size="sm" variant="ghost" disabled={release.isPending} onClick={ask}>
-      {t('Release')}
-    </Button>
-  );
+  return {
+    label: t('Release'),
+    icon: IconHandOff,
+    shown: hold.live && manage,
+    run: ask,
+    destructive: true,
+  };
 };
 
 /** What keeps the seats: a booking being made, a waitlist offer, a channel's cart or a member. */
@@ -126,10 +128,12 @@ export const HoldDetail = ({ contentId }: TRecordSlotProps) => (
   <Loaded query={useHold(contentId)}>{(hold) => <HoldBody hold={hold} />}</Loaded>
 );
 
+const Menu = ({ hold }: { hold: Hold }) => <MoreMenu items={[useReleaseItem(hold)]} />;
+
 export const HoldActions = ({ contentId }: TRecordSlotProps) => {
   const hold = useHold(contentId).data;
 
-  return hold ? <Release hold={hold} /> : null;
+  return hold ? <Menu hold={hold} /> : null;
 };
 
 /**

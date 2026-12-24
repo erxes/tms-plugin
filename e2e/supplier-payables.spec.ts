@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { Client } from '@tms/api';
 import { coreClient, expect, expectAccessible, pluginClient, test, unique } from './fixtures.ts';
+import { actOnRow, formPanel } from './records.ts';
 import { inDays, openDeparture } from './tours.ts';
 
 const copy = {
   en: {
+    actions: 'Actions',
     draft: 'Draft supplier payable',
     create: 'Create payable draft',
     due: 'Payable due date',
@@ -25,6 +27,7 @@ const copy = {
     export: 'Export CSV',
   },
   mn: {
+    actions: 'Үйлдэл',
     draft: 'Нийлүүлэгчийн өглөгийн ноорог үүсгэх',
     create: 'Өглөгийн ноорог үүсгэх',
     due: 'Өглөг төлөх эцсийн огноо',
@@ -104,16 +107,18 @@ for (const lang of ['en', 'mn'] as const) {
       .getByRole('listitem')
       .filter({ has: page.getByRole('heading', { name: confirmed.title, exact: true }) });
 
-    await source.getByRole('button', { name: words.draft, exact: true }).click();
-    await source.getByLabel(words.due).fill(inDays(5));
-    await source.getByRole('textbox', { name: words.invoice }).fill(reference);
-    await source.getByRole('spinbutton', { name: words.rate, exact: true }).fill('3.5');
-    await source.getByLabel(words.file).setInputFiles({
+    const panel = formPanel(page);
+
+    await actOnRow(page, source, words.draft, words.actions);
+    await panel.getByLabel(words.due).fill(inDays(5));
+    await panel.getByRole('textbox', { name: words.invoice }).fill(reference);
+    await panel.getByRole('spinbutton', { name: words.rate, exact: true }).fill('3.5');
+    await panel.getByLabel(words.file).setInputFiles({
       name: 'synthetic-supplier-evidence.txt',
       mimeType: 'text/plain',
       buffer: Buffer.from('Synthetic invoice evidence'),
     });
-    await source.getByRole('button', { name: words.create, exact: true }).click();
+    await panel.getByRole('button', { name: words.create, exact: true }).click();
     await source.getByRole('link', { name: words.link, exact: true }).click();
 
     const card = page
@@ -128,15 +133,15 @@ for (const lang of ['en', 'mn'] as const) {
     expect(await (await page.request.get(attachment ?? '')).text()).toBe(
       'Synthetic invoice evidence',
     );
-    await card.getByRole('button', { name: words.approve, exact: true }).click();
-    await card.getByRole('button', { name: words.approve, exact: true }).click();
-    await card.getByRole('button', { name: words.record, exact: true }).click();
-    await card.getByRole('spinbutton', { name: words.amount }).fill('25.00');
-    await card.getByLabel(words.date).fill(inDays(0));
-    await card.getByRole('textbox', { name: words.reference }).fill('Synthetic settled transfer');
-    await card.getByRole('spinbutton', { name: words.rate, exact: true }).fill('3.2');
+    await actOnRow(page, card, words.approve, words.actions);
+    await panel.getByRole('button', { name: words.approve, exact: true }).click();
+    await actOnRow(page, card, words.record, words.actions);
+    await panel.getByRole('spinbutton', { name: words.amount }).fill('25.00');
+    await panel.getByLabel(words.date).fill(inDays(0));
+    await panel.getByRole('textbox', { name: words.reference }).fill('Synthetic settled transfer');
+    await panel.getByRole('spinbutton', { name: words.rate, exact: true }).fill('3.2');
     await expectAccessible(page);
-    await card.getByRole('button', { name: words.record, exact: true }).click();
+    await panel.getByRole('button', { name: words.record, exact: true }).click();
     await expect(card.getByText(words.partial, { exact: true })).toBeVisible();
     await card.getByRole('button', { name: words.history }).click();
     await expect(card.getByText(/Synthetic settled transfer/)).toBeVisible();

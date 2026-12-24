@@ -1,12 +1,21 @@
 import type { Page } from '@playwright/test';
 import { expect, expectAccessible, seeSettings, test, unique } from './fixtures.ts';
-import { act, openTab, pickDay } from './records.ts';
+import { act, actOnRow, formPanel, openTab, pickDay } from './records.ts';
 
 /** Starts a quotation option once the organisation's currency has filled in with its settings. */
 const startOption = async (page: Page, name: string) => {
   await page.getByRole('textbox', { name: 'Нэр' }).fill(name);
   await expect(page.getByRole('button', { name: /^Валют/ })).toContainText('MNT');
   await page.getByRole('button', { name: 'Хувилбар эхлүүлэх' }).click();
+};
+
+/** One day was too few: the cost's menu changes it to two. */
+const addDay = async (page: Page, cost: string) => {
+  const panel = formPanel(page);
+
+  await actOnRow(page, page.getByRole('row').filter({ hasText: cost }), 'Засах');
+  await panel.getByRole('textbox', { name: 'Тоо хэмжээ' }).fill('2');
+  await panel.getByRole('button', { name: 'Хадгалах' }).click();
 };
 
 const reviewInMongolian = async (
@@ -81,14 +90,15 @@ test('a member takes an enquiry, quotes it, issues and accepts the quote, and bo
     .toMatchObject({ status: 'draft', markupPercent: '20.00', label: 'Говийн аялал' });
 
   // A cost: two jeep days at ₮500,000.00.
+  const panel = formPanel(page);
+
   await page.getByRole('button', { name: 'Мөр нэмэх' }).click();
   await page.getByRole('combobox', { name: 'Төрөл' }).click();
   await page.getByRole('option', { name: 'Нэмэлт' }).click();
-  // The programme's days have descriptions too: the line's field is the last one.
-  await page.getByRole('textbox', { name: 'Тайлбар' }).last().fill('Жийп');
-  await page.getByRole('textbox', { name: 'Тоо хэмжээ' }).fill('2');
-  await page.getByRole('spinbutton', { name: 'Нэгжийн өртөг' }).fill('500000');
-  await page.getByRole('button', { name: 'Мөр нэмэх' }).click();
+  await panel.getByRole('textbox', { name: 'Тайлбар' }).fill('Жийп');
+  await panel.getByRole('spinbutton', { name: 'Нэгжийн өртөг' }).fill('500000');
+  await panel.getByRole('button', { name: 'Мөр нэмэх' }).click();
+  await addDay(page, 'Жийп');
 
   await expect
     .poll(async () => (await tms.quotations.list({ enquiryId: enquiry.id }))[0])

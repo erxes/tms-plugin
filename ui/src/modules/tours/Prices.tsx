@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
 import { Section } from '~/components/Page.tsx';
 import { RecordLink } from '~/components/Panel.tsx';
+import { RecordRowMenu } from '~/components/RecordRowMenu.tsx';
 import { useChannelNames } from '@/channels/ChannelSelect.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
@@ -79,6 +80,7 @@ export const Prices = ({ tour }: { tour: Tour }) => {
       <DataList
         rows={rules.data ?? []}
         rowKey={(row) => row.id}
+        renderMenu={(row) => <RecordRowMenu recordType={PRICE} id={row.id} />}
         columns={columnsOf(tour, channels)}
         pending={rules.isPending}
         error={rules.error}

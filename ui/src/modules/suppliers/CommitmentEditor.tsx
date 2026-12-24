@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormInput, FormTextarea } from '~/components/Forms.tsx';
-import { CardForm } from '~/components/SaveForm.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import type { Departure, Inputs } from '~/lib/api.ts';
 import { checked, optionalNumber, text } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -56,7 +56,7 @@ export const AddCommitment = ({
   );
 
   return (
-    <CardForm
+    <SaveForm
       submit={t('Save requirement')}
       onCancel={close}
       pending={create.isPending}
@@ -64,7 +64,7 @@ export const AddCommitment = ({
       save={(form) => create.mutate({ id, departureId: departure.id, ...readCommitment(form) })}
     >
       <RequirementFields departure={departure} />
-    </CardForm>
+    </SaveForm>
   );
 };
 
@@ -193,7 +193,7 @@ export const EditCommitment = ({
   const guidance = prompt[action];
 
   return (
-    <CardForm
+    <SaveForm
       submit={t(ACTION_WORDS[action])}
       onCancel={close}
       error={update.error}
@@ -220,6 +220,6 @@ export const EditCommitment = ({
           required
         />
       )}
-    </CardForm>
+    </SaveForm>
   );
 };

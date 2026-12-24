@@ -5,7 +5,6 @@ import {
   Button,
   DatePicker,
   InputGroup,
-  PanelSection,
   fromAmountInput,
   toAmountInput,
   toIsoDay,
@@ -13,6 +12,7 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { BookingDetail } from '~/lib/api.ts';
@@ -174,8 +174,8 @@ const ScheduleEditor = ({ booking, onClose }: { booking: BookingDetail; onClose:
   const balanced = sum === booking.totalAmount;
 
   return (
-    <PanelSection title={t('Edit the payment schedule')}>
-      <div className="flex flex-col gap-3 p-3">
+    <FormSheet title={t('Edit the payment schedule')} onClose={onClose}>
+      <div className="flex flex-col gap-3 overflow-y-auto p-3">
         {rows.map((row) => (
           <RowFields
             key={row.key}
@@ -220,7 +220,7 @@ const ScheduleEditor = ({ booking, onClose }: { booking: BookingDetail; onClose:
           </Button>
         </div>
       </div>
-    </PanelSection>
+    </FormSheet>
   );
 };
 
@@ -237,8 +237,6 @@ export const Schedule = ({ booking }: { booking: BookingDetail }) => {
     installment: booking.schedule.slice(0, index + 1).filter((each) => each.kind === 'installment')
       .length,
   }));
-
-  if (editing) return <ScheduleEditor booking={booking} onClose={() => setEditing(false)} />;
 
   return (
     <Section
@@ -259,6 +257,7 @@ export const Schedule = ({ booking }: { booking: BookingDetail }) => {
         columns={columnsOf(booking.currency)}
         empty={t('Nothing to pay')}
       />
+      {editing && <ScheduleEditor booking={booking} onClose={() => setEditing(false)} />}
     </Section>
   );
 };

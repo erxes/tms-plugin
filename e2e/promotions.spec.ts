@@ -74,7 +74,7 @@ test('a promo code made in the side panel takes its percent off a booking, count
   await expect(row).toContainText('Унтраасан');
   await page.screenshot({ path: result.outputPath('promotions.png') });
   await row.getByRole('cell', { name: code, exact: true }).click();
-  await page.getByRole('button', { name: 'Засах', exact: true }).click();
+  await act(page, 'Засах');
   await expect(page.getByRole('textbox', { name: 'Код', exact: true })).not.toBeEditable();
   await expect(page.getByRole('combobox', { name: 'Хөнгөлөлт' })).toHaveCount(0);
   await expect(page.getByText('Ашиглагдсан промо кодын код, төрөл өөрчлөгдөхгүй')).toBeVisible();

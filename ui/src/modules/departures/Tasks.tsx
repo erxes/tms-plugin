@@ -1,90 +1,70 @@
 import { teamMembers } from '~/lib/teamMembers.ts';
 import { memberQueries } from '@erxes/core-contract/client';
 import {
-  IconAlertCircle,
-  IconCalendar,
-  IconCategory,
-  IconChecklist,
+  IconCircleCheck,
+  IconLock,
+  IconLockOpen,
+  IconPencil,
   IconPlus,
-  IconUserCircle,
+  IconRestore,
+  IconTrash,
 } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, MemberLink, PanelFormRow, PanelSection, SelectMember } from 'erxes-ui';
+import { Button, MemberLink, SelectMember } from 'erxes-ui';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { type Column, DataList } from '~/components/DataList.tsx';
-import { FormGroup, FormInput, FormSelect } from '~/components/Forms.tsx';
-import { SaveForm } from '~/components/SaveForm.tsx';
-import { FormCheck } from '~/components/CheckFields.tsx';
-import { FormDateTime } from '~/components/DateFields.tsx';
+import { RowMenu } from '~/components/RowMenu.tsx';
 import { Section } from '~/components/Page.tsx';
 import { StatusBadge } from '~/components/StatusBadge.tsx';
 import { useAccess } from '~/lib/access.tsx';
-import type { Departure, Outputs } from '~/lib/api.ts';
-import { checked, optionalInstant, text } from '~/lib/form.ts';
+import type { Departure } from '~/lib/api.ts';
 import { day, dateTime, label } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
-import { oneOf, TASK_KINDS } from '~/lib/options.ts';
 import { DEPARTURE, detailPath } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
+import { type Task, TaskForm, taskKeys as keys } from './TaskForm.tsx';
 
-type Task = Outputs['tasks']['list'][number];
-
-const keys = [orpc.tasks.key(), orpc.operations.key()];
-
-const TaskButtons = ({ task }: { task: Task }) => {
+const TaskMenu = ({ task, onEdit }: { task: Task; onEdit: () => void }) => {
   const { t } = useTranslation('tms');
   const after = useAfterChange(keys);
   const update = useMutation(orpc.tasks.update.mutationOptions(after));
   const remove = useMutation(orpc.tasks.remove.mutationOptions(after));
-  const pending = update.isPending || remove.isPending;
+  const done = task.status === 'completed';
+  const blocked = task.status === 'blocked';
 
   return (
-    <div className="flex gap-1">
-      {task.status === 'completed' ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={pending}
-          onClick={() => update.mutate({ id: task.id, status: 'pending' })}
-        >
-          {t('Reopen')}
-        </Button>
-      ) : (
-        <>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={pending}
-            onClick={() => update.mutate({ id: task.id, status: 'completed' })}
-          >
-            {t('Done')}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={pending}
-            onClick={() =>
-              update.mutate({
-                id: task.id,
-                status: task.status === 'blocked' ? 'in_progress' : 'blocked',
-              })
-            }
-          >
-            {task.status === 'blocked' ? t('Unblock') : t('Blocked')}
-          </Button>
-        </>
-      )}
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={pending}
-        onClick={() => remove.mutate({ id: task.id })}
-      >
-        {t('Remove')}
-      </Button>
-    </div>
+    <RowMenu
+      items={[
+        { label: t('Edit'), icon: IconPencil, shown: true, run: onEdit },
+        {
+          label: t('Done'),
+          icon: IconCircleCheck,
+          shown: !done,
+          run: () => update.mutate({ id: task.id, status: 'completed' }),
+        },
+        {
+          label: t('Reopen'),
+          icon: IconRestore,
+          shown: done,
+          run: () => update.mutate({ id: task.id, status: 'pending' }),
+        },
+        {
+          label: blocked ? t('Unblock') : t('Blocked'),
+          icon: blocked ? IconLockOpen : IconLock,
+          shown: !done,
+          run: () => update.mutate({ id: task.id, status: blocked ? 'in_progress' : 'blocked' }),
+        },
+        {
+          label: t('Remove'),
+          icon: IconTrash,
+          shown: true,
+          run: () => remove.mutate({ id: task.id }),
+          destructive: true,
+        },
+      ]}
+    />
   );
 };
 
@@ -161,71 +141,7 @@ const columnsFor = (
   },
   { header: 'Due', cell: (row) => <Due task={row} /> },
   { header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
-  ...(manage
-    ? [
-        {
-          header: 'Actions',
-          cell: (row: Task) => (row.supplierCommitmentId ? null : <TaskButtons task={row} />),
-        },
-      ]
-    : []),
 ];
-
-const NewTask = ({ departure, onDone }: { departure: Departure; onDone: () => void }) => {
-  const { t } = useTranslation('tms');
-  const create = useMutation(orpc.tasks.create.mutationOptions(useAfterChange(keys, onDone)));
-  const [assignee, setAssignee] = useState<string | null>(null);
-
-  const save = (form: FormData) => {
-    create.mutate({
-      departureId: departure.id,
-      title: text(form, 'title'),
-      kind: oneOf(TASK_KINDS, text(form, 'kind')),
-      required: checked(form, 'required'),
-      dueAt: optionalInstant(form, 'dueAt'),
-      assigneeUserId: assignee,
-    });
-  };
-
-  return (
-    <PanelSection title={t('New task')}>
-      <SaveForm
-        save={save}
-        error={create.error}
-        pending={create.isPending}
-        submit={t('Add task')}
-        onCancel={onDone}
-      >
-        <FormGroup title={t('Basic information')}>
-          <FormInput icon={IconChecklist} label={t('Task')} name="title" required />
-          <FormSelect
-            icon={IconCategory}
-            label={t('Kind')}
-            name="kind"
-            options={TASK_KINDS}
-            defaultValue="preparation"
-          />
-          <PanelFormRow label={t('Assignee')} icon={IconUserCircle}>
-            <SelectMember.Field
-              value={assignee}
-              onValueChange={setAssignee}
-              members={teamMembers}
-              noneLabel={t('No one')}
-              placeholder={t('Pick a member')}
-            />
-          </PanelFormRow>
-          <FormDateTime icon={IconCalendar} label={t('Due')} name="dueAt" />
-          <FormCheck
-            icon={IconAlertCircle}
-            label={t('Required')}
-            name="required"
-            hint={t('Blocks the departure until done.')}
-          />
-        </FormGroup>
-      </SaveForm>
-    </PanelSection>
-  );
-};
 
 /** The departure's tasks; required ones (*) block readiness until done. */
 export const Tasks = ({ departure }: { departure: Departure }) => {
@@ -234,9 +150,10 @@ export const Tasks = ({ departure }: { departure: Departure }) => {
   const manage = can('tms.operation.manage');
   const tasks = useQuery(orpc.tasks.list.queryOptions({ input: { departureId: departure.id } }));
   const checklist = useMutation(orpc.tasks.addChecklist.mutationOptions(useAfterChange(keys)));
-  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState<Task | 'new' | null>(null);
 
-  if (adding) return <NewTask departure={departure} onDone={() => setAdding(false)} />;
+  const menuOf = (row: Task) =>
+    row.supplierCommitmentId ? null : <TaskMenu task={row} onEdit={() => setForm(row)} />;
 
   return (
     <Section
@@ -251,7 +168,7 @@ export const Tasks = ({ departure }: { departure: Departure }) => {
             >
               {t('Add readiness checklist')}
             </Button>
-            <Button variant="outline" onClick={() => setAdding(true)}>
+            <Button variant="outline" onClick={() => setForm('new')}>
               <IconPlus />
               {t('Add task')}
             </Button>
@@ -262,11 +179,19 @@ export const Tasks = ({ departure }: { departure: Departure }) => {
       <DataList
         rows={tasks.data ?? []}
         rowKey={(row) => row.id}
+        renderMenu={manage ? menuOf : undefined}
         columns={columnsFor(manage, t)}
         pending={tasks.isPending}
         error={tasks.error}
         empty={t('No tasks yet')}
       />
+      {form && (
+        <TaskForm
+          departure={departure}
+          task={form === 'new' ? undefined : form}
+          onDone={() => setForm(null)}
+        />
+      )}
     </Section>
   );
 };

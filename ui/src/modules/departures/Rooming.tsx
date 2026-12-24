@@ -9,7 +9,7 @@ import type { Departure } from '~/lib/api.ts';
 import { fullName, label } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { orpc } from '~/orpc.ts';
-import { RemoveRoom, RoomLabel, RoomPicker, RoomTypePicker } from './RoomingCells.tsx';
+import { RoomMenu, RoomLabel, RoomPicker, RoomTypePicker } from './RoomingCells.tsx';
 import { RoomsNeededText } from './RoomsNeeded.tsx';
 import {
   documentOf,
@@ -53,8 +53,9 @@ const ROOM_COLUMNS: Column<RoomRow>[] = [
     header: 'Unplanned single',
     cell: (row) => (row.unplannedSingle ? label('yes') : ''),
   },
-  { header: '', cell: (row) => row.editing && <RemoveRoom room={row} name={row.name} /> },
 ];
+
+const menuOf = (room: RoomRow) => <RoomMenu room={room} />;
 
 const PERSON_COLUMNS: Column<PersonRow>[] = [
   { header: 'Passenger', cell: (row) => row.name },
@@ -166,6 +167,7 @@ export const Rooming = ({ departure }: { departure: Departure }) => {
       ))}
       <DataList
         rows={rows.rooms}
+        renderMenu={editing ? menuOf : undefined}
         error={query.error}
         pending={query.isPending}
         rowKey={(row) => row.id}

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { BOOKING_COLUMNS } from '@/bookings/columns.tsx';
 import { DataList } from '~/components/DataList.tsx';
 import { Section } from '~/components/Page.tsx';
+import { RecordRowMenu } from '~/components/RecordRowMenu.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Departure } from '~/lib/api.ts';
 import { BOOKING } from '~/lib/records.ts';
@@ -37,6 +38,7 @@ export const DepartureBookings = ({ departure }: { departure: Departure }) => {
         rows={rowsOf(bookings.data)}
         more={bookings}
         rowKey={(row) => row.id}
+        renderMenu={(row) => <RecordRowMenu recordType={BOOKING} id={row.id} status={row.status} />}
         columns={BOOKING_COLUMNS}
         pending={bookings.isPending}
         error={bookings.error}

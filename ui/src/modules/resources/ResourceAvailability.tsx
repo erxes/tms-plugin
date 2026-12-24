@@ -1,8 +1,11 @@
+import { IconCalendarOff, IconCircleCheck, IconPencil, IconX } from '@tabler/icons-react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Button, type TRecordSlotProps } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { Loaded, RecordLink, TabBody } from '~/components/Panel.tsx';
+import { CardMenu } from '~/components/RowMenu.tsx';
 import { ErrorText, Section } from '~/components/Page.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import { scheduledTime } from '~/lib/format.ts';
@@ -53,26 +56,71 @@ const Conflicts = ({ id }: { id: string }) => {
 
 type Action = 'edit' | AvailabilityAction;
 
-const PeriodActions = ({ row, open }: { row: Unavailability; open: (action: Action) => void }) => {
+const PeriodMenu = ({ row, open }: { row: Unavailability; open: (action: Action) => void }) => {
   const { t } = useTranslation('tms');
 
   return (
-    <>
-      <Button type="button" variant="outline" size="sm" onClick={() => open('edit')}>
-        {t('Edit period')}
-      </Button>
-      {row.status === 'pending_resolution' && (
-        <Button type="button" variant="outline" size="sm" onClick={() => open('activate')}>
-          {t('Activate unavailability')}
-        </Button>
+    <CardMenu
+      items={[
+        { label: t('Edit'), icon: IconPencil, shown: true, run: () => open('edit') },
+        {
+          label: t('Activate unavailability'),
+          icon: IconCalendarOff,
+          shown: row.status === 'pending_resolution',
+          run: () => open('activate'),
+        },
+        {
+          label: t('Resolve period'),
+          icon: IconCircleCheck,
+          shown: true,
+          run: () => open('resolve'),
+        },
+        {
+          label: t('Cancel period'),
+          icon: IconX,
+          shown: true,
+          run: () => open('cancel'),
+          destructive: true,
+        },
+      ]}
+    />
+  );
+};
+
+interface Editing {
+  action: Action;
+  version: Unavailability;
+}
+
+const EditPeriod = ({
+  action,
+  version,
+  timezone,
+  done,
+}: Editing & { timezone: string; done: () => void }) => {
+  const { t } = useTranslation('tms');
+  const { kinds } = useAvailabilityLabels();
+
+  const titles = {
+    edit: t('Edit'),
+    activate: t('Activate unavailability'),
+    resolve: t('Resolve period'),
+    cancel: t('Cancel period'),
+  };
+
+  return (
+    <FormSheet title={titles[action]} description={kinds[version.kind]} onClose={done}>
+      {action === 'edit' ? (
+        <AvailabilityEditor
+          resourceId={version.resourceId}
+          timezone={timezone}
+          row={version}
+          done={done}
+        />
+      ) : (
+        <AvailabilityActionForm row={version} action={action} done={done} />
       )}
-      <Button type="button" variant="outline" size="sm" onClick={() => open('cancel')}>
-        {t('Cancel period')}
-      </Button>
-      <Button type="button" variant="outline" size="sm" onClick={() => open('resolve')}>
-        {t('Resolve period')}
-      </Button>
-    </>
+    </FormSheet>
   );
 };
 
@@ -88,14 +136,17 @@ const Period = ({
   const { t } = useTranslation('tms');
   const { kinds } = useAvailabilityLabels();
   const [inspecting, inspect] = useState(false);
-  const [editing, setEditing] = useState<{ action: Action; version: Unavailability } | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const done = () => setEditing(null);
   const open = row.status !== 'cancelled' && row.status !== 'resolved';
 
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-md border p-3">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">{kinds[row.kind]}</h3>
+      <header className="flex items-center gap-2">
+        {manage && open && (
+          <PeriodMenu row={row} open={(action) => setEditing({ action, version: row })} />
+        )}
+        <h3 className="min-w-0 flex-1 text-sm font-medium">{kinds[row.kind]}</h3>
         <AvailabilityBadge status={row.status} />
       </header>
       <p className="text-sm">
@@ -104,36 +155,20 @@ const Period = ({
       {row.description && (
         <p className="text-sm whitespace-pre-wrap wrap-anywhere">{row.description}</p>
       )}
-      {editing ? (
-        editing.action === 'edit' ? (
-          <AvailabilityEditor
-            resourceId={row.resourceId}
-            timezone={timezone}
-            row={editing.version}
-            done={done}
-          />
-        ) : (
-          <AvailabilityActionForm row={editing.version} action={editing.action} done={done} />
-        )
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {open && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              aria-expanded={inspecting}
-              onClick={() => inspect(!inspecting)}
-            >
-              {t('Inspect conflicts')}
-            </Button>
-          )}
-          {manage && open && (
-            <PeriodActions row={row} open={(action) => setEditing({ action, version: row })} />
-          )}
-        </div>
+      {open && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="-ml-2 self-start"
+          aria-expanded={inspecting}
+          onClick={() => inspect(!inspecting)}
+        >
+          {t('Inspect conflicts')}
+        </Button>
       )}
       {open && inspecting && <Conflicts id={row.id} />}
+      {editing && <EditPeriod {...editing} timezone={timezone} done={done} />}
     </li>
   );
 };
@@ -157,8 +192,7 @@ export const ResourceAvailability = ({ contentId }: TRecordSlotProps) => {
         title={t('Unavailability')}
         actions={
           zone &&
-          manage &&
-          !adding && (
+          manage && (
             <Button type="button" variant="outline" onClick={() => setAdding(true)}>
               {t('Add unavailability')}
             </Button>
@@ -173,11 +207,13 @@ export const ResourceAvailability = ({ contentId }: TRecordSlotProps) => {
           </p>
         )}
         {adding && manage && zone && (
-          <AvailabilityEditor
-            resourceId={contentId}
-            timezone={zone}
-            done={() => setAdding(false)}
-          />
+          <FormSheet title={t('Add unavailability')} onClose={() => setAdding(false)}>
+            <AvailabilityEditor
+              resourceId={contentId}
+              timezone={zone}
+              done={() => setAdding(false)}
+            />
+          </FormSheet>
         )}
         {query.isSuccess && rows.length === 0 && (
           <p className="text-sm">{t('No unavailability recorded')}</p>

@@ -204,7 +204,7 @@ it('pages the operator week, keeps it tenant scoped and moves or removes active 
   const outsider = clientAs(newOrg(), [PERMISSIONS.view]);
   const { departure } = await openDeparture(staff);
   const driver = await staff.resources.create({ type: 'driver', name: 'Bat' });
-  await staff.resources.create({ type: 'equipment', name: 'Radio' });
+  const radio = await staff.resources.create({ type: 'equipment', name: 'Radio' });
 
   const van = await staff.resources.create({
     type: 'vehicle',
@@ -217,24 +217,29 @@ it('pages the operator week, keeps it tenant scoped and moves or removes active 
   await staff.assignments.assign({ departureId: departure.id, resourceId: van.id });
 
   const date = departure.startDate;
-  const first = await viewer.assignments.week({ date, limit: 1 });
+  const pages = [await viewer.assignments.week({ date, limit: 1 })];
 
-  const second = await viewer.assignments.week({
-    date,
-    limit: 1,
-    cursor: first.nextCursor ?? undefined,
-  });
+  while (pages.length < 3) {
+    pages.push(
+      await viewer.assignments.week({
+        date,
+        limit: 1,
+        cursor: pages.at(-1)?.nextCursor ?? undefined,
+      }),
+    );
+  }
 
-  expect(first.days).toHaveLength(7);
-  expect(first.days.map((day) => day.date)).toContain(date);
-  expect(first.timezone).toBe('Asia/Ulaanbaatar');
-  expect(first.items).toEqual([{ id: driver.id, name: driver.name, type: 'driver' }]);
-  expect(first.assignments).toEqual([]);
-  expect(second.items).toEqual([{ id: van.id, name: van.name, type: 'vehicle' }]);
-  expect(second.assignments).toMatchObject([
+  const rowOf = ({ id, name, type }: typeof van) => ({ id, name, type });
+
+  expect(pages.map((page) => page.items)).toEqual([[rowOf(driver)], [rowOf(radio)], [rowOf(van)]]);
+  expect(pages[0]?.days).toHaveLength(7);
+  expect(pages[0]?.days.map((day) => day.date)).toContain(date);
+  expect(pages[0]?.timezone).toBe('Asia/Ulaanbaatar');
+  expect(pages[0]?.assignments).toEqual([]);
+  expect(pages[2]?.assignments).toMatchObject([
     { departureId: departure.id, departureCode: departure.code },
   ]);
-  expect(second.nextCursor).toBeNull();
+  expect(pages[2]?.nextCursor).toBeNull();
   await expect(outsider.assignments.week({ date })).resolves.toMatchObject({
     items: [],
     assignments: [],
@@ -246,17 +251,25 @@ it('pages the operator week, keeps it tenant scoped and moves or removes active 
     code: 'FORBIDDEN',
   });
 
+  // The filter the resources list takes.
+  const vehicles = JSON.stringify({
+    match: 'all',
+    rules: [{ path: 'subject.type', op: 'in', value: ['vehicle'] }],
+  });
+
+  expect((await viewer.assignments.week({ date, filter: vehicles })).items).toEqual([rowOf(van)]);
+
   const moved = addDays(date, 14);
 
   await staff.departures.update({ id: departure.id, startDate: moved });
-  await expect(viewer.assignments.week({ date, type: 'vehicle' })).resolves.toMatchObject({
+  await expect(viewer.assignments.week({ date, filter: vehicles })).resolves.toMatchObject({
     assignments: [],
   });
-  await expect(viewer.assignments.week({ date: moved, type: 'vehicle' })).resolves.toMatchObject({
+  await expect(viewer.assignments.week({ date: moved, filter: vehicles })).resolves.toMatchObject({
     assignments: [{ departureId: departure.id, startsLocal: `${moved}T00:00` }],
   });
   await staff.departures.cancel({ id: departure.id, reason: 'Road closed' });
-  await expect(viewer.assignments.week({ date: moved, type: 'vehicle' })).resolves.toMatchObject({
+  await expect(viewer.assignments.week({ date: moved, filter: vehicles })).resolves.toMatchObject({
     assignments: [],
   });
 

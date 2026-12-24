@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Editable, EditMoney, EditText } from '~/components/EditFields.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { BookingDetail, Inputs } from '~/lib/api.ts';
+import { statusEditable } from '~/lib/editRecord.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { BOOKING } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
@@ -16,7 +17,7 @@ import { orpc } from '~/orpc.ts';
 export const BookingDetails = ({ booking }: { booking: BookingDetail }) => {
   const { t } = useTranslation('tms');
   const { can } = useAccess();
-  const live = bookingEditable(booking);
+  const live = statusEditable(BOOKING, booking.status);
   const open = priceEditable(booking);
   const scope = `${BOOKING}.${booking.id}`;
 
@@ -76,9 +77,6 @@ export const BookingDetails = ({ booking }: { booking: BookingDetail }) => {
     </FormGroup>
   );
 };
-
-export const bookingEditable = (booking: BookingDetail) =>
-  ['pending', 'on_hold', 'confirmed'].includes(booking.status);
 
 const priceEditable = (booking: BookingDetail) => ['pending', 'on_hold'].includes(booking.status);
 

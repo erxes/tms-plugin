@@ -1,11 +1,13 @@
-import { Input, Label, Select, Textarea, oneOf } from 'erxes-ui';
+import { Input, Select, Textarea, oneOf } from 'erxes-ui';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useInputError } from '~/components/Forms.tsx';
+import { StackedRow } from '~/components/StackedRow.tsx';
 import type { Day } from './entries.ts';
 import { CONTENT_LANGUAGES, LANGUAGE_NAMES, type Language } from './languages.ts';
 
-const TemplateInput = ({
+/** A short text of an itinerary, its label above it. */
+export const WordInput = ({
   label,
   name,
   initial,
@@ -22,15 +24,7 @@ const TemplateInput = ({
   const { error, validate } = useInputError(name);
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <Label variant="muted" htmlFor={id}>
-        {label}
-        {required && (
-          <span aria-hidden className="text-destructive-text">
-            {' *'}
-          </span>
-        )}
-      </Label>
+    <StackedRow label={label} htmlFor={id} required={required} error={error}>
       <Input
         variant="bordered"
         text="sm"
@@ -44,14 +38,9 @@ const TemplateInput = ({
         pattern={required ? String.raw`.*\S.*` : undefined}
         placeholder={placeholder}
         aria-invalid={!!error}
-        aria-describedby={error ? id + '-error' : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
       />
-      {error && (
-        <p id={id + '-error'} className="text-xs text-destructive-text">
-          {error}
-        </p>
-      )}
-    </div>
+    </StackedRow>
   );
 };
 
@@ -70,7 +59,7 @@ export const TemplateFields = ({
   return (
     <div className="flex flex-col gap-3 pb-1 @xl:flex-row @xl:gap-5">
       <div className="min-w-0 flex-1">
-        <TemplateInput
+        <WordInput
           label={t('Template name')}
           name="name"
           initial={name}
@@ -78,29 +67,28 @@ export const TemplateFields = ({
           required
         />
       </div>
-      <div className="flex flex-col gap-1.5 @xl:w-60">
-        <Label variant="muted" htmlFor={id}>
-          {t('Content language')}
-        </Label>
-        <Select
-          value={contentLanguage}
-          onValueChange={(value) => {
-            const language = typeof value === 'string' && oneOf(CONTENT_LANGUAGES, value);
+      <div className="@xl:w-60">
+        <StackedRow label={t('Content language')} htmlFor={id}>
+          <Select
+            value={contentLanguage}
+            onValueChange={(value) => {
+              const language = typeof value === 'string' && oneOf(CONTENT_LANGUAGES, value);
 
-            if (language) setLanguage(language);
-          }}
-        >
-          <Select.Trigger id={id} variant="bordered">
-            <Select.Value>{t(LANGUAGE_NAMES[contentLanguage])}</Select.Value>
-          </Select.Trigger>
-          <Select.Content align="start">
-            {CONTENT_LANGUAGES.map((language) => (
-              <Select.Item key={language} value={language}>
-                {t(LANGUAGE_NAMES[language])}
-              </Select.Item>
-            ))}
-          </Select.Content>
-        </Select>
+              if (language) setLanguage(language);
+            }}
+          >
+            <Select.Trigger id={id} variant="bordered">
+              <Select.Value>{t(LANGUAGE_NAMES[contentLanguage])}</Select.Value>
+            </Select.Trigger>
+            <Select.Content align="start">
+              {CONTENT_LANGUAGES.map((language) => (
+                <Select.Item key={language} value={language}>
+                  {t(LANGUAGE_NAMES[language])}
+                </Select.Item>
+              ))}
+            </Select.Content>
+          </Select>
+        </StackedRow>
       </div>
     </div>
   );
@@ -121,24 +109,21 @@ export const TemplateWords = ({
   return (
     <>
       <div className="grid min-w-0 gap-4 @3xl:grid-cols-2">
-        <TemplateInput
+        <WordInput
           label={t('Title')}
           name={name('title')}
           initial={day?.title}
           placeholder={t('e.g. Hike to Turtle Rock')}
           required={titled}
         />
-        <TemplateInput
+        <WordInput
           label={t('Location')}
           name={name('location')}
           initial={day?.location}
           placeholder={t('e.g. Terelj National Park')}
         />
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label variant="muted" htmlFor={id}>
-          {t('Description')}
-        </Label>
+      <StackedRow label={t('Description')} htmlFor={id}>
         <Textarea
           id={id}
           name={name('description')}
@@ -148,7 +133,7 @@ export const TemplateWords = ({
           maxLength={5000}
           placeholder={t('What will travellers see and do?')}
         />
-      </div>
+      </StackedRow>
     </>
   );
 };

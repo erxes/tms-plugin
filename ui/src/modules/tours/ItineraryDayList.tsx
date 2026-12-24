@@ -1,9 +1,9 @@
-import { IconArrowLeft, IconArrowRight, IconCalendar, IconNotes } from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowRight, IconPlus } from '@tabler/icons-react';
 import { Button } from 'erxes-ui';
 import { type RefObject, type ReactNode, type SyntheticEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormTextarea, useErrors } from '~/components/Forms.tsx';
-import type { Outputs, Tour } from '~/lib/api.ts';
+import { useErrors } from '~/components/Forms.tsx';
+import type { Tour } from '~/lib/api.ts';
 import { useTourWrites } from './builder/writes.ts';
 import { LengthNote } from './ItineraryNotes.tsx';
 import { DayRail } from './DayRail.tsx';
@@ -11,10 +11,7 @@ import { DayActions } from './DayActions.tsx';
 import type { DayPlan } from './dayPlan.ts';
 import { type Entry, holdsWords } from './entries.ts';
 import { DayFields, useInvalid } from './ItineraryDays.tsx';
-import { ImageField } from './ImageField.tsx';
 import { DayPictures } from './pictures/DayPictures.tsx';
-
-type Version = Outputs['itineraries']['get'];
 
 /** The key of the rail's last row: the version's cover and notes. */
 const SETTINGS = 'settings';
@@ -82,26 +79,28 @@ const useTyped = (plan: DayPlan, invalid: ReturnType<typeof useInvalid>, templat
   return { onInput, days, written };
 };
 
-const PANEL = 'flex min-w-0 flex-col gap-4 p-4 @3xl:px-6 @3xl:pb-5';
+const PANEL = 'flex min-w-0 flex-1 flex-col gap-4 p-4 @3xl:px-6 @3xl:pb-5';
 
-/** Steps to the day before and the day after, under the day's fields. */
+/** Steps to the day before and the day after; the last day's next step is a new day. */
 const DaySteps = ({
   plan,
   index,
   pick,
+  add,
 }: {
   plan: DayPlan;
   index: number;
   pick: (key: string) => void;
+  add?: () => void;
 }) => {
   const { t } = useTranslation('tms');
   const before = plan.days[index - 1];
   const after = plan.days[index + 1];
 
-  if (!before && !after) return null;
+  if (!before && !after && !add) return null;
 
   return (
-    <div className="flex justify-between gap-2 border-t pt-3">
+    <div className="mt-auto flex justify-between gap-2 border-t pt-3">
       {before ? (
         <Button type="button" variant="ghost" size="sm" onClick={() => pick(before.key)}>
           <IconArrowLeft aria-hidden />
@@ -110,11 +109,18 @@ const DaySteps = ({
       ) : (
         <span />
       )}
-      {after && (
+      {after ? (
         <Button type="button" variant="outline" size="sm" onClick={() => pick(after.key)}>
           {t('Next day')}
           <IconArrowRight aria-hidden />
         </Button>
+      ) : (
+        add && (
+          <Button type="button" variant="outline" size="sm" onClick={add}>
+            <IconPlus aria-hidden />
+            {t('Add the next day')}
+          </Button>
+        )
       )}
     </div>
   );
@@ -138,6 +144,7 @@ const DayPanel = ({
   shown,
   editable,
   pick,
+  add,
   written,
 }: {
   tour: Pick<Tour, 'durationDays' | 'contentLanguage'>;
@@ -146,6 +153,7 @@ const DayPanel = ({
   shown: boolean;
   editable: boolean;
   pick: (key: string) => void;
+  add?: () => void;
   written?: (entry: Entry) => boolean;
 }) => {
   const { t } = useTranslation('tms');
@@ -159,10 +167,7 @@ const DayPanel = ({
   return (
     <section ref={section} hidden={!shown} aria-label={label} className={PANEL}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <IconCalendar aria-hidden className="size-4 text-primary-text" />
-          {label}
-        </h3>
+        <h3 className="text-base font-semibold">{label}</h3>
         {editable && <DayActions plan={plan} index={index} busy={busy} onAdded={pick} />}
       </div>
       <DayFields
@@ -187,7 +192,7 @@ const DayPanel = ({
           editable={editable}
         />
       </DayFields>
-      <DaySteps plan={plan} index={index} pick={pick} />
+      <DaySteps plan={plan} index={index} pick={pick} add={add} />
     </section>
   );
 };
@@ -218,10 +223,12 @@ export const DayList = ({ tour, template, editable, plan, settings }: DayListPro
     focusNewTitle(body);
   };
 
+  const add = editable && !busy && plan.days.length < 365 ? append : undefined;
+
   return (
-    <div className="@container min-w-0" onInput={onInput}>
+    <div className="@container flex min-w-0 flex-1 flex-col" onInput={onInput}>
       {editable && <LengthNote count={plan.days.length} duration={tour.durationDays} />}
-      <div className="flex min-w-0 flex-col rounded-lg border bg-muted/30 @3xl:flex-row @3xl:items-start">
+      <div className="flex min-w-0 flex-1 flex-col rounded-lg border bg-muted/30 @3xl:flex-row @3xl:items-start">
         <DayRail
           stickyHeader={template}
           days={days}
@@ -233,7 +240,7 @@ export const DayList = ({ tour, template, editable, plan, settings }: DayListPro
         />
         <div
           ref={body}
-          className="min-w-0 flex-1 self-stretch rounded-b-lg border-t bg-card @3xl:rounded-l-none @3xl:rounded-r-lg @3xl:border-t-0 @3xl:border-l"
+          className="flex min-w-0 flex-1 flex-col self-stretch rounded-b-lg border-t bg-card @3xl:rounded-l-none @3xl:rounded-r-lg @3xl:border-t-0 @3xl:border-l"
         >
           {plan.days.map((day, index) => (
             <DayPanel
@@ -244,49 +251,16 @@ export const DayList = ({ tour, template, editable, plan, settings }: DayListPro
               shown={day.key === shown}
               editable={editable}
               pick={pick}
+              // A tour's length is set in its details; only a template grows day by day.
+              add={template ? add : undefined}
               written={template ? undefined : written}
             />
           ))}
           <section hidden={shown !== SETTINGS} aria-label={t('Cover and notes')} className={PANEL}>
-            <h3 className="text-sm font-semibold">{t('Cover and notes')}</h3>
+            <h3 className="text-base font-semibold">{t('Cover and notes')}</h3>
             {settings}
           </section>
         </div>
-      </div>
-    </div>
-  );
-};
-
-export const VersionFields = ({
-  version,
-  editable,
-  onEdit,
-}: {
-  version: Pick<Version, 'notes' | 'coverImageId'>;
-  editable: boolean;
-  onEdit: () => void;
-}) => {
-  const { t } = useTranslation('tms');
-
-  return (
-    <div className="grid gap-4 sm:grid-cols-3">
-      <ImageField
-        name="coverImageId"
-        label={t('Itinerary cover')}
-        initial={version.coverImageId ? [version.coverImageId] : []}
-        limit={1}
-        disabled={!editable}
-        onEdit={onEdit}
-      />
-      <div className="sm:col-span-2">
-        <FormTextarea
-          icon={IconNotes}
-          label={t('Notes')}
-          name="notes"
-          rows={2}
-          defaultValue={version.notes}
-          disabled={!editable}
-        />
       </div>
     </div>
   );

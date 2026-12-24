@@ -12,7 +12,9 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { useCanEdit, RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
+import { RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
+import { useCanEdit } from '~/lib/access.tsx';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, PanelTitle } from '~/components/Panel.tsx';
 import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
@@ -31,8 +33,8 @@ const PlaceBody = ({ kind, place }: { kind: PlaceKind; place: Place }) => {
     <RecordDetails
       key={place.id}
       title={t('Basic information')}
-      permission="tms.tour.manage"
       createdBy={place.createdBy}
+      record={{ type: kind.recordType, id: place.id }}
       renderEdit={(done) => <PlaceEdit kind={kind} place={place} done={done} />}
     >
       <ChannelRow channelId={place.channelId} />
@@ -96,9 +98,12 @@ const Menu = ({ kind, place }: { kind: PlaceKind; place: Place }) => {
   const update = useMutation(kind.api.update.mutationOptions(useAfterChange([kind.api.key()])));
   const remove = useRemove(kind, place);
 
+  const edit = useEditItem(kind.recordType, place.id);
+
   return (
     <MoreMenu
       items={[
+        edit,
         {
           label: place.active ? t('Switch off') : t('Switch on'),
           icon: place.active ? IconPlayerPause : IconPlayerPlay,

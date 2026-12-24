@@ -1,8 +1,8 @@
 import { IconArrowsExchange } from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { PanelSection } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { FormInput } from '~/components/Forms.tsx';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { SaveForm } from '~/components/SaveForm.tsx';
 import type { Quotation } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
@@ -24,7 +24,10 @@ export const RatesForm = ({ quotation, onDone }: { quotation: Quotation; onDone:
   );
 
   return (
-    <PanelSection title={t('Rates into {{currency}}', { currency: quotation.currency })}>
+    <FormSheet
+      title={t('Rates into {{currency}}', { currency: quotation.currency })}
+      onClose={onDone}
+    >
       <SaveForm
         save={(form) =>
           save.mutate({
@@ -58,6 +61,6 @@ export const RatesForm = ({ quotation, onDone }: { quotation: Quotation; onDone:
           />
         ))}
       </SaveForm>
-    </PanelSection>
+    </FormSheet>
   );
 };

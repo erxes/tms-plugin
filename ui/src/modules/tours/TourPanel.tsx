@@ -28,6 +28,7 @@ import { TourDepartures } from '@/departures/TourDepartures.tsx';
 import { PlanGuard, useAccess } from '~/lib/access.tsx';
 import type { Tour } from '~/lib/api.ts';
 import { text } from '~/lib/form.ts';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { usePanelForm } from '~/lib/panelForm.ts';
 import { useChannelLink } from '@/channels/useChannel.ts';
@@ -111,7 +112,7 @@ const TourBody = ({ tour }: { tour: Tour }) => {
     <RecordDetails
       key={tour.id}
       title={t('Basic information')}
-      permission="tms.tour.manage"
+      record={{ type: TOUR, id: tour.id }}
       renderEdit={(done) => <TourEdit tour={tour} done={done} />}
     >
       <div>
@@ -144,7 +145,10 @@ const useTourMenu = (tour: Tour): MenuItem[] => {
   const publisher = can('tms.tour.publish');
   const { openBuilder } = useRecordNavigation();
 
+  const edit = useEditItem(TOUR, tour.id);
+
   return [
+    edit,
     {
       label: t('Publish'),
       icon: IconWorldUpload,

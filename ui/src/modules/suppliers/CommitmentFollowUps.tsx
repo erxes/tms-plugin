@@ -1,12 +1,20 @@
 import { teamMembers } from '~/lib/teamMembers.ts';
 import { memberQueries } from '@erxes/core-contract/client';
-import { IconCalendar, IconNotes, IconUserCircle } from '@tabler/icons-react';
+import {
+  IconCalendar,
+  IconCircleCheck,
+  IconNotes,
+  IconPhoneCall,
+  IconUserCircle,
+} from '@tabler/icons-react';
 import { useMutation } from '@tanstack/react-query';
-import { Badge, Button, MemberLink, PanelFormRow, SelectMember } from 'erxes-ui';
+import { Badge, MemberLink, PanelFormRow, SelectMember } from 'erxes-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FormSheet } from '~/components/FormSheet.tsx';
 import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
-import { CardForm } from '~/components/SaveForm.tsx';
+import { CardMenu } from '~/components/RowMenu.tsx';
+import { SaveForm } from '~/components/SaveForm.tsx';
 import { text } from '~/lib/form.ts';
 import { day } from '~/lib/format.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
@@ -51,7 +59,7 @@ const EditFollowUp = ({ id, editor, close }: { id: string; editor: Editor; close
   );
 
   return (
-    <CardForm
+    <SaveForm
       pending={save.isPending}
       error={save.error}
       onCancel={close}
@@ -103,7 +111,7 @@ const EditFollowUp = ({ id, editor, close }: { id: string; editor: Editor; close
         </p>
       )}
       <FormTextarea icon={IconNotes} label={t('Record a follow-up note')} name="note" />
-    </CardForm>
+    </SaveForm>
   );
 };
 
@@ -120,6 +128,7 @@ const FollowUpItem = ({
   const [editor, setEditor] = useState<Editor | null>(null);
   const { reason, state, assigneeUserId, notes } = followUp;
   const status = STATES[state];
+  const editable = manage && Boolean(reason);
 
   const open = (action: Editor['action']) =>
     setEditor({
@@ -129,30 +138,41 @@ const FollowUpItem = ({
     });
 
   return (
-    <li className="grid min-w-0 gap-2 rounded-md border p-2">
+    <li className="grid min-w-0 gap-2 border-t pt-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+        <CardMenu
+          items={[
+            {
+              label: state === 'resolved' ? t('Schedule another follow-up') : t('Record follow-up'),
+              icon: IconPhoneCall,
+              shown: editable,
+              run: () => open('schedule'),
+            },
+            {
+              label: t('Resolve follow-up'),
+              icon: IconCircleCheck,
+              shown: editable && state !== 'resolved',
+              run: () => open('resolve'),
+            },
+          ]}
+        />
         <Badge variant={status.variant}>{t(status.title)}</Badge>
-        {reason && <span>{t(REASONS[reason])}</span>}
-        <time dateTime={followUp.day}>{day(followUp.day)}</time>
+        <time className="text-muted-foreground" dateTime={followUp.day}>
+          {day(followUp.day)}
+        </time>
         {assigneeUserId && <MemberLink memberId={assigneeUserId} members={memberQueries} />}
       </div>
+      {reason && <p className="text-sm">{t(REASONS[reason])}</p>}
       {notes && <p className="text-sm whitespace-pre-wrap wrap-anywhere">{notes}</p>}
-      {manage &&
-        reason &&
-        (editor ? (
+      {editor && (
+        <FormSheet
+          title={editor.action === 'resolve' ? t('Resolve follow-up') : t('Record follow-up')}
+          description={row.title}
+          onClose={() => setEditor(null)}
+        >
           <EditFollowUp id={row.id} editor={editor} close={() => setEditor(null)} />
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => open('schedule')}>
-              {state === 'resolved' ? t('Schedule another follow-up') : t('Record follow-up')}
-            </Button>
-            {state !== 'resolved' && (
-              <Button type="button" size="sm" variant="ghost" onClick={() => open('resolve')}>
-                {t('Resolve follow-up')}
-              </Button>
-            )}
-          </div>
-        ))}
+        </FormSheet>
+      )}
     </li>
   );
 };
@@ -163,13 +183,10 @@ export const CommitmentFollowUps = ({ row, manage }: { row: Commitment; manage: 
   if (!row.followUps.length) return null;
 
   return (
-    <div className="grid gap-1">
-      <h4 className="text-sm font-medium">{t('Supplier follow-ups')}</h4>
-      <ul className="grid gap-2">
-        {row.followUps.map((followUp) => (
-          <FollowUpItem key={followUp.kind} row={row} followUp={followUp} manage={manage} />
-        ))}
-      </ul>
-    </div>
+    <ul aria-label={t('Supplier follow-ups')} className="grid gap-2">
+      {row.followUps.map((followUp) => (
+        <FollowUpItem key={followUp.kind} row={row} followUp={followUp} manage={manage} />
+      ))}
+    </ul>
   );
 };

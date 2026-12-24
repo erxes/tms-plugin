@@ -24,7 +24,7 @@ test('a member offers an add-on on a tour, a passenger takes it and the booking 
   await page.getByRole('button', { name: 'Нэмэлт үйлчилгээ нэмэх' }).click();
   await expect(page.getByRole('tabpanel').last()).toContainText('Идэвхтэй');
   await expect(
-    page.getByRole('row', { name: /^Морь унах ₮500\.00 Аялагч тус бүрд/u }),
+    page.getByRole('row', { name: /Морь унах ₮500\.00 Аялагч тус бүрд/u }),
   ).toBeVisible();
   await expectAccessible(page);
 

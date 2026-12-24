@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Client } from '@tms/api';
 import { coreClient, expect, expectAccessible, pluginClient, test, unique } from './fixtures.ts';
+import { openResourceWeek } from './resourceWeek.ts';
 import { openDeparture } from './tours.ts';
 
 const copy = {
@@ -158,12 +159,8 @@ for (const language of ['mn', 'en'] as const) {
       },
     ]);
 
-    await page.goto('/tms/resources');
-    await page.getByRole('link', { name: words.weekly }).click();
-    await expect(page).toHaveURL(/\/resources\/schedule$/u);
-    await page.goto(`/tms/resources/schedule?date=${departure.startDate}`);
-    await type.click();
-    await page.getByRole('option', { name: words.vehicle, exact: true }).click();
+    await openResourceWeek(page, { date: departure.startDate, search: suffix, language });
+    await expect(page.getByRole('region', { name: words.weekly })).toBeVisible();
 
     const row = page
       .getByRole('row')
@@ -171,12 +168,12 @@ for (const language of ['mn', 'en'] as const) {
 
     const scheduled = row.getByRole('button', { name: departure.code, exact: true });
 
-    await findInSchedule(page, scheduled, words.more);
+    await expect(scheduled).toBeVisible();
     await expect(row).toContainText('10:00 – 12:00');
     await page.getByRole('button', { name: words.next, exact: true }).click();
     await expect(scheduled).toHaveCount(0);
     await page.getByRole('button', { name: words.previous, exact: true }).click();
-    await findInSchedule(page, scheduled, words.more);
+    await expect(scheduled).toBeVisible();
     await expectAccessible(page);
     await scheduled.click();
     await expect(page.getByText(departure.code, { exact: true }).first()).toBeVisible();
@@ -238,7 +235,7 @@ test('a real tour viewer can inspect the schedule and cannot assign or release',
     await expect(page.getByRole('button', { name: van.name, exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Томилох', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Чөлөөлөх', exact: true })).toHaveCount(0);
-    await page.goto(`/tms/resources/schedule?date=${departure.startDate}`);
+    await openResourceWeek(page, { date: departure.startDate });
     await findInSchedule(
       page,
       page.getByRole('button', { name: departure.code, exact: true }).first(),
@@ -258,13 +255,15 @@ test('a real tour viewer can inspect the schedule and cannot assign or release',
   }
 });
 
-test('jump to a week, keep the resource type and scroll days without losing names', async ({
+test('jump to a week, keep the search and scroll days without losing names', async ({
   page,
   tms,
 }) => {
-  await tms.resources.create({ type: 'driver', name: 'A Driver ' + unique() });
+  const driver = 'A Driver ' + unique();
+
+  await tms.resources.create({ type: 'driver', name: driver });
   await page.setViewportSize({ width: 900, height: 800 });
-  await page.goto('/tms/resources/schedule?date=2030-01-07&type=driver');
+  await openResourceWeek(page, { date: '2030-01-07', search: driver });
   const grid = page.getByRole('region', { name: copy.mn.weekly });
   const name = grid.getByRole('rowheader').first();
   await expect(name).toBeVisible();
@@ -272,7 +271,7 @@ test('jump to a week, keep the resource type and scroll days without losing name
   await page.locator('[data-day="2030-01-21"] button').click();
   await expect(page).toHaveURL(/date=2030-01-21/u);
   await page.reload();
-  await expect(page).toHaveURL(/type=driver/u);
+  await expect(grid.getByRole('rowheader')).toHaveCount(1);
   await expect(grid.getByRole('columnheader')).toHaveCount(8);
   await expect(grid.getByRole('columnheader').nth(1)).toContainText('21');
   await expect(name).toContainText(copy.mn.driver);

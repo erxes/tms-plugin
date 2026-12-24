@@ -1,5 +1,5 @@
 import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
-import { Button } from 'erxes-ui';
+import { Button, cn } from 'erxes-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormGroup, useErrors } from '~/components/Forms.tsx';
@@ -118,7 +118,10 @@ export const DayFields = ({
         <div
           key={entry.key}
           data-entry={entry.key}
-          className="flex flex-col gap-3 border-t pt-3 first:border-t-0 first:pt-0"
+          className={cn(
+            'flex flex-col border-t first:border-t-0 first:pt-0',
+            itinerary ? 'gap-4 pt-4' : 'gap-3 pt-3',
+          )}
         >
           {(entries.length > 1 || (!itinerary && !disabled)) && (
             <EntryHeader
@@ -142,7 +145,7 @@ export const DayFields = ({
       {!entries.length && (
         <p className="text-xs text-muted-foreground">{t('No plan for this day')}</p>
       )}
-      <div className={itinerary ? 'flex flex-wrap items-center gap-2' : 'contents'}>
+      <div className={itinerary ? 'flex flex-col gap-4' : 'contents'}>
         {!disabled && (
           <div className="flex flex-wrap items-center gap-2">
             <Button

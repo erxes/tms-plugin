@@ -1,8 +1,9 @@
 import { picture as tourPicture, openDeparture } from './tours.ts';
+import { act } from './records.ts';
 import type { Page } from '@playwright/test';
 import { coreClient, pluginClient, expect, expectAccessible, test, unique } from './fixtures.ts';
 
-const edit = (page: Page) => page.getByRole('button', { name: 'Засах', exact: true });
+const edit = (page: Page) => act(page, 'Засах');
 const save = (page: Page) => page.getByRole('button', { name: 'Хадгалах', exact: true });
 const cancel = (page: Page) => page.getByRole('button', { name: 'Цуцлах', exact: true });
 const nameField = (page: Page) => page.getByRole('textbox', { name: 'Нэр', exact: true });
@@ -41,12 +42,12 @@ test('a promo edit saves the discount and keeps the saved tour, dates and limits
   await page.goto('/tms/settings/promotions/' + promo.id);
   await expect(page.getByText(tour.name, { exact: false })).toBeVisible();
   await page.screenshot({ path: info.outputPath('promo-detail.png') });
-  await edit(page).click();
+  await edit(page);
   await expect(page.getByRole('spinbutton', { name: 'Хувь' })).toHaveValue('12');
   await expect(page.getByRole('spinbutton', { name: 'Захиалгын доод дүн' })).toHaveValue('5000.75');
   await nameField(page).fill('Цуцалсан');
   await cancel(page).click();
-  await edit(page).click();
+  await edit(page);
   await expect(nameField(page)).toHaveValue('Хавар');
   await page.getByRole('combobox', { name: 'Хөнгөлөлт' }).click();
   await page.getByRole('option', { name: 'Дүнгээр' }).click();
@@ -55,13 +56,13 @@ test('a promo edit saves the discount and keeps the saved tour, dates and limits
   await expectAccessible(page);
   await page.screenshot({ path: info.outputPath('promo-edit.png') });
   await save(page).click();
-  await expect(edit(page)).toBeVisible();
+  await expect(save(page)).toHaveCount(0);
   await expect
     .poll(() => tms.promotions.get({ id: promo.id }))
     .toMatchObject({ ...terms, kind: 'amount', percent: null, amount: 35025, name: 'Хавар' });
   await page.reload();
   await expect(page.getByText('₮350.25', { exact: true })).toBeVisible();
-  await edit(page).click();
+  await edit(page);
   await page.getByRole('button', { name: /Огноо, аялал ба ашиглах хязгаар/ }).click();
   await expect(page.getByRole('spinbutton', { name: 'Нийт захиалгын тоо' })).toHaveValue('15');
   await expect(page.getByRole('button', { name: new RegExp(tour.name) })).toBeVisible();
@@ -86,7 +87,7 @@ for (const kind of ['categories', 'destinations']) {
 
       await page.goto('/tms/settings/' + kind + '/' + place.id);
       await expect(page.getByText('Эхний тайлбар')).toBeVisible();
-      await edit(page).click();
+      await edit(page);
       await nameField(page).fill(next);
       const more = page.getByRole('button', { name: /Тайлбар ба зургууд/ });
       await more.click();
@@ -100,7 +101,7 @@ for (const kind of ['categories', 'destinations']) {
       await page.screenshot({ path: info.outputPath('place-edit.png'), animations: 'disabled' });
       await more.click();
       await save(page).click();
-      await expect(edit(page)).toBeVisible();
+      await expect(save(page)).toHaveCount(0);
       await expect
         .poll(() => api.get({ id: place.id }))
         .toMatchObject({
@@ -116,7 +117,7 @@ for (const kind of ['categories', 'destinations']) {
       await expect(page.getByText('Шинэ тайлбар')).toBeVisible();
       await expect(picture.locator('img')).toHaveCount(1);
       await page.screenshot({ path: info.outputPath('place-detail.png') });
-      await edit(page).click();
+      await edit(page);
       await more.click();
       await expect(picture.locator('img')).toHaveCount(1);
       await expect(nameField(page)).toHaveValue(next);
@@ -128,7 +129,7 @@ for (const kind of ['categories', 'destinations']) {
       await page.screenshot({ path: info.outputPath('place-phone.png'), animations: 'disabled' });
       await cancel(page).click();
       await expect(page.getByText('Шинэ тайлбар')).toBeVisible();
-      await edit(page).click();
+      await edit(page);
       await expect(nameField(page)).toHaveValue(next);
     },
   );
@@ -147,13 +148,13 @@ test('the add-on library edits prices in major units and preserves the shared ch
 
   const channel = await tms.channels.create({ name: 'Website ' + unique(), kind: 'website' });
   await page.goto('/tms/settings/addons/' + item.id + '?channel=' + channel.id);
-  await edit(page).click();
+  await edit(page);
   await expect(page.getByRole('spinbutton', { name: 'Үнэ' })).toHaveValue('45.50');
   await page.getByRole('spinbutton', { name: 'Үнэ' }).fill('72.25');
   await page.getByRole('textbox', { name: 'Тайлбар' }).fill('Цаг авах');
   await page.screenshot({ path: info.outputPath('addon-edit.png') });
   await save(page).click();
-  await expect(edit(page)).toBeVisible();
+  await expect(save(page)).toHaveCount(0);
   expect(await tms.addonLibrary.get({ id: item.id })).toMatchObject({
     channelId: null,
     unit: 'per_booking',
@@ -212,7 +213,7 @@ test('a viewer sees the saved promo but cannot edit it', async ({
     const plugin = await pluginClient(context.request, baseURL, pluginURL);
     await page.goto('/tms/settings/promotions/' + promo.id);
     await expect(page.getByText(promo.name, { exact: true })).toBeVisible();
-    await expect(edit(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Бусад үйлдэл' })).toHaveCount(0);
     await expect(plugin.promotions.update({ id: promo.id, active: false })).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
@@ -242,14 +243,14 @@ test('tour price and add-on edits keep the saved limits even when folded', async
 
   const rule = await tms.prices.create({ ...limits, passengerType: 'child', amount: 45000 });
   await page.goto('/tms/prices/' + rule.id);
-  await edit(page).click();
+  await edit(page);
   const price = page.getByRole('spinbutton', { name: 'Үнэ', exact: true });
   await expect(price).toHaveValue('450.00');
   await price.fill('470.50');
   await expectAccessible(page);
   await page.screenshot({ path: info.outputPath('price-edit.png') });
   await save(page).click();
-  await expect(edit(page)).toBeVisible();
+  await expect(save(page)).toHaveCount(0);
   expect(await tms.prices.get({ id: rule.id })).toMatchObject({
     ...limits,
     passengerType: 'child',
@@ -275,14 +276,14 @@ test('tour price and add-on edits keep the saved limits even when folded', async
   });
 
   await page.goto('/tms/tour-addons/' + addon.id);
-  await edit(page).click();
+  await edit(page);
   await expect(price).toHaveValue('340.00');
   await nameField(page).fill('Морь унах');
   await price.fill('380.25');
   await expectAccessible(page);
   await page.screenshot({ path: info.outputPath('tour-addon-edit.png') });
   await save(page).click();
-  await expect(edit(page)).toBeVisible();
+  await expect(save(page)).toHaveCount(0);
   expect(await tms.addons.get({ id: addon.id })).toMatchObject({
     ...terms,
     name: 'Морь унах',

@@ -18,6 +18,7 @@ export const HOLD = `${PLUGIN}:hold` as const;
 export const PAYMENT = `${PLUGIN}:payment` as const;
 export const PRICE = `${PLUGIN}:price` as const;
 export const TOUR_ADDON = `${PLUGIN}:tour_addon` as const;
+export const SUPPLIER_SERVICE = `${PLUGIN}:supplier_service` as const;
 
 export const LIST_PATHS = {
   [BOOKING]: 'bookings',
@@ -39,6 +40,8 @@ export const LIST_PATHS = {
   // A tour's own records: opened at their own address, listed only in their tour.
   [PRICE]: 'prices',
   [TOUR_ADDON]: 'tour-addons',
+  // A supplier's service, likewise.
+  [SUPPLIER_SERVICE]: 'supplier-services',
 };
 
 export type RecordType = keyof typeof LIST_PATHS;

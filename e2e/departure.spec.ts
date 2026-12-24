@@ -64,7 +64,7 @@ test('moving a departure a week later moves its guide with it', async ({ page, t
   const later = inDays(37);
 
   await page.goto(`/tms/departures/${departure.id}`);
-  await act(page, 'Хуваарь өөрчлөх');
+  await act(page, 'Засах');
   // The date fields' clear buttons are named in Mongolian.
   await expect(page.getByRole('button', { name: 'Цэвэрлэх' })).toHaveCount(2);
   await pickDay(page, 'Эхлэх', later);
@@ -251,7 +251,7 @@ test('editing a departure preserves the times and notes in collapsed sections', 
   const notes = 'Үүдэнд цуглана';
   await tms.departures.update({ id, departureTime: '07:30', returnTime: '17:00', notes });
   await page.goto(`/tms/departures/${id}`);
-  await act(page, 'Хуваарь өөрчлөх');
+  await act(page, 'Засах');
   const minimum = page.getByRole('spinbutton', { name: 'Аялагчийн доод тоо' });
   await minimum.fill('2');
   const memo = page.getByRole('textbox', { name: 'Тэмдэглэл', exact: true });
@@ -261,7 +261,7 @@ test('editing a departure preserves the times and notes in collapsed sections', 
     .poll(() => tms.departures.get({ id }))
     .toMatchObject({ minParticipants: 2, departureTime: '07:30', returnTime: '17:00', notes });
   await page.reload();
-  await act(page, 'Хуваарь өөрчлөх');
+  await act(page, 'Засах');
   await expect(minimum).toHaveValue('2');
   await page.getByRole('button', { name: /^Явах, буцах цаг/ }).click();
   await page.getByRole('button', { name: 'Тэмдэглэл Бичсэн', exact: true }).click();

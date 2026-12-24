@@ -232,7 +232,7 @@ test('a failed photo upload preserves the pending title and gallery order', asyn
 
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    page.getByRole('button', { name: 'Зураг нэмэх', exact: true }).click(),
+    page.getByRole('button', { name: /^Зураг нэмэх/ }).click(),
   ]);
 
   await chooser.setFiles({ name: 'failed.png', mimeType: 'image/png', buffer: png });

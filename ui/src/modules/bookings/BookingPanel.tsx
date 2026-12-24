@@ -1,5 +1,5 @@
 import { RecordDetails } from '~/components/RecordDetails.tsx';
-import { BookingEdit, bookingEditable, BookingDetails } from './BookingDetails.tsx';
+import { BookingEdit, BookingDetails } from './BookingDetails.tsx';
 import { FormGroup } from '~/components/Forms.tsx';
 import {
   IconBuildingStore,
@@ -152,8 +152,7 @@ const BookingBody = ({ booking }: { booking: Booking }) => {
     <RecordDetails
       key={booking.id}
       title={t('Booking')}
-      permission="tms.booking.manage"
-      available={bookingEditable(booking)}
+      record={{ type: BOOKING, id: booking.id, status: booking.status }}
       renderEdit={(done) => <BookingEdit booking={booking} done={done} />}
     >
       <CancellationRequest booking={booking} />

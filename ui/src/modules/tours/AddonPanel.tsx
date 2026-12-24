@@ -15,16 +15,18 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
-import { useCanEdit, RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
+import { RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
 import { FormGroup } from '~/components/Forms.tsx';
 import { AddonEdit } from './AddonForm.tsx';
+import { useCanEdit } from '~/lib/access.tsx';
+import { useEditItem } from '~/lib/editRecord.ts';
 import { MoreMenu } from '~/components/MoreMenu.tsx';
 import { Field, Loaded, PanelTitle, RecordLink } from '~/components/Panel.tsx';
 import { activeState, StatusBadge } from '~/components/StatusBadge.tsx';
 import type { Inputs, Outputs, Tour } from '~/lib/api.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { label, money } from '~/lib/format.ts';
-import { TOUR } from '~/lib/records.ts';
+import { TOUR, TOUR_ADDON } from '~/lib/records.ts';
 import { orpc } from '~/orpc.ts';
 
 export type Addon = Outputs['addons']['get'];
@@ -52,7 +54,7 @@ const AddonBody = ({ tour, addon }: { tour: Tour; addon: Addon }) => {
     <RecordDetails
       key={addon.id}
       title={t('Basic information')}
-      permission="tms.tour.manage"
+      record={{ type: TOUR_ADDON, id: addon.id }}
       renderEdit={(done) => <AddonEdit tour={tour} addon={addon} done={done} />}
     >
       <Field label="Tour" icon={IconMap2}>
@@ -138,9 +140,12 @@ const Menu = ({ addon }: { addon: Addon }) => {
   const save = useSave(addon.id);
   const remove = useRemove(addon);
 
+  const edit = useEditItem(TOUR_ADDON, addon.id);
+
   return (
     <MoreMenu
       items={[
+        edit,
         {
           label: addon.active ? t('Switch off') : t('Switch on'),
           icon: addon.active ? IconPlayerPause : IconPlayerPlay,
