@@ -142,6 +142,28 @@ describe('destinations on the website', () => {
     ).toContainEqual(expect.objectContaining({ value: 'Хөвсгөл', label: 'Хөвсгөл' }));
   });
 
+  it("keeps another channel's picture and description off the website", async () => {
+    const { org, client, channel, key } = await shop();
+    const other = await client.channels.create({ name: 'Another website' });
+
+    await tourTo(client, channel.id, ['Khuvsgul']);
+
+    const [khuvsgul] = (await client.destinations.list({ search: 'Khuvsgul' })).items;
+
+    await client.destinations.update({
+      id: khuvsgul?.id ?? '',
+      channelId: other.id,
+      imageId: addFile(org).id,
+      description: 'Written for the other website.',
+    });
+
+    const facets = Facets.parse((await call(key, 'GET', '/tours/facets')).body);
+
+    expect(facets.destinations).toEqual([
+      { value: 'Khuvsgul', label: 'Khuvsgul', count: 1, picture: null, description: '' },
+    ]);
+  });
+
   it('keeps the published name after a rename until the tour is published again', async () => {
     const { client, channel, key } = await shop();
     const tour = await tourTo(client, channel.id, ['Khuvsgul']);
