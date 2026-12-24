@@ -177,17 +177,13 @@ jobs:
     steps:
       - name: Ports of this runner
         # Apart per runner (the number at the end of its name): self-hosted runners share one
-        # Docker host, so each stack gets its own ports, compose project and Trivy cache.
+        # Docker host, so each stack gets its own ports and compose project.
         run: |
           slot=$(printf '%s' "$RUNNER_NAME" | tr -cd 0-9 | tail -c 3)
           slot=$((10#${slot:-0}))
           {
             echo "UI_PORT=$((18080 + slot * 10))"
             echo "TMS_PORT=$((14000 + slot * 10))"
-            echo "APP_URL=http://localhost:$((18080 + slot * 10))"
-            echo "TRIVY_CACHE=trivy-cache-$slot"
-            echo "E2E_BASE_URL=http://localhost:$((18080 + slot * 10))"
-            echo "E2E_PLUGIN_URL=http://localhost:$((14000 + slot * 10))"
           } >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -208,13 +204,11 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Chromium (headless shell) and its system libraries
-        run: pnpm exec playwright install --with-deps --only-shell chromium
       - name: Wait for the stack
         run: |
-          timeout 180 sh -c 'until curl -fsS ${{ env.APP_URL }}/core/v1/setup >/dev/null && curl -fsS http://localhost:${{ env.TMS_PORT }}/health >/dev/null; do sleep 2; done'
+          timeout 180 sh -c 'until curl -fsS http://localhost:${{ env.UI_PORT }}/core/v1/setup >/dev/null && curl -fsS http://localhost:${{ env.TMS_PORT }}/health >/dev/null; do sleep 2; done'
       - name: Daily flows
-        run: pnpm e2e
+        run: deploy/e2e.sh
       - name: Traces and screenshots of failed specs
         if: failure()
         uses: actions/upload-artifact@v7
