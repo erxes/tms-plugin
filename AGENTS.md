@@ -48,7 +48,7 @@ without line-by-line review.
 - Other gates: `vp run test` on real Postgres via `DATA_TEST_URL`,
   `pnpm check:rls`, `pnpm build`. `vp run fix` formats and fixes lint.
 - Run browser tests on an isolated Core and TMS stack. CI uses
-  `deploy/docker-compose.yml`. See `docs/site.md` for website test configuration.
+  `deploy/docker-compose.yml` and `deploy/e2e.sh`. See `docs/site.md` for website test configuration.
 - Core finds the plugin by these names, so they stay fixed: plugin `tms`,
   remote `tms_ui` exposing `./config` and `./tms`, pages under `/tms/*`.
 - Every table, index and constraint starts with `tms_`, and every table has

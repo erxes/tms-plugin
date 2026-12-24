@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { OWNER_STATE, type StackOptions } from './fixtures.ts';
 
-// The stack under test: deploy/docker-compose.yml, as CI starts it.
+// The stack under test: deploy/docker-compose.yml. CI runs this through deploy/e2e.sh.
 const { CI, E2E_BASE_URL, E2E_PLUGIN_URL } = process.env;
 
 const pluginURL = E2E_PLUGIN_URL ?? 'http://localhost:3399';
@@ -9,9 +9,9 @@ const pluginURL = E2E_PLUGIN_URL ?? 'http://localhost:3399';
 const member = {
   ...devices['Desktop Chrome'],
   storageState: OWNER_STATE,
-  // The manifest gives browsers the plugin as http://tms:<port>, its name on the
-  // stack's network; the stack publishes that port on this host.
-  launchOptions: { args: ['--host-resolver-rules=MAP tms 127.0.0.1'] },
+  // The manifest gives browsers the plugin as http://tms:<port>, its name on the stack's
+  // network. Outside that network the port is published where `pluginURL` points.
+  launchOptions: { args: [`--host-resolver-rules=MAP tms ${new URL(pluginURL).hostname}`] },
 };
 
 /**
@@ -33,7 +33,7 @@ export default defineConfig<StackOptions>({
   timeout: 60_000,
   use: {
     baseURL: E2E_BASE_URL ?? 'http://localhost:8080',
-    // The plugin as this host reaches it (the stack publishes TMS_PORT).
+    // The plugin as the tests reach it (the stack publishes TMS_PORT).
     pluginURL,
     // A failure keeps the trace's actions, network and screenshots. DOM snapshots stay off: their
     // recorder runs a script in every frame, and a frame sandboxed without scripts (core's receipt
