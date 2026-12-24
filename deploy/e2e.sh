@@ -9,8 +9,10 @@
 set -eu
 cd "$(dirname "$0")/.."
 version="$(node -p "require('@playwright/test/package.json').version")"
-ui="$(docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps -q ui)"
+stack() { docker compose -f deploy/docker-compose.yml --env-file deploy/.env "$@"; }
+ui="$(stack ps -q ui)"
 [ -n "$ui" ] || { echo "the stack is not running" >&2; exit 1; }
+port="$(stack exec -T tms printenv PORT)"
 
 # As the caller, so the results aren't root's.
 exec docker run --rm --init --shm-size=1g \
@@ -19,6 +21,6 @@ exec docker run --rm --init --shm-size=1g \
   -v "$PWD:$PWD" -w "$PWD" \
   -e CI -e GITHUB_WORKSPACE \
   -e E2E_BASE_URL=http://localhost:8080 \
-  -e E2E_PLUGIN_URL="http://tms:${TMS_PORT:-3399}" \
+  -e E2E_PLUGIN_URL="http://tms:$port" \
   "mcr.microsoft.com/playwright:v$version-noble" \
   node_modules/.bin/playwright test -c e2e/playwright.config.ts "$@"
