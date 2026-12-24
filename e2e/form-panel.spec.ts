@@ -25,9 +25,13 @@ test('a list’s form opens beside the page: to add a row, change it, or leave i
   await expect(panel).toHaveCount(0);
 
   const row = page.getByRole('row').filter({ hasText: title });
+  const toast = page.getByRole('dialog', { name: 'Бүртгэл үүслээ' });
 
+  // The next form takes the toast down before its time: it would cover Save.
+  await expect(toast).toBeVisible();
   await actOnRow(page, row, 'Засах');
   await expect(field).toHaveValue(title);
+  await expect(toast).toHaveCount(0, { timeout: 2000 });
   await panel.getByRole('checkbox', { name: 'Заавал' }).click();
   await panel.getByRole('button', { name: 'Хадгалах' }).click();
   await expect(panel).toHaveCount(0);

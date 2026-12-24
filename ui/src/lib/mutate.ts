@@ -119,8 +119,19 @@ export const notifyInvalid = () => {
   toast({ variant: 'destructive', title: t('Check the highlighted fields') });
 };
 
+let lastSuccess: ReturnType<typeof toast> | undefined;
+
 export const notifySuccess = (title = t('Changes saved')) => {
-  toast({ variant: 'success', title });
+  lastSuccess = toast({ variant: 'success', title });
+};
+
+/**
+ * Takes the last success toast down. Core keeps a toast above the save bars on screen when it
+ * shows; it would cover Save in a form opened after it, and stays while the pointer is on it.
+ */
+export const dismissSuccess = () => {
+  lastSuccess?.dismiss();
+  lastSuccess = undefined;
 };
 
 /** oRPC keys start with the procedure path. Custom mutations use the general save message. */
