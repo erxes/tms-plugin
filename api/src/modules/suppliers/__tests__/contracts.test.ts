@@ -49,6 +49,7 @@ describe('contracts and rates', () => {
     });
     await expect(clientAs(newOrg()).suppliers.getService({ id: night.id })).rejects.toMatchObject({
       code: 'NOT_FOUND',
+      message: 'No such service',
     });
     await expect(viewer.suppliers.list({})).resolves.toMatchObject({
       items: [{ contractReference: '', paymentTerms: '' }],

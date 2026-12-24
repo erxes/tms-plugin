@@ -37,6 +37,10 @@ describe('team members are core members', () => {
     });
 
     expect(mine.items.map((row) => row.id)).toEqual([guide.id]);
+
+    const myWeek = await bold.assignments.week({ filter: where('subject.userId', 'me') });
+
+    expect(myWeek.items.map((row) => row.id)).toEqual([guide.id]);
   });
 
   it('assigns a task to a member, who sees it as theirs, and tells the departure', async () => {
