@@ -1,6 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { boolean, foreignKey, integer, text, unique, uniqueIndex } from 'drizzle-orm/pg-core';
-import { channels } from './catalog.ts';
+import {
+  boolean,
+  foreignKey,
+  integer,
+  jsonb,
+  text,
+  unique,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import { channels, type NameTranslations } from './catalog.ts';
 import { base, table } from '../table.ts';
 
 /**
@@ -17,6 +25,7 @@ const placeTable = <N extends string>(name: N) =>
       channelId: text(),
       name: text().notNull(),
       description: text().notNull().default(''),
+      translations: jsonb().$type<NameTranslations>().notNull().default({}),
       /** A file in core's storage; null: none, and the website shows a tour's cover instead. */
       imageId: text(),
       active: boolean().notNull().default(true),

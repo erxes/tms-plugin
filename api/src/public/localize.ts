@@ -2,12 +2,14 @@ import { getTableColumns, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { CONTENT_LANGUAGES, tours } from '#/db/schema/catalog.ts';
+import { destinations, tourCategories } from '#/db/schema/places.ts';
 import { MEDIA_ROLES, type RevisionContent, tourTranslations } from '#/db/schema/content.ts';
 import { FALLBACK_FIELDS, localized } from '#/modules/tours/content.ts';
 import { wordsIn } from '#/modules/tours/pictures.ts';
 import { latestRevisions } from '#/modules/tours/revisions.ts';
 import type { TourRow } from '#/modules/tours/tours.ts';
 import { imageUrl } from './images.ts';
+import { placeIn, placesNamed } from './placeNames.ts';
 
 const { orgId: _orgId, createdBy: _createdBy, ...ownColumns } = getTableColumns(tours);
 
@@ -65,6 +67,35 @@ const ownOf = (
   difficulty: content.difficulty,
 });
 
+/** Tours' destinations and categories in the language each is read in, from the organisation's lists. */
+const placeWords = async (tx: Tx, rows: { destinations: string[]; category: string }[]) => {
+  const places = await placesNamed(
+    tx,
+    destinations,
+    rows.flatMap((row) => row.destinations),
+  );
+
+  const categories = await placesNamed(
+    tx,
+    tourCategories,
+    rows.map((row) => row.category),
+  );
+
+  return (
+    row: { destinations: string[]; destination: string; category: string },
+    language: (typeof CONTENT_LANGUAGES)[number],
+  ) => {
+    const shown = row.destinations.map((name) => placeIn(places, name, language));
+
+    return {
+      destinations: shown,
+      // The same places in one line; a tour from before the list has only the line.
+      destination: shown.length ? shown.join(', ').slice(0, 200) : row.destination,
+      category: placeIn(categories, row.category, language),
+    };
+  };
+};
+
 /**
  * Each tour as the public reads it: its latest published revision's content, in `language` with
  * what fell back, and the itinerary that revision shows. A tour published before revisions, and
@@ -83,9 +114,12 @@ export const published = async <T extends Live>(
     ? await tx.select().from(tourTranslations).where(inArray(tourTranslations.tourId, ids))
     : [];
 
+  const contentOf = (row: T) => ownOf(revisions.get(row.id)?.content ?? row);
+  const placed = await placeWords(tx, rows.map(contentOf));
+
   return rows.map((row) => {
     const revision = revisions.get(row.id);
-    const content = revision ? ownOf(revision.content) : ownOf(row);
+    const content = contentOf(row);
 
     const translations = revision
       ? revision.content.translations
@@ -110,6 +144,7 @@ export const published = async <T extends Live>(
         ...row,
         ...content,
         ...read.words,
+        ...placed(content, read.language),
         language: read.language,
         fallback: read.fallback,
         approvedProductImageIds: revision?.content.productImageIds ?? row.legacyProductImageIds,

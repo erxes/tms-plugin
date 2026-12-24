@@ -139,6 +139,8 @@ jobs:
       - name: Start core's stack with the plugin
         run: |
           deploy/make-secrets.sh
+          # `up` keeps the copy of core's moving tag that a self-hosted server already has.
+          docker compose -f deploy/docker-compose.yml --env-file deploy/.env pull --quiet api ui
           docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
       - name: Smoke test
         run: deploy/smoke.sh ${{ env.APP_URL }} http://localhost:${{ env.TMS_PORT }}
@@ -197,6 +199,8 @@ jobs:
         run: |
           gunzip -c tms-plugin.tar.gz | docker load
           deploy/make-secrets.sh
+          # `up` keeps the copy of core's moving tag that a self-hosted server already has.
+          docker compose -f deploy/docker-compose.yml --env-file deploy/.env pull --quiet api ui
           docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7

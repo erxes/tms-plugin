@@ -1,10 +1,11 @@
 import { memberQueries } from '@erxes/core-contract/client';
+import { IconHistory } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, MemberLink, useConfirm } from 'erxes-ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '~/components/Page.tsx';
-import { StatusBadge } from '~/components/StatusBadge.tsx';
+import { MoreFields, OptionalSection } from '~/components/OptionalSection.tsx';
 import { useAccess } from '~/lib/access.tsx';
 import type { Outputs, Tour } from '~/lib/api.ts';
 import { dateTime } from '~/lib/format.ts';
@@ -53,8 +54,7 @@ const History = ({ tour, onView }: { tour: Tour; onView: (version: number) => vo
   return (
     <>
       <ErrorText error={history.error} />
-      <h3 className="text-xs font-medium">{t('Published versions')}</h3>
-      <ol className="flex flex-col gap-1">
+      <ol className="flex flex-col gap-1 text-sm">
         {(history.data ?? []).map((revision) => (
           <li key={revision.id} className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex flex-wrap items-center gap-1">
@@ -97,15 +97,10 @@ const Revisions = ({
 
   return (
     <section
-      className="flex flex-col gap-2 rounded-md border p-3 text-sm"
+      className="flex flex-col gap-2 rounded-lg border p-4 text-sm"
       aria-label={t('Versions')}
     >
-      <p>
-        {t('Latest published version {{version}} · {{at}}', {
-          version: state.published.version,
-          at: dateTime(state.published.createdAt.toISOString()),
-        })}
-      </p>
+      <p>{t('Last published {{at}}', { at: dateTime(state.published.createdAt.toISOString()) })}</p>
       {changed.length ? (
         <p className="text-warning-text">
           {t('Not published yet: {{changes}}', {
@@ -123,7 +118,11 @@ const Revisions = ({
           {t('Publish changes')}
         </Button>
       )}
-      <History tour={tour} onView={onView} />
+      <MoreFields>
+        <OptionalSection label={t('Published versions')} icon={IconHistory}>
+          <History tour={tour} onView={onView} />
+        </OptionalSection>
+      </MoreFields>
     </section>
   );
 };
@@ -200,18 +199,18 @@ const PublishActions = ({
   const status = useTourStatus(tour);
 
   return (
-    <aside className="flex flex-col gap-3 lg:w-80 lg:shrink-0" aria-label={t('Publishing')}>
-      <div className="flex items-center gap-2 text-sm">
-        {t('Tour publication')}: <StatusBadge status={tour.status} />
-      </div>
+    <aside
+      className="order-first flex flex-col gap-3 @3xl:order-none @3xl:w-80 @3xl:shrink-0"
+      aria-label={t('Publishing')}
+    >
       {dirty && (
         <output className="text-sm text-warning-text">
           {t('Save your changes or cancel them before publishing.')}
         </output>
       )}
-      {version > 0 && (
+      {facts.state.changed.length > 0 && version > 0 && (
         <p className="text-sm text-muted-foreground">
-          {t('Return to Draft to review and publish saved changes.')}
+          {t('Press “With your changes” to review and publish them.')}
         </p>
       )}
       <ErrorText error={publication.error} />
@@ -243,9 +242,12 @@ const PublishActions = ({
 export const PublishStep = ({ facts }: { facts: Facts }) => {
   const { t } = useTranslation('tms');
   const { tour } = facts;
-  // The tour's own language and staff's draft until the member picks otherwise; 0 is the draft.
   const [picked, setLanguage] = useState<Language | null>(null);
-  const [version, setVersion] = useState(0);
+  const [pickedVersion, setVersion] = useState(0);
+  const changed = facts.state.changed.length > 0;
+  const current = tour.status === 'published' ? facts.state.published?.version : undefined;
+  // 0 is what staff have saved: shown until it is published, and whenever it has changed since.
+  const version = pickedVersion || (changed ? 0 : (current ?? 0));
   const language = picked ?? tour.contentLanguage;
 
   const preview = useQuery(
@@ -259,10 +261,8 @@ export const PublishStep = ({ facts }: { facts: Facts }) => {
     preview.isFetching || preview.error ? undefined : preview.data,
   );
 
-  const current = tour.status === 'published' ? facts.state.published?.version : undefined;
-
   const versions = [
-    { value: 0, label: t('Draft') },
+    ...(changed || !current ? [{ value: 0, label: t('With your changes') }] : []),
     ...(current !== version && version > 0
       ? [{ value: version, label: t('Version {{version}}', { version }) }]
       : []),
@@ -270,40 +270,49 @@ export const PublishStep = ({ facts }: { facts: Facts }) => {
       ? [
           {
             value: current,
-            label: t('Published (version {{version}})', { version: current }),
+            label: t('Published now'),
           },
         ]
       : []),
   ];
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap gap-4">
-          <Choice
-            legend={t('Version to preview')}
-            options={versions}
-            value={version}
-            onPick={setVersion}
-          />
-          <Choice
-            legend={t('Preview language')}
-            options={[tour.contentLanguage, otherLanguage(tour.contentLanguage)].map((each) => ({
-              value: each,
-              label: t(LANGUAGE_NAMES[each]),
-            }))}
-            value={language}
-            onPick={setLanguage}
+    <div className="@container">
+      <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-start">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex flex-wrap gap-4">
+            {versions.length > 1 && (
+              <Choice
+                legend={t('Version to preview')}
+                options={versions}
+                value={version}
+                onPick={setVersion}
+              />
+            )}
+            <Choice
+              legend={t('Preview language')}
+              options={[tour.contentLanguage, otherLanguage(tour.contentLanguage)].map((each) => ({
+                value: each,
+                label: t(LANGUAGE_NAMES[each]),
+              }))}
+              value={language}
+              onPick={setLanguage}
+            />
+          </div>
+          <TourPreview
+            tour={tour}
+            read={preview}
+            version={version || undefined}
+            current={current}
           />
         </div>
-        <TourPreview tour={tour} read={preview} version={version || undefined} current={current} />
+        <PublishActions
+          facts={facts}
+          publication={publication}
+          version={version}
+          setVersion={setVersion}
+        />
       </div>
-      <PublishActions
-        facts={facts}
-        publication={publication}
-        version={version}
-        setVersion={setVersion}
-      />
     </div>
   );
 };

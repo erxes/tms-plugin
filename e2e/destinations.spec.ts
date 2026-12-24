@@ -1,4 +1,5 @@
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
+import { pickLanguage } from './records.ts';
 
 /** A 1×1 PNG: core takes it as a picture. */
 const PIXEL = Buffer.from(
@@ -27,11 +28,28 @@ test('a member adds a destination with a picture in settings, then picks it in t
     .setInputFiles({ name: 'khongor.png', mimeType: 'image/png', buffer: PIXEL });
   await expect(picture.locator('img')).toHaveCount(1);
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Очих газар нэмэх' }).click();
+
+  // Its English words, on the same form. A save without its own name goes back to that field.
+  const own = page.getByRole('textbox', { name: 'Нэр', exact: true });
+  const create = page.getByRole('button', { name: 'Очих газар нэмэх' });
+
+  await own.fill('');
+  await pickLanguage(page, 'Англи');
+  await page.getByRole('textbox', { name: 'Нэр (EN)' }).fill('Khongor dunes');
+  await create.click();
+  await own.fill(name);
+  await create.click();
   await expect
     .poll(async () => (await tms.destinations.list({ search: name })).items)
     .toMatchObject([
-      { name, description: 'Элсэн манхан.', active: true, tours: 0, imageId: expect.any(String) },
+      {
+        name,
+        description: 'Элсэн манхан.',
+        translations: { en: { name: 'Khongor dunes' } },
+        active: true,
+        tours: 0,
+        imageId: expect.any(String),
+      },
     ]);
   await expect(page.getByRole('row').filter({ hasText: name }).locator('img')).toHaveCount(1);
 

@@ -116,3 +116,11 @@ export const nameNew = async (page: Page, title: string, name: string) => {
     .getByRole('textbox', { name: 'Нэр', exact: true })
     .fill(name);
 };
+
+/** The select above a form's words: the language they are filled in. */
+export const languageSelect = (page: Page) => page.getByRole('combobox', { name: /^Хэл/ });
+
+export const pickLanguage = async (page: Page, language: 'Монгол' | 'Англи') => {
+  await languageSelect(page).click();
+  await page.getByRole('option', { name: new RegExp(`^${language}`) }).click();
+};

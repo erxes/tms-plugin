@@ -4,6 +4,26 @@ import { shop, text, usePortalApi } from './portal.ts';
 const { call } = usePortalApi();
 
 describe('add-ons on the website', () => {
+  it('words an add-on in the language asked, falling back field by field', async () => {
+    const { client, tour, key } = await shop();
+
+    await client.addons.create({
+      tourId: tour.id,
+      name: 'Морь унах',
+      description: 'Нэг цаг.',
+      price: 80_000,
+      translations: { en: { name: 'Horse ride', description: '' } },
+    });
+
+    const addons = async (query: string) =>
+      (await call(key, 'GET', `/tours/${tour.id}${query}`)).body.addons;
+
+    expect(await addons('?language=en')).toMatchObject([
+      { name: 'Horse ride', description: 'Нэг цаг.' },
+    ]);
+    expect(await addons('?language=mn')).toMatchObject([{ name: 'Морь унах' }]);
+  });
+
   it('lists the add-ons on sale and books them with the passengers', async () => {
     const { client, tour, departure, key } = await shop();
 

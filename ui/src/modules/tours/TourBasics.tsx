@@ -34,6 +34,7 @@ export const TourGroup = ({ tour }: { tour?: Tour }) => {
         label={t('Name')}
         icon={IconLetterCase}
         name="name"
+        wide
         required
         maxLength={200}
         pattern=".*\S.*"
@@ -44,6 +45,7 @@ export const TourGroup = ({ tour }: { tour?: Tour }) => {
         label={t('Code')}
         icon={IconHash}
         name="code"
+        hint={tour && t('Starts the codes of its departures.')}
         required={!!tour}
         maxLength={40}
         placeholder={tour ? undefined : t('Auto-generated from name and days')}
@@ -66,6 +68,7 @@ export const TourGroup = ({ tour }: { tour?: Tour }) => {
             icon={IconMountain}
             name="difficulty"
             maxLength={200}
+            placeholder={t('e.g. Easy')}
             defaultValue={tour.difficulty}
           />
           <FormSelect

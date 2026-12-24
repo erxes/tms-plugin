@@ -4,16 +4,20 @@ import { z } from 'zod';
 import { type Tx, uniqueViolation } from '#/db/client.ts';
 import { addons, bookingAddons } from '#/db/schema/addons.ts';
 import { bookings, SEAT_TAKING } from '#/db/schema/bookings.ts';
+import type { CONTENT_LANGUAGES } from '#/db/schema/catalog.ts';
 import { type PriceSnapshot } from '#/db/schema/price.ts';
 import { totalsOf } from '../pricing/quote.ts';
 import { conflict, found } from '../shared.ts';
+import { NameTranslations, namedIn } from '../translations/names.ts';
 
 const { orgId, ...columns } = getTableColumns(addons);
 const { orgId: takenOrg, ...takenColumns } = getTableColumns(bookingAddons);
 
 export const addonColumns = columns;
 
-export const Addon = createSelectSchema(addons).omit({ orgId: true });
+export const Addon = createSelectSchema(addons, { translations: NameTranslations }).omit({
+  orgId: true,
+});
 
 export type AddonRow = z.infer<typeof Addon>;
 
@@ -145,13 +149,18 @@ export const PublicAddon = Addon.pick({
   dayNumber: true,
 });
 
-/** A tour's add-ons on sale, in their order. */
-export const onSaleAddons = (tx: Tx, tourId: string) =>
-  tx
+/** A tour's add-ons on sale, in their order, worded in `language`. */
+export const onSaleAddons = async (
+  tx: Tx,
+  tourId: string,
+  language: (typeof CONTENT_LANGUAGES)[number],
+) => {
+  const rows = await tx
     .select({
       id: addons.id,
       name: addons.name,
       description: addons.description,
+      translations: addons.translations,
       unit: addons.unit,
       price: addons.price,
       maxQuantity: addons.maxQuantity,
@@ -160,3 +169,6 @@ export const onSaleAddons = (tx: Tx, tourId: string) =>
     .from(addons)
     .where(and(eq(addons.tourId, tourId), eq(addons.active, true)))
     .orderBy(asc(addons.position), asc(addons.createdAt), asc(addons.id));
+
+  return rows.map((row) => namedIn(row, language));
+};

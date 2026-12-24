@@ -13,6 +13,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { TranslatedDetails } from '~/components/TranslatedFields.tsx';
 import { FormGroup } from '~/components/Forms.tsx';
 import { RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
 import { LibraryAddonEdit } from './LibraryAddonForm.tsx';
@@ -76,6 +77,7 @@ const LibraryAddonBody = ({ item }: { item: LibraryAddon }) => {
           {money(item.price, item.currency)}
         </Field>
       </FormGroup>
+      <TranslatedDetails item={item} />
     </RecordDetails>
   );
 };

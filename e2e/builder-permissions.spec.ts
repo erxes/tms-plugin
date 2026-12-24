@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { coreClient, expect, test, unique } from './fixtures.ts';
+import { pickLanguage } from './records.ts';
 
 const checkDetail = async (page: Page, tourId: string) => {
   await page.goto(`/tms/tours/${tourId}`);
@@ -50,7 +51,7 @@ test('a member who may not change tours sees the builder read-only and is refuse
   await expect(page.getByRole('row').filter({ hasText: tour.name })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Шинэ аялал' })).toHaveCount(0);
   await page.goto(`/tms/tours/${tour.id}/builder`);
-  await expect(page.getByText('Та энэ аяллыг харах боломжтой')).toBeVisible();
+  await expect(page.locator('header').getByText('Зөвхөн харах')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Нэр' })).toBeDisabled();
   // Selects and the form's buttons are off too, and Save shows no loading state.
   await expect(page.getByRole('combobox', { name: 'Үнийн хэлбэр' })).toHaveAttribute(
@@ -61,7 +62,7 @@ test('a member who may not change tours sees the builder read-only and is refuse
   await expect(save).toBeDisabled();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 
-  await page.getByRole('button', { name: /^Англи/ }).click();
+  await pickLanguage(page, 'Англи');
   await expect(page.getByRole('textbox', { name: 'Нэр' })).toBeDisabled();
   await expect(page.getByRole('textbox', { name: 'Хүндрэл' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Англи орчуулга хадгалах' })).toBeDisabled();

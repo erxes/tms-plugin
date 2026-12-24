@@ -1,14 +1,5 @@
 import type { Icon } from '@tabler/icons-react';
-import {
-  Combobox,
-  Command,
-  Input,
-  PanelFormRow,
-  PanelSection,
-  Popover,
-  Select,
-  Textarea,
-} from 'erxes-ui';
+import { Combobox, Command, Input, PanelSection, Popover, Select, Textarea } from 'erxes-ui';
 import {
   type ChangeEvent,
   type ComponentProps,
@@ -21,8 +12,16 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { label as labelOf } from '~/lib/format.ts';
+import { FormRow, StackedForm, usePickerLabel, useRowState } from './StackedRow.tsx';
 
-export type Named = { label: string; name: string; icon: Icon; hint?: string };
+export type Named = {
+  label: string;
+  name: string;
+  icon: Icon;
+  hint?: string;
+  /** On a wide page the field takes both columns. */
+  wide?: boolean;
+};
 
 export const FormErrors = createContext<Record<string, string>>({});
 
@@ -57,22 +56,26 @@ export const FormInput = ({
   label,
   icon,
   hint,
+  wide,
   ...props
 }: Named & Omit<ComponentProps<typeof Input>, 'name'>) => {
   const id = useId();
   const { error, validate } = useInputError(props.name);
+  const state = useRowState(id, error, hint);
 
   return (
-    <PanelFormRow
+    <FormRow
       label={label}
       icon={icon}
       hint={hint}
       htmlFor={id}
+      wide={wide}
       required={props.required}
       error={props.readOnly ? undefined : error}
     >
       <Input
         id={id}
+        {...state}
         variant="bordered"
         text="sm"
         {...props}
@@ -81,7 +84,7 @@ export const FormInput = ({
           props.onChange?.(event);
         }}
       />
-    </PanelFormRow>
+    </FormRow>
   );
 };
 
@@ -89,21 +92,25 @@ export const FormTextarea = ({
   label,
   icon,
   hint,
+  wide = true,
   ...props
 }: Named & Omit<ComponentProps<typeof Textarea>, 'name'>) => {
   const id = useId();
+  const error = useError(props.name);
+  const state = useRowState(id, error, hint);
 
   return (
-    <PanelFormRow
+    <FormRow
       label={label}
       icon={icon}
       hint={hint}
       htmlFor={id}
+      wide={wide}
       required={props.required}
-      error={useError(props.name)}
+      error={error}
     >
-      <Textarea id={id} {...props} />
-    </PanelFormRow>
+      <Textarea id={id} {...state} {...props} />
+    </FormRow>
   );
 };
 
@@ -151,12 +158,19 @@ export const SearchPicker = ({
 }) => {
   const { t } = useTranslation('tms');
   const [open, setOpen] = useState(false);
+  const label = usePickerLabel(id);
 
   return (
     <>
       <input type="hidden" name={name} value={value} {...{ [PICKED]: required ? '' : undefined }} />
       <Popover open={open} onOpenChange={setOpen}>
-        <Combobox.Trigger id={id} variant="bordered" className="w-full" disabled={disabled}>
+        <Combobox.Trigger
+          id={id}
+          {...label}
+          variant="bordered"
+          className="w-full"
+          disabled={disabled}
+        >
           <Combobox.Value
             value={value ? names(value) : undefined}
             placeholder={placeholder ?? t('Pick one')}
@@ -200,6 +214,9 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: SelectField) 
   const value = picked ?? startOf(choice);
   const error = useError(name);
   const nameOf = (option: string) => names?.[option] ?? labelOf(option);
+  const shownHint = typeof hint === 'function' ? hint(value) : hint;
+  const shownError = value || !required ? undefined : error;
+  const state = useRowState(id, shownError, shownHint);
   const marker = useRef<HTMLSpanElement>(null);
   // A disabled fieldset turns the select's button off but not its look: the select needs telling.
   const readOnly = use(FormReadOnly);
@@ -213,13 +230,13 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: SelectField) 
   };
 
   return (
-    <PanelFormRow
+    <FormRow
       label={label}
       icon={icon}
-      hint={typeof hint === 'function' ? hint(value) : hint}
+      hint={shownHint}
       htmlFor={id}
       required={required}
-      error={value || !required ? undefined : error}
+      error={shownError}
     >
       <span ref={marker} hidden />
       {options.length > SEARCH_FROM ? (
@@ -241,7 +258,7 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: SelectField) 
           disabled={readOnly}
           onValueChange={(next) => pick(typeof next === 'string' ? next : '')}
         >
-          <Select.Trigger id={id} variant="bordered">
+          <Select.Trigger id={id} variant="bordered" {...state}>
             <Select.Value>
               {(current: unknown) =>
                 typeof current === 'string' && current
@@ -261,14 +278,32 @@ export const FormSelect = ({ label, icon, hint, name, ...choice }: SelectField) 
           </Select.Content>
         </Select>
       )}
-    </PanelFormRow>
+    </FormRow>
   );
 };
 
-export const FormGroup = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="min-w-0 border-t first:border-t-0">
-    <PanelSection title={title} nested>
-      <div className="flex min-w-0 flex-col gap-3">{children}</div>
-    </PanelSection>
-  </div>
-);
+export const FormGroup = ({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  /** What the group is for, said on a wide page. */
+  hint?: string;
+  children: ReactNode;
+}) =>
+  use(StackedForm) ? (
+    <section className="@container flex min-w-0 flex-col gap-4 rounded-lg border p-4">
+      <header className="flex flex-col gap-0.5">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      </header>
+      <div className="grid min-w-0 items-start gap-4 @xl:grid-cols-2">{children}</div>
+    </section>
+  ) : (
+    <div className="min-w-0 border-t first:border-t-0">
+      <PanelSection title={title} nested>
+        <div className="flex min-w-0 flex-col gap-3">{children}</div>
+      </PanelSection>
+    </div>
+  );

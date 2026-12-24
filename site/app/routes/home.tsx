@@ -61,7 +61,7 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
   const [tours, departures, facets] = await Promise.all([
     featuredOf(visit, language),
     attempt(visit, 'the next departures', () => visit.tms.departures.list({ language, limit: 6 })),
-    attempt(visit, 'the facets', () => visit.tms.tours.facets()),
+    attempt(visit, 'the facets', () => visit.tms.tours.facets({ language })),
   ]);
 
   const featured = tours?.items.map((tour) => cardOf(tour, language)) ?? null;

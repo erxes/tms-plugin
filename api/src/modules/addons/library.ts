@@ -21,10 +21,13 @@ import {
   sortedKeyset,
   Text,
 } from '../shared.ts';
+import { NameTranslations } from '../translations/names.ts';
 
 const { orgId, ...columns } = getTableColumns(addonLibrary);
 
-export const LibraryAddon = createSelectSchema(addonLibrary).omit({ orgId: true });
+export const LibraryAddon = createSelectSchema(addonLibrary, {
+  translations: NameTranslations,
+}).omit({ orgId: true });
 
 /** The fields the library's filter bar offers. */
 export const ADDON_LIBRARY_FILTER = {
@@ -49,6 +52,7 @@ const Fields = z.object({
   channelId: Id.nullable(),
   name: Name,
   description: Text,
+  translations: NameTranslations,
   unit: z.enum(ADDON_UNITS),
   price: Money,
   currency: Currency,
@@ -58,10 +62,20 @@ const Fields = z.object({
 type LibraryRow = z.infer<typeof LibraryAddon>;
 
 /** What a member sets on an item, as the audit records it. */
-const termsOf = ({ channelId, name, description, unit, price, currency, active }: LibraryRow) => ({
+const termsOf = ({
   channelId,
   name,
   description,
+  translations,
+  unit,
+  price,
+  currency,
+  active,
+}: LibraryRow) => ({
+  channelId,
+  name,
+  description,
+  translations,
   unit,
   price,
   currency,

@@ -37,7 +37,7 @@ const HeroSearch = ({ loaderData }: { loaderData: Route.ComponentProps['loaderDa
             <option value="">{t('Any destination')}</option>
             {destinations.map((destination) => (
               <option key={destination.value} value={destination.value}>
-                {destination.value}
+                {destination.label}
               </option>
             ))}
           </Select>

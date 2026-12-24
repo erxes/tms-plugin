@@ -11,7 +11,7 @@ import type { Route } from './+types/destinations';
 export const loader = async ({ context, params }: Route.LoaderArgs) => {
   const visit = context.get(siteContext);
   const language = languageOf(visit.site, params.lang);
-  const facets = await attempt(visit, 'the facets', () => visit.tms.tours.facets());
+  const facets = await attempt(visit, 'the facets', () => visit.tms.tours.facets({ language }));
 
   return { site: visit.site, language, destinations: facets?.destinations ?? null };
 };

@@ -59,7 +59,11 @@ const Viewer = ({
       {current && (
         <figure className="flex flex-col gap-3 p-4">
           <div className="overflow-hidden rounded-xl bg-sunken">
-            <img src={current.url} alt={current.alt} className="mx-auto max-h-svh object-contain" />
+            <img
+              src={current.url}
+              alt={current.alt || name}
+              className="mx-auto max-h-svh object-contain"
+            />
           </div>
           <figcaption className="flex items-center justify-between gap-3 text-sm text-muted">
             <span className="min-w-0">{current.caption}</span>
@@ -117,7 +121,12 @@ export const Gallery = ({ photos, name }: { photos: Photo[]; name: string }) => 
             aria-label={t('Open the pictures')}
             className={`relative aspect-video w-full overflow-hidden bg-sunken ${coverLayout}`}
           >
-            <Picture src={cover.url} alt={cover.alt} eager sizes="(min-width: 768px) 50vw, 100vw" />
+            <Picture
+              src={cover.url}
+              alt={cover.alt || name}
+              eager
+              sizes="(min-width: 768px) 50vw, 100vw"
+            />
           </button>
         ) : (
           // No pictures yet: the company's colours, which say nothing to a screen reader.

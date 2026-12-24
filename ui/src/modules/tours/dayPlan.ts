@@ -14,9 +14,15 @@ import { fileUrl } from './pictures/upload.tsx';
 
 export type Template = Outputs['itineraryTemplates']['get'];
 
-type Version = { days: Day[]; pictures: (Picture & { dayNumber: number })[] };
+/** Words a picture already has. Nothing here edits them; saving the days keeps them. */
+type PictureWords = Pick<
+  Outputs['dayMedia']['list'][number],
+  'altMn' | 'altEn' | 'captionMn' | 'captionEn' | 'decorative'
+>;
 
-export interface DraftPicture extends Picture {
+type Version = { days: Day[]; pictures: (Picture & PictureWords & { dayNumber: number })[] };
+
+export interface DraftPicture extends Picture, PictureWords {
   savedId?: string;
 }
 

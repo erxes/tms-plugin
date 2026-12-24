@@ -63,7 +63,7 @@
         "route": {
           "method": "GET",
           "path": "/tours/facets",
-          "summary": "What the channel’s tours can be filtered by, each value with its number of tours; destinations with their own picture (else one from their newest tour) and description",
+          "summary": "What the channel’s tours can be filtered by, each value with its number of tours; destinations with their own picture (else one from their newest tour) and description; destinations and categories with their name in the language asked",
           "tags": [
             "Tours"
           ]

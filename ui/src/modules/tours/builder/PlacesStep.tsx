@@ -1,5 +1,4 @@
 import { useTourPlaces } from '@/tours/useTourPlaces.ts';
-import { PanelFormRow } from 'erxes-ui';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText, Section } from '~/components/Page.tsx';
@@ -28,17 +27,22 @@ const CategorySection = ({
       actions={editable && <NewPlaceButton kind={CATEGORIES} onMade={onChange} />}
     >
       <div className="max-w-xl">
-        <PanelFormRow
-          label={t(CATEGORIES.one)}
-          icon={CATEGORIES.icon}
-          htmlFor={editable ? id : undefined}
-        >
-          {editable ? (
-            <PlaceCombobox kind={CATEGORIES} id={id} value={category} onChange={onChange} />
-          ) : (
-            <span className="text-sm">{category || t(CATEGORIES.none)}</span>
-          )}
-        </PanelFormRow>
+        {editable ? (
+          <>
+            <span id={`${id}-label`} className="sr-only">
+              {t(CATEGORIES.one)}
+            </span>
+            <PlaceCombobox
+              kind={CATEGORIES}
+              id={id}
+              labelledBy={`${id}-label ${id}`}
+              value={category}
+              onChange={onChange}
+            />
+          </>
+        ) : (
+          <span className="text-sm">{category || t(CATEGORIES.none)}</span>
+        )}
       </div>
     </Section>
   );

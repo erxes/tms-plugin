@@ -1,5 +1,5 @@
 import { expect, expectAccessible, test, unique } from './fixtures.ts';
-import { act, openTab } from './records.ts';
+import { act, openTab, pickLanguage } from './records.ts';
 import { openDeparture } from './tours.ts';
 
 test('a member writes an add-on into the library once and adds it to a tour from its Add-ons tab', async ({
@@ -23,6 +23,9 @@ test('a member writes an add-on into the library once and adds it to a tour from
   await page.getByRole('button', { name: /^Валют/ }).click();
   await page.getByPlaceholder('Хайх').fill('MNT');
   await page.getByRole('option', { name: /MNT/ }).click();
+  await pickLanguage(page, 'Англи');
+  await page.getByRole('textbox', { name: 'Нэр (EN)' }).fill('Horse riding');
+  await page.getByRole('textbox', { name: 'Тайлбар (EN)' }).fill('Two hours with a herder.');
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Санд нэмэх' }).click();
   await expect
@@ -56,6 +59,7 @@ test('a member writes an add-on into the library once and adds it to a tour from
   expect(added).toMatchObject({
     name,
     description: 'Малчинтай хоёр цаг.',
+    translations: { en: { name: 'Horse riding', description: 'Two hours with a herder.' } },
     price: 4_500,
     active: true,
   });
@@ -63,6 +67,7 @@ test('a member writes an add-on into the library once and adds it to a tour from
   // The tour's copy opens in the side panel; removing it there asks first.
   await page.getByRole('button', { name, exact: true }).click();
   await expect(page.getByRole('tabpanel').last()).toContainText('₮45.00');
+  await expect(page.getByRole('tabpanel').last()).toContainText('Horse riding');
   await page.goto(`/tms/tour-addons/${added.id}`);
   await act(page, 'Хасах');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Хасах' }).click();

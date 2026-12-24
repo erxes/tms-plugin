@@ -21,7 +21,11 @@ import { DEPARTURE } from '~/lib/records.ts';
 
 const starts = (row: Departure) => day(row.startDate);
 const status = (row: Departure) => <StatusBadge status={row.status} />;
-const seats = (row: Departure) => `${row.confirmedSeats} + ${row.heldSeats} / ${row.capacity}`;
+
+/** Sold of capacity; held seats are named only when there are some. */
+const seats = (row: Departure) =>
+  `${row.confirmedSeats}${row.heldSeats > 0 ? ` + ${row.heldSeats}` : ''} / ${row.capacity}`;
+
 const ready = (row: Departure) => <YesNo value={row.readyAt !== null} />;
 
 const waiting = (row: DepartureListed) =>

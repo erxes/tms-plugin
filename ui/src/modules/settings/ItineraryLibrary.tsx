@@ -108,7 +108,7 @@ const TemplateForm = ({
           }}
         />
         <DayList
-          tour={{ contentLanguage, durationDays }}
+          tour={{ durationDays }}
           plan={plan}
           editable
           template

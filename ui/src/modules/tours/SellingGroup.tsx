@@ -13,6 +13,12 @@ import type { Tour } from '~/lib/api.ts';
 import { optionalNumber, text } from '~/lib/form.ts';
 import { PRICING_MODES, TOUR_MARKETS, TOUR_SCHEDULINGS } from '~/lib/options.ts';
 
+const MARKET_HINTS: Record<string, string> = {
+  inbound: 'Travellers come from abroad.',
+  outbound: 'Travellers go abroad.',
+  domestic: 'Travellers stay in their own country.',
+};
+
 export const sellingFieldsOf = (form: FormData) => ({
   scheduling: oneOf(TOUR_SCHEDULINGS, text(form, 'scheduling')) ?? undefined,
   pricingMode: oneOf(PRICING_MODES, text(form, 'pricingMode')) ?? undefined,
@@ -26,7 +32,7 @@ export const SellingGroup = ({ tour, currency }: { tour?: Tour; currency?: strin
   const { t } = useTranslation('tms');
 
   return (
-    <FormGroup title={t('Selling')}>
+    <FormGroup title={t('Selling')} hint={t('How customers book the tour and pay for it.')}>
       <FormSelect
         label={t('Runs')}
         icon={IconCalendarRepeat}
@@ -34,7 +40,11 @@ export const SellingGroup = ({ tour, currency }: { tour?: Tour; currency?: strin
         options={TOUR_SCHEDULINGS}
         defaultValue={tour?.scheduling ?? 'scheduled'}
         required
-        hint={(runs) => (runs === 'on_request' ? t('Agree dates with each customer.') : undefined)}
+        hint={(runs) =>
+          runs === 'on_request'
+            ? t('Agree dates with each customer.')
+            : t('On the dates you add under Departures.')
+        }
       />
       <FormSelect
         label={t('Pricing')}
@@ -44,7 +54,11 @@ export const SellingGroup = ({ tour, currency }: { tour?: Tour; currency?: strin
         defaultValue={tour?.pricingMode ?? 'per_person'}
         required
         hint={(pricing) =>
-          pricing === 'on_request' ? t('Quote a price for each enquiry.') : undefined
+          pricing === 'on_request'
+            ? t('Quote a price for each enquiry.')
+            : pricing === 'per_group'
+              ? t('One price for the whole group.')
+              : t('Each traveller pays their own price.')
         }
       />
       <FormSelect
@@ -54,6 +68,11 @@ export const SellingGroup = ({ tour, currency }: { tour?: Tour; currency?: strin
         options={TOUR_MARKETS}
         defaultValue={tour?.market ?? undefined}
         placeholder={t('Needed to publish')}
+        hint={(market) => {
+          const hint = MARKET_HINTS[market];
+
+          return hint && t(hint);
+        }}
       />
       <CurrencySelect required defaultValue={tour?.currency ?? currency} />
       {tour && (

@@ -82,7 +82,7 @@ test('save a two-day itinerary in settings and choose it for a new tour', async 
     .locator('header')
     .filter({ has: page.getByRole('heading', { name: 'Үндсэн мэдээлэл' }) });
 
-  await expect(header.getByRole('group', { name: 'Агуулгын хэл' })).toBeVisible();
+  await expect(header.getByRole('combobox', { name: 'Хэл', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Нэр' })).toHaveValue(tour);
   await page.screenshot({ path: info.outputPath('header.png'), animations: 'disabled' });
   await page

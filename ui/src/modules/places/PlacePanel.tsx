@@ -12,6 +12,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type TRecordSlotProps, useConfirm } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
+import { TranslatedDetails } from '~/components/TranslatedFields.tsx';
 import { RecordDetails, useDismissRecord } from '~/components/RecordDetails.tsx';
 import { useCanEdit } from '~/lib/access.tsx';
 import { useEditItem } from '~/lib/editRecord.ts';
@@ -66,6 +67,7 @@ const PlaceBody = ({ kind, place }: { kind: PlaceKind; place: Place }) => {
           )}
         </FormGroup>
       )}
+      <TranslatedDetails item={place} />
     </RecordDetails>
   );
 };

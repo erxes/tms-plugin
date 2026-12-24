@@ -79,7 +79,7 @@ const ExternalForm = ({
   });
 
   return (
-    <div ref={body} className="p-3" aria-busy={saving}>
+    <div ref={body} aria-busy={saving}>
       {children}
       {target &&
         createPortal(

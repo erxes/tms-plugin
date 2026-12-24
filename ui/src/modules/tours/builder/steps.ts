@@ -1,6 +1,5 @@
 import type { Outputs, Tour } from '~/lib/api.ts';
 import { LANGUAGE_NAMES, otherLanguage } from '@/tours/languages.ts';
-import { untranslated } from '@/tours/pictures/Pictures.tsx';
 
 export const STEPS = [
   'basics',
@@ -33,7 +32,7 @@ export const STEP_HINTS: Record<Step, string> = {
   basics: 'Name, code, length and how it sells',
   places: 'Where it goes and what kind of tour it is',
   content: 'What travellers read about it',
-  media: 'Cover, gallery and alt text',
+  media: 'The pictures travellers see on the website',
   itinerary: 'Each day: places, meals, stay and transport',
   pricing: 'Prices by traveller, season and group, and policies',
   addons: 'Extras travellers can add to a booking',
@@ -131,14 +130,8 @@ export const lacksOf = (
       };
     case 'media':
       return {
-        required: when(unmet(checks, 'pictureAlt'), 'Alt text on every picture'),
-        recommended: [
-          ...when(!pictures.some((picture) => picture.role === 'cover'), 'Cover image'),
-          ...when(
-            pictures.some((picture) => untranslated(picture, tour.contentLanguage)),
-            `${LANGUAGE_NAMES[otherLanguage(tour.contentLanguage)]} picture words`,
-          ),
-        ],
+        required: [],
+        recommended: when(!pictures.some((picture) => picture.role === 'cover'), 'Cover image'),
       };
     case 'itinerary':
       return {

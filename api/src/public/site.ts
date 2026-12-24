@@ -1,5 +1,4 @@
-import { availableOn } from '#/modules/distribution/allocation.ts';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   CONTENT_LANGUAGES,
@@ -8,17 +7,19 @@ import {
   tours,
   channels,
 } from '#/db/schema/catalog.ts';
-import { destinations } from '#/db/schema/places.ts';
+import { destinations, tourCategories } from '#/db/schema/places.ts';
 import { settings } from '#/db/schema/settings.ts';
-import type { Tx } from '#/db/client.ts';
 import { dayIn } from '#/lib/days.ts';
 import { canBookOnline } from '#/modules/distribution/portals.ts';
 import { publishedList, publishedPictures, publishedText } from '#/modules/tours/revisions.ts';
 import { sold } from './catalog.ts';
 import { destinationImageUrl, imageUrl } from './images.ts';
+import { LanguageQuery } from './localize.ts';
 import { offered } from './onSale.ts';
 import { fetches } from './orpc.ts';
 import { acceptsEnquiries } from './enquiries.ts';
+import { placeIn, placesNamed } from './placeNames.ts';
+import { namedIn } from '#/modules/translations/names.ts';
 
 // What a website reads besides its tours: the channel's settings that shape its pages, and the
 // values its catalogue can be filtered by, with how many tours each has.
@@ -82,6 +83,9 @@ const site = fetches('catalog:read')
 
 const Facet = z.object({ value: z.string(), count: z.int() });
 
+/** A name to filter by (`value`) and the one to show, in the language asked. */
+const NamedFacet = Facet.extend({ label: z.string() });
+
 const Names = z.array(z.string());
 
 const Pictures = z.array(z.object({ fileId: z.string(), role: z.string() }));
@@ -96,57 +100,33 @@ const counted = (values: string[]) =>
     .map(([value, count]) => ({ value, count }))
     .toSorted((a, b) => b.count - a.count || a.value.localeCompare(b.value));
 
-/** The organisation's own records of these destinations, by name in lower case. */
-const listedPlaces = async (tx: Tx, channelId: string, names: string[]) => {
-  const rows = names.length
-    ? await tx
-        .select({
-          id: destinations.id,
-          name: destinations.name,
-          description: destinations.description,
-          imageId: destinations.imageId,
-        })
-        .from(destinations)
-        .where(
-          and(
-            availableOn(destinations.channelId, channelId),
-            inArray(
-              sql`lower(${destinations.name})`,
-              names.map((name) => name.toLowerCase()),
-            ),
-          ),
-        )
-    : [];
-
-  return new Map(rows.map((row) => [row.name.toLowerCase(), row]));
-};
-
 const facets = fetches('catalog:read')
   .route({
     method: 'GET',
     path: '/tours/facets',
     summary:
-      'What the channel’s tours can be filtered by, each value with its number of tours; destinations with their own picture (else one from their newest tour) and description',
+      'What the channel’s tours can be filtered by, each value with its number of tours; destinations with their own picture (else one from their newest tour) and description; destinations and categories with their name in the language asked',
     tags: ['Tours'],
   })
+  .input(LanguageQuery)
   .output(
     z.object({
       total: z.int(),
       destinations: z.array(
-        Facet.extend({
+        NamedFacet.extend({
           picture: z.string().nullable(),
           /** The destination's own words; empty when it has none. */
           description: z.string(),
         }),
       ),
-      categories: z.array(Facet),
+      categories: z.array(NamedFacet),
       markets: z.array(Facet.extend({ value: z.enum(TOUR_MARKETS) })),
       /** Months (YYYY-MM) with a departure on sale, soonest first. */
       months: z.array(Facet),
       durationDays: z.object({ min: z.int(), max: z.int() }).nullable(),
     }),
   )
-  .handler(async ({ context: { tx, member, channelId } }) => {
+  .handler(async ({ input: { language }, context: { tx, member, channelId } }) => {
     const rows = await tx
       .select({
         id: tours.id,
@@ -168,14 +148,29 @@ const facets = fetches('catalog:read')
 
     const places = counted(read.flatMap((tour) => [...new Set(tour.destinations)]));
 
-    const own = await listedPlaces(
+    const classes = counted(read.map((tour) => tour.category).filter(Boolean));
+
+    const own = await placesNamed(
       tx,
-      channelId,
+      destinations,
       places.map((place) => place.value),
     );
 
+    const ownClasses = await placesNamed(
+      tx,
+      tourCategories,
+      classes.map((one) => one.value),
+    );
+
+    /** The destination's record, unless it is another channel's. */
+    const listedOf = (destination: string) => {
+      const row = own.get(destination.toLowerCase());
+
+      return row && (row.channelId ?? channelId) === channelId ? row : undefined;
+    };
+
     const pictureOf = (destination: string) => {
-      const listed = own.get(destination.toLowerCase());
+      const listed = listedOf(destination);
 
       if (listed?.imageId) return destinationImageUrl(member.orgId, listed.id, listed.imageId);
 
@@ -188,6 +183,12 @@ const facets = fetches('catalog:read')
       }
 
       return null;
+    };
+
+    const describe = (destination: string) => {
+      const listed = listedOf(destination);
+
+      return listed ? namedIn(listed, language).description : '';
     };
 
     const departures = await offered(tx, channelId, undefined, 10_000);
@@ -205,10 +206,14 @@ const facets = fetches('catalog:read')
       total: read.length,
       destinations: places.map((facet) => ({
         ...facet,
+        label: placeIn(own, facet.value, language),
         picture: pictureOf(facet.value),
-        description: own.get(facet.value.toLowerCase())?.description ?? '',
+        description: describe(facet.value),
       })),
-      categories: counted(read.map((tour) => tour.category).filter(Boolean)),
+      categories: classes.map((facet) => ({
+        ...facet,
+        label: placeIn(ownClasses, facet.value, language),
+      })),
       markets: counted(read.flatMap((tour) => (tour.market ? [tour.market] : []))).flatMap(
         (facet) => {
           const value = TOUR_MARKETS.find((market) => market === facet.value);

@@ -5,10 +5,11 @@ import { z } from 'zod';
 import type { Tx } from '#/db/client.ts';
 import { destinations } from '#/db/schema/places.ts';
 import { found, Id, Name, Text } from '../shared.ts';
+import { NameTranslations } from '../translations/names.ts';
 import { type PlaceUse, toursUsing } from './uses.ts';
 
 /** A destination or tour category, with how many tours use its name. */
-export const Place = createSelectSchema(destinations)
+export const Place = createSelectSchema(destinations, { translations: NameTranslations })
   .omit({ orgId: true })
   .extend({ tours: z.int() });
 
@@ -18,6 +19,7 @@ export const PlaceFields = z.object({
   channelId: Id.nullable(),
   name: Name,
   description: Text,
+  translations: NameTranslations,
   /** A picture in core's file storage; null takes it away. */
   imageId: Id.nullable(),
   active: z.boolean(),
@@ -57,10 +59,19 @@ export const loadPlace = async (tx: Tx, use: PlaceUse, id: string, missing: stri
   );
 
 /** What a member sets, as the audit records it. */
-export const termsOf = ({ channelId, name, description, imageId, active, position }: PlaceRow) => ({
+export const termsOf = ({
   channelId,
   name,
   description,
+  translations,
+  imageId,
+  active,
+  position,
+}: PlaceRow) => ({
+  channelId,
+  name,
+  description,
+  translations,
   imageId,
   active,
   position,

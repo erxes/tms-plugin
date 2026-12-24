@@ -52,13 +52,17 @@ const Fact = ({
   </li>
 );
 
-const DayPhotos = ({ photos }: { photos: Photo[] }) =>
+const DayPhotos = ({ photos, name }: { photos: Photo[]; name: string }) =>
   photos.length > 0 && (
     <div className="grid gap-3 sm:grid-cols-2">
       {photos.map((photo) => (
         <figure key={photo.url} className="min-w-0">
           <div className="aspect-video overflow-hidden rounded-lg">
-            <Picture src={photo.url} alt={photo.alt} sizes="(max-width: 640px) 100vw, 33vw" />
+            <Picture
+              src={photo.url}
+              alt={photo.alt || name}
+              sizes="(max-width: 640px) 100vw, 33vw"
+            />
           </div>
           {photo.caption && (
             <figcaption className="mt-1 text-sm wrap-anywhere whitespace-pre-line text-muted">
@@ -94,7 +98,10 @@ const DayParts = ({ parts }: { parts: Day[] }) => {
               ))}
             </ul>
           )}
-          <DayPhotos photos={(part.images ?? []).map((url) => ({ url, alt: '', caption: '' }))} />
+          <DayPhotos
+            name={part.title}
+            photos={(part.images ?? []).map((url) => ({ url, alt: '', caption: '' }))}
+          />
           <ul className="flex flex-col gap-1.5">
             {part.location && (
               <Fact
@@ -224,7 +231,7 @@ export const Itinerary = ({
             {hasBody(parts) || pictures.length ? (
               <AccordionItem open={index === 0} summary={heading}>
                 <DayParts parts={parts} />
-                <DayPhotos photos={pictures} />
+                <DayPhotos name={title || label} photos={pictures} />
               </AccordionItem>
             ) : (
               <p className="flex min-h-16 items-center py-4">{heading}</p>

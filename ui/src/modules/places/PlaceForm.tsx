@@ -6,6 +6,8 @@ import type { TRecordDraftProps } from 'erxes-ui';
 import { useTranslation } from 'react-i18next';
 import { OptionalSection, MoreFields } from '~/components/OptionalSection.tsx';
 import { FormGroup, FormInput, FormTextarea } from '~/components/Forms.tsx';
+import { TranslatedFields, translationsOf } from '~/components/TranslatedFields.tsx';
+import { useOwnLanguage } from '@/tours/languages.ts';
 import { text, texts } from '~/lib/form.ts';
 import { useAfterChange } from '~/lib/mutate.ts';
 import { ImageField, ImageForm } from '@/tours/ImageField.tsx';
@@ -18,13 +20,15 @@ const placeOf = (form: FormData) => ({
   name: text(form, 'name'),
   description: text(form, 'description'),
   imageId: texts(form, 'imageId')[0] ?? null,
+  translations: translationsOf(form),
 });
 
 const PlaceFields = ({ kind, place }: { kind: PlaceKind; place?: Place }) => {
   const { t } = useTranslation('tms');
+  const own = useOwnLanguage();
 
   return (
-    <>
+    <TranslatedFields item={place} own={own}>
       <FormGroup title={t('Basic information')}>
         <ChannelField channelId={place?.channelId} />
         <FormInput
@@ -58,7 +62,7 @@ const PlaceFields = ({ kind, place }: { kind: PlaceKind; place?: Place }) => {
           />
         </OptionalSection>
       </MoreFields>
-    </>
+    </TranslatedFields>
   );
 };
 

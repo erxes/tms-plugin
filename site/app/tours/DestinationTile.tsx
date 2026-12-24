@@ -11,7 +11,13 @@ export const DestinationTile = ({
   destination,
   language,
 }: {
-  destination: { value: string; count: number; picture: string | null; description: string };
+  destination: {
+    value: string;
+    label: string;
+    count: number;
+    picture: string | null;
+    description: string;
+  };
   language: Language;
 }) => {
   const { t } = useTranslation();
@@ -28,7 +34,7 @@ export const DestinationTile = ({
       />
       <span className="absolute inset-0 bg-linear-to-t from-photo-shade via-photo-shade/30 to-transparent" />
       <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 p-4 text-on-photo">
-        <span className="font-display text-xl font-semibold">{destination.value}</span>
+        <span className="font-display text-xl font-semibold">{destination.label}</span>
         {destination.description && (
           <span className="line-clamp-2 text-sm">{destination.description}</span>
         )}

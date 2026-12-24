@@ -96,7 +96,7 @@ const daysOf = (version: Version) => {
       day,
       entries,
       photos: [
-        ...pictures.map((picture) => ({ url: picture.url, alt: picture.altMn || picture.name })),
+        ...pictures.map((picture) => ({ url: picture.url, alt: picture.name })),
         ...[...new Set(older)].map((id) => ({ url: fileUrl(id), alt: '' })),
       ],
     };

@@ -6,16 +6,22 @@ import { type Step, STEP_NAMES, STEPS } from './steps.ts';
 export const StepFooter = ({
   step,
   disabled,
+  dirty,
   onPick,
+  onNext,
 }: {
   step: Step;
   disabled: boolean;
+  /** Going on saves the step first. */
+  dirty: boolean;
   onPick: (step: Step) => void;
+  onNext: (step: Step) => void;
 }) => {
   const { t } = useTranslation('tms');
   const index = STEPS.indexOf(step);
   const previous = STEPS[index - 1];
   const next = STEPS[index + 1];
+  const going = dirty ? t('Save and continue') : t('Next');
 
   return (
     <nav aria-label={t('Previous and next step')} className="flex gap-2">
@@ -39,11 +45,11 @@ export const StepFooter = ({
           variant="outline"
           disabled={disabled}
           className="flex-1"
-          aria-label={`${t('Next')}: ${t(STEP_NAMES[next])}`}
+          aria-label={`${going}: ${t(STEP_NAMES[next])}`}
           title={t(STEP_NAMES[next])}
-          onClick={() => onPick(next)}
+          onClick={() => onNext(next)}
         >
-          {t('Next')}
+          {going}
           <IconArrowRight />
         </Button>
       )}

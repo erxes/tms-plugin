@@ -58,7 +58,7 @@ export const loader = async ({ context, request, params }: Route.LoaderArgs) => 
         limit: PAGE,
       }),
     ),
-    attempt(visit, 'the facets', () => visit.tms.tours.facets()),
+    attempt(visit, 'the facets', () => visit.tms.tours.facets({ language })),
   ]);
 
   const options: FilterOptions = {
@@ -119,6 +119,12 @@ const chipsOf = (
 
     if (key === 'month')
       return options.months.find((month) => month.value === value)?.label ?? value;
+
+    if (key === 'destination' || key === 'category') {
+      const choices = key === 'destination' ? options.destinations : options.categories;
+
+      return choices.find((choice) => choice.value === value)?.label ?? value;
+    }
 
     if (key === 'available') return t('Only tours with seats on sale');
 

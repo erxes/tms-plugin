@@ -25,6 +25,10 @@ interface ListRows<T> {
 const blank = (value: ReactNode) =>
   value === null || value === undefined || value === '' || value === false;
 
+/** Only the columns some row has a value in, for a table most of whose columns are optional. */
+export const usedColumns = <T,>(columns: Column<T>[], rows: T[]) =>
+  columns.filter((column) => rows.some((row) => !blank(column.cell(row))));
+
 /**
  * Each row as a card of heading and value: on a phone, every column shows without scrolling.
  * A column with nothing to say for the row is left out of its card.
@@ -71,7 +75,7 @@ const DesktopTable = <T,>({ columns, compact, rows, rowKey, renderMenu }: ListRo
         <Table.Header>
           <Table.Row>
             {renderMenu && (
-              <Table.Head>
+              <Table.Head className="w-12">
                 <span className="sr-only">{t('Actions')}</span>
               </Table.Head>
             )}

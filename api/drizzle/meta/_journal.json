@@ -351,6 +351,13 @@
       "when": 1797926562523,
       "tag": "0049_itinerary_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798093648704,
+      "tag": "0050_name_translations",
+      "breakpoints": true
     }
   ]
 }

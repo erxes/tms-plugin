@@ -1569,9 +1569,25 @@
     "/portal/v1/tours/facets": {
       "get": {
         "operationId": "tours.facets",
-        "summary": "What the channel’s tours can be filtered by, each value with its number of tours; destinations with their own picture (else one from their newest tour) and description",
+        "summary": "What the channel’s tours can be filtered by, each value with its number of tours; destinations with their own picture (else one from their newest tour) and description; destinations and categories with their name in the language asked",
         "tags": [
           "Tours"
+        ],
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "mn",
+                "en"
+              ],
+              "type": "string",
+              "description": "The language to read the tour's words in; left out, the tour's own"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
         ],
         "responses": {
           "200": {
@@ -1599,6 +1615,9 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "label": {
+                            "type": "string"
+                          },
                           "picture": {
                             "anyOf": [
                               {
@@ -1616,6 +1635,7 @@
                         "required": [
                           "value",
                           "count",
+                          "label",
                           "picture",
                           "description"
                         ]
@@ -1633,11 +1653,15 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "label": {
+                            "type": "string"
                           }
                         },
                         "required": [
                           "value",
-                          "count"
+                          "count",
+                          "label"
                         ]
                       }
                     },

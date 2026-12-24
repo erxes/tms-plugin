@@ -50,8 +50,7 @@ export const MEDIA_ROLES = ['cover', 'gallery'] as const;
 
 /**
  * A picture: a file in core's file storage, by id, with its order and its words in each
- * language. Core keeps the bytes and checks who may open them. A decorative picture needs no
- * alt text; any other does, in the tour's language, before the tour is published.
+ * language, when it has any. Core keeps the bytes and checks who may open them.
  */
 const picture = () => ({
   fileId: text().notNull(),

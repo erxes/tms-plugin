@@ -29,6 +29,8 @@ test('a member plans two entries on one day, books a supplier and drops an entry
   // Day 1 shows first, with one empty entry.
   await expect(editor.titles(1)).toHaveCount(1);
   await add(1).click();
+  // The new stop takes the cursor; typing before it does would land there.
+  await expect(editor.titles(1).nth(1)).toBeFocused();
   await editor.titles(1).nth(0).fill('Хархорин');
   await editor.titles(1).nth(1).fill('Эрдэнэ зуу хийд');
 
